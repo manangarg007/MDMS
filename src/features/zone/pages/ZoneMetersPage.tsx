@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ConfirmDialog,
   DataTable,
@@ -77,6 +77,7 @@ const STATUS_FILTER: DataTableFilter<Meter> = {
 };
 
 const METER_COLUMNS: TableColumn<Meter>[] = [
+  { key: 'id', accessorKey: 'id', header: 'Meter ID', sortable: true },
   { key: 'meterNumber', accessorKey: 'meterNumber', header: 'Meter number', sortable: true },
   { key: 'ownerName', accessorKey: 'ownerName', header: 'Owner', sortable: true },
   { key: 'address', accessorKey: 'address', header: 'Address', sortable: true },
@@ -146,6 +147,7 @@ function createFormValues(meter?: Meter): MeterFormValues {
 
 export default function ZoneMetersPage() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const zoneId = resolveActiveZoneId(searchParams);
   const [query, setQuery] = useState<JsonServerTableQuery>({
     page: 1,
@@ -226,6 +228,11 @@ export default function ZoneMetersPage() {
 
   const rowActions = useMemo<TableRowAction<Meter>[]>(() => [
     {
+      id: 'view-details',
+      label: 'View details',
+      onClick: (meter) => navigate(`/zone/meters/${encodeURIComponent(meter.id)}?zoneId=${encodeURIComponent(zoneId)}`),
+    },
+    {
       id: 'edit',
       label: 'Edit meter',
       onClick: openEditMeter,
@@ -257,7 +264,7 @@ export default function ZoneMetersPage() {
         setPendingAction({ meter, kind: 'delete' });
       },
     },
-  ], [openEditMeter]);
+  ], [navigate, openEditMeter, zoneId]);
 
   async function handleSaveMeter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
