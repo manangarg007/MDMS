@@ -23,11 +23,12 @@ import type { Meter, MeterReading, TableColumn } from '../../../shared/types';
 import { getZoneMeterById, getZoneMeterReadings } from '../services';
 
 const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
+const EMPTY_READINGS: MeterReading[] = [];
 
 interface MeterDetailsState {
+  requestKey: string;
   meter: Meter | null;
   readings: MeterReading[];
-  loading: boolean;
   error: string | null;
 }
 
@@ -97,20 +98,19 @@ export default function ZoneMeterDetailsPage() {
   const zoneId = resolveActiveZoneId(searchParams);
   const [retryKey, setRetryKey] = useState(0);
   const [details, setDetails] = useState<MeterDetailsState>({
+    requestKey: '',
     meter: null,
     readings: [],
-    loading: true,
     error: null,
   });
+  const requestKey = `${zoneId}:${meterId ?? ''}:${retryKey}`;
 
   useEffect(() => {
     const controller = new AbortController();
     if (!meterId) {
-      setDetails({ meter: null, readings: [], loading: false, error: 'Meter ID is missing.' });
       return () => controller.abort();
     }
 
-    setDetails({ meter: null, readings: [], loading: true, error: null });
     void getZoneMeterById(meterId, controller.signal)
       .then(async (meter) => {
         if (meter.zoneId !== zoneId) {
@@ -118,28 +118,34 @@ export default function ZoneMeterDetailsPage() {
         }
         const readings = await getZoneMeterReadings(meter.id, 20, controller.signal);
         if (!controller.signal.aborted) {
-          setDetails({ meter, readings, loading: false, error: null });
+          setDetails({ requestKey, meter, readings, error: null });
         }
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        setDetails({ meter: null, readings: [], loading: false, error: getErrorMessage(error) });
+        setDetails({ requestKey, meter: null, readings: [], error: getErrorMessage(error) });
       });
 
     return () => controller.abort();
-  }, [meterId, retryKey, zoneId]);
+  }, [meterId, requestKey, zoneId]);
+
+  const detailsAreCurrent = details.requestKey === requestKey;
+  const detailsLoading = Boolean(meterId) && !detailsAreCurrent;
+  const detailsError = detailsAreCurrent ? details.error : null;
+  const currentMeter = detailsAreCurrent ? details.meter : null;
+  const currentReadings = detailsAreCurrent ? details.readings : EMPTY_READINGS;
 
   const usagePoints = useMemo<UsagePoint[]>(() => (
-    [...details.readings]
+    [...currentReadings]
       .sort((left, right) => left.timestamp.localeCompare(right.timestamp))
       .map((reading) => ({
         timestamp: reading.timestamp,
         label: new Date(reading.timestamp).toLocaleDateString(),
         consumption: reading.consumption,
       }))
-  ), [details.readings]);
+  ), [currentReadings]);
 
-  const meter = details.meter;
+  const meter = currentMeter;
 
   return (
     <section className="space-y-6">
@@ -156,16 +162,21 @@ export default function ZoneMeterDetailsPage() {
         ) : undefined}
       />
 
-      {details.loading ? (
+      {!meterId ? (
+        <EmptyState
+          title="Unable to load meter"
+          description="Meter ID is missing."
+        />
+      ) : detailsLoading ? (
         <>
           <Skeleton className="h-44 w-full rounded-xl" />
           <Skeleton className="h-80 w-full rounded-xl" />
           <SkeletonTable rows={5} columns={4} />
         </>
-      ) : details.error ? (
+      ) : detailsError ? (
         <EmptyState
           title="Unable to load meter"
-          description={details.error}
+          description={detailsError}
           action={{ label: 'Try again', onClick: () => setRetryKey((current) => current + 1) }}
         />
       ) : meter ? (
@@ -203,10 +214,10 @@ export default function ZoneMeterDetailsPage() {
           <section className="space-y-3" aria-labelledby="recent-readings-heading">
             <div>
               <h2 id="recent-readings-heading" className="text-base font-semibold text-[var(--text-primary)]">Recent readings</h2>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">Latest {details.readings.length} readings for this meter.</p>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">Latest {currentReadings.length} readings for this meter.</p>
             </div>
             <DataTable
-              data={details.readings}
+              data={currentReadings}
               columns={READING_COLUMNS}
               getRowId={(reading) => reading.id}
               searchKeys={['timestamp', 'notes']}
