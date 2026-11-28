@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   FormField,
@@ -7,7 +7,9 @@ import {
   PasswordField,
   Skeleton,
   SkeletonText,
+  StatusBadge,
   Tabs,
+  ThemeToggle,
   Toggle,
   useToast,
   type TabItem,
@@ -18,6 +20,10 @@ import {
   updateUserProfile,
   type UpdateUserProfileInput,
 } from '../../features/end-user/services/profileService';
+import { updateZoneUser } from '../../features/zone/services';
+import { getZoneSettings, updateZoneSettings } from '../../features/zone/services';
+import { DEMO_ZONE_ID } from '../config/demo';
+import type { ZoneSettings } from '../types';
 import { updateZoneAdminProfile } from '../../features/zone/services';
 import {
   isEmail,
@@ -289,6 +295,98 @@ function SecurityFormSection() {
   );
 }
 
+function ZoneNotificationsFormSection({ zoneId }: { zoneId: string }) {
+  const { showToast } = useToast();
+  const [settings, setSettings] = useState<ZoneSettings | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    getZoneSettings(zoneId, controller.signal)
+      .then((result) => {
+        if (active) setSettings(result);
+      })
+      .catch((loadError: unknown) => {
+        if (!active || controller.signal.aborted) return;
+        setError(loadError instanceof Error ? loadError.message : 'Unable to load notification preferences.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [zoneId]);
+
+  async function updateNotification(
+    key: 'emailNotifications' | 'smsNotifications',
+    checked: boolean,
+  ) {
+    if (!settings) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const payload = key === 'emailNotifications'
+        ? { emailNotifications: checked }
+        : { smsNotifications: checked };
+      const updated = await updateZoneSettings(settings.id, payload);
+      setSettings(updated);
+      showToast({ type: 'success', message: 'Notification preference saved.' });
+    } catch (saveError: unknown) {
+      setError(saveError instanceof Error ? saveError.message : 'Unable to save notification preference.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) {
+    return <p role="status" className="text-sm text-[var(--text-secondary)]">Loading notification preferences…</p>;
+  }
+
+  if (!settings) {
+    return <p role="alert" className="text-sm text-[var(--status-danger-text)]">{error ?? 'Notification preferences are unavailable.'}</p>;
+  }
+
+  return (
+    <section className="max-w-xl space-y-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
+      <div>
+        <h2 className="text-base font-semibold text-[var(--text-primary)]">Zone notification preferences</h2>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">These channels follow the zone settings for {zoneId}.</p>
+      </div>
+      <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+        <div>
+          <h3 className="text-sm font-medium text-[var(--text-primary)]">Appearance</h3>
+          <p className="text-xs text-[var(--text-secondary)]">Theme preference is saved in this browser.</p>
+        </div>
+        <ThemeToggle />
+      </div>
+      <Toggle
+        checked={settings.emailNotifications}
+        onChange={(checked) => void updateNotification('emailNotifications', checked)}
+        label="Email notifications"
+        description="Receive zone alert and threshold notifications by email."
+        disabled={saving}
+      />
+      <div className="border-t border-[var(--border-subtle)] pt-5">
+        <Toggle
+          checked={settings.smsNotifications}
+          onChange={(checked) => void updateNotification('smsNotifications', checked)}
+          label="SMS notifications"
+          description="Receive urgent zone notifications by text message."
+          disabled={saving}
+        />
+      </div>
+      {error ? <p role="alert" className="text-sm text-[var(--status-danger-text)]">{error}</p> : null}
+    </section>
+  );
+}
+
 function NotificationsFormSection() {
   const { showToast } = useToast();
   const [emailEnabled, setEmailEnabled] = useState(true);
@@ -300,12 +398,19 @@ function NotificationsFormSection() {
 
     showToast({
       type: 'info',
-      message: `${channel} notifications ${next ? 'enabled' : 'disabled'} (demo only)`,
+      message: `${channel} notifications ${next ? 'enabled' : 'disabled'} for this session.`,
     });
   };
 
   return (
     <div className="max-w-xl space-y-5 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h2 className="text-sm font-medium text-slate-700 dark:text-slate-200">Appearance</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Theme preference is saved in this browser.</p>
+        </div>
+        <ThemeToggle />
+      </div>
       <Toggle
         checked={emailEnabled}
         onChange={(checked) => handleToggle('Email', checked)}
@@ -325,6 +430,55 @@ function NotificationsFormSection() {
   );
 }
 
+function profileInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('') || '?';
+}
+
+function ProfileOverviewCard({ user }: { user: User }) {
+  return (
+    <section className="flex flex-col gap-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)] sm:flex-row sm:items-center">
+      <div
+        aria-hidden="true"
+        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-xl font-semibold text-[var(--accent-text)]"
+      >
+        {profileInitials(user.name)}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">{user.name}</h2>
+          <StatusBadge status={user.role} label={ROLE_META[user.role].label} />
+          <StatusBadge
+            status={user.status === 'deactivated' ? 'inactive' : user.status}
+            label={user.status === 'deactivated' ? 'Inactive' : 'Active'}
+          />
+        </div>
+        <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+          <div className="min-w-0">
+            <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Email</dt>
+            <dd className="mt-0.5 truncate text-[var(--text-secondary)]">{user.email}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Assigned zone</dt>
+            <dd className="mt-0.5 text-[var(--text-secondary)]">{user.zoneName ?? user.zoneId ?? 'Not assigned'}</dd>
+          </div>
+          {user.phone ? (
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Phone</dt>
+              <dd className="mt-0.5 text-[var(--text-secondary)]">{user.phone}</dd>
+            </div>
+          ) : null}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
 export default function ProfilePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = parseTab(searchParams.get('tab'));
@@ -332,6 +486,7 @@ export default function ProfilePage() {
 
   async function saveProfile(userId: string, payload: UpdateUserProfileInput): Promise<User> {
     const updatedUser = role === 'zone'
+      ? await updateZoneUser(userId, payload)
       ? await updateZoneAdminProfile(userId, payload)
       : await updateUserProfile(userId, payload);
     reload();
@@ -351,9 +506,11 @@ export default function ProfilePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Profile & Settings"
+        title={role === 'zone' ? 'Zone Profile' : 'Profile & Settings'}
         subtitle={`Signed in as ${ROLE_META[role].label}${user ? ` (${user.id})` : ''}.`}
       />
+
+      {user ? <ProfileOverviewCard user={user} /> : null}
 
       <Tabs
         id="profile-tabs"
@@ -393,6 +550,14 @@ export default function ProfilePage() {
         )
       ) : activeTab === 'security' ? (
         <SecurityFormSection />
+      ) : role === 'zone' ? (
+        user ? (
+          <ZoneNotificationsFormSection zoneId={user.zoneId ?? DEMO_ZONE_ID} />
+        ) : loading ? (
+          <p role="status" className="text-sm text-slate-500 dark:text-slate-400">Loading zone profile…</p>
+        ) : (
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error ?? 'Zone profile is unavailable.'}</p>
+        )
       ) : (
         <NotificationsFormSection />
       )}

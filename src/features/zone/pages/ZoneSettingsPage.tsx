@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
+  ConfirmDialog,
   EmptyState,
   FormField,
   Input,
@@ -29,6 +30,17 @@ type ZoneSettingsField = keyof ZoneSettingsFormValues;
 type ZoneSettingsErrors = Partial<Record<ZoneSettingsField, string>>;
 
 const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
+const DEFAULT_SETTINGS_VALUES: ZoneSettingsFormValues = {
+  highConsumptionThreshold: '25',
+  lowConsumptionThreshold: '1',
+  lowVoltageThreshold: '',
+  highVoltageThreshold: '',
+  abnormalFrequencyMinutes: '15',
+  inactiveMeterHours: '24',
+  emailNotifications: true,
+  smsNotifications: false,
+  tamperAlertsEnabled: true,
+};
 
 function resolveActiveZoneId(searchParams: URLSearchParams): string {
   const fromQuery = searchParams.get('zoneId')?.trim();
@@ -112,6 +124,7 @@ export default function ZoneSettingsPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [reloadCount, setReloadCount] = useState(0);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -145,6 +158,14 @@ export default function ZoneSettingsPage() {
     setValues((current) => current ? { ...current, [key]: value } : current);
     setSaved(false);
     setSaveError(null);
+  }
+
+  function resetFormToDefaults() {
+    setValues({ ...DEFAULT_SETTINGS_VALUES });
+    setErrors({});
+    setSaveError(null);
+    setSaved(false);
+    setConfirmReset(false);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -189,6 +210,26 @@ export default function ZoneSettingsPage() {
       <PageHeader
         title="Zone Settings & Configuration"
         subtitle={`Configure alert thresholds and notification channels for zone ${zoneId}.`}
+        actions={(
+          <>
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              disabled={loading || saving || !settings}
+              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Reset defaults
+            </button>
+            <button
+              type="submit"
+              form="zone-settings-form"
+              disabled={loading || saving || !settings}
+              className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {saving ? 'Saving…' : 'Save settings'}
+            </button>
+          </>
+        )}
       />
 
       {loadError ? (
@@ -202,6 +243,7 @@ export default function ZoneSettingsPage() {
           Loading settings…
         </div>
       ) : (
+        <form id="zone-settings-form" onSubmit={(event) => void handleSubmit(event)} className="space-y-6">
         <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6">
           <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">Consumption and meter rules</h2>
@@ -357,6 +399,17 @@ export default function ZoneSettingsPage() {
             </p>
           ) : null}
 
+        </form>
+      )}
+
+      <ConfirmDialog
+        isOpen={confirmReset}
+        onClose={() => setConfirmReset(false)}
+        onConfirm={resetFormToDefaults}
+        title="Reset zone settings?"
+        message="Restore the default values in this form? You will still need to save to apply them to the zone."
+        confirmLabel="Reset defaults"
+      />
           <div className="flex justify-end">
             <button
               type="submit"
