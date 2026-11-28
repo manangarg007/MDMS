@@ -21,6 +21,7 @@ export {
   updateMeterStatus,
 } from './zoneMeterService';
 export {
+  getZoneBillingSummary,
   getZoneMeterOptions,
   getZoneReportSummary,
   getZoneUsageTrend,

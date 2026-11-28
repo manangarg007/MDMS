@@ -15,6 +15,11 @@ import {
 import { ROLE_META } from '../routes';
 import type { User } from '../types';
 import {
+  updateUserProfile,
+  type UpdateUserProfileInput,
+} from '../../features/end-user/services/profileService';
+import { updateZoneAdminProfile } from '../../features/zone/services';
+import {
   isEmail,
   isPhone,
   matches,
@@ -39,20 +44,27 @@ interface ProfileErrors {
   phone?: string;
 }
 
-function ProfileFormSection({ user }: { user: User }) {
+interface ProfileFormSectionProps {
+  user: User;
+  onSave: (payload: UpdateUserProfileInput) => Promise<User>;
+}
+
+function ProfileFormSection({ user, onSave }: ProfileFormSectionProps) {
   const { showToast } = useToast();
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
   const [phone, setPhone] = useState(user.phone ?? '');
   const [errors, setErrors] = useState<ProfileErrors>({});
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const validateField = (field: keyof ProfileErrors, value: string): string | undefined => {
     if (field === 'name') return required(value, 'Name') ?? minLength(value, 2, 'Name');
     if (field === 'email') return required(value, 'Email') ?? isEmail(value);
-    return required(value, 'Phone') ?? isPhone(value);
+    return isPhone(value);
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextErrors: ProfileErrors = {
       name: validateField('name', name),
@@ -65,7 +77,24 @@ function ProfileFormSection({ user }: { user: User }) {
       return;
     }
 
-    showToast({ type: 'success', message: 'Saved (demo only)' });
+    setSaving(true);
+    setSaveError(null);
+    const payload: UpdateUserProfileInput = {
+      name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim() || undefined,
+    };
+    try {
+      const updatedUser = await onSave(payload);
+      setName(updatedUser.name);
+      setEmail(updatedUser.email);
+      setPhone(updatedUser.phone ?? '');
+      showToast({ type: 'success', message: 'Profile details saved.' });
+    } catch (error: unknown) {
+      setSaveError(error instanceof Error ? error.message : 'Unable to save profile details.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -85,6 +114,7 @@ function ProfileFormSection({ user }: { user: User }) {
             if (errors.name) setErrors((p) => ({ ...p, name: validateField('name', val) }));
           }}
           onBlur={() => setErrors((p) => ({ ...p, name: validateField('name', name) }))}
+          disabled={saving}
         />
       </FormField>
 
@@ -100,6 +130,7 @@ function ProfileFormSection({ user }: { user: User }) {
             if (errors.email) setErrors((p) => ({ ...p, email: validateField('email', val) }));
           }}
           onBlur={() => setErrors((p) => ({ ...p, email: validateField('email', email) }))}
+          disabled={saving}
         />
       </FormField>
 
@@ -107,7 +138,6 @@ function ProfileFormSection({ user }: { user: User }) {
         id="profile-phone"
         label="Mobile number"
         hint="10-digit Indian mobile (e.g. +919845012345)"
-        required
         error={errors.phone}
       >
         <Input
@@ -121,15 +151,21 @@ function ProfileFormSection({ user }: { user: User }) {
             if (errors.phone) setErrors((p) => ({ ...p, phone: validateField('phone', val) }));
           }}
           onBlur={() => setErrors((p) => ({ ...p, phone: validateField('phone', phone) }))}
+          disabled={saving}
         />
       </FormField>
+
+      {saveError ? (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">{saveError}</p>
+      ) : null}
 
       <div className="pt-2">
         <button
           type="submit"
-          className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+          disabled={saving}
+          className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-slate-900"
         >
-          Save changes
+          {saving ? 'Saving…' : 'Save changes'}
         </button>
       </div>
     </form>
@@ -294,6 +330,14 @@ export default function ProfilePage() {
   const activeTab = parseTab(searchParams.get('tab'));
   const { role, user, loading, error, reload } = useProfileUser();
 
+  async function saveProfile(userId: string, payload: UpdateUserProfileInput): Promise<User> {
+    const updatedUser = role === 'zone'
+      ? await updateZoneAdminProfile(userId, payload)
+      : await updateUserProfile(userId, payload);
+    reload();
+    return updatedUser;
+  }
+
   const tabs: TabItem[] = [
     { id: 'profile', label: 'Profile' },
     { id: 'security', label: 'Security' },
@@ -341,7 +385,11 @@ export default function ProfilePage() {
             </button>
           </div>
         ) : (
-          <ProfileFormSection key={user.id} user={user} />
+          <ProfileFormSection
+            key={user.id}
+            user={user}
+            onSave={(payload) => saveProfile(user.id, payload)}
+          />
         )
       ) : activeTab === 'security' ? (
         <SecurityFormSection />

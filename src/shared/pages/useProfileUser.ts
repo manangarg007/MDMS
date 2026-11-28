@@ -34,8 +34,9 @@ export function useProfileUser() {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
 
-    getUserById(userId)
+    getUserById(userId, controller.signal)
       .then((user) => {
         if (!active) return;
         setState({
@@ -55,6 +56,7 @@ export function useProfileUser() {
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [userId, requestKey]);
 

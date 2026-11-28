@@ -1,17 +1,445 @@
-import { PlaceholderPage } from '../../../shared/components';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
+  ChartCard,
+  ChartWrapper,
+  EmptyState,
+  PageHeader,
+  StatCard,
+  StatusBadge,
+  Tabs,
+  TimeRangeToggle,
+} from '../../../shared/components';
+import { DEMO_ZONE_ID } from '../../../shared/config/demo';
+import type { ChartSeriesPoint, Meter, TimeRange } from '../../../shared/types';
+import {
+  getZoneBillingSummary,
+  getZoneMeterOptions,
+  getZoneReportSummary,
+} from '../services';
+import type { ZoneBillingSummary, ZoneReportData } from '../types';
+
+const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
+const REPORT_TABS = [
+  { id: 'consumption', label: 'Consumption trends', panelId: 'zone-report-consumption-panel' },
+  { id: 'billing', label: 'Billing & revenue', panelId: 'zone-report-billing-panel' },
+] as const;
+
+interface DateRange {
+  from: string;
+  to: string;
+}
+
+function resolveActiveZoneId(searchParams: URLSearchParams): string {
+  const fromQuery = searchParams.get('zoneId')?.trim();
+  if (fromQuery) return fromQuery;
+
+  if (typeof window !== 'undefined') {
+    const fromStorage = window.localStorage
+      .getItem(ACTIVE_ZONE_STORAGE_KEY)
+      ?.trim();
+    if (fromStorage) return fromStorage;
+  }
+  return DEMO_ZONE_ID;
+}
+
+function localDateString(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function getDateRange(range: TimeRange): DateRange {
+  const end = new Date();
+  const start = new Date(end);
+  const days = range === 'day' ? 0 : range === 'week' ? 6 : range === 'month' ? 29 : 364;
+  start.setDate(start.getDate() - days);
+  return { from: localDateString(start), to: localDateString(end) };
+}
+
+function formatKwh(value: number): string {
+  return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(value)} kWh`;
+}
+
+function formatCurrency(value: number): string {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function escapeCsvCell(value: string | number): string {
+  return `"${String(value).replaceAll('"', '""')}"`;
+}
+
+function saveDownload(fileName: string, content: string, mimeType: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function ConsumptionTrendChart({ points }: { points: ChartSeriesPoint[] }) {
+  if (points.length === 0) {
+    return (
+      <EmptyState
+        title="No consumption data"
+        description="No readings are available for this zone and time range."
+        className="min-h-48"
+      />
+    );
+  }
+
+  return (
+    <ChartWrapper height={300}>
+      {(theme) => (
+        <AreaChart data={points} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
+          <defs>
+            <linearGradient id="zone-report-consumption-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.25} />
+              <stop offset="95%" stopColor="var(--accent)" stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke={theme.gridColor} strokeDasharray="3 3" vertical={false} />
+          <XAxis
+            dataKey="label"
+            tick={{ fill: theme.axisColor, fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <YAxis
+            tick={{ fill: theme.axisColor, fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+            tickFormatter={(value: number) => value >= 1000 ? `${(value / 1000).toFixed(1)}k` : String(value)}
+            width={48}
+          />
+          <Tooltip
+            contentStyle={theme.tooltipContentStyle}
+            labelStyle={theme.tooltipLabelStyle}
+            itemStyle={theme.tooltipItemStyle}
+          />
+          <Area
+            type="monotone"
+            dataKey="value"
+            name="Consumption (kWh)"
+            stroke="var(--accent)"
+            strokeWidth={2.5}
+            fill="url(#zone-report-consumption-fill)"
+            activeDot={{ r: 5 }}
+          />
+        </AreaChart>
+      )}
+    </ChartWrapper>
+  );
+}
+
+function BillingSummaryChart({ summary }: { summary: ZoneBillingSummary }) {
+  if (summary.points.length === 0) {
+    return (
+      <EmptyState
+        title="No billing data"
+        description="No bills are available for this zone and time range."
+        className="min-h-48"
+      />
+    );
+  }
+
+  return (
+    <ChartWrapper height={300}>
+      {(theme) => (
+        <BarChart data={summary.points} margin={{ top: 8, right: 12, left: 8, bottom: 0 }}>
+          <CartesianGrid stroke={theme.gridColor} strokeDasharray="3 3" vertical={false} />
+          <XAxis
+            dataKey="label"
+            tick={{ fill: theme.axisColor, fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <YAxis
+            tick={{ fill: theme.axisColor, fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+            tickFormatter={(value: number) => value >= 1000 ? `${(value / 1000).toFixed(0)}k` : String(value)}
+            width={48}
+          />
+          <Tooltip
+            contentStyle={theme.tooltipContentStyle}
+            labelStyle={theme.tooltipLabelStyle}
+            itemStyle={theme.tooltipItemStyle}
+          />
+          <Bar dataKey="paidAmount" name="Collected" fill="var(--status-success-text)" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="outstandingAmount" name="Outstanding" fill="var(--status-warning-text)" radius={[4, 4, 0, 0]} />
+        </BarChart>
+      )}
+    </ChartWrapper>
+  );
+}
 
 export default function ZoneReportsPage() {
+  const [searchParams] = useSearchParams();
+  const zoneId = resolveActiveZoneId(searchParams);
+  const [range, setRange] = useState<TimeRange>('month');
+  const [meterId, setMeterId] = useState('all');
+  const [activeTabId, setActiveTabId] = useState<string>('consumption');
+  const [report, setReport] = useState<ZoneReportData | null>(null);
+  const [billing, setBilling] = useState<ZoneBillingSummary | null>(null);
+  const [meters, setMeters] = useState<Meter[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadCount, setReloadCount] = useState(0);
+  const dateRange = useMemo(() => getDateRange(range), [range]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
+    async function loadReport() {
+      setLoading(true);
+      setError(null);
+      const query = {
+        zoneId,
+        meterId,
+        from: dateRange.from,
+        to: dateRange.to,
+        range,
+      };
+
+      try {
+        const [reportResult, billingResult, meterOptions] = await Promise.all([
+          getZoneReportSummary(query, controller.signal),
+          getZoneBillingSummary(query, controller.signal),
+          getZoneMeterOptions(zoneId, controller.signal),
+        ]);
+        if (!cancelled) {
+          setReport(reportResult);
+          setBilling(billingResult);
+          setMeters(meterOptions);
+        }
+      } catch (loadError: unknown) {
+        if (cancelled || controller.signal.aborted) return;
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : 'Unable to load zone report data.',
+        );
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadReport();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [dateRange.from, dateRange.to, meterId, range, reloadCount, zoneId]);
+
+  function exportReport(format: 'csv' | 'json') {
+    if (!report || !billing) return;
+    const exportData = {
+      zoneId,
+      range,
+      from: dateRange.from,
+      to: dateRange.to,
+      meterId,
+      summary: {
+        meterCount: report.meterCount,
+        totalConsumptionKwh: report.totalConsumptionKwh,
+        averageConsumptionKwh: report.averageConsumptionKwh,
+        billedAmount: billing.billedAmount,
+        paidAmount: billing.paidAmount,
+        outstandingAmount: billing.outstandingAmount,
+        billCount: billing.billCount,
+      },
+      meters: report.summaryRows,
+      billingByMonth: billing.points,
+    };
+    const filename = `zone-${zoneId}-report-${dateRange.from}-to-${dateRange.to}.${format}`;
+
+    if (format === 'json') {
+      saveDownload(filename, JSON.stringify(exportData, null, 2), 'application/json');
+      return;
+    }
+
+    const rows: Array<Array<string | number>> = [
+      ['Meter ID', 'Meter number', 'Owner', 'Tariff', 'Consumption (kWh)', 'Average (kWh)', 'Last reading (kWh)', 'Status'],
+      ...report.summaryRows.map((row) => [
+        row.meterId,
+        row.meterNumber,
+        row.ownerName,
+        row.tariffCategory,
+        row.totalConsumptionKwh,
+        row.averageConsumptionKwh,
+        row.lastReading,
+        row.status,
+      ]),
+      [],
+      ['Billing summary', 'Amount'],
+      ['Billed', billing.billedAmount],
+      ['Collected', billing.paidAmount],
+      ['Outstanding', billing.outstandingAmount],
+    ];
+    const csv = rows.map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
+    saveDownload(filename, csv, 'text/csv;charset=utf-8');
+  }
+
+  const activeTab = activeTabId === 'billing' ? 'billing' : 'consumption';
+
   return (
-    <PlaceholderPage
-      title="Zone Reports & Analytics"
-      description="Zone energy usage trends filtered by date range and meter."
-      roleLabel="Zone Admin"
-      routePath="/zone/reports"
-      ownerHint="Member B"
-      plannedItems={[
-        'Line chart of energy usage over time with date range and meter filter',
-        'Summary table and Generate report action button',
-      ]}
-    />
+    <section className="space-y-6">
+      <PageHeader
+        title="Zone Reports & Analytics"
+        subtitle={`Consumption and billing summary for zone ${zoneId} (${dateRange.from} to ${dateRange.to}).`}
+        actions={(
+          <div className="flex flex-wrap items-center gap-2">
+            <TimeRangeToggle value={range} onChange={setRange} />
+            <label className="sr-only" htmlFor="zone-report-meter">Filter by meter</label>
+            <select
+              id="zone-report-meter"
+              value={meterId}
+              onChange={(event) => setMeterId(event.target.value)}
+              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            >
+              <option value="all">All meters</option>
+              {meters.map((meter) => (
+                <option key={meter.id} value={meter.id}>{meter.meterNumber}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => exportReport('csv')}
+              disabled={loading || !report}
+              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => exportReport('json')}
+              disabled={loading || !report}
+              className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Export JSON
+            </button>
+          </div>
+        )}
+      />
+
+      {error ? (
+        <EmptyState
+          title="Could not load zone reports"
+          description={error}
+          action={{ label: 'Retry', onClick: () => setReloadCount((count) => count + 1) }}
+        />
+      ) : loading || !report || !billing ? (
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 text-sm text-[var(--text-secondary)]" role="status">
+          Loading report data…
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard title="Meters in report" value={report.meterCount} />
+            <StatCard title="Total consumption" value={formatKwh(report.totalConsumptionKwh)} />
+            <StatCard title="Billed amount" value={formatCurrency(billing.billedAmount)} />
+            <StatCard title="Outstanding" value={formatCurrency(billing.outstandingAmount)} />
+          </div>
+
+          <Tabs
+            id="zone-report-tabs"
+            ariaLabel="Zone report views"
+            tabs={[...REPORT_TABS]}
+            activeTabId={activeTab}
+            onChange={setActiveTabId}
+          />
+
+          {activeTab === 'consumption' ? (
+            <div
+              id="zone-report-consumption-panel"
+              role="tabpanel"
+              aria-labelledby="zone-report-tabs-tab-consumption"
+              className="space-y-6"
+            >
+              <ChartCard
+                title="Consumption trend"
+                description="Energy consumption over the selected period."
+              >
+                <ConsumptionTrendChart points={report.trend} />
+              </ChartCard>
+
+              <section className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[var(--shadow-sm)]">
+                <div className="border-b border-[var(--border-subtle)] px-5 py-4">
+                  <h2 className="text-base font-semibold text-[var(--text-primary)]">Meter consumption breakdown</h2>
+                  <p className="mt-1 text-sm text-[var(--text-secondary)]">Summary for meters in the selected report range.</p>
+                </div>
+                {report.summaryRows.length === 0 ? (
+                  <EmptyState title="No meter summary" description="No meter readings matched this report." className="border-0" />
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-[var(--border-subtle)] text-left text-sm">
+                      <thead className="bg-[var(--bg-subtle)] text-xs uppercase tracking-wide text-[var(--text-muted)]">
+                        <tr>
+                          <th className="px-4 py-3 font-semibold">Meter</th>
+                          <th className="px-4 py-3 font-semibold">Owner</th>
+                          <th className="px-4 py-3 font-semibold">Tariff</th>
+                          <th className="px-4 py-3 text-right font-semibold">Consumption</th>
+                          <th className="px-4 py-3 text-right font-semibold">Average</th>
+                          <th className="px-4 py-3 font-semibold">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border-subtle)]">
+                        {report.summaryRows.map((row) => (
+                          <tr key={row.id}>
+                            <td className="whitespace-nowrap px-4 py-3 font-medium text-[var(--text-primary)]">{row.meterNumber}</td>
+                            <td className="px-4 py-3 text-[var(--text-secondary)]">{row.ownerName}</td>
+                            <td className="px-4 py-3 capitalize text-[var(--text-secondary)]">{row.tariffCategory}</td>
+                            <td className="whitespace-nowrap px-4 py-3 text-right text-[var(--text-primary)]">{formatKwh(row.totalConsumptionKwh)}</td>
+                            <td className="whitespace-nowrap px-4 py-3 text-right text-[var(--text-secondary)]">{formatKwh(row.averageConsumptionKwh)}</td>
+                            <td className="px-4 py-3"><StatusBadge status={row.status === 'deactivated' ? 'inactive' : row.status} /></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            </div>
+          ) : (
+            <section
+              id="zone-report-billing-panel"
+              role="tabpanel"
+              aria-labelledby="zone-report-tabs-tab-billing"
+              className="space-y-6"
+            >
+              <ChartCard
+                title="Billing and revenue summary"
+                description="Collected and outstanding bill amounts by month."
+              >
+                <BillingSummaryChart summary={billing} />
+              </ChartCard>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <StatCard title="Bills issued" value={billing.billCount} />
+                <StatCard title="Revenue collected" value={formatCurrency(billing.paidAmount)} />
+                <StatCard title="Revenue outstanding" value={formatCurrency(billing.outstandingAmount)} />
+              </div>
+            </section>
+          )}
+        </>
+      )}
+    </section>
   );
 }
