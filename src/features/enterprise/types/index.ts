@@ -1,6 +1,9 @@
 import type {
   Alert,
+  AlertSeverity,
+  AlertStatus,
   AuditLog,
+  AuditLogStatus,
   ChartSeriesPoint,
   EnterpriseSettings,
   Meter,
@@ -136,3 +139,81 @@ export interface EnterpriseUsersQuery {
 export type UpdateEnterpriseUserInput = Partial<
   Pick<User, 'name' | 'email' | 'phone' | 'role' | 'status' | 'zoneId' | 'zoneName'>
 >;
+
+export interface EnterpriseReportQuery {
+  zoneId?: string;
+  range?: TimeRange;
+  month?: string;
+}
+
+export interface EnterpriseZoneReportRow {
+  zoneId: string;
+  zoneName: string;
+  status: ZoneStatus;
+  totalMeters: number;
+  activeMeters: number;
+  totalConsumptionKwh: number;
+  billedAmount: number;
+  paidAmount: number;
+  outstandingAmount: number;
+  openAlerts: number;
+}
+
+export interface EnterpriseBillingMonthPoint {
+  month: string;
+  billedAmount: number;
+  paidAmount: number;
+  overdueAmount: number;
+  pendingAmount: number;
+  billCount: number;
+}
+
+export interface EnterpriseReportOverview {
+  trend: ChartSeriesPoint[];
+  zoneRows: EnterpriseZoneReportRow[];
+  billingByMonth: EnterpriseBillingMonthPoint[];
+  totalConsumptionKwh: number;
+  totalBilledAmount: number;
+  totalPaidAmount: number;
+  totalOutstandingAmount: number;
+}
+
+export interface EnterpriseAlertsQuery {
+  page?: number;
+  limit?: number;
+  sortBy?: string;
+  sortOrder?: SortOrder;
+  search?: string;
+  zoneId?: string;
+  meterId?: string;
+  severity?: AlertSeverity;
+  status?: AlertStatus | 'open';
+}
+
+export interface EnterpriseAuditLogsQuery {
+  page?: number;
+  limit?: number;
+  sortBy?: string;
+  sortOrder?: SortOrder;
+  search?: string;
+  userId?: string;
+  status?: AuditLogStatus;
+  from?: string;
+  to?: string;
+}
+
+export interface CreateEnterpriseAuditLogInput {
+  userId: string;
+  userName: string;
+  action: string;
+  resource: string;
+  status?: AuditLogStatus;
+  timestamp?: string;
+}
+
+export type UpdateEnterpriseSettingsInput = Partial<Omit<EnterpriseSettings, 'id'>>;
+
+export type UpdateEnterpriseAdminProfileInput = Partial<
+  Pick<User, 'name' | 'email' | 'phone'>
+>;
+
