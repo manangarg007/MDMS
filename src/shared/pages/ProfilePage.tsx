@@ -24,6 +24,7 @@ import { updateZoneUser } from '../../features/zone/services';
 import { getZoneSettings, updateZoneSettings } from '../../features/zone/services';
 import { DEMO_ZONE_ID } from '../config/demo';
 import type { ZoneSettings } from '../types';
+import { updateZoneAdminProfile } from '../../features/zone/services';
 import {
   isEmail,
   isPhone,
@@ -486,6 +487,7 @@ export default function ProfilePage() {
   async function saveProfile(userId: string, payload: UpdateUserProfileInput): Promise<User> {
     const updatedUser = role === 'zone'
       ? await updateZoneUser(userId, payload)
+      ? await updateZoneAdminProfile(userId, payload)
       : await updateUserProfile(userId, payload);
     reload();
     return updatedUser;
