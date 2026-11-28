@@ -244,7 +244,6 @@ export default function ZoneSettingsPage() {
         </div>
       ) : (
         <form id="zone-settings-form" onSubmit={(event) => void handleSubmit(event)} className="space-y-6">
-        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6">
           <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">Consumption and meter rules</h2>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">Set thresholds used to flag unusual usage and meter activity.</p>
@@ -410,17 +409,6 @@ export default function ZoneSettingsPage() {
         message="Restore the default values in this form? You will still need to save to apply them to the zone."
         confirmLabel="Reset defaults"
       />
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {saving ? 'Saving…' : 'Save settings'}
-            </button>
-          </div>
-        </form>
-      )}
     </section>
   );
 }
