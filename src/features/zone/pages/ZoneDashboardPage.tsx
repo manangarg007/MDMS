@@ -269,7 +269,7 @@ function ConsumptionChart({ points }: ConsumptionChartProps) {
             contentStyle={theme.tooltipContentStyle}
             labelStyle={theme.tooltipLabelStyle}
             itemStyle={theme.tooltipItemStyle}
-            formatter={(value: number) => [formatKwh(value), '']}
+            formatter={(value) => [formatKwh(Number(value)), '']}
           />
 
           {/* previous period */}
