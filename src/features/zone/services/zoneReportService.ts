@@ -1,6 +1,8 @@
 import http from '../../../services/http';
-import type { ChartSeriesPoint, Meter, MeterReading } from '../../../shared/types';
+import type { Bill, ChartSeriesPoint, Meter, MeterReading } from '../../../shared/types';
 import type {
+  ZoneBillingPoint,
+  ZoneBillingSummary,
   ZoneReportData,
   ZoneReportQuery,
   ZoneReportSummaryRow,
@@ -176,5 +178,74 @@ export async function getZoneReportSummary(
     totalConsumptionKwh: round2(totalConsumptionKwh),
     averageConsumptionKwh,
     meterCount,
+  };
+}
+
+export async function getZoneBillingSummary(
+  query: ZoneReportQuery,
+  signal?: AbortSignal,
+): Promise<ZoneBillingSummary> {
+  const meters = await getZoneMeterOptions(query.zoneId, signal);
+  const targetMeters = query.meterId && query.meterId !== 'all'
+    ? meters.filter((meter) => meter.id === query.meterId)
+    : meters;
+  const billsByMeter = await Promise.all(
+    targetMeters.map((meter) =>
+      http.get<Bill[]>('/bills', {
+        params: { meterId: meter.id },
+        signal,
+      }),
+    ),
+  );
+  const fromMonth = query.from?.slice(0, 7);
+  const toMonth = query.to?.slice(0, 7);
+  const monthly = new Map<string, ZoneBillingPoint>();
+  let billCount = 0;
+  let billedAmount = 0;
+  let paidAmount = 0;
+  let outstandingAmount = 0;
+
+  for (const response of billsByMeter) {
+    for (const bill of response.data) {
+      if (fromMonth && bill.month < fromMonth) continue;
+      if (toMonth && bill.month > toMonth) continue;
+
+      const point = monthly.get(bill.month) ?? {
+        label: new Date(`${bill.month}-01T00:00:00.000Z`).toLocaleDateString('en-IN', {
+          month: 'short',
+          year: '2-digit',
+          timeZone: 'UTC',
+        }),
+        billedAmount: 0,
+        paidAmount: 0,
+        outstandingAmount: 0,
+      };
+      point.billedAmount += bill.amount;
+      if (bill.status === 'paid') point.paidAmount += bill.amount;
+      else point.outstandingAmount += bill.amount;
+      monthly.set(bill.month, point);
+
+      billCount += 1;
+      billedAmount += bill.amount;
+      if (bill.status === 'paid') paidAmount += bill.amount;
+      else outstandingAmount += bill.amount;
+    }
+  }
+
+  const points = Array.from(monthly.entries())
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([, point]) => ({
+      ...point,
+      billedAmount: round2(point.billedAmount),
+      paidAmount: round2(point.paidAmount),
+      outstandingAmount: round2(point.outstandingAmount),
+    }));
+
+  return {
+    points,
+    billCount,
+    billedAmount: round2(billedAmount),
+    paidAmount: round2(paidAmount),
+    outstandingAmount: round2(outstandingAmount),
   };
 }

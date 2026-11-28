@@ -5,11 +5,65 @@ import type { Alert, AlertStatus } from '../../../shared/types';
 import type { ZoneAlertsQuery } from '../types';
 
 const ALERT_SEARCH_FIELDS = ['id', 'title', 'message', 'meterId'];
+const MAX_OPEN_ALERT_ROWS = 2000;
+
+function getAlertSortValue(alert: Alert, sortBy: string): string {
+  switch (sortBy) {
+    case 'title': return alert.title;
+    case 'severity': return alert.severity;
+    case 'status': return alert.status;
+    case 'meterNumber': return alert.meterNumber ?? '';
+    case 'createdAt':
+    default: return alert.createdAt;
+  }
+}
 
 export async function getZoneAlertsPage(
   query: ZoneAlertsQuery,
   signal?: AbortSignal,
 ): Promise<JsonServerPage<Alert>> {
+  if (query.status === 'open') {
+    const openStatuses: AlertStatus[] = ['pending', 'acknowledged'];
+    const pages = await Promise.all(openStatuses.map((status) =>
+      fetchJsonServerPage<Alert>(
+        '/alerts',
+        {
+          page: 1,
+          limit: MAX_OPEN_ALERT_ROWS,
+          sortBy: query.sortBy ?? 'createdAt',
+          sortOrder: query.sortOrder ?? 'desc',
+          search: query.search,
+          filters: {
+            zoneId: query.zoneId,
+            severity: query.severity,
+            status,
+            meterId: query.meterId,
+          },
+        },
+        signal,
+        { searchFields: ALERT_SEARCH_FIELDS },
+      ),
+    ));
+
+    const sortBy = query.sortBy ?? 'createdAt';
+    const sortOrder = query.sortOrder ?? 'desc';
+    const data = pages.flatMap((page) => page.data).sort((left, right) => {
+      const comparison = getAlertSortValue(left, sortBy).localeCompare(
+        getAlertSortValue(right, sortBy),
+        undefined,
+        { numeric: true, sensitivity: 'base' },
+      );
+      return sortOrder === 'asc' ? comparison : -comparison;
+    });
+    const page = Math.max(1, Math.trunc(query.page ?? 1));
+    const limit = Math.max(1, Math.trunc(query.limit ?? 10));
+
+    return {
+      data: data.slice((page - 1) * limit, page * limit),
+      total: pages.reduce((total, result) => total + result.total, 0),
+    };
+  }
+
   return fetchJsonServerPage<Alert>(
     '/alerts',
     {

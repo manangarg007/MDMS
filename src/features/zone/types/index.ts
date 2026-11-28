@@ -60,7 +60,7 @@ export interface ZoneMetersQuery {
   sortBy?: string;
   sortOrder?: SortOrder;
   search?: string;
-  status?: MeterStatus;
+  status?: MeterStatus | 'inactive' | 'tampered';
   tariffCategory?: TariffCategory;
 }
 
@@ -129,6 +129,21 @@ export interface ZoneReportData {
   meterCount: number;
 }
 
+export interface ZoneBillingPoint {
+  label: string;
+  billedAmount: number;
+  paidAmount: number;
+  outstandingAmount: number;
+}
+
+export interface ZoneBillingSummary {
+  points: ZoneBillingPoint[];
+  billCount: number;
+  billedAmount: number;
+  paidAmount: number;
+  outstandingAmount: number;
+}
+
 export interface ZoneAlertsQuery {
   zoneId: string;
   page?: number;
@@ -137,7 +152,7 @@ export interface ZoneAlertsQuery {
   sortOrder?: SortOrder;
   search?: string;
   severity?: AlertSeverity;
-  status?: AlertStatus;
+  status?: AlertStatus | 'open';
   meterId?: string;
 }
 

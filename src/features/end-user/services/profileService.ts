@@ -1,8 +1,18 @@
 import http from '../../../services/http';
 import type { User, Zone } from '../../../shared/types';
 
-export async function getUserById(id: string): Promise<User> {
-  const response = await http.get<User>(`/users/${encodeURIComponent(id)}`);
+export async function getUserById(id: string, signal?: AbortSignal): Promise<User> {
+  const response = await http.get<User>(`/users/${encodeURIComponent(id)}`, { signal });
+  return response.data;
+}
+
+export type UpdateUserProfileInput = Partial<Pick<User, 'name' | 'email' | 'phone'>>;
+
+export async function updateUserProfile(
+  id: string,
+  payload: UpdateUserProfileInput,
+): Promise<User> {
+  const response = await http.patch<User>(`/users/${encodeURIComponent(id)}`, payload);
   return response.data;
 }
 

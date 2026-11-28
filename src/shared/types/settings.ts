@@ -3,6 +3,9 @@ export interface ZoneSettings {
   zoneId: string;
   highConsumptionThreshold: number;
   lowConsumptionThreshold: number;
+  lowVoltageThreshold?: number | null;
+  highVoltageThreshold?: number | null;
+  tamperAlertsEnabled?: boolean;
   abnormalFrequencyMinutes: number;
   inactiveMeterHours: number;
   emailNotifications: boolean;
