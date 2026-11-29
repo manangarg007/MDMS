@@ -136,7 +136,3 @@ export async function updateMeterStatus(
 ): Promise<Meter> {
   return updateMeter(meterId, { status });
 }
-
-export async function deleteMeter(meterId: string): Promise<void> {
-  await http.delete(`/meters/${encodeURIComponent(meterId)}`);
-}

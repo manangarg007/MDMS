@@ -42,6 +42,7 @@ export interface ZoneKpiSummary {
   tamperedMeters: number;
   totalUsers: number;
   monthlyConsumptionKwh: number;
+  averageUsageKwh: number;
   previousMonthlyConsumptionKwh: number;
   openAlerts: number;
   pendingAlerts: number;

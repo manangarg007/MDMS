@@ -7,6 +7,11 @@ import type { ZoneAlertsQuery } from '../types';
 const ALERT_SEARCH_FIELDS = ['id', 'title', 'message', 'meterId'];
 const MAX_OPEN_ALERT_ROWS = 2000;
 
+export async function getZoneOpenAlertCount(zoneId: string, signal?: AbortSignal): Promise<number> {
+  const result = await getZoneAlertsPage({ zoneId, status: 'open', page: 1, limit: 1 }, signal);
+  return result.total;
+}
+
 function getAlertSortValue(alert: Alert, sortBy: string): string {
   switch (sortBy) {
     case 'title': return alert.title;

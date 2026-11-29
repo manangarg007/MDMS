@@ -42,7 +42,7 @@ export async function getZoneKpiSummary(
   zoneId: string,
   signal?: AbortSignal,
 ): Promise<ZoneKpiSummary> {
-  const [metersRes, usersRes, alertsRes, monthTrend] = await Promise.all([
+  const [metersRes, usersRes, alertsRes, monthTrend, yearTrend] = await Promise.all([
     http.get<Meter[]>('/meters', {
       params: { zoneId },
       signal,
@@ -56,6 +56,7 @@ export async function getZoneKpiSummary(
       signal,
     }),
     getZoneConsumptionTrend(zoneId, 'month', signal),
+    getZoneConsumptionTrend(zoneId, 'year', signal),
   ]);
 
   const meters = metersRes.data;
@@ -94,6 +95,9 @@ export async function getZoneKpiSummary(
     monthlyConsumptionKwh += point.value;
     previousMonthlyConsumptionKwh += point.previousValue ?? 0;
   }
+  const averageUsageKwh = yearTrend.length
+    ? yearTrend.reduce((sum, point) => sum + point.value, 0) / yearTrend.length
+    : 0;
 
   return {
     totalMeters: meters.length,
@@ -103,6 +107,7 @@ export async function getZoneKpiSummary(
     tamperedMeters: tamperedMeterIds.size,
     totalUsers: users.length,
     monthlyConsumptionKwh: round2(monthlyConsumptionKwh),
+    averageUsageKwh: round2(averageUsageKwh),
     previousMonthlyConsumptionKwh: round2(previousMonthlyConsumptionKwh),
     openAlerts,
     pendingAlerts,

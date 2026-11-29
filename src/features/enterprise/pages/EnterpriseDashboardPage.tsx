@@ -18,7 +18,6 @@ import {
   PageHeader,
   StatCard,
   StatusBadge,
-  TimeRangeToggle,
 } from '../../../shared/components';
 import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
 import type { Alert, ChartSeriesPoint, TimeRange } from '../../../shared/types';
@@ -31,19 +30,6 @@ import type { EnterpriseDashboardOverview, ZoneComparisonItem } from '../types';
 
 function formatKwh(value: number): string {
   return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(value)} kWh`;
-}
-
-function formatInr(value: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
-function calculateDeltaPercent(current: number, previous: number): number | null {
-  if (previous <= 0) return null;
-  return Math.round(((current - previous) / previous) * 1000) / 10;
 }
 
 function formatRelativeTime(isoString: string): string {
@@ -70,7 +56,7 @@ function EnterpriseDashboardSkeleton() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 4 }, (_, index) => (
           <SkeletonCard key={index} />
         ))}
@@ -103,7 +89,7 @@ interface OrgConsumptionChartProps {
   points: ChartSeriesPoint[];
 }
 
-function OrgConsumptionChart({ points }: OrgConsumptionChartProps) {
+export function OrgConsumptionChart({ points }: OrgConsumptionChartProps) {
   const gradientId = useId();
 
   if (points.length === 0) {
@@ -393,11 +379,6 @@ export default function EnterpriseDashboardPage() {
   const { kpis, recentCriticalAlerts } = overview;
   const activeRatio =
     kpis.totalMeters > 0 ? Math.round((kpis.activeMeters / kpis.totalMeters) * 100) : 0;
-  const consumptionDelta = calculateDeltaPercent(
-    kpis.monthlyConsumptionKwh,
-    kpis.previousMonthlyConsumptionKwh,
-  );
-
   return (
     <section className="space-y-6">
       <PageHeader
@@ -463,31 +444,9 @@ export default function EnterpriseDashboardPage() {
         />
 
         <StatCard
-          title="Monthly Consumption"
-          value={formatKwh(kpis.monthlyConsumptionKwh)}
-          trend={
-            consumptionDelta !== null
-              ? {
-                  value: `${Math.abs(consumptionDelta)}%`,
-                  direction:
-                    consumptionDelta > 0 ? 'up' : consumptionDelta < 0 ? 'down' : 'flat',
-                  tone: consumptionDelta < 0 ? 'positive' : 'neutral',
-                  description: 'vs last month',
-                }
-              : undefined
-          }
-          description={consumptionDelta === null ? 'Current billing period' : undefined}
-          icon={
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
-              <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" strokeLinejoin="round" />
-            </svg>
-          }
-        />
-
-        <StatCard
-          title="Monthly Revenue"
-          value={formatInr(kpis.monthlyRevenue)}
-          description={`${formatInr(kpis.paidRevenue)} collected · ${kpis.openAlerts} open alerts`}
+          title="Critical Alerts"
+          value={kpis.criticalAlerts}
+          description="Across all distribution zones"
           icon={
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
               <path d="M6 4h12M6 9h12M9 4c3 0 5 2 5 5s-2 5-5 5H6l8 7" strokeLinecap="round" strokeLinejoin="round" />
@@ -496,28 +455,10 @@ export default function EnterpriseDashboardPage() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ChartCard
-          title="Organization Consumption Trend"
-          description="Aggregated consumption across all zones compared to the prior period."
-          actions={
-            <TimeRangeToggle
-              value={chartRange}
-              onChange={setChartRange}
-              ariaLabel="Select enterprise consumption time range"
-            />
-          }
-        >
-          {chartLoading ? (
-            <Skeleton className="h-[260px] w-full rounded-lg" />
-          ) : (
-            <OrgConsumptionChart points={trendPoints} />
-          )}
-        </ChartCard>
-
+      <div>
         <ChartCard
           title="Cross-Zone Consumption Comparison"
-          description={`Energy usage by zone (${chartRange}).`}
+          description={`Average consumption per meter by zone (${chartRange}).`}
           actions={
             <Link
               to="/enterprise/zones"

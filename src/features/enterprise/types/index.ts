@@ -132,6 +132,7 @@ export interface EnterpriseUsersQuery {
   sortOrder?: SortOrder;
   search?: string;
   role?: UserRole;
+  roleGroup?: 'admins' | 'consumers';
   zoneId?: string;
   status?: UserStatus;
 }

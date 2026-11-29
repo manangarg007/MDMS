@@ -20,9 +20,8 @@ import {
 } from '../../../shared/components';
 import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
 import { DEMO_ZONE_ID } from '../../../shared/config/demo';
-import type { Alert, ChartSeriesPoint, TimeRange } from '../../../shared/types';
+import type { ChartSeriesPoint, TimeRange } from '../../../shared/types';
 import {
-  getZoneAlertsPage,
   getZoneConsumptionTrend,
   getZoneDashboardOverview,
 } from '../services';
@@ -31,7 +30,6 @@ import type { ZoneDashboardOverview } from '../types';
 // ─── constants ───────────────────────────────────────────────────────────────
 
 const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
-const RECENT_ALERTS_LIMIT = 5;
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -59,16 +57,6 @@ function calculateDeltaPercent(
 ): number | null {
   if (previous <= 0) return null;
   return Math.round(((current - previous) / previous) * 1000) / 10;
-}
-
-function formatRelativeTime(isoString: string): string {
-  const diffMs = Date.now() - new Date(isoString).getTime();
-  const diffMins = Math.floor(diffMs / 60_000);
-  if (diffMins < 60) return `${diffMins}m ago`;
-  const diffHrs = Math.floor(diffMins / 60);
-  if (diffHrs < 24) return `${diffHrs}h ago`;
-  const diffDays = Math.floor(diffHrs / 24);
-  return `${diffDays}d ago`;
 }
 
 // ─── skeleton ────────────────────────────────────────────────────────────────
@@ -111,75 +99,6 @@ function ZoneDashboardSkeleton() {
         </div>
       </div>
     </div>
-  );
-}
-
-// ─── meter status mini-bar ────────────────────────────────────────────────────
-
-interface MeterStatusRowProps {
-  active: number;
-  maintenance: number;
-  inactive: number;
-  tampered: number;
-}
-
-function MeterStatusRow({
-  active,
-  maintenance,
-  inactive,
-  tampered,
-}: MeterStatusRowProps) {
-  const chips: { label: string; count: number; status: string }[] = [
-    { label: 'Active', count: active, status: 'active' },
-    { label: 'Maintenance', count: maintenance, status: 'maintenance' },
-    { label: 'Inactive', count: inactive, status: 'inactive' },
-    { label: 'Tampered', count: tampered, status: 'tampered' },
-  ];
-
-  return (
-    <div className="flex flex-wrap gap-2">
-      {chips.map(({ label, count, status }) => (
-        <span
-          key={status}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 text-sm"
-        >
-          <StatusBadge status={status} size="sm" label={label} />
-          <span className="font-semibold text-[var(--text-primary)]">
-            {count}
-          </span>
-        </span>
-      ))}
-    </div>
-  );
-}
-
-// ─── recent alert row ─────────────────────────────────────────────────────────
-
-interface AlertRowProps {
-  alert: Alert;
-}
-
-function AlertRow({ alert }: AlertRowProps) {
-  return (
-    <li className="flex items-start gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-[var(--text-primary)]">
-          {alert.title}
-        </p>
-        {alert.meterId ? (
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Meter {alert.meterNumber ?? alert.meterId}
-          </p>
-        ) : null}
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <StatusBadge status={alert.severity} size="sm" />
-        <StatusBadge status={alert.status} size="sm" />
-      </div>
-      <span className="shrink-0 text-xs text-[var(--text-muted)]">
-        {formatRelativeTime(alert.createdAt)}
-      </span>
-    </li>
   );
 }
 
@@ -319,10 +238,6 @@ export default function ZoneDashboardPage() {
   const [chartPoints, setChartPoints] = useState<ChartSeriesPoint[]>([]);
   const [chartLoading, setChartLoading] = useState(false);
 
-  // recent alerts
-  const [recentAlerts, setRecentAlerts] = useState<Alert[]>([]);
-  const [alertsLoading, setAlertsLoading] = useState(true);
-
   const handleRetry = useCallback(() => {
     setReloadCount((prev) => prev + 1);
   }, []);
@@ -406,40 +321,6 @@ export default function ZoneDashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoneId, chartRange]);
 
-  // ── effect: load recent alerts ────────────────────────────────────────────
-  useEffect(() => {
-    const controller = new AbortController();
-    let cancelled = false;
-
-    async function loadAlerts() {
-      setAlertsLoading(true);
-      try {
-        const page = await getZoneAlertsPage(
-          {
-            zoneId,
-            page: 1,
-            limit: RECENT_ALERTS_LIMIT,
-            sortBy: 'createdAt',
-            sortOrder: 'desc',
-          },
-          controller.signal,
-        );
-        if (!cancelled) setRecentAlerts(page.data);
-      } catch {
-        // non-critical: show empty state
-      } finally {
-        if (!cancelled) setAlertsLoading(false);
-      }
-    }
-
-    void loadAlerts();
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [zoneId, reloadCount]);
-
   // ── loading state ─────────────────────────────────────────────────────────
   if (overviewLoading) {
     return <ZoneDashboardSkeleton />;
@@ -481,7 +362,7 @@ export default function ZoneDashboardPage() {
       : 0;
   const consumptionDelta = calculateDeltaPercent(
     kpis.monthlyConsumptionKwh,
-    kpis.previousMonthlyConsumptionKwh,
+    kpis.averageUsageKwh,
   );
 
   return (
@@ -502,40 +383,23 @@ export default function ZoneDashboardPage() {
         actions={
           <>
             <Link
-              to="/zone/meters"
+              to={`/zone/meters?action=add&zoneId=${encodeURIComponent(zone.id)}`}
               className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-card-hover)]"
             >
-              Zone Meters
+              Add meter
             </Link>
             <Link
-              to="/zone/alerts"
+              to="/zone/reports"
               className="inline-flex items-center rounded-lg bg-[var(--accent)] px-3.5 py-2 text-sm font-medium text-white transition hover:opacity-90"
             >
-              View Alerts
+              Generate report
             </Link>
           </>
         }
       />
 
       {/* ── KPI stat cards ── */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          title="Total Meters"
-          value={kpis.totalMeters}
-          description={`${kpis.totalUsers} customers in zone`}
-          icon={
-            <svg
-              className="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.75}
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 12l4-3M12 7v2" strokeLinecap="round" />
-            </svg>
-          }
-        />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
         <StatCard
           title="Active Meters"
@@ -568,8 +432,8 @@ export default function ZoneDashboardPage() {
         />
 
         <StatCard
-          title="Monthly Consumption"
-          value={formatKwh(kpis.monthlyConsumptionKwh)}
+          title="Average Usage This Month"
+          value={formatKwh(kpis.averageUsageKwh)}
           trend={
             consumptionDelta !== null
               ? {
@@ -581,7 +445,7 @@ export default function ZoneDashboardPage() {
                         ? 'down'
                         : 'flat',
                   tone: consumptionDelta < 0 ? 'positive' : 'neutral',
-                  description: 'vs last month',
+                  description: 'vs monthly average',
                 }
               : undefined
           }
@@ -602,10 +466,10 @@ export default function ZoneDashboardPage() {
         />
 
         <StatCard
-          title="Open Alerts"
-          value={kpis.openAlerts}
+          title="Pending Alerts"
+          value={kpis.pendingAlerts}
           trend={{
-            value: `${kpis.pendingAlerts} pending`,
+            value: `${kpis.openAlerts} open`,
             direction: kpis.pendingAlerts > 0 ? 'up' : 'flat',
             tone: kpis.pendingAlerts > 0 ? 'negative' : 'positive',
             description: `${kpis.tamperedMeters} tamper alert(s)`,
@@ -646,55 +510,6 @@ export default function ZoneDashboardPage() {
         )}
       </ChartCard>
 
-      {/* ── meter status breakdown + recent alerts ── */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* meter status mini-overview */}
-        <ChartCard
-          title="Meter Status Breakdown"
-          description="Live count of meters by operational status"
-        >
-          <MeterStatusRow
-            active={kpis.activeMeters}
-            maintenance={kpis.maintenanceMeters}
-            inactive={kpis.inactiveMeters}
-            tampered={kpis.tamperedMeters}
-          />
-        </ChartCard>
-
-        {/* recent alerts */}
-        <ChartCard
-          title="Recent Alerts"
-          description={`Latest ${RECENT_ALERTS_LIMIT} alerts in this zone`}
-          actions={
-            <Link
-              to="/zone/alerts"
-              className="text-sm font-medium text-[var(--accent)] transition hover:underline"
-            >
-              View all →
-            </Link>
-          }
-        >
-          {alertsLoading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 3 }, (_, i) => (
-                <Skeleton key={i} className="h-14 w-full rounded-lg" />
-              ))}
-            </div>
-          ) : recentAlerts.length === 0 ? (
-            <EmptyState
-              title="No recent alerts"
-              description="This zone has no open or recent alerts."
-              className="min-h-40 border-0 bg-transparent"
-            />
-          ) : (
-            <ul className="space-y-2.5">
-              {recentAlerts.map((alert) => (
-                <AlertRow key={alert.id} alert={alert} />
-              ))}
-            </ul>
-          )}
-        </ChartCard>
-      </div>
     </section>
   );
 }

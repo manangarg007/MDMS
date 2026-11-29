@@ -14,13 +14,12 @@ import type { JsonServerTableQuery } from '../../../services/tableQuery';
 import type { TableColumn, TableRowAction, Zone, ZoneStatus } from '../../../shared/types';
 import {
   createZone,
-  deleteZone,
   getEnterpriseZonesPage,
   updateZone,
   updateZoneStatus,
 } from '../services';
 
-type ZoneActionKind = 'deactivate' | 'activate' | 'delete';
+type ZoneActionKind = 'deactivate' | 'activate';
 
 interface ZoneFormValues {
   name: string;
@@ -214,12 +213,6 @@ export default function EnterpriseZonesPage() {
         hidden: (zone) => zone.status === 'active',
         onClick: (zone) => setPendingAction({ zone, kind: 'activate' }),
       },
-      {
-        id: 'delete',
-        label: 'Delete',
-        variant: 'danger',
-        onClick: (zone) => setPendingAction({ zone, kind: 'delete' }),
-      },
     ],
     [navigate, openEditModal],
   );
@@ -275,17 +268,12 @@ export default function EnterpriseZonesPage() {
     const { zone, kind } = pendingAction;
 
     try {
-      if (kind === 'delete') {
-        await deleteZone(zone.id);
-        showToast({ type: 'success', message: `Zone "${zone.name}" deleted.` });
-      } else {
-        const nextStatus: ZoneStatus = kind === 'activate' ? 'active' : 'deactivated';
-        await updateZoneStatus(zone.id, nextStatus);
-        showToast({
-          type: 'success',
-          message: `Zone "${zone.name}" ${kind === 'activate' ? 'activated' : 'deactivated'}.`,
-        });
-      }
+      const nextStatus: ZoneStatus = kind === 'activate' ? 'active' : 'deactivated';
+      await updateZoneStatus(zone.id, nextStatus);
+      showToast({
+        type: 'success',
+        message: `Zone "${zone.name}" ${kind === 'activate' ? 'activated' : 'deactivated'}.`,
+      });
 
       setPendingAction(null);
       setRefreshKey((current) => current + 1);
@@ -298,18 +286,14 @@ export default function EnterpriseZonesPage() {
   }
 
   const confirmTitle =
-    pendingAction?.kind === 'delete'
-      ? 'Delete zone'
-      : pendingAction?.kind === 'activate'
-        ? 'Activate zone'
-        : 'Deactivate zone';
+    pendingAction?.kind === 'activate'
+      ? 'Activate zone'
+      : 'Deactivate zone';
 
   const confirmMessage = pendingAction
-    ? pendingAction.kind === 'delete'
-      ? `Are you sure you want to permanently delete "${pendingAction.zone.name}" (${pendingAction.zone.id})?`
-      : pendingAction.kind === 'activate'
-        ? `Activate "${pendingAction.zone.name}" (${pendingAction.zone.id}) so its operations resume?`
-        : `Deactivate "${pendingAction.zone.name}" (${pendingAction.zone.id})?`
+    ? pendingAction.kind === 'activate'
+      ? `Activate "${pendingAction.zone.name}" (${pendingAction.zone.id}) so its operations resume?`
+      : `Deactivate "${pendingAction.zone.name}" (${pendingAction.zone.id})?`
     : '';
 
   return (
@@ -492,14 +476,8 @@ export default function EnterpriseZonesPage() {
         onConfirm={() => void handleConfirmAction()}
         title={confirmTitle}
         message={confirmMessage}
-        confirmLabel={
-          pendingAction?.kind === 'delete'
-            ? 'Delete'
-            : pendingAction?.kind === 'activate'
-              ? 'Activate'
-              : 'Deactivate'
-        }
-        tone={pendingAction?.kind === 'delete' ? 'danger' : 'default'}
+        confirmLabel={pendingAction?.kind === 'activate' ? 'Activate' : 'Deactivate'}
+        tone="default"
         isLoading={isActionLoading}
       />
     </section>

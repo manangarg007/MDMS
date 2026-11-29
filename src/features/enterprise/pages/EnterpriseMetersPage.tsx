@@ -1,41 +1,40 @@
 import axios from 'axios';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ConfirmDialog,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
+  ChartCard,
+  ChartWrapper,
   DataTable,
   Modal,
   PageHeader,
   StatusBadge,
-  useToast,
+  TimeRangeToggle,
 } from '../../../shared/components';
 import type { DataTableFilter, DataTableServerConfig } from '../../../shared/components';
 import type { JsonServerTableQuery } from '../../../services/tableQuery';
 import type {
   Meter,
-  MeterStatus,
   TableColumn,
   TableRowAction,
-  TariffCategory,
+  TimeRange,
   Zone,
 } from '../../../shared/types';
 import {
-  assignMeterToZone,
+  getEnterpriseZoneComparison,
   getEnterpriseMetersPage,
   getEnterpriseZonesPage,
-  updateEnterpriseMeterStatus,
 } from '../services';
+import type { ZoneComparisonItem } from '../types';
 
-type MeterStatusFilter = 'active' | 'inactive' | 'tampered' | 'maintenance';
-type MeterStatusActionKind = 'activate' | 'maintenance' | 'deactivate';
-
-interface PendingStatusAction {
-  meter: Meter;
-  kind: MeterStatusActionKind;
-  nextStatus: MeterStatus;
-}
-
+type MeterStatusFilter = 'active' | 'inactive';
 const STATUS_FILTER: DataTableFilter<Meter> = {
   key: 'status',
   accessorKey: 'status',
@@ -43,33 +42,11 @@ const STATUS_FILTER: DataTableFilter<Meter> = {
   options: [
     { label: 'Active', value: 'active' },
     { label: 'Inactive', value: 'inactive' },
-    { label: 'Tampered', value: 'tampered' },
-    { label: 'Maintenance', value: 'maintenance' },
-  ],
-};
-
-const TARIFF_FILTER: DataTableFilter<Meter> = {
-  key: 'tariffCategory',
-  accessorKey: 'tariffCategory',
-  label: 'Tariff',
-  options: [
-    { label: 'Residential', value: 'residential' },
-    { label: 'Commercial', value: 'commercial' },
-    { label: 'Industrial', value: 'industrial' },
   ],
 };
 
 function isMeterStatusFilter(value: string): value is MeterStatusFilter {
-  return (
-    value === 'active' ||
-    value === 'inactive' ||
-    value === 'tampered' ||
-    value === 'maintenance'
-  );
-}
-
-function isTariffCategory(value: string): value is TariffCategory {
-  return value === 'residential' || value === 'commercial' || value === 'industrial';
+  return value === 'active' || value === 'inactive';
 }
 
 function getStringFilter(query: JsonServerTableQuery, key: string): string | undefined {
@@ -88,15 +65,6 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
     render: (meter) => meter.ownerName ?? meter.ownerId,
   },
   {
-    key: 'tariffCategory',
-    accessorKey: 'tariffCategory',
-    header: 'Tariff',
-    sortable: true,
-    render: (meter) => (
-      <span className="capitalize">{meter.tariffCategory}</span>
-    ),
-  },
-  {
     key: 'lastReading',
     accessorKey: 'lastReading',
     header: 'Last Reading',
@@ -104,7 +72,6 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
     align: 'right',
     render: (meter) => `${meter.lastReading.toLocaleString('en-IN')} kWh`,
   },
-  { key: 'installedDate', accessorKey: 'installedDate', header: 'Installed', sortable: true },
   {
     key: 'status',
     accessorKey: 'status',
@@ -125,23 +92,20 @@ const ZONE_COLUMN: TableColumn<Meter> = {
 };
 
 export default function EnterpriseMetersPage() {
-  const { showToast } = useToast();
-
   const [zones, setZones] = useState<Zone[]>([]);
+  const [zoneConsumption, setZoneConsumption] = useState<ZoneComparisonItem[]>([]);
+  const [consumptionRange, setConsumptionRange] = useState<TimeRange>('month');
+  const [consumptionLoading, setConsumptionLoading] = useState(true);
+  const [consumptionError, setConsumptionError] = useState<string | null>(null);
   const [query, setQuery] = useState<JsonServerTableQuery>({
     page: 1,
     limit: 10,
     sortBy: 'id',
     sortOrder: 'asc',
   });
-  const [refreshKey, setRefreshKey] = useState(0);
+  const refreshKey = 0;
 
   const [selectedMeter, setSelectedMeter] = useState<Meter | null>(null);
-  const [targetZoneId, setTargetZoneId] = useState('');
-  const [isReassigning, setIsReassigning] = useState(false);
-
-  const [pendingAction, setPendingAction] = useState<PendingStatusAction | null>(null);
-  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -171,6 +135,31 @@ export default function EnterpriseMetersPage() {
     };
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
+    async function loadZoneConsumption() {
+      setConsumptionLoading(true);
+      setConsumptionError(null);
+      try {
+        const result = await getEnterpriseZoneComparison(consumptionRange, controller.signal);
+        if (!cancelled) setZoneConsumption(result);
+      } catch (err: unknown) {
+        if (cancelled || axios.isCancel(err) || controller.signal.aborted) return;
+        setConsumptionError(err instanceof Error ? err.message : 'Unable to load zone consumption.');
+      } finally {
+        if (!cancelled) setConsumptionLoading(false);
+      }
+    }
+
+    void loadZoneConsumption();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [consumptionRange]);
+
   const zoneFilter = useMemo<DataTableFilter<Meter>>(
     () => ({
       key: 'zoneId',
@@ -188,7 +177,6 @@ export default function EnterpriseMetersPage() {
   const loadMeters = useCallback(
     (tableQuery: JsonServerTableQuery, signal: AbortSignal) => {
       const rawStatus = getStringFilter(tableQuery, 'status');
-      const rawTariff = getStringFilter(tableQuery, 'tariffCategory');
 
       return getEnterpriseMetersPage(
         {
@@ -199,8 +187,6 @@ export default function EnterpriseMetersPage() {
           search: tableQuery.search,
           zoneId: getStringFilter(tableQuery, 'zoneId'),
           status: rawStatus && isMeterStatusFilter(rawStatus) ? rawStatus : undefined,
-          tariffCategory:
-            rawTariff && isTariffCategory(rawTariff) ? rawTariff : undefined,
         },
         signal,
       );
@@ -220,111 +206,29 @@ export default function EnterpriseMetersPage() {
 
   const openDetailsModal = useCallback((meter: Meter) => {
     setSelectedMeter(meter);
-    setTargetZoneId(meter.zoneId);
   }, []);
 
   const closeDetailsModal = useCallback(() => {
-    if (!isReassigning) {
-      setSelectedMeter(null);
-    }
-  }, [isReassigning]);
+    setSelectedMeter(null);
+  }, []);
 
   const rowActions = useMemo<TableRowAction<Meter>[]>(
     () => [
       {
         id: 'details',
-        label: 'Details & Reassign',
+        label: 'View Details',
         onClick: openDetailsModal,
-      },
-      {
-        id: 'activate',
-        label: 'Activate',
-        hidden: (meter) => meter.status === 'active',
-        onClick: (meter) =>
-          setPendingAction({ meter, kind: 'activate', nextStatus: 'active' }),
-      },
-      {
-        id: 'maintenance',
-        label: 'Set Maintenance',
-        hidden: (meter) => meter.status === 'maintenance',
-        onClick: (meter) =>
-          setPendingAction({ meter, kind: 'maintenance', nextStatus: 'maintenance' }),
-      },
-      {
-        id: 'deactivate',
-        label: 'Deactivate',
-        variant: 'danger',
-        hidden: (meter) => meter.status === 'deactivated',
-        onClick: (meter) =>
-          setPendingAction({ meter, kind: 'deactivate', nextStatus: 'deactivated' }),
       },
     ],
     [openDetailsModal],
   );
 
-  async function handleReassignZone(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!selectedMeter || !targetZoneId) return;
-
-    setIsReassigning(true);
-    const matchedZone = zones.find((zone) => zone.id === targetZoneId);
-
-    try {
-      await assignMeterToZone(selectedMeter.id, targetZoneId, matchedZone?.name);
-      showToast({
-        type: 'success',
-        message: `Meter ${selectedMeter.meterNumber} assigned to ${matchedZone?.name ?? targetZoneId}.`,
-      });
-      setSelectedMeter(null);
-      setRefreshKey((current) => current + 1);
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Unable to reassign meter zone.';
-      showToast({ type: 'error', message });
-    } finally {
-      setIsReassigning(false);
-    }
-  }
-
-  async function handleConfirmStatusChange() {
-    if (!pendingAction) return;
-    setIsUpdatingStatus(true);
-
-    const { meter, nextStatus } = pendingAction;
-
-    try {
-      await updateEnterpriseMeterStatus(meter.id, nextStatus);
-      showToast({
-        type: 'success',
-        message: `Meter ${meter.meterNumber} status updated to ${nextStatus === 'deactivated' ? 'inactive' : nextStatus}.`,
-      });
-      setPendingAction(null);
-      setRefreshKey((current) => current + 1);
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Unable to update meter status.';
-      showToast({ type: 'error', message });
-    } finally {
-      setIsUpdatingStatus(false);
-    }
-  }
-
-  const confirmTitle =
-    pendingAction?.kind === 'activate'
-      ? 'Activate meter'
-      : pendingAction?.kind === 'maintenance'
-        ? 'Move meter to maintenance'
-        : 'Deactivate meter';
-
-  const confirmMessage = pendingAction
-    ? `Change status of meter ${pendingAction.meter.meterNumber} (${pendingAction.meter.id}) to "${pendingAction.nextStatus === 'deactivated' ? 'inactive' : pendingAction.nextStatus}"?`
-    : '';
 
   return (
     <section className="space-y-6">
       <PageHeader
         title="Meter Management"
-        subtitle="Cross-zone smart meter directory, zone reassignment, and lifecycle status control."
+        subtitle="Cross-zone smart meter directory and consumption overview."
         actions={
           <Link
             to="/enterprise/zones"
@@ -335,11 +239,54 @@ export default function EnterpriseMetersPage() {
         }
       />
 
+      <ChartCard
+        title="Consumption by Zone"
+        description="Compare energy consumption across all zones for the selected period."
+        actions={
+          <TimeRangeToggle
+            value={consumptionRange}
+            onChange={setConsumptionRange}
+            ariaLabel="Select consumption comparison period"
+          />
+        }
+      >
+        {consumptionLoading ? (
+          <p className="py-12 text-center text-sm text-[var(--text-secondary)]" role="status">
+            Loading zone consumption…
+          </p>
+        ) : consumptionError ? (
+          <p className="py-12 text-center text-sm text-[var(--status-danger-text)]" role="alert">
+            {consumptionError}
+          </p>
+        ) : zoneConsumption.length === 0 ? (
+          <p className="py-12 text-center text-sm text-[var(--text-secondary)]">
+            No zone consumption data is available for this period.
+          </p>
+        ) : (
+          <ChartWrapper height={280}>
+            {(theme) => (
+              <BarChart data={zoneConsumption} margin={{ top: 8, right: 12, left: 8, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={theme.gridColor} vertical={false} />
+                <XAxis dataKey="zoneName" tick={{ fill: theme.axisColor, fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: theme.axisColor, fontSize: 11 }} axisLine={false} tickLine={false} width={52} />
+                <Tooltip
+                  contentStyle={theme.tooltipContentStyle}
+                  labelStyle={theme.tooltipLabelStyle}
+                  itemStyle={theme.tooltipItemStyle}
+                  formatter={(value) => [`${Number(value).toLocaleString('en-IN')} kWh`, 'Consumption']}
+                />
+                <Bar dataKey="monthlyConsumptionKwh" name="Consumption" fill="var(--accent)" radius={[5, 5, 0, 0]} />
+              </BarChart>
+            )}
+          </ChartWrapper>
+        )}
+      </ChartCard>
+
       <DataTable<Meter>
         columns={METER_COLUMNS}
         zoneColumn={ZONE_COLUMN}
         zoneFilter={zoneFilter}
-        filters={[STATUS_FILTER, TARIFF_FILTER]}
+        filters={[STATUS_FILTER]}
         searchPlaceholder="Search meters by ID, meter number, owner, zone, or address..."
         getRowId={(meter) => meter.id}
         rowActions={rowActions}
@@ -355,29 +302,13 @@ export default function EnterpriseMetersPage() {
         description={selectedMeter ? `Meter ID ${selectedMeter.id}` : undefined}
         size="md"
         footer={
-          <>
-            <button
-              type="button"
-              onClick={closeDetailsModal}
-              disabled={isReassigning}
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
-            >
-              Close
-            </button>
-            <button
-              type="submit"
-              form="enterprise-meter-reassign-form"
-              disabled={
-                isReassigning ||
-                !selectedMeter ||
-                !targetZoneId ||
-                targetZoneId === selectedMeter.zoneId
-              }
-              className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isReassigning ? 'Updating…' : 'Save Zone Assignment'}
-            </button>
-          </>
+          <button
+            type="button"
+            onClick={closeDetailsModal}
+            className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+          >
+            Close
+          </button>
         }
       >
         {selectedMeter ? (
@@ -422,55 +353,9 @@ export default function EnterpriseMetersPage() {
               </div>
             </dl>
 
-            <form
-              id="enterprise-meter-reassign-form"
-              onSubmit={(event) => void handleReassignZone(event)}
-              className="space-y-2"
-            >
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-                Assigned Zone
-                <select
-                  required
-                  value={targetZoneId}
-                  onChange={(event) => setTargetZoneId(event.target.value)}
-                  className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-                >
-                  {zones.length === 0 ? (
-                    <option value={selectedMeter.zoneId}>
-                      {selectedMeter.zoneName ?? selectedMeter.zoneId}
-                    </option>
-                  ) : (
-                    zones.map((zone) => (
-                      <option key={zone.id} value={zone.id}>
-                        {zone.name} ({zone.id})
-                      </option>
-                    ))
-                  )}
-                </select>
-              </label>
-            </form>
           </div>
         ) : null}
       </Modal>
-
-      <ConfirmDialog
-        isOpen={pendingAction !== null}
-        onClose={() => {
-          if (!isUpdatingStatus) setPendingAction(null);
-        }}
-        onConfirm={() => void handleConfirmStatusChange()}
-        title={confirmTitle}
-        message={confirmMessage}
-        confirmLabel={
-          pendingAction?.kind === 'activate'
-            ? 'Activate'
-            : pendingAction?.kind === 'maintenance'
-              ? 'Set Maintenance'
-              : 'Deactivate'
-        }
-        tone={pendingAction?.kind === 'deactivate' ? 'danger' : 'default'}
-        isLoading={isUpdatingStatus}
-      />
     </section>
   );
 }
