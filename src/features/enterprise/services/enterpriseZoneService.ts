@@ -111,7 +111,3 @@ export async function updateZoneStatus(
 ): Promise<Zone> {
   return updateZone(zoneId, { status });
 }
-
-export async function deleteZone(zoneId: string): Promise<void> {
-  await http.delete(`/zones/${encodeURIComponent(zoneId)}`);
-}
