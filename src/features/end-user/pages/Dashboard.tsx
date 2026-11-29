@@ -16,7 +16,6 @@ import {
   TimeRangeToggle,
 } from '../../../shared/components';
 import { Skeleton } from '../../../shared/components/loading';
-import { REFERENCE_DATE } from '../../../shared/config/demo';
 import type { TimeRange } from '../../../shared/types';
 import { useDashboardData } from '../hooks/useDashboardData';
 import type { DashboardSummary } from '../types/dashboard';
@@ -93,7 +92,7 @@ function WelcomeBanner({ summary }: { summary: DashboardSummary }) {
   return (
     <PageHeader
       title={`Welcome, ${summary.user.name}`}
-      subtitle={`${formatDate(REFERENCE_DATE)} · ${summary.zone.name}`}
+        subtitle={`${formatDate(new Date().toISOString())} · ${summary.zone.name}`}
       className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]"
       actions={
         <div className="space-y-2 text-sm sm:text-right">
@@ -307,7 +306,7 @@ export default function Dashboard() {
       ) : (
         <PageHeader
           title="End-user Dashboard"
-          subtitle={`${formatDate(REFERENCE_DATE)} · Customer overview`}
+          subtitle={`${formatDate(new Date().toISOString())} · Customer overview`}
           className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]"
         />
       )}

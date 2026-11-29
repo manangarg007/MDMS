@@ -1,7 +1,7 @@
 import http from '../../../services/http';
 import type { JsonServerPage } from '../../../services/tableQuery';
 import { fetchJsonServerPage } from '../../../services/tableQuery';
-import type { Alert, Meter, MeterStatus } from '../../../shared/types';
+import type { Alert, Meter } from '../../../shared/types';
 import type { EnterpriseMetersQuery, UpdateEnterpriseMeterInput } from '../types';
 
 const METER_SEARCH_FIELDS = ['id', 'meterNumber', 'ownerName', 'zoneName', 'address'];
@@ -91,22 +91,4 @@ export async function updateEnterpriseMeter(
     payload,
   );
   return response.data;
-}
-
-export async function updateEnterpriseMeterStatus(
-  meterId: string,
-  status: MeterStatus,
-): Promise<Meter> {
-  return updateEnterpriseMeter(meterId, { status });
-}
-
-export async function assignMeterToZone(
-  meterId: string,
-  zoneId: string,
-  zoneName?: string,
-): Promise<Meter> {
-  return updateEnterpriseMeter(meterId, {
-    zoneId,
-    ...(zoneName !== undefined ? { zoneName } : {}),
-  });
 }

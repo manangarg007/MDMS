@@ -16,6 +16,7 @@ import {
   PageHeader,
   StatCard,
   StatusBadge,
+  Tabs,
   TimeRangeToggle,
 } from '../../../shared/components';
 import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
@@ -163,6 +164,7 @@ export default function EnterpriseZoneDetailsPage() {
   const [scopedMeters, setScopedMeters] = useState<Meter[]>([]);
   const [scopedUsers, setScopedUsers] = useState<User[]>([]);
   const [chartRange, setChartRange] = useState<TimeRange>('month');
+  const [activeZoneTab, setActiveZoneTab] = useState<'meters' | 'users'>('meters');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
@@ -368,8 +370,25 @@ export default function EnterpriseZoneDetailsPage() {
         <ZoneConsumptionChart points={details.consumptionTrend} />
       </ChartCard>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]">
+      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]">
+        <Tabs
+          id="enterprise-zone-content-tabs"
+          ariaLabel="Zone meters and users"
+          activeTabId={activeZoneTab}
+          onChange={(tabId) => setActiveZoneTab(tabId as 'meters' | 'users')}
+          tabs={[
+            { id: 'meters', label: 'Meters', count: details.metersCount, panelId: 'enterprise-zone-meters-panel' },
+            { id: 'users', label: 'Users', count: details.usersCount, panelId: 'enterprise-zone-users-panel' },
+          ]}
+        />
+
+        {activeZoneTab === 'meters' ? (
+          <section
+            id="enterprise-zone-meters-panel"
+            role="tabpanel"
+            aria-labelledby="enterprise-zone-content-tabs-tab-meters"
+            className="pt-5"
+          >
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-[var(--text-primary)]">
@@ -421,9 +440,14 @@ export default function EnterpriseZoneDetailsPage() {
               ))}
             </ul>
           )}
-        </section>
-
-        <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]">
+          </section>
+        ) : (
+          <section
+            id="enterprise-zone-users-panel"
+            role="tabpanel"
+            aria-labelledby="enterprise-zone-content-tabs-tab-users"
+            className="pt-5"
+          >
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-[var(--text-primary)]">
@@ -470,8 +494,9 @@ export default function EnterpriseZoneDetailsPage() {
               ))}
             </ul>
           )}
-        </section>
-      </div>
+          </section>
+        )}
+      </section>
     </section>
   );
 }

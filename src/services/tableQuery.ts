@@ -31,6 +31,8 @@ export interface JsonServerPage<T> {
 export interface JsonServerFetchOptions {
   /** Fields searched with JSON Server v1's case-insensitive `contains` operator. */
   searchFields?: string[];
+  /** Additional JSON Server v1 `_where` clauses, such as role groups. */
+  where?: Record<string, unknown>;
 }
 
 interface JsonServerPaginatedResponse<T> {
@@ -118,8 +120,8 @@ export async function fetchJsonServerPage<T>(
   if (sortBy) requestParams._sort = sortOrder === 'desc' ? `-${sortBy}` : sortBy;
 
   const searchFields = options.searchFields?.filter((field) => field.trim().length > 0) ?? [];
-  if (search && searchFields.length > 0) {
-    const where: Record<string, unknown> = {};
+  if (search || options.where) {
+    const where: Record<string, unknown> = { ...options.where };
     for (const field of Object.keys(query.filters ?? {})) {
       const value = query.filters?.[field];
       const normalizedValue = normalizeFilterValue(value);
@@ -128,9 +130,12 @@ export async function fetchJsonServerPage<T>(
       }
       delete requestParams[field];
     }
-    where.or = searchFields.map((field) => ({ [field]: { contains: search } }));
+    if (search && searchFields.length > 0) {
+      where.or = searchFields.map((field) => ({ [field]: { contains: search } }));
+    }
     requestParams._where = JSON.stringify(where);
-  } else if (search) {
+  }
+  if (search && searchFields.length === 0) {
     // Preserve compatibility with JSON Server versions that support q directly.
     requestParams.q = search;
   }

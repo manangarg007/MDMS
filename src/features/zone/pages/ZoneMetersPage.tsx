@@ -25,7 +25,6 @@ import type {
 } from '../../../shared/types';
 import {
   createMeter,
-  deleteMeter,
   getZoneMetersPage,
   updateMeter,
   updateMeterStatus,
@@ -33,7 +32,7 @@ import {
 import type { ZoneMetersQuery } from '../types';
 
 type MeterStatusFilter = 'active' | 'inactive' | 'tampered' | 'maintenance';
-type MeterActionKind = 'deactivate' | 'activate' | 'delete';
+type MeterActionKind = 'deactivate' | 'activate';
 
 interface MeterFormValues {
   meterNumber: string;
@@ -71,8 +70,6 @@ const STATUS_FILTER: DataTableFilter<Meter> = {
   options: [
     { label: 'Active', value: 'active' },
     { label: 'Inactive', value: 'inactive' },
-    { label: 'Tampered', value: 'tampered' },
-    { label: 'Maintenance', value: 'maintenance' },
   ],
 };
 
@@ -255,15 +252,6 @@ export default function ZoneMetersPage() {
         setPendingAction({ meter, kind: 'activate' });
       },
     },
-    {
-      id: 'delete',
-      label: 'Delete meter',
-      variant: 'danger',
-      onClick: (meter) => {
-        setActionError(null);
-        setPendingAction({ meter, kind: 'delete' });
-      },
-    },
   ], [navigate, openEditMeter, zoneId]);
 
   async function handleSaveMeter(event: FormEvent<HTMLFormElement>) {
@@ -318,14 +306,10 @@ export default function ZoneMetersPage() {
     setIsActionLoading(true);
     setActionError(null);
     try {
-      if (pendingAction.kind === 'delete') {
-        await deleteMeter(pendingAction.meter.id);
-      } else {
-        const nextStatus: MeterStatus = pendingAction.kind === 'activate'
-          ? 'active'
-          : 'deactivated';
-        await updateMeterStatus(pendingAction.meter.id, nextStatus);
-      }
+      const nextStatus: MeterStatus = pendingAction.kind === 'activate'
+        ? 'active'
+        : 'deactivated';
+      await updateMeterStatus(pendingAction.meter.id, nextStatus);
       setPendingAction(null);
       setTableRevision((revision) => revision + 1);
     } catch (error: unknown) {
@@ -335,16 +319,12 @@ export default function ZoneMetersPage() {
     }
   }
 
-  const pendingActionTitle = pendingAction?.kind === 'delete'
-    ? 'Delete meter?'
-    : pendingAction?.kind === 'deactivate'
-      ? 'Deactivate meter?'
-      : 'Activate meter?';
-  const pendingActionMessage = pendingAction?.kind === 'delete'
-    ? `Delete ${pendingAction.meter.meterNumber}? This action cannot be undone.`
-    : pendingAction?.kind === 'deactivate'
-      ? `Deactivate ${pendingAction.meter.meterNumber}? It will no longer be treated as active.`
-      : `Activate ${pendingAction?.meter.meterNumber ?? 'this meter'}?`;
+  const pendingActionTitle = pendingAction?.kind === 'deactivate'
+    ? 'Deactivate meter?'
+    : 'Activate meter?';
+  const pendingActionMessage = pendingAction?.kind === 'deactivate'
+    ? `Deactivate ${pendingAction.meter.meterNumber}? It will no longer be treated as active.`
+    : `Activate ${pendingAction?.meter.meterNumber ?? 'this meter'}?`;
 
   return (
     <section className="space-y-6">
@@ -503,7 +483,7 @@ export default function ZoneMetersPage() {
         onConfirm={() => void handleConfirmAction()}
         title={pendingActionTitle}
         message={pendingActionMessage}
-        confirmLabel={pendingAction?.kind === 'delete' ? 'Delete meter' : pendingAction?.kind === 'deactivate' ? 'Deactivate' : 'Activate'}
+        confirmLabel={pendingAction?.kind === 'deactivate' ? 'Deactivate' : 'Activate'}
         tone={pendingAction?.kind === 'activate' ? 'default' : 'danger'}
         isLoading={isActionLoading}
       />

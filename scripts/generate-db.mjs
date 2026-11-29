@@ -202,6 +202,7 @@ users.push({
   email: 'raghavendra.pai.e01@mdms.in',
   phone: '+919845010001',
   role: 'enterprise',
+  createdAt: '2022-04-01T09:00:00.000Z',
   status: 'active',
 });
 
@@ -218,6 +219,7 @@ ZONES_CONFIG.forEach((z, idx) => {
     role: 'zone',
     zoneId: z.id,
     zoneName: z.name,
+    createdAt: `${2023 + (idx % 4)}-${pad(idx + 1, 2)}-01T09:00:00.000Z`,
     status: 'active',
   });
 
@@ -253,6 +255,7 @@ for (const zone of zones) {
       role: 'end-user',
       zoneId: zone.id,
       zoneName: zone.name,
+      createdAt: `${2022 + (customerCounter % 5)}-${pad((customerCounter % 12) + 1, 2)}-${pad(((customerCounter * 7) % 27) + 1, 2)}T09:00:00.000Z`,
       meterCount: 0, // updated after meters are generated
       status: !isDemo && faker.number.float({ min: 0, max: 1 }) < 0.06 ? 'deactivated' : 'active',
     };

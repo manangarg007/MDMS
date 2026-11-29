@@ -481,7 +481,7 @@ export default function ZoneDashboardPage() {
       : 0;
   const consumptionDelta = calculateDeltaPercent(
     kpis.monthlyConsumptionKwh,
-    kpis.previousMonthlyConsumptionKwh,
+    kpis.averageUsageKwh,
   );
 
   return (
@@ -518,24 +518,7 @@ export default function ZoneDashboardPage() {
       />
 
       {/* ── KPI stat cards ── */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          title="Total Meters"
-          value={kpis.totalMeters}
-          description={`${kpis.totalUsers} customers in zone`}
-          icon={
-            <svg
-              className="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.75}
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 12l4-3M12 7v2" strokeLinecap="round" />
-            </svg>
-          }
-        />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
         <StatCard
           title="Active Meters"
@@ -568,8 +551,8 @@ export default function ZoneDashboardPage() {
         />
 
         <StatCard
-          title="Monthly Consumption"
-          value={formatKwh(kpis.monthlyConsumptionKwh)}
+          title="Average Usage This Month"
+          value={formatKwh(kpis.averageUsageKwh)}
           trend={
             consumptionDelta !== null
               ? {
@@ -581,7 +564,7 @@ export default function ZoneDashboardPage() {
                         ? 'down'
                         : 'flat',
                   tone: consumptionDelta < 0 ? 'positive' : 'neutral',
-                  description: 'vs last month',
+                  description: 'vs monthly average',
                 }
               : undefined
           }
@@ -602,10 +585,10 @@ export default function ZoneDashboardPage() {
         />
 
         <StatCard
-          title="Open Alerts"
-          value={kpis.openAlerts}
+          title="Pending Alerts"
+          value={kpis.pendingAlerts}
           trend={{
-            value: `${kpis.pendingAlerts} pending`,
+            value: `${kpis.openAlerts} open`,
             direction: kpis.pendingAlerts > 0 ? 'up' : 'flat',
             tone: kpis.pendingAlerts > 0 ? 'negative' : 'positive',
             description: `${kpis.tamperedMeters} tamper alert(s)`,

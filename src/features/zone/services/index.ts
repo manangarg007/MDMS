@@ -2,6 +2,7 @@ export {
   acknowledgeZoneAlert,
   getZoneAlertById,
   getZoneAlertsPage,
+  getZoneOpenAlertCount,
   resolveZoneAlert,
   updateZoneAlertStatus,
 } from './zoneAlertService';
@@ -13,7 +14,6 @@ export {
 } from './zoneDashboardService';
 export {
   createMeter,
-  deleteMeter,
   getZoneMeterById,
   getZoneMeterReadings,
   getZoneMetersPage,
