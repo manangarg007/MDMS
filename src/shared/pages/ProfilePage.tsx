@@ -504,7 +504,7 @@ export default function ProfilePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={role === 'zone' ? 'Zone Profile' : 'Profile & Settings'}
+        title="Profile & Settings"
         subtitle={`Signed in as ${ROLE_META[role].label}${user ? ` (${user.id})` : ''}.`}
       />
 
