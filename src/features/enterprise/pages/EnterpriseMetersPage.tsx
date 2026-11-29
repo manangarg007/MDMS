@@ -24,7 +24,6 @@ import type {
   Meter,
   TableColumn,
   TableRowAction,
-  TariffCategory,
   TimeRange,
   Zone,
 } from '../../../shared/types';
@@ -46,23 +45,8 @@ const STATUS_FILTER: DataTableFilter<Meter> = {
   ],
 };
 
-const TARIFF_FILTER: DataTableFilter<Meter> = {
-  key: 'tariffCategory',
-  accessorKey: 'tariffCategory',
-  label: 'Tariff',
-  options: [
-    { label: 'Residential', value: 'residential' },
-    { label: 'Commercial', value: 'commercial' },
-    { label: 'Industrial', value: 'industrial' },
-  ],
-};
-
 function isMeterStatusFilter(value: string): value is MeterStatusFilter {
   return value === 'active' || value === 'inactive';
-}
-
-function isTariffCategory(value: string): value is TariffCategory {
-  return value === 'residential' || value === 'commercial' || value === 'industrial';
 }
 
 function getStringFilter(query: JsonServerTableQuery, key: string): string | undefined {
@@ -81,15 +65,6 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
     render: (meter) => meter.ownerName ?? meter.ownerId,
   },
   {
-    key: 'tariffCategory',
-    accessorKey: 'tariffCategory',
-    header: 'Tariff',
-    sortable: true,
-    render: (meter) => (
-      <span className="capitalize">{meter.tariffCategory}</span>
-    ),
-  },
-  {
     key: 'lastReading',
     accessorKey: 'lastReading',
     header: 'Last Reading',
@@ -97,7 +72,6 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
     align: 'right',
     render: (meter) => `${meter.lastReading.toLocaleString('en-IN')} kWh`,
   },
-  { key: 'installedDate', accessorKey: 'installedDate', header: 'Installed', sortable: true },
   {
     key: 'status',
     accessorKey: 'status',
@@ -203,7 +177,6 @@ export default function EnterpriseMetersPage() {
   const loadMeters = useCallback(
     (tableQuery: JsonServerTableQuery, signal: AbortSignal) => {
       const rawStatus = getStringFilter(tableQuery, 'status');
-      const rawTariff = getStringFilter(tableQuery, 'tariffCategory');
 
       return getEnterpriseMetersPage(
         {
@@ -214,8 +187,6 @@ export default function EnterpriseMetersPage() {
           search: tableQuery.search,
           zoneId: getStringFilter(tableQuery, 'zoneId'),
           status: rawStatus && isMeterStatusFilter(rawStatus) ? rawStatus : undefined,
-          tariffCategory:
-            rawTariff && isTariffCategory(rawTariff) ? rawTariff : undefined,
         },
         signal,
       );
@@ -315,7 +286,7 @@ export default function EnterpriseMetersPage() {
         columns={METER_COLUMNS}
         zoneColumn={ZONE_COLUMN}
         zoneFilter={zoneFilter}
-        filters={[STATUS_FILTER, TARIFF_FILTER]}
+        filters={[STATUS_FILTER]}
         searchPlaceholder="Search meters by ID, meter number, owner, zone, or address..."
         getRowId={(meter) => meter.id}
         rowActions={rowActions}

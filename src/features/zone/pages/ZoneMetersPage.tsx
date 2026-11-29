@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -77,7 +77,6 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
   { key: 'id', accessorKey: 'id', header: 'Meter ID', sortable: true },
   { key: 'meterNumber', accessorKey: 'meterNumber', header: 'Meter number', sortable: true },
   { key: 'ownerName', accessorKey: 'ownerName', header: 'Owner', sortable: true },
-  { key: 'address', accessorKey: 'address', header: 'Address', sortable: true },
   {
     key: 'lastReading',
     accessorKey: 'lastReading',
@@ -86,7 +85,6 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
     align: 'right',
     render: (meter) => `${meter.lastReading.toLocaleString()} kWh`,
   },
-  { key: 'installedDate', accessorKey: 'installedDate', header: 'Installed', sortable: true },
   {
     key: 'status',
     accessorKey: 'status',
@@ -208,6 +206,12 @@ export default function ZoneMetersPage() {
     setFormError(null);
     setIsFormOpen(true);
   }, []);
+
+  useEffect(() => {
+    if (searchParams.get('action') === 'add') {
+      openAddMeter();
+    }
+  }, [openAddMeter, searchParams]);
 
   const openEditMeter = useCallback((meter: Meter) => {
     setEditingMeter(meter);
