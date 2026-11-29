@@ -8,7 +8,6 @@ import type {
 } from '../types';
 
 const AUDIT_SEARCH_FIELDS = ['id', 'userId', 'userName', 'action', 'resource'];
-const MAX_AUDIT_RANGE_ROWS = 2000;
 
 function toDayStartIso(date?: string): string | undefined {
   const trimmed = date?.trim();
@@ -30,11 +29,11 @@ export async function getEnterpriseAuditLogsPage(
   const toIso = toDayEndIso(query.to);
 
   if (fromIso || toIso) {
-    const allMatching = await fetchJsonServerPage<AuditLog>(
+    return fetchJsonServerPage<AuditLog>(
       '/auditLogs',
       {
-        page: 1,
-        limit: MAX_AUDIT_RANGE_ROWS,
+        page: query.page ?? 1,
+        limit: query.limit ?? 10,
         sortBy: query.sortBy ?? 'timestamp',
         sortOrder: query.sortOrder ?? 'desc',
         search: query.search,
@@ -46,23 +45,12 @@ export async function getEnterpriseAuditLogsPage(
       signal,
       {
         searchFields: AUDIT_SEARCH_FIELDS,
+        where: {
+          ...(fromIso ? { timestamp: { gte: fromIso } } : {}),
+          ...(toIso ? { timestamp: { ...(fromIso ? { gte: fromIso } : {}), lte: toIso } } : {}),
+        },
       },
     );
-
-    const filtered = allMatching.data.filter((entry) => {
-      if (fromIso && entry.timestamp < fromIso) return false;
-      if (toIso && entry.timestamp > toIso) return false;
-      return true;
-    });
-
-    const page = Math.max(1, Math.trunc(query.page ?? 1));
-    const limit = Math.max(1, Math.trunc(query.limit ?? 10));
-    const start = (page - 1) * limit;
-
-    return {
-      data: filtered.slice(start, start + limit),
-      total: filtered.length,
-    };
   }
 
   return fetchJsonServerPage<AuditLog>(
