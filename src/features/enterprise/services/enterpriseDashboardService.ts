@@ -207,9 +207,7 @@ export async function getEnterpriseZoneComparison(
       activeMeters,
       tamperedMeters: tamperedMeterIds.size,
       totalUsers: zoneUsers.length,
-      monthlyConsumptionKwh: zoneMeters.length
-        ? round2((seriesByZone.get(zone.id) ?? 0) / zoneMeters.length)
-        : 0,
+      consumptionKwh: seriesByZone.get(zone.id) ?? 0,
       openAlerts: zoneAlerts.length,
     };
   });

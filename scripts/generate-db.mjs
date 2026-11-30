@@ -244,7 +244,7 @@ let customerCounter = 1;
 for (const zone of zones) {
   for (let i = 0; i < CUSTOMERS_PER_ZONE; i++) {
     const id = `U${pad(customerCounter, 3)}`;
-    const isDemo = id === 'U001';
+    const isDemo = id === 'U002';
     const name = isDemo ? 'Ananya Shetty' : makeKarnatakaName();
 
     const user = {
@@ -275,14 +275,14 @@ const zoneById = new Map(zones.map((z) => [z.id, z]));
 const zoneConfigById = new Map(ZONES_CONFIG.map((z) => [z.id, z]));
 
 customers.forEach((customer, idx) => {
-  // Never give U001 2 meters; roughly 1 in 5 other customers get 2 meters
-  const numMeters = customer.id !== 'U001' && idx % 5 === 2 ? 2 : 1;
+  // Never give U002 2 meters; roughly 1 in 5 other customers get 2 meters
+  const numMeters = customer.id !== 'U002' && idx % 5 === 2 ? 2 : 1;
   const zCfg = zoneConfigById.get(customer.zoneId);
   const zone = zoneById.get(customer.zoneId);
 
   for (let m = 0; m < numMeters; m++) {
     const id = `M${pad(meterCounter, 3)}`;
-    const isDemoMeter = id === 'M001';
+    const isDemoMeter = id === 'M002';
     const locality = faker.helpers.arrayElement(zCfg.localities);
     const doorNo = faker.number.int({ min: 1, max: 420 });
     const cross = faker.number.int({ min: 1, max: 12 });
@@ -331,7 +331,7 @@ customers.forEach((customer, idx) => {
 });
 
 // ---------------------------------------------------------------------------
-// 3. Readings (M001 full 12 months + 24h on 2026-11-25; others ~14 recent days)
+// 3. Readings (M002 full 12 months + 24h on 2026-11-25; others ~14 recent days)
 // ---------------------------------------------------------------------------
 const readings = [];
 const metersByOwner = new Map();
@@ -342,12 +342,12 @@ for (const meter of meters) {
   metersByOwner.get(meter.ownerId).push(meter);
 }
 
-// Keep track of M001 daily rows by month so U001 billDays match M001 readings
-const m001DailyByMonth = new Map();
+// Keep track of M002 daily rows by month so U002 billDays match M002 readings
+const m002DailyByMonth = new Map();
 let readingCounter = 1;
 
 for (const meter of meters) {
-  if (meter.id === 'M001') {
+  if (meter.id === 'M002') {
     let cumulative = 12450.0;
 
     for (const ym of MONTHS) {
@@ -424,7 +424,7 @@ for (const meter of meters) {
         }
       }
 
-      m001DailyByMonth.set(ym, monthRows);
+          m002DailyByMonth.set(ym, monthRows);
     }
 
     meter.lastReading = cumulative;
@@ -497,8 +497,8 @@ for (const customer of customers) {
     let units;
     let amount;
 
-    if (customer.id === 'U001') {
-      const monthDailyRows = m001DailyByMonth.get(ym);
+    if (customer.id === 'U002') {
+      const monthDailyRows = m002DailyByMonth.get(ym);
       let totalUnits = 0;
       let totalCost = 0;
 
@@ -589,8 +589,8 @@ function makeSeriesPoints(range, scaleMultiplier) {
 
 const RANGES = ['day', 'week', 'month', 'year'];
 
-// User scope: U001 + 3 other customers
-for (const uid of ['U001', 'U002', 'U003', 'U004']) {
+// User scope: U002 + 3 other customers
+for (const uid of ['U002', 'U003', 'U004', 'U005']) {
   for (const range of RANGES) {
     consumptionSeries.push({
       id: `CS${pad(seriesCounter++, 3)}`,
@@ -673,9 +673,9 @@ for (let i = 0; i < 24; i++) {
 }
 
 // ---------------------------------------------------------------------------
-// 7. Notifications (at least 15 for U001, mix of all 5 types, ~1/3 unread)
+// 7. Notifications (at least 15 for U002, mix of all 5 types, ~1/3 unread)
 // ---------------------------------------------------------------------------
-const U001_NOTIFICATIONS = [
+const U002_NOTIFICATIONS = [
   { type: 'bill_generated', title: 'November 2026 Bill Ready', message: 'Your electricity bill for November 2026 has been generated.', read: false, date: '2026-11-25T09:00:00.000Z' },
   { type: 'payment_due', title: 'Payment Due Reminder', message: 'Your November 2026 bill is due on 12 Dec 2026.', read: false, date: '2026-11-24T10:30:00.000Z' },
   { type: 'high_consumption', title: 'Evening Peak Usage Notice', message: 'Usage between 7 PM and 9 PM was 24% higher than usual.', read: false, date: '2026-11-23T21:15:00.000Z' },
@@ -685,7 +685,7 @@ const U001_NOTIFICATIONS = [
   { type: 'bill_generated', title: 'October 2026 Bill Ready', message: 'Your electricity bill for October 2026 has been generated.', read: true, date: '2026-11-01T09:00:00.000Z' },
   { type: 'payment_received', title: 'Payment Confirmed', message: 'Payment for September 2026 bill was processed successfully.', read: true, date: '2026-10-07T11:10:00.000Z' },
   { type: 'bill_generated', title: 'September 2026 Bill Ready', message: 'Your electricity bill for September 2026 has been generated.', read: true, date: '2026-10-01T09:00:00.000Z' },
-  { type: 'maintenance', title: 'Smart Meter Firmware Updated', message: 'Meter M001 firmware was updated automatically overnight.', read: true, date: '2026-09-20T04:30:00.000Z' },
+  { type: 'maintenance', title: 'Smart Meter Firmware Updated', message: 'Meter M002 firmware was updated automatically overnight.', read: true, date: '2026-09-20T04:30:00.000Z' },
   { type: 'payment_received', title: 'Payment Confirmed', message: 'Payment for August 2026 bill was processed successfully.', read: true, date: '2026-09-09T16:45:00.000Z' },
   { type: 'bill_generated', title: 'August 2026 Bill Ready', message: 'Your electricity bill for August 2026 has been generated.', read: true, date: '2026-09-01T09:00:00.000Z' },
   { type: 'payment_due', title: 'Payment Due Reminder', message: 'Reminder: August 2026 bill due by 12 Sep 2026.', read: true, date: '2026-09-05T10:00:00.000Z' },
@@ -699,10 +699,10 @@ const U001_NOTIFICATIONS = [
 const notifications = [];
 let notifCounter = 1;
 
-for (const item of U001_NOTIFICATIONS) {
+for (const item of U002_NOTIFICATIONS) {
   notifications.push({
     id: `N${pad(notifCounter++, 3)}`,
-    userId: 'U001',
+    userId: 'U002',
     type: item.type,
     title: item.title,
     message: item.message,
@@ -711,9 +711,9 @@ for (const item of U001_NOTIFICATIONS) {
   });
 }
 
-// Add a few notifications for other customers (U002..U007)
+// Add a few notifications for other customers (U003..U008)
 const OTHER_TYPES = ['bill_generated', 'payment_due', 'payment_received', 'high_consumption', 'maintenance'];
-for (let i = 2; i <= 7; i++) {
+for (let i = 3; i <= 8; i++) {
   const uid = `U${pad(i, 3)}`;
   const type = OTHER_TYPES[i % OTHER_TYPES.length];
   notifications.push({
@@ -814,8 +814,8 @@ function validateDatabase() {
   // Users
   const endUsers = users.filter((u) => u.role === 'end-user');
   assert(endUsers.length === 84, `Expected 84 end-users, got ${endUsers.length}`);
-  assert(userMap.get('U001')?.zoneId === 'Z01', 'U001 must belong to Z01');
-  assert(userMap.get('U001')?.meterCount === 1, 'U001 must own exactly 1 meter');
+  assert(userMap.get('U002')?.zoneId === 'Z01', 'U002 must belong to Z01');
+  assert(userMap.get('U002')?.meterCount === 1, 'U002 must own exactly 1 meter');
 
   // Meters
   const meterIds = new Set();
@@ -861,29 +861,29 @@ function validateDatabase() {
       assert(b.paidDate === undefined, `Unpaid bill ${b.id} must not have paidDate`);
     }
 
-    if (b.userId === 'U001') {
+    if (b.userId === 'U002') {
       const days = billDaysByBillId.get(b.id) ?? [];
       const expectedDays = b.month === '2026-11' ? 25 : daysInMonth(b.month);
-      assert(days.length === expectedDays, `U001 bill ${b.id} (${b.month}) expected ${expectedDays} billDays, got ${days.length}`);
+      assert(days.length === expectedDays, `U002 bill ${b.id} (${b.month}) expected ${expectedDays} billDays, got ${days.length}`);
       const sumCost = days.reduce((acc, d) => acc + d.cost, 0);
       const sumUnits = days.reduce((acc, d) => acc + d.consumption, 0);
-      assert(b.amount === Math.round(sumCost), `U001 bill ${b.id} amount ${b.amount} !== rounded sum ${Math.round(sumCost)}`);
-      assert(Math.abs(b.units - sumUnits) < 0.05, `U001 bill ${b.id} units ${b.units} !== sum ${sumUnits}`);
+      assert(b.amount === Math.round(sumCost), `U002 bill ${b.id} amount ${b.amount} !== rounded sum ${Math.round(sumCost)}`);
+      assert(Math.abs(b.units - sumUnits) < 0.05, `U002 bill ${b.id} units ${b.units} !== sum ${sumUnits}`);
     }
   }
 
-  // Readings for M001
-  const m001Readings = readings.filter((r) => r.meterId === 'M001');
-  const m001Hourly = m001Readings.filter((r) => r.timestamp.startsWith(REFERENCE_DATE) && !r.timestamp.endsWith('23:59:00.000Z'));
-  const m001Daily = m001Readings.filter((r) => r.timestamp.endsWith('23:59:00.000Z'));
-  assert(m001Hourly.length === 24, `Expected 24 hourly readings for M001 on ${REFERENCE_DATE}, got ${m001Hourly.length}`);
-  assert(m001Daily.length >= 355, `Expected ~12 months of daily readings for M001, got ${m001Daily.length}`);
+  // Readings for M002
+  const m002Readings = readings.filter((r) => r.meterId === 'M002');
+  const m002Hourly = m002Readings.filter((r) => r.timestamp.startsWith(REFERENCE_DATE) && !r.timestamp.endsWith('23:59:00.000Z'));
+  const m002Daily = m002Readings.filter((r) => r.timestamp.endsWith('23:59:00.000Z'));
+  assert(m002Hourly.length === 24, `Expected 24 hourly readings for M002 on ${REFERENCE_DATE}, got ${m002Hourly.length}`);
+  assert(m002Daily.length >= 355, `Expected ~12 months of daily readings for M002, got ${m002Daily.length}`);
 
-  for (let i = 1; i < m001Daily.length; i++) {
-    assert(m001Daily[i].reading > m001Daily[i - 1].reading, `M001 daily reading not strictly increasing at index ${i}`);
+  for (let i = 1; i < m002Daily.length; i++) {
+    assert(m002Daily[i].reading > m002Daily[i - 1].reading, `M002 daily reading not strictly increasing at index ${i}`);
   }
-  for (let i = 1; i < m001Hourly.length; i++) {
-    assert(m001Hourly[i].reading > m001Hourly[i - 1].reading, `M001 hourly reading not strictly increasing at index ${i}`);
+  for (let i = 1; i < m002Hourly.length; i++) {
+    assert(m002Hourly[i].reading > m002Hourly[i - 1].reading, `M002 hourly reading not strictly increasing at index ${i}`);
   }
 
   // Consumption series
@@ -901,10 +901,10 @@ function validateDatabase() {
     assert(m && m.zoneId === a.zoneId, `Alert ${a.id} meterId ${a.meterId} not in zone ${a.zoneId}`);
   }
 
-  const u001Notifs = notifications.filter((n) => n.userId === 'U001');
-  assert(u001Notifs.length >= 15, `Expected >= 15 notifications for U001, got ${u001Notifs.length}`);
-  const u001NotifTypes = new Set(u001Notifs.map((n) => n.type));
-  assert(u001NotifTypes.size === 5, `Expected all 5 notification types for U001, got ${u001NotifTypes.size}`);
+  const u002Notifs = notifications.filter((n) => n.userId === 'U002');
+  assert(u002Notifs.length >= 15, `Expected >= 15 notifications for U002, got ${u002Notifs.length}`);
+  const u002NotifTypes = new Set(u002Notifs.map((n) => n.type));
+  assert(u002NotifTypes.size === 5, `Expected all 5 notification types for U002, got ${u002NotifTypes.size}`);
 
   assert(auditLogs.length >= 30, `Expected >= 30 auditLogs, got ${auditLogs.length}`);
   assert(settings.length === 7, `Expected 7 settings docs (6 zones + 1 enterprise), got ${settings.length}`);

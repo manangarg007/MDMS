@@ -68,7 +68,7 @@ export interface ZoneComparisonItem {
   activeMeters: number;
   tamperedMeters: number;
   totalUsers: number;
-  monthlyConsumptionKwh: number;
+  consumptionKwh: number;
   openAlerts: number;
 }
 

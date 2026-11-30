@@ -275,7 +275,7 @@ export default function EnterpriseMetersPage() {
                   itemStyle={theme.tooltipItemStyle}
                   formatter={(value) => [`${Number(value).toLocaleString('en-IN')} kWh`, 'Consumption']}
                 />
-                <Bar dataKey="monthlyConsumptionKwh" name="Consumption" fill="var(--accent)" radius={[5, 5, 0, 0]} />
+                <Bar dataKey="consumptionKwh" name="Total consumption" fill="var(--accent)" radius={[5, 5, 0, 0]} />
               </BarChart>
             )}
           </ChartWrapper>

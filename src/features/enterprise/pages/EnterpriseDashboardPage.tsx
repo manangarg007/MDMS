@@ -209,7 +209,7 @@ function ZoneComparisonChart({ items }: ZoneComparisonChartProps) {
             formatter={(value) => [formatKwh(Number(value)), 'Consumption']}
           />
           <Bar
-            dataKey="monthlyConsumptionKwh"
+            dataKey="consumptionKwh"
             name="Consumption"
             fill="var(--accent)"
             radius={[6, 6, 0, 0]}
@@ -427,7 +427,7 @@ export default function EnterpriseDashboardPage() {
         />
 
         <StatCard
-          title="Smart Meters"
+          title="Total Meters"
           value={kpis.totalMeters}
           trend={{
             value: `${activeRatio}% active`,
@@ -458,7 +458,7 @@ export default function EnterpriseDashboardPage() {
       <div>
         <ChartCard
           title="Cross-Zone Consumption Comparison"
-          description={`Average consumption per meter by zone (${chartRange}).`}
+          description={`Total consumption by zone (${chartRange}).`}
           actions={
             <Link
               to="/enterprise/zones"
