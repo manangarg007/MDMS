@@ -1,5 +1,6 @@
 import { faker } from '@faker-js/faker';
 import fs from 'node:fs';
+import { pbkdf2Sync } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,6 +11,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DB_PATH = path.resolve(__dirname, '../db.json');
 
 const REFERENCE_DATE = '2026-11-25';
+// Training credential shared by generated demo users. PBKDF2 keeps the seed
+// reproducible without adding a package install to the generator workflow.
+const DEMO_PASSWORD = 'MdmsDemo123!';
+const PASSWORD_ITERATIONS = 120_000;
+function makePasswordHash(userId) {
+  const salt = `mdms-training-${userId}`;
+  const hash = pbkdf2Sync(DEMO_PASSWORD, salt, PASSWORD_ITERATIONS, 32, 'sha256').toString('hex');
+  return `pbkdf2-sha256$${PASSWORD_ITERATIONS}$${salt}$${hash}`;
+}
 const MONTHS = [
   '2025-12',
   '2026-01',
@@ -214,7 +224,9 @@ users.push({
   email: 'raghavendra.pai.e01@mdms.in',
   phone: '+919845010001',
   role: 'enterprise',
+  password: makePasswordHash('E01'),
   createdAt: '2022-04-01T09:00:00.000Z',
+  deactivatedAt: null,
   status: 'active',
 });
 
@@ -229,10 +241,12 @@ ZONES_CONFIG.forEach((z, idx) => {
     email: makeEmail(adminName, adminId),
     phone: makeIndianPhone(),
     role: 'zone',
+    password: makePasswordHash(adminId),
     zoneId: z.id,
     zoneName: z.name,
     createdAt: `${2023 + (idx % 4)}-${pad(idx + 1, 2)}-01T09:00:00.000Z`,
     status: 'active',
+    deactivatedAt: null,
   });
 
   zones.push({
@@ -260,25 +274,26 @@ for (const zone of zones) {
     const id = `U${pad(customerCounter, 3)}`;
     const isDemo = id === 'U002';
     const name = isDemo ? 'Ananya Shetty' : makeKarnatakaName();
+    const email = makeEmail(name, id);
+    const phone = makeIndianPhone();
     const createdAt = `${2022 + (customerCounter % 5)}-${pad((customerCounter % 12) + 1, 2)}-${pad(((customerCounter * 7) % 27) + 1, 2)}T09:00:00.000Z`;
-    const status = !isDemo && faker.number.float({ min: 0, max: 1 }) < 0.06
-      ? 'deactivated'
-      : 'active';
+    const isDeactivated = !isDemo && faker.number.float({ min: 0, max: 1 }) < 0.06;
 
     const user = {
       id,
       name,
-      email: makeEmail(name, id),
-      phone: makeIndianPhone(),
+      email,
+      phone,
       role: 'end-user',
+      password: makePasswordHash(id),
       zoneId: zone.id,
       zoneName: zone.name,
       createdAt,
-      ...(status === 'deactivated'
-        ? { deactivatedAt: new Date(Date.parse(createdAt) + 30 * 24 * 60 * 60 * 1000).toISOString() }
-        : {}),
       meterCount: 0, // updated after meters are generated
-      status,
+      status: isDeactivated ? 'deactivated' : 'active',
+      deactivatedAt: isDeactivated
+        ? new Date(Date.parse(createdAt) + 30 * 24 * 60 * 60 * 1000).toISOString()
+        : null,
     };
 
     users.push(user);

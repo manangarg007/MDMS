@@ -20,7 +20,7 @@ export interface User {
   assignedMeterIds?: string[];
   status: UserStatus;
   createdAt?: string;
-  deactivatedAt?: string;
+  deactivatedAt?: string | null;
 }
 
 export interface UserQueryParams extends ListQueryParams {

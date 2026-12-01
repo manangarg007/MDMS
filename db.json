@@ -86,7 +86,9 @@
       "email": "raghavendra.pai.e01@mdms.in",
       "phone": "+919845010001",
       "role": "enterprise",
+      "password": "pbkdf2-sha256$120000$mdms-training-E01$ac96c47c781c9584b0994e8c86247e3cc06ece995b6093a355294d08e4e60557",
       "createdAt": "2022-04-01T09:00:00.000Z",
+      "deactivatedAt": null,
       "status": "active"
     },
     {
@@ -95,10 +97,12 @@
       "email": "sagar.joshi.za01@mdms.in",
       "phone": "+919900290772",
       "role": "zone",
+      "password": "pbkdf2-sha256$120000$mdms-training-ZA01$ded19d053ceec7c7dacaf4a10f3c88a3619eecc3bc5e58bc355eb3b2a6ee9c46",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2023-01-01T09:00:00.000Z",
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "ZA02",
@@ -106,10 +110,12 @@
       "email": "vivek.d.souza.za02@mdms.in",
       "phone": "+917259177052",
       "role": "zone",
+      "password": "pbkdf2-sha256$120000$mdms-training-ZA02$994bb86f926b3fbad249c2ce3bc362e37bd5aa8be8ddc0ff0f58892ce767a6c6",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2024-02-01T09:00:00.000Z",
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "ZA03",
@@ -117,10 +123,12 @@
       "email": "rajesh.bhat.za03@mdms.in",
       "phone": "+919448278980",
       "role": "zone",
+      "password": "pbkdf2-sha256$120000$mdms-training-ZA03$7feda61aea4870f2f21ac41c41bec1b3297074e90fd866443a0b032e65f47bda",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2025-03-01T09:00:00.000Z",
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "ZA04",
@@ -128,10 +136,12 @@
       "email": "sandhya.shetty.za04@mdms.in",
       "phone": "+919740361876",
       "role": "zone",
+      "password": "pbkdf2-sha256$120000$mdms-training-ZA04$0df5bc86c0d625ca1ab36ad658e2217817adb0faeb966669e7a4bc7d034a3c78",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2026-04-01T09:00:00.000Z",
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "ZA05",
@@ -139,10 +149,12 @@
       "email": "rohit.shenoy.za05@mdms.in",
       "phone": "+919448366284",
       "role": "zone",
+      "password": "pbkdf2-sha256$120000$mdms-training-ZA05$3c013aa90430351b8e33e8a8ce961dcf2823d576fddc929342406cd8b9d9fdfa",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2023-05-01T09:00:00.000Z",
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "ZA06",
@@ -150,10 +162,12 @@
       "email": "rahul.poojary.za06@mdms.in",
       "phone": "+919900546809",
       "role": "zone",
+      "password": "pbkdf2-sha256$120000$mdms-training-ZA06$07f38448ea558159b34b2458c4bea2557977c75dec236b7dd7340ca9c4dc29f5",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2024-06-01T09:00:00.000Z",
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U001",
@@ -161,11 +175,13 @@
       "email": "rohit.mayya.u001@mdms.in",
       "phone": "+919740699099",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U001$c2337731980f89d16165873b65b0e887fef6fe61f252e9e704b0692c1ba381be",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2023-02-08T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U002",
@@ -173,11 +189,13 @@
       "email": "ananya.shetty.u002@mdms.in",
       "phone": "+919845507733",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U002$5bcef28fdb7c489e0dd80694ab400c68cb677904c0c9b313edd9394fe69d7adb",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2024-03-15T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U003",
@@ -185,11 +203,13 @@
       "email": "santosh.mayya.u003@mdms.in",
       "phone": "+919611994991",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U003$3e3aceb76ea171652e8e12a81ea56ba477583bebeb1adec69a39cbbe62570a2b",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2025-04-22T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U004",
@@ -197,11 +217,13 @@
       "email": "nikhil.nayak.u004@mdms.in",
       "phone": "+918050903649",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U004$8135b6e0bb88d0f51c2ce31a3441006b981b85896a391870bca4f526d4629d91",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2026-05-02T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U005",
@@ -209,11 +231,13 @@
       "email": "sandhya.gowda.u005@mdms.in",
       "phone": "+919448008800",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U005$68f0b8b4a06794659da91226d5d4bd0d1a5ae451886d4ebd148f604b126543bb",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2022-06-09T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U006",
@@ -221,11 +245,13 @@
       "email": "pooja.upadhyaya.u006@mdms.in",
       "phone": "+919900210545",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U006$ea382708bb6f2679490aabdd30f83d307478d4512b5e71db726dc30b9eab424f",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2023-07-16T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U007",
@@ -233,11 +259,13 @@
       "email": "sandhya.hegde.u007@mdms.in",
       "phone": "+919845733018",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U007$4de76fb9023d4ca0984908b5ffaae7cce307631a5d924ad79cfa801b8f792987",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2024-08-23T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U008",
@@ -245,11 +273,13 @@
       "email": "rahul.nayak.u008@mdms.in",
       "phone": "+919448028828",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U008$0177e6914f5ec841759e4225929b999df5de98f7e0b60dbe61e630141155acd6",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2025-09-03T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U009",
@@ -257,11 +287,13 @@
       "email": "sandhya.mayya.u009@mdms.in",
       "phone": "+919900114983",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U009$cf3c4ef2675b379c8699fe9e0bbfa9af6f9ceaa94586539a5b897d7ca610499c",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2026-10-10T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U010",
@@ -269,11 +301,13 @@
       "email": "kavya.poojary.u010@mdms.in",
       "phone": "+917259155084",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U010$8b99dfc4c3ec5c065833afa290cdc60f73db1fa37e9165c3d22b8c362c52bdcb",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2022-11-17T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U011",
@@ -281,11 +315,13 @@
       "email": "chetan.kulkarni.u011@mdms.in",
       "phone": "+917259422982",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U011$b382be171fb0b0316eaebd56ca2ecc01c0e62d829c5e2c5051682f5df2a17140",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2023-12-24T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U012",
@@ -293,11 +329,13 @@
       "email": "akash.nayak.u012@mdms.in",
       "phone": "+919611482337",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U012$c786e082fa266406336d6cc131b20f8cf118010b63ecd864395a8379c7802470",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2024-01-04T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U013",
@@ -305,11 +343,13 @@
       "email": "akash.d.souza.u013@mdms.in",
       "phone": "+918050476356",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U013$494cef32f0fca928ca51c7613f3a57197087930dc25b1d6b19a9225feadbcae8",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2025-02-11T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U014",
@@ -317,11 +357,13 @@
       "email": "nandini.pai.u014@mdms.in",
       "phone": "+917259915268",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U014$ccb7e6eefadc96b0acc31592fba3bc8c3a699e092a07c81db79766fd3207190b",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2026-03-18T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U015",
@@ -329,11 +371,13 @@
       "email": "ramesh.shetty.u015@mdms.in",
       "phone": "+917259242304",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U015$d12f95e0de7e48ef44cbea3d34d8c021a85cc88c8fcc9cda9a0f50411784d69d",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2022-04-25T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U016",
@@ -341,11 +385,13 @@
       "email": "bhavana.bhat.u016@mdms.in",
       "phone": "+919740065442",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U016$c4782ddc32427019772587c3ee52a162bb10559635634092c3bb6a1b68eac740",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2023-05-05T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U017",
@@ -353,11 +399,13 @@
       "email": "rakshith.bhat.u017@mdms.in",
       "phone": "+919900730727",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U017$be2c9c7641a195a96d254e2abaffecc66ec21dce1831be52ad675c386b66525a",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2024-06-12T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U018",
@@ -365,11 +413,13 @@
       "email": "harish.naik.u018@mdms.in",
       "phone": "+919448284555",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U018$80a900aa69a8f78d0e31129d3eb97e5708e50236823d531694d2dc729b8160ec",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2025-07-19T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U019",
@@ -377,11 +427,13 @@
       "email": "meghana.udupa.u019@mdms.in",
       "phone": "+919448287764",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U019$02880345289180f9e6eb4c66159f2b9d7e8e9618837bfb8a5543e574f79a4347",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2026-08-26T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U020",
@@ -389,11 +441,13 @@
       "email": "arjun.saldanha.u020@mdms.in",
       "phone": "+918050993981",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U020$495eff4bf000395579b62bce5a7b5d280ccbdc7368a80ff24e26202af81276b9",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2022-09-06T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U021",
@@ -401,6 +455,7 @@
       "email": "sandhya.shetty.u021@mdms.in",
       "phone": "+919740007177",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U021$49c5ebd2c74ee5f27a16fad16ce0643a9f1c855b6eca43aac5e0541676c39a48",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2023-10-13T09:00:00.000Z",
@@ -414,11 +469,13 @@
       "email": "rajesh.kamat.u022@mdms.in",
       "phone": "+919611098761",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U022$5e97ae4be0f9554f96d256ef12901f115727b48ff3950097c9561e4a787819d5",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2024-11-20T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U023",
@@ -426,6 +483,7 @@
       "email": "lakshmi.hegde.u023@mdms.in",
       "phone": "+919611694884",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U023$f6596184b515db374b86aa9a857d5bfeb4148607794c89de7846af992c1e8fa8",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2025-12-27T09:00:00.000Z",
@@ -439,11 +497,13 @@
       "email": "rahul.upadhyaya.u024@mdms.in",
       "phone": "+919845287414",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U024$2bef0077fe959cce2b271fe85b7b015b0dd62daf6ed833ed9cd81a9ce7f236ea",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2026-01-07T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U025",
@@ -451,11 +511,13 @@
       "email": "sagar.joshi.u025@mdms.in",
       "phone": "+919448529734",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U025$92c29a8056e938f4cf89f5a6daeb0ec3515818741d53d104b0ab2e7611422eb2",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2022-02-14T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U026",
@@ -463,6 +525,7 @@
       "email": "rakshith.shetty.u026@mdms.in",
       "phone": "+918050700800",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U026$c36105099b5f725e4a254554ca064ddd482e52cdf81f10a5d3811d60f439eee7",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2023-03-21T09:00:00.000Z",
@@ -476,11 +539,13 @@
       "email": "aditi.nayak.u027@mdms.in",
       "phone": "+917259870978",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U027$6c281938349a2f232da50f80fa606298d0006aecc74bdef76685f55302530a5b",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2024-04-01T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U028",
@@ -488,11 +553,13 @@
       "email": "rashmi.joshi.u028@mdms.in",
       "phone": "+919900661141",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U028$e921b908a665795a7414e0f3862e61cbf1cec7cc5965b9169abfa26065236d39",
       "zoneId": "Z02",
       "zoneName": "Udupi",
       "createdAt": "2025-05-08T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U029",
@@ -500,11 +567,13 @@
       "email": "yashwanth.acharya.u029@mdms.in",
       "phone": "+917259553378",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U029$34cacd7055344df3f85aa71c77397e63d0d3ab97bb6af65593fbbd8c9df2be56",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2026-06-15T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U030",
@@ -512,11 +581,13 @@
       "email": "rahul.udupa.u030@mdms.in",
       "phone": "+919611929961",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U030$073b37e45702c7dcfd241126bf59dc2028641ec68ad4c2a286169e4eed1c6273",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2022-07-22T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U031",
@@ -524,11 +595,13 @@
       "email": "ashwini.shetty.u031@mdms.in",
       "phone": "+919740011691",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U031$c72be00fa60511387a1a528ae8b175157053049bf916dd8edf12678e98a8fd85",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2023-08-02T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U032",
@@ -536,11 +609,13 @@
       "email": "arjun.shenoy.u032@mdms.in",
       "phone": "+918050731206",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U032$ce4d2560a6b20b213be4804106bdf78ead1ee8b9a80b8550da4997e7c36c1704",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2024-09-09T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U033",
@@ -548,11 +623,13 @@
       "email": "sowmya.prabhu.u033@mdms.in",
       "phone": "+919740053349",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U033$09cfc3c3d429e566f21c9ac00d48baf6a4d7e3afe3e776cb3c0ee43dcbb8a377",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2025-10-16T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U034",
@@ -560,11 +637,13 @@
       "email": "pooja.mayya.u034@mdms.in",
       "phone": "+918050791385",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U034$156cb887cee3f790f7aee1e552efddc677fb24be081ed80f726e96361e4ed9ae",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2026-11-23T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U035",
@@ -572,11 +651,13 @@
       "email": "rashmi.alva.u035@mdms.in",
       "phone": "+919740376961",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U035$697653cd30a12274ce6bd0f0a374e4ac33108af9deffd52aa83659841cb20396",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2022-12-03T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U036",
@@ -584,11 +665,13 @@
       "email": "manjunath.poojary.u036@mdms.in",
       "phone": "+919845928815",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U036$867868b8fb066251323133f61a64de45247a5afda80be2646ce8f8e75c5e3d66",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2023-01-10T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U037",
@@ -596,11 +679,13 @@
       "email": "ananya.alva.u037@mdms.in",
       "phone": "+918050763998",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U037$341baf8360245bbb6e814f83cf47e09f713e5110fc0c138bc5fe9a37606b097a",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2024-02-17T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U038",
@@ -608,11 +693,13 @@
       "email": "sandhya.gowda.u038@mdms.in",
       "phone": "+917259543755",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U038$d021c6215b903d2089af2354b6616bf7633be869ab8af755912c2fc51e892d24",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2025-03-24T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U039",
@@ -620,11 +707,13 @@
       "email": "srinivas.acharya.u039@mdms.in",
       "phone": "+919845460170",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U039$cc61cdecaecb30902a2b720d915d731b23b4dd4869c343c5a67757bb0ca0b2f8",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2026-04-04T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U040",
@@ -632,11 +721,13 @@
       "email": "pooja.udupa.u040@mdms.in",
       "phone": "+919448239784",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U040$fa60640b704fef9668a5fcf9181e46e3080f320bdec5b347dd792882917c5de9",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2022-05-11T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U041",
@@ -644,11 +735,13 @@
       "email": "chetan.rao.u041@mdms.in",
       "phone": "+919740881220",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U041$4cc64755de3567b1a38838ee895e9bb3cefba159418cd4336ff0509991866c97",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2023-06-18T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U042",
@@ -656,11 +749,13 @@
       "email": "manjunath.gowda.u042@mdms.in",
       "phone": "+918050738028",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U042$4a53b470af47910c504fa209e5c4940e70e5931360a23f088937f23486775219",
       "zoneId": "Z03",
       "zoneName": "Surathkal",
       "createdAt": "2024-07-25T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U043",
@@ -668,11 +763,13 @@
       "email": "rahul.naik.u043@mdms.in",
       "phone": "+919611354022",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U043$d2628b5692f85c7c212cc0504f90a5fd2742dd9e37fffd4497dc2f0825dd2a3f",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2025-08-05T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U044",
@@ -680,11 +777,13 @@
       "email": "meghana.gowda.u044@mdms.in",
       "phone": "+919900099795",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U044$acd6e2debb937b327186a6914c488e472e8c881bf5b3e5f872313a2a6f50f248",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2026-09-12T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U045",
@@ -692,11 +791,13 @@
       "email": "harish.saldanha.u045@mdms.in",
       "phone": "+919448974669",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U045$4fef42f1242a49cdf8f3cd280731413fdff30066349033dc28c00de97a029013",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2022-10-19T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U046",
@@ -704,11 +805,13 @@
       "email": "vidya.bhat.u046@mdms.in",
       "phone": "+917259480896",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U046$b03c9ef3327fa194cf3d881de9b84996dbb1cbb57752b131d073724580bc1bfe",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2023-11-26T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U047",
@@ -716,11 +819,13 @@
       "email": "shashank.nayak.u047@mdms.in",
       "phone": "+919611179335",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U047$87b5d8c66e7325001ce9e2f2dee1aeb495853b686274c86d3f141aaa5f43c1c2",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2024-12-06T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U048",
@@ -728,11 +833,13 @@
       "email": "vinay.shenoy.u048@mdms.in",
       "phone": "+919448496041",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U048$847826661cf71fa00d840842e653f58b5b4aec00c5ed619a558aa766f22a9811",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2025-01-13T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U049",
@@ -740,11 +847,13 @@
       "email": "aarav.prabhu.u049@mdms.in",
       "phone": "+919448701288",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U049$3bdf96ad0d2620002ecf9a7377d74804ceec81300f6cf72b5f498ee017e7c527",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2026-02-20T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U050",
@@ -752,11 +861,13 @@
       "email": "sudha.rao.u050@mdms.in",
       "phone": "+918050835475",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U050$6535f93df7ef8ff50ed4dd5227a10c1428e56b5dc637745b5d5c38f22306fd98",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2022-03-27T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U051",
@@ -764,11 +875,13 @@
       "email": "nikhil.poojary.u051@mdms.in",
       "phone": "+919611432857",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U051$611060bdc2feb6aee83d165613aa7ca5f6cb3021d2f13334d074846a7de3ea98",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2023-04-07T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U052",
@@ -776,11 +889,13 @@
       "email": "rajesh.nayak.u052@mdms.in",
       "phone": "+917259213278",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U052$2bf3c1df0a024ecfbbfb424ef50ec76991cfb7d330b00e4202e740bd9964423c",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2024-05-14T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U053",
@@ -788,11 +903,13 @@
       "email": "sagar.udupa.u053@mdms.in",
       "phone": "+919900351512",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U053$182bcb32aedc47e2e3ae23389e96f1ee60a09eb397637532ba8de4f93ed27ee2",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2025-06-21T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U054",
@@ -800,11 +917,13 @@
       "email": "shashank.shenoy.u054@mdms.in",
       "phone": "+919845964911",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U054$464e8d6e96181b9d5cb267d9978b007a861deace8a070b324eab872c5ba427b3",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2026-07-01T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U055",
@@ -812,11 +931,13 @@
       "email": "kavya.mayya.u055@mdms.in",
       "phone": "+919900725950",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U055$6b7986fc9670a44fd329404c0947d92b16e9e0e25b078aaa5b641568cc11ed7f",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2022-08-08T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U056",
@@ -824,11 +945,13 @@
       "email": "vinay.udupa.u056@mdms.in",
       "phone": "+919740118914",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U056$80ee438b3b6c9064a7ebdfc34a4256113d0666bf2a0d1aefb782d6149fc7d763",
       "zoneId": "Z04",
       "zoneName": "Mulki",
       "createdAt": "2023-09-15T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U057",
@@ -836,11 +959,13 @@
       "email": "sneha.pai.u057@mdms.in",
       "phone": "+919611224228",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U057$f942f36e12e2427dc6184dc7fc46000a1b1f94cc5371df4ae2bd032de4657edc",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2024-10-22T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U058",
@@ -848,11 +973,13 @@
       "email": "meghana.rao.u058@mdms.in",
       "phone": "+919845192697",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U058$e239ffceee1da4a124ee49e1596bdf48642b157a0a863eadeb45edd52f4ed688",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2025-11-02T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U059",
@@ -860,11 +987,13 @@
       "email": "varun.upadhyaya.u059@mdms.in",
       "phone": "+918050746891",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U059$57d0faabf277ed6aa0788d417f54b336ee5405c9ad33d08ccc63c8b17bd493fb",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2026-12-09T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U060",
@@ -872,11 +1001,13 @@
       "email": "prashanth.pai.u060@mdms.in",
       "phone": "+919900273091",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U060$39ea8e3f17d34037e55c5facad1a87cb32d8fe3fd0886bbc4e64680bc2f06ca4",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2022-01-16T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U061",
@@ -884,11 +1015,13 @@
       "email": "manjunath.acharya.u061@mdms.in",
       "phone": "+917259127547",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U061$879d3b26b63d4ccf7801dbbaefb8892eeac8de5dfb2a21413ca2bd01b130aad6",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2023-02-23T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U062",
@@ -896,11 +1029,13 @@
       "email": "pooja.joshi.u062@mdms.in",
       "phone": "+919448297622",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U062$89d467b5ff453670d4c8dd281ea7e61df9688ef21af122f128baff8a58e225cb",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2024-03-03T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U063",
@@ -908,11 +1043,13 @@
       "email": "shreya.naik.u063@mdms.in",
       "phone": "+917259335382",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U063$0493bc175e7f3df8e4a370f155b3578b1c898c1ed0db263660d861edc7d6f87b",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2025-04-10T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U064",
@@ -920,11 +1057,13 @@
       "email": "prashanth.shetty.u064@mdms.in",
       "phone": "+917259512650",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U064$09464fde12da3b09695531f032aea0dcde5c7ad6bb12eeb393d1cd6e34b5484b",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2026-05-17T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U065",
@@ -932,11 +1071,13 @@
       "email": "sudha.shenoy.u065@mdms.in",
       "phone": "+919900502558",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U065$1a83d0e453ce5be01a90af1acccfd6c6db9dfe41d23e20abf3e7e36ea41474f1",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2022-06-24T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U066",
@@ -944,11 +1085,13 @@
       "email": "suresh.upadhyaya.u066@mdms.in",
       "phone": "+918050565629",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U066$09e3cb71e6e8c40405754e21f1a719a93f66e4923b95c32fe1b00264dd539c17",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2023-07-04T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U067",
@@ -956,11 +1099,13 @@
       "email": "vinay.poojary.u067@mdms.in",
       "phone": "+919845889030",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U067$f07ca4fed47f9ab66ea5286499744874dcb49ff99a289f8ee99e7ecfa94d12b1",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2024-08-11T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U068",
@@ -968,11 +1113,13 @@
       "email": "manjunath.joshi.u068@mdms.in",
       "phone": "+919900336535",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U068$21cc7918fe20c91fe61404f3a0176755b0c63da5726bcd547151332f4d626c3c",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2025-09-18T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U069",
@@ -980,11 +1127,13 @@
       "email": "santosh.joshi.u069@mdms.in",
       "phone": "+918050459212",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U069$8ca3e3c45d947add9bfec12ea115dd35c39ef6835db70a15953f67cdef6975a9",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2026-10-25T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U070",
@@ -992,11 +1141,13 @@
       "email": "kiran.kulkarni.u070@mdms.in",
       "phone": "+919448938549",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U070$df51b073ac1d839a75b1fb409f14821c922e9862b314ec0208ea810535f80288",
       "zoneId": "Z05",
       "zoneName": "Bajpe",
       "createdAt": "2022-11-05T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U071",
@@ -1004,11 +1155,13 @@
       "email": "meghana.nayak.u071@mdms.in",
       "phone": "+919448797450",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U071$d887b37d35051e35723a3cda228a85b5e656af635424eb667e08e09ea1505ec9",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2023-12-12T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U072",
@@ -1016,11 +1169,13 @@
       "email": "suresh.d.souza.u072@mdms.in",
       "phone": "+917259948651",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U072$38e3c1921bc4faafed61a57fb9524d222485cec67e897bb2203c95714fae04d8",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2024-01-19T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U073",
@@ -1028,11 +1183,13 @@
       "email": "lakshmi.naik.u073@mdms.in",
       "phone": "+919900685109",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U073$b7b5eea3e9492ead7c15fcdb917ddab0fc5faebcd815edfd00bb499054a8511a",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2025-02-26T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U074",
@@ -1040,11 +1197,13 @@
       "email": "ramesh.naik.u074@mdms.in",
       "phone": "+919740906697",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U074$53771c6239d4f6759e2c86bb080172ad60374f6edaafcb82d31a8ad8d62c00fc",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2026-03-06T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U075",
@@ -1052,11 +1211,13 @@
       "email": "deepak.shenoy.u075@mdms.in",
       "phone": "+919611509727",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U075$3250094a0e555052cb00c5bd3279ddc5ce4c2e9e0579610fca54989009451e2e",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2022-04-13T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U076",
@@ -1064,11 +1225,13 @@
       "email": "shashank.prabhu.u076@mdms.in",
       "phone": "+919900711228",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U076$82b6ee9dee6e6ebf303cb3718a750fbf42c16f37b0628debdd70883477f93dd5",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2023-05-20T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U077",
@@ -1076,11 +1239,13 @@
       "email": "vinay.naik.u077@mdms.in",
       "phone": "+918050089240",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U077$3833ab655f4d5494a7b6b9a06429d1594494f0ab166874e77ce44a46d482faa3",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2024-06-27T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U078",
@@ -1088,11 +1253,13 @@
       "email": "akash.acharya.u078@mdms.in",
       "phone": "+919845163862",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U078$26b77a71d8521ee9758db00991b2124e71aa8084d15b84a2a0c93ce1a926a6d3",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2025-07-07T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U079",
@@ -1100,11 +1267,13 @@
       "email": "ganesh.kamat.u079@mdms.in",
       "phone": "+918050864984",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U079$3625a405b1ea87d8294cd6982c9520ca4f1a54811573b5ee6e0403a85922041f",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2026-08-14T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U080",
@@ -1112,11 +1281,13 @@
       "email": "rajesh.bhat.u080@mdms.in",
       "phone": "+919900874844",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U080$44264c6edd8060b8b0919fb4b073d2819de05ca98b55ed1c9abbc77c1d738320",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2022-09-21T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U081",
@@ -1124,11 +1295,13 @@
       "email": "akash.mayya.u081@mdms.in",
       "phone": "+918050277117",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U081$f284f8b473ad7b69880c59d754164048e722b9673e69fe6cc8842d41c73254d7",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2023-10-01T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U082",
@@ -1136,11 +1309,13 @@
       "email": "pooja.pai.u082@mdms.in",
       "phone": "+919740982882",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U082$6520a855aefb8a98f528968c6f56064b7a5371750e3ad05ad0361fc8e86d6361",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2024-11-08T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U083",
@@ -1148,11 +1323,13 @@
       "email": "yashwanth.naik.u083@mdms.in",
       "phone": "+917259724727",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U083$ec43dab76e3984971c26449d7df8f601a71590630d55dcbc0a90a4edfdbaf6b4",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2025-12-15T09:00:00.000Z",
       "meterCount": 2,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     },
     {
       "id": "U084",
@@ -1160,11 +1337,13 @@
       "email": "rohit.acharya.u084@mdms.in",
       "phone": "+919611021998",
       "role": "end-user",
+      "password": "pbkdf2-sha256$120000$mdms-training-U084$271295e7e8a24c3c2bbb4d5b027d81358ac8ba8d9f8876b9223dcc63ddf49f94",
       "zoneId": "Z06",
       "zoneName": "Kotekar",
       "createdAt": "2026-01-22T09:00:00.000Z",
       "meterCount": 1,
-      "status": "active"
+      "status": "active",
+      "deactivatedAt": null
     }
   ],
   "meters": [

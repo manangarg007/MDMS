@@ -1,4 +1,5 @@
 import axios from "axios";
+import { applyZoneApiScope } from './zoneApiScope';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
 
@@ -13,5 +14,7 @@ export const http = axios.create({
     "Content-Type": "application/json",
   },
 });
+
+http.interceptors.request.use(applyZoneApiScope);
 
 export default http;

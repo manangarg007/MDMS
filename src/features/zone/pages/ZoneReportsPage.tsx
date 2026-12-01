@@ -22,6 +22,7 @@ import {
 } from '../../../shared/components';
 import { DEMO_ZONE_ID, REFERENCE_DATE } from '../../../shared/config/demo';
 import type { ChartSeriesPoint, Meter, TimeRange } from '../../../shared/types';
+import { useAuth } from '../../auth/AuthProvider';
 import {
   getZoneBillingSummary,
   getZoneMeterOptions,
@@ -29,7 +30,6 @@ import {
 } from '../services';
 import type { ZoneBillingSummary, ZoneReportData } from '../types';
 
-const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
 const REPORT_TABS = [
   { id: 'consumption', label: 'Consumption trends', panelId: 'zone-report-consumption-panel' },
   { id: 'billing', label: 'Billing & revenue', panelId: 'zone-report-billing-panel' },
@@ -39,6 +39,8 @@ interface DateRange {
   from: string;
   to: string;
 }
+
+const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
 
 function resolveActiveZoneId(searchParams: URLSearchParams): string {
   const fromQuery = searchParams.get('zoneId')?.trim();
@@ -53,13 +55,23 @@ function resolveActiveZoneId(searchParams: URLSearchParams): string {
   return DEMO_ZONE_ID;
 }
 
+function localDateString(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 function getDateRange(range: TimeRange): DateRange {
-  const end = new Date(`${REFERENCE_DATE}T00:00:00.000Z`);
+  const [year, month, day] = REFERENCE_DATE.split('-').map(Number);
+  const referenceDate = new Date(year, month - 1, day);
+  const today = new Date();
+  const end = today < referenceDate ? today : referenceDate;
   const start = new Date(end);
-  if (range === 'week') start.setUTCDate(start.getUTCDate() - 6);
-  else if (range === 'month') start.setUTCDate(1);
-  else if (range === 'year') start.setUTCMonth(0, 1);
-  return { from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) };
+  if (range === 'week') start.setDate(start.getDate() - 6);
+  else if (range === 'month') start.setDate(1);
+  else if (range === 'year') start.setMonth(0, 1);
+  return { from: localDateString(start), to: localDateString(end) };
 }
 
 function formatKwh(value: number): string {
@@ -186,7 +198,8 @@ function BillingSummaryChart({ summary }: { summary: ZoneBillingSummary }) {
 
 export default function ZoneReportsPage() {
   const [searchParams] = useSearchParams();
-  const zoneId = resolveActiveZoneId(searchParams);
+  const { user } = useAuth();
+  const zoneId = user?.zoneId ?? resolveActiveZoneId(searchParams);
   const [range, setRange] = useState<TimeRange>('month');
   const [meterId, setMeterId] = useState('all');
   const [activeTabId, setActiveTabId] = useState<string>('consumption');
