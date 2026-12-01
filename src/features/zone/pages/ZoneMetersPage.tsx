@@ -12,7 +12,6 @@ import type {
   DataTableFilter,
   DataTableServerConfig,
 } from '../../../shared/components';
-import { DEMO_ZONE_ID } from '../../../shared/config/demo';
 import type {
   JsonServerTableQuery,
 } from '../../../services/tableQuery';
@@ -23,6 +22,7 @@ import type {
   TableRowAction,
   TariffCategory,
 } from '../../../shared/types';
+import { useAuth } from '../../auth/AuthProvider';
 import {
   createMeter,
   getZoneMetersPage,
@@ -49,8 +49,6 @@ interface PendingMeterAction {
   meter: Meter;
   kind: MeterActionKind;
 }
-
-const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
 
 const EMPTY_METER_FORM: MeterFormValues = {
   meterNumber: '',
@@ -98,18 +96,6 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
   },
 ];
 
-function resolveActiveZoneId(searchParams: URLSearchParams): string {
-  const fromQuery = searchParams.get('zoneId')?.trim();
-  if (fromQuery) return fromQuery;
-
-  if (typeof window !== 'undefined') {
-    const fromStorage = window.localStorage.getItem(ACTIVE_ZONE_STORAGE_KEY)?.trim();
-    if (fromStorage) return fromStorage;
-  }
-
-  return DEMO_ZONE_ID;
-}
-
 function isMeterStatusFilter(value: string): value is MeterStatusFilter {
   return value === 'active'
     || value === 'inactive'
@@ -143,7 +129,8 @@ function createFormValues(meter?: Meter): MeterFormValues {
 export default function ZoneMetersPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const zoneId = resolveActiveZoneId(searchParams);
+  const { user } = useAuth();
+  const zoneId = user?.zoneId ?? '';
   const [query, setQuery] = useState<JsonServerTableQuery>({
     page: 1,
     limit: 10,

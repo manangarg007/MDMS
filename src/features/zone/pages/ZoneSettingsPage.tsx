@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import {
   ConfirmDialog,
   EmptyState,
@@ -9,8 +8,8 @@ import {
   PageHeader,
   Toggle,
 } from '../../../shared/components';
-import { DEMO_ZONE_ID } from '../../../shared/config/demo';
 import type { ZoneSettings } from '../../../shared/types';
+import { useAuth } from '../../auth/AuthProvider';
 import { getZoneSettings, updateZoneSettings } from '../services';
 import type { UpdateZoneSettingsInput } from '../types';
 
@@ -29,7 +28,6 @@ interface ZoneSettingsFormValues {
 type ZoneSettingsField = keyof ZoneSettingsFormValues;
 type ZoneSettingsErrors = Partial<Record<ZoneSettingsField, string>>;
 
-const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
 const DEFAULT_SETTINGS_VALUES: ZoneSettingsFormValues = {
   highConsumptionThreshold: '25',
   lowConsumptionThreshold: '1',
@@ -41,16 +39,6 @@ const DEFAULT_SETTINGS_VALUES: ZoneSettingsFormValues = {
   smsNotifications: false,
   tamperAlertsEnabled: true,
 };
-
-function resolveActiveZoneId(searchParams: URLSearchParams): string {
-  const fromQuery = searchParams.get('zoneId')?.trim();
-  if (fromQuery) return fromQuery;
-  if (typeof window !== 'undefined') {
-    const fromStorage = window.localStorage.getItem(ACTIVE_ZONE_STORAGE_KEY)?.trim();
-    if (fromStorage) return fromStorage;
-  }
-  return DEMO_ZONE_ID;
-}
 
 function toFormValues(settings: ZoneSettings): ZoneSettingsFormValues {
   return {
@@ -113,8 +101,8 @@ function numberOrUndefined(value: string): number | undefined {
 }
 
 export default function ZoneSettingsPage() {
-  const [searchParams] = useSearchParams();
-  const zoneId = resolveActiveZoneId(searchParams);
+  const { user } = useAuth();
+  const zoneId = user?.zoneId ?? '';
   const [settings, setSettings] = useState<ZoneSettings | null>(null);
   const [values, setValues] = useState<ZoneSettingsFormValues | null>(null);
   const [errors, setErrors] = useState<ZoneSettingsErrors>({});

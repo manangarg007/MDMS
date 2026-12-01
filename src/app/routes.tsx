@@ -1,5 +1,7 @@
 import { Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { HomeRedirect, LoginRedirect } from './AuthRedirects';
+import { ProtectedRoute } from './ProtectedRoute';
 import { PageLoader } from '../shared/components';
 import { AppLayout } from '../shared/layout';
 import ServerErrorPage from '../shared/pages/ServerErrorPage';
@@ -41,14 +43,16 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <Navigate to="/login" replace />,
+        element: <HomeRedirect />,
       },
       {
         path: 'login',
         element: (
-          <Suspense fallback={<PageLoader />}>
-            <LoginPage />
-          </Suspense>
+          <LoginRedirect>
+            <Suspense fallback={<PageLoader />}>
+              <LoginPage />
+            </Suspense>
+          </LoginRedirect>
         ),
       },
       {
@@ -84,50 +88,67 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        element: <AppLayout />,
-        errorElement: <ServerErrorPage />,
+        element: <ProtectedRoute />,
         children: [
           {
-            path: 'profile',
-            element: <ProfilePage />,
-          },
-          {
-            path: 'user',
+            element: <AppLayout />,
+            errorElement: <ServerErrorPage />,
             children: [
-              { index: true, element: <Navigate to="/user/dashboard" replace /> },
-              { path: 'dashboard', element: <EndUserDashboardPage /> },
-              { path: 'bills', element: <EndUserBillsPage /> },
-              { path: 'bills/:billId', element: <EndUserBillDetailsPage /> },
-              { path: 'meter-data', element: <EndUserMeterDataPage /> },
-              { path: 'alerts', element: <EndUserAlertsPage /> },
-            ],
-          },
-          {
-            path: 'zone',
-            children: [
-              { index: true, element: <Navigate to="/zone/dashboard" replace /> },
-              { path: 'dashboard', element: <ZoneDashboardPage /> },
-              { path: 'meters', element: <ZoneMetersPage /> },
-              { path: 'meters/:meterId', element: <ZoneMeterDetailsPage /> },
-              { path: 'users', element: <ZoneUsersPage /> },
-              { path: 'reports', element: <ZoneReportsPage /> },
-              { path: 'alerts', element: <ZoneAlertsPage /> },
-              { path: 'settings', element: <ZoneSettingsPage /> },
-            ],
-          },
-          {
-            path: 'enterprise',
-            children: [
-              { index: true, element: <Navigate to="/enterprise/dashboard" replace /> },
-              { path: 'dashboard', element: <EnterpriseDashboardPage /> },
-              { path: 'zones', element: <EnterpriseZonesPage /> },
-              { path: 'zones/:zoneId', element: <EnterpriseZoneDetailsPage /> },
-              { path: 'meters', element: <EnterpriseMetersPage /> },
-              { path: 'users', element: <EnterpriseUsersPage /> },
-              { path: 'reports', element: <EnterpriseReportsPage /> },
-              { path: 'alerts', element: <EnterpriseAlertsPage /> },
-              { path: 'audit-logs', element: <EnterpriseAuditLogsPage /> },
-              { path: 'settings', element: <EnterpriseSettingsPage /> },
+              { path: 'profile', element: <ProfilePage /> },
+              {
+                element: <ProtectedRoute allowedRoles={['end-user']} />,
+                children: [
+                  {
+                    path: 'user',
+                    children: [
+                      { index: true, element: <Navigate to="/user/dashboard" replace /> },
+                      { path: 'dashboard', element: <EndUserDashboardPage /> },
+                      { path: 'bills', element: <EndUserBillsPage /> },
+                      { path: 'bills/:billId', element: <EndUserBillDetailsPage /> },
+                      { path: 'meter-data', element: <EndUserMeterDataPage /> },
+                      { path: 'alerts', element: <EndUserAlertsPage /> },
+                    ],
+                  },
+                ],
+              },
+              {
+                element: <ProtectedRoute allowedRoles={['zone']} />,
+                children: [
+                  {
+                    path: 'zone',
+                    children: [
+                      { index: true, element: <Navigate to="/zone/dashboard" replace /> },
+                      { path: 'dashboard', element: <ZoneDashboardPage /> },
+                      { path: 'meters', element: <ZoneMetersPage /> },
+                      { path: 'meters/:meterId', element: <ZoneMeterDetailsPage /> },
+                      { path: 'users', element: <ZoneUsersPage /> },
+                      { path: 'reports', element: <ZoneReportsPage /> },
+                      { path: 'alerts', element: <ZoneAlertsPage /> },
+                      { path: 'settings', element: <ZoneSettingsPage /> },
+                    ],
+                  },
+                ],
+              },
+              {
+                element: <ProtectedRoute allowedRoles={['enterprise']} />,
+                children: [
+                  {
+                    path: 'enterprise',
+                    children: [
+                      { index: true, element: <Navigate to="/enterprise/dashboard" replace /> },
+                      { path: 'dashboard', element: <EnterpriseDashboardPage /> },
+                      { path: 'zones', element: <EnterpriseZonesPage /> },
+                      { path: 'zones/:zoneId', element: <EnterpriseZoneDetailsPage /> },
+                      { path: 'meters', element: <EnterpriseMetersPage /> },
+                      { path: 'users', element: <EnterpriseUsersPage /> },
+                      { path: 'reports', element: <EnterpriseReportsPage /> },
+                      { path: 'alerts', element: <EnterpriseAlertsPage /> },
+                      { path: 'audit-logs', element: <EnterpriseAuditLogsPage /> },
+                      { path: 'settings', element: <EnterpriseSettingsPage /> },
+                    ],
+                  },
+                ],
+              },
             ],
           },
         ],
