@@ -227,17 +227,17 @@ export default function EnterpriseUsersPage() {
 
       <ChartCard
         title="User Status by Year"
-        description={`Active and deactivated accounts created in ${statusYear}.`}
+        description={`Active accounts registered and accounts deactivated in ${statusYear}.`}
         actions={
           <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)]">
             Year
             <select
-              aria-label="Select user registration year"
+              aria-label="Select user status year"
               value={statusYear}
               onChange={(event) => setStatusYear(Number(event.target.value))}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
             >
-              {Array.from({ length: Math.max(1, new Date().getFullYear() - 2022 + 1) }, (_, index) => 2022 + index)
+              {Array.from({ length: Math.max(1, new Date().getFullYear() - 2021 + 1) }, (_, index) => 2022 + index)
                 .reverse()
                 .map((year) => <option key={year} value={year}>{year}</option>)}
             </select>

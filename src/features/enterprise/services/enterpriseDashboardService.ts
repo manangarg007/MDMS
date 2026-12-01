@@ -1,4 +1,5 @@
 import http from '../../../services/http';
+import { buildReadingChartPoints, getMeterReadings } from '../../../services/readingAnalytics';
 import { fetchJsonServerPage } from '../../../services/tableQuery';
 import type {
   Alert,
@@ -10,7 +11,6 @@ import type {
   Zone,
 } from '../../../shared/types';
 import type {
-  EnterpriseConsumptionSeries,
   EnterpriseDashboardOverview,
   EnterpriseKpiSummary,
   ZoneComparisonItem,
@@ -66,15 +66,12 @@ export async function getEnterpriseConsumptionTrend(
   range: TimeRange = 'month',
   signal?: AbortSignal,
 ): Promise<ChartSeriesPoint[]> {
-  const response = await http.get<EnterpriseConsumptionSeries[]>('/consumptionSeries', {
-    params: {
-      scope: 'enterprise',
-      scopeId: 'all',
-      range,
-    },
+  const metersResponse = await http.get<Meter[]>('/meters', { signal });
+  const readings = await getMeterReadings(
+    metersResponse.data.map((meter) => meter.id),
     signal,
-  });
-  return response.data[0]?.points ?? [];
+  );
+  return buildReadingChartPoints(readings, range);
 }
 
 export async function getEnterpriseKpiSummary(
@@ -168,21 +165,21 @@ export async function getEnterpriseZoneComparison(
   range: TimeRange = 'month',
   signal?: AbortSignal,
 ): Promise<ZoneComparisonItem[]> {
-  const [zonesRes, metersRes, usersRes, alertsRes, seriesRes] = await Promise.all([
+  const [zonesRes, metersRes, usersRes, alertsRes] = await Promise.all([
     http.get<Zone[]>('/zones', { signal }),
     http.get<Meter[]>('/meters', { signal }),
     http.get<User[]>('/users', { signal }),
     http.get<Alert[]>('/alerts', { signal }),
-    http.get<EnterpriseConsumptionSeries[]>('/consumptionSeries', {
-      params: { scope: 'zone', range },
-      signal,
-    }),
   ]);
-
-  const seriesByZone = new Map<string, number>();
-  for (const series of seriesRes.data) {
-    const total = series.points.reduce((sum, point) => sum + point.value, 0);
-    seriesByZone.set(series.scopeId, round2(total));
+  const readings = await getMeterReadings(metersRes.data.map((meter) => meter.id), signal);
+  const meterZone = new Map(metersRes.data.map((meter) => [meter.id, meter.zoneId]));
+  const readingsByZone = new Map<string, typeof readings>();
+  for (const reading of readings) {
+    const zoneId = meterZone.get(reading.meterId);
+    if (!zoneId) continue;
+    const zoneReadings = readingsByZone.get(zoneId) ?? [];
+    zoneReadings.push(reading);
+    readingsByZone.set(zoneId, zoneReadings);
   }
 
   return zonesRes.data.map((zone) => {
@@ -197,18 +194,24 @@ export async function getEnterpriseZoneComparison(
         .filter((alert) => alert.meterId && isTamperAlert(alert))
         .map((alert) => alert.meterId as string),
     );
+    const consumptionPoints = buildReadingChartPoints(readingsByZone.get(zone.id) ?? [], range);
+    const monthlyPoints = buildReadingChartPoints(readingsByZone.get(zone.id) ?? [], 'month');
 
     return {
       zoneId: zone.id,
       zoneName: zone.name,
+      latitude: zone.latitude,
+      longitude: zone.longitude,
       status: zone.status,
       adminName: zone.adminName,
       totalMeters: zoneMeters.length,
       activeMeters,
       tamperedMeters: tamperedMeterIds.size,
       totalUsers: zoneUsers.length,
-      consumptionKwh: seriesByZone.get(zone.id) ?? 0,
+      consumptionKwh: round2(consumptionPoints.reduce((sum, point) => sum + point.value, 0)),
+      monthlyConsumptionKwh: round2(monthlyPoints.reduce((sum, point) => sum + point.value, 0)),
       openAlerts: zoneAlerts.length,
+      criticalAlerts: zoneAlerts.filter((alert) => alert.severity === 'critical').length,
     };
   });
 }

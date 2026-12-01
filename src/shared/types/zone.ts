@@ -9,6 +9,8 @@ export interface Zone {
   id: string;
   name: string;
   location: string;
+  latitude?: number;
+  longitude?: number;
   pincode: string;
   description?: string;
   adminId: string;

@@ -78,7 +78,8 @@ export function useMeterData({
   // Load consumption series for the selected TimeRange
   useEffect(() => {
     let active = true;
-    getConsumptionSeries('user', DEMO_USER_ID, range)
+    const controller = new AbortController();
+    getConsumptionSeries('user', DEMO_USER_ID, range, controller.signal)
       .then((series) => {
         if (!active) return;
         setSeriesState({
@@ -98,6 +99,7 @@ export function useMeterData({
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [range, seriesKey]);
 
