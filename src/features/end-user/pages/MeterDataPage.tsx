@@ -31,6 +31,7 @@ const RANGE_OPTIONS: TimeRangeOption[] = [
   { value: 'day', label: 'Day' },
   { value: 'week', label: 'Week' },
   { value: 'month', label: 'Month' },
+  { value: 'year', label: 'Year' },
 ];
 
 function subtractDays(isoDate: string, days: number): string {

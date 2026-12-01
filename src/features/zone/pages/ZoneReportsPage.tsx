@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Area,
   AreaChart,
@@ -19,6 +20,7 @@ import {
   Tabs,
   TimeRangeToggle,
 } from '../../../shared/components';
+import { DEMO_ZONE_ID, REFERENCE_DATE } from '../../../shared/config/demo';
 import type { ChartSeriesPoint, Meter, TimeRange } from '../../../shared/types';
 import { useAuth } from '../../auth/AuthProvider';
 import {
@@ -38,6 +40,21 @@ interface DateRange {
   to: string;
 }
 
+const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
+
+function resolveActiveZoneId(searchParams: URLSearchParams): string {
+  const fromQuery = searchParams.get('zoneId')?.trim();
+  if (fromQuery) return fromQuery;
+
+  if (typeof window !== 'undefined') {
+    const fromStorage = window.localStorage
+      .getItem(ACTIVE_ZONE_STORAGE_KEY)
+      ?.trim();
+    if (fromStorage) return fromStorage;
+  }
+  return DEMO_ZONE_ID;
+}
+
 function localDateString(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -46,10 +63,14 @@ function localDateString(date: Date): string {
 }
 
 function getDateRange(range: TimeRange): DateRange {
-  const end = new Date();
+  const [year, month, day] = REFERENCE_DATE.split('-').map(Number);
+  const referenceDate = new Date(year, month - 1, day);
+  const today = new Date();
+  const end = today < referenceDate ? today : referenceDate;
   const start = new Date(end);
-  const days = range === 'day' ? 0 : range === 'week' ? 6 : range === 'month' ? 29 : 364;
-  start.setDate(start.getDate() - days);
+  if (range === 'week') start.setDate(start.getDate() - 6);
+  else if (range === 'month') start.setDate(1);
+  else if (range === 'year') start.setMonth(0, 1);
   return { from: localDateString(start), to: localDateString(end) };
 }
 
@@ -176,8 +197,9 @@ function BillingSummaryChart({ summary }: { summary: ZoneBillingSummary }) {
 }
 
 export default function ZoneReportsPage() {
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
-  const zoneId = user?.zoneId ?? '';
+  const zoneId = user?.zoneId ?? resolveActiveZoneId(searchParams);
   const [range, setRange] = useState<TimeRange>('month');
   const [meterId, setMeterId] = useState('all');
   const [activeTabId, setActiveTabId] = useState<string>('consumption');
