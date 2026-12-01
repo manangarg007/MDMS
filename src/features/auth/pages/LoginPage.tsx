@@ -1,13 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { FormField, Input, PasswordField } from '../../../shared/components';
-import { ROLE_META, setStoredRole } from '../../../shared/routes';
-import type { UserRole } from '../../../shared/types';
+import { Link, useNavigate } from 'react-router-dom';
+import { FormField, Input, PasswordField, useToast } from '../../../shared/components';
 import { isEmail, required } from '../../../shared/utils/validators';
+import { useAuth } from '../AuthProvider';
+import { AuthError } from '../services/authService';
 import { AuthCardShell } from '../components';
 import type { LoginCredentials } from '../types';
-
-const ROLES: UserRole[] = ['end-user', 'zone', 'enterprise'];
 
 interface LoginErrors {
   email?: string;
@@ -29,7 +27,11 @@ export default function LoginPage() {
     rememberMe: false,
   });
   const [errors, setErrors] = useState<LoginErrors>({});
-  const [submittedValid, setSubmittedValid] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { login } = useAuth();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
 
   const handleBlur = (field: keyof LoginErrors) => {
     const fieldError =
@@ -37,7 +39,7 @@ export default function LoginPage() {
     setErrors((prev) => ({ ...prev, [field]: fieldError }));
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const nextErrors: LoginErrors = {
@@ -47,7 +49,19 @@ export default function LoginPage() {
     setErrors(nextErrors);
 
     const hasError = Boolean(nextErrors.email || nextErrors.password);
-    setSubmittedValid(!hasError);
+    setAuthError('');
+    if (hasError) return;
+
+    setIsSubmitting(true);
+    try {
+      await login(form.email, form.password, form.rememberMe);
+      showToast({ type: 'success', message: 'Signed in successfully.' });
+      navigate('/profile', { replace: true });
+    } catch (error) {
+      setAuthError(error instanceof AuthError ? error.message : 'Unable to sign in. Check your connection and try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -74,6 +88,7 @@ export default function LoginPage() {
             onChange={(e) => {
               const value = e.target.value;
               setForm((prev) => ({ ...prev, email: value }));
+              setAuthError('');
               if (errors.email) {
                 setErrors((prev) => ({ ...prev, email: validateEmail(value) }));
               }
@@ -92,6 +107,7 @@ export default function LoginPage() {
             onChange={(e) => {
               const value = e.target.value;
               setForm((prev) => ({ ...prev, password: value }));
+              setAuthError('');
               if (errors.password) {
                 setErrors((prev) => ({ ...prev, password: validatePassword(value) }));
               }
@@ -127,42 +143,21 @@ export default function LoginPage() {
 
         <button
           type="submit"
+          disabled={isSubmitting}
           className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
         >
-          Sign in
+          {isSubmitting ? 'Signing in…' : 'Sign in'}
         </button>
 
-        {submittedValid ? (
+        {authError ? (
           <div
-            role="status"
-            className="rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs font-medium text-sky-900 dark:border-sky-800/70 dark:bg-sky-950/60 dark:text-sky-100"
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-900 dark:border-red-800/70 dark:bg-red-950/60 dark:text-red-100"
           >
-            Sign-in is not connected yet in Phase 1. Use one of the role links below.
+            {authError}
           </div>
         ) : null}
       </form>
-
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          Temporary Phase 1 Role Switcher
-        </p>
-        <div className="grid gap-2">
-          {ROLES.map((role) => {
-            const meta = ROLE_META[role];
-            return (
-              <Link
-                key={role}
-                to={meta.defaultPath}
-                onClick={() => setStoredRole(role)}
-                className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:border-indigo-500 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-400 dark:hover:text-indigo-400"
-              >
-                <span>{meta.label}</span>
-                <span className="text-xs text-slate-400">{meta.defaultPath}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
     </AuthCardShell>
   );
 }

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '../components';
 import { getAlertsPathForRole, ROLE_META } from '../routes';
 import type { UserRole } from '../types';
+import { useAuth } from '../../features/auth/AuthProvider';
 
 export interface HeaderProps {
   role: UserRole;
@@ -41,6 +42,8 @@ export function Header({
   const [language, setLanguage] = useState<LanguageCode>(readStoredLanguage);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const unreadCount = role === 'end-user' ? 6 : 3;
+  const { logout } = useAuth();
+  const navigate = useNavigate();
   const menuRef = useRef<HTMLDivElement>(null);
 
   const meta = ROLE_META[role];
@@ -190,37 +193,19 @@ export function Header({
                 Profile and Settings
               </Link>
               <div className="my-1 border-t border-[var(--border-subtle)]" />
-              <p className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Quick Role Switch
-              </p>
-              {(Object.keys(ROLE_META) as UserRole[]).map((roleKey) => {
-                const isActiveRole = roleKey === role;
-                return (
-                  <Link
-                    key={roleKey}
-                    to={ROLE_META[roleKey].defaultPath}
-                    role="menuitem"
-                    aria-current={isActiveRole ? 'page' : undefined}
-                    onClick={() => setProfileMenuOpen(false)}
-                    className={`block rounded-lg px-3 py-1.5 text-xs transition ${
-                      isActiveRole
-                        ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]'
-                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    {ROLE_META[roleKey].label}
-                  </Link>
-                );
-              })}
               <div className="my-1 border-t border-[var(--border-subtle)]" />
-              <Link
-                to="/login"
+              <button
+                type="button"
                 role="menuitem"
-                onClick={() => setProfileMenuOpen(false)}
-                className="block rounded-lg px-3 py-2 text-xs font-medium text-[var(--status-danger-text)] transition hover:bg-[var(--status-danger-soft)]"
+                onClick={() => {
+                  setProfileMenuOpen(false);
+                  logout();
+                  navigate('/login', { replace: true });
+                }}
+                className="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-[var(--status-danger-text)] transition hover:bg-[var(--status-danger-soft)]"
               >
                 Logout
-              </Link>
+              </button>
             </div>
           ) : null}
         </div>
