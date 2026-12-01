@@ -8,7 +8,9 @@ interface StoredAuthUser extends User {
 export type AuthErrorCode = 'unknown-email' | 'wrong-password' | 'deactivated';
 
 export class AuthError extends Error {
-  constructor(readonly code: AuthErrorCode) {
+  readonly code: AuthErrorCode;
+
+  constructor(code: AuthErrorCode) {
     super(
       code === 'unknown-email'
         ? 'No account was found with that email address.'
@@ -17,6 +19,7 @@ export class AuthError extends Error {
           : 'This account is deactivated. Contact your administrator.',
     );
     this.name = 'AuthError';
+    this.code = code;
   }
 }
 
