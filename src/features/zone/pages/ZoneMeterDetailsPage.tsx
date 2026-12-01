@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   CartesianGrid,
   Line,
@@ -18,11 +18,10 @@ import {
   SkeletonTable,
   StatusBadge,
 } from '../../../shared/components';
-import { DEMO_ZONE_ID } from '../../../shared/config/demo';
 import type { Meter, MeterReading, TableColumn } from '../../../shared/types';
+import { useAuth } from '../../auth/AuthProvider';
 import { getZoneMeterById, getZoneMeterReadings } from '../services';
 
-const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
 const EMPTY_READINGS: MeterReading[] = [];
 
 interface MeterDetailsState {
@@ -36,18 +35,6 @@ interface UsagePoint {
   timestamp: string;
   label: string;
   consumption: number;
-}
-
-function resolveActiveZoneId(searchParams: URLSearchParams): string {
-  const fromQuery = searchParams.get('zoneId')?.trim();
-  if (fromQuery) return fromQuery;
-
-  if (typeof window !== 'undefined') {
-    const fromStorage = window.localStorage.getItem(ACTIVE_ZONE_STORAGE_KEY)?.trim();
-    if (fromStorage) return fromStorage;
-  }
-
-  return DEMO_ZONE_ID;
 }
 
 function formatDateTime(value: string | undefined): string {
@@ -94,8 +81,8 @@ const READING_COLUMNS: TableColumn<MeterReading>[] = [
 
 export default function ZoneMeterDetailsPage() {
   const { meterId } = useParams<{ meterId: string }>();
-  const [searchParams] = useSearchParams();
-  const zoneId = resolveActiveZoneId(searchParams);
+  const { user } = useAuth();
+  const zoneId = user?.zoneId ?? '';
   const [retryKey, setRetryKey] = useState(0);
   const [details, setDetails] = useState<MeterDetailsState>({
     requestKey: '',

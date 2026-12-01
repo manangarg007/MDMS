@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import {
   Area,
   AreaChart,
@@ -20,8 +19,8 @@ import {
   Tabs,
   TimeRangeToggle,
 } from '../../../shared/components';
-import { DEMO_ZONE_ID } from '../../../shared/config/demo';
 import type { ChartSeriesPoint, Meter, TimeRange } from '../../../shared/types';
+import { useAuth } from '../../auth/AuthProvider';
 import {
   getZoneBillingSummary,
   getZoneMeterOptions,
@@ -29,7 +28,6 @@ import {
 } from '../services';
 import type { ZoneBillingSummary, ZoneReportData } from '../types';
 
-const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
 const REPORT_TABS = [
   { id: 'consumption', label: 'Consumption trends', panelId: 'zone-report-consumption-panel' },
   { id: 'billing', label: 'Billing & revenue', panelId: 'zone-report-billing-panel' },
@@ -38,19 +36,6 @@ const REPORT_TABS = [
 interface DateRange {
   from: string;
   to: string;
-}
-
-function resolveActiveZoneId(searchParams: URLSearchParams): string {
-  const fromQuery = searchParams.get('zoneId')?.trim();
-  if (fromQuery) return fromQuery;
-
-  if (typeof window !== 'undefined') {
-    const fromStorage = window.localStorage
-      .getItem(ACTIVE_ZONE_STORAGE_KEY)
-      ?.trim();
-    if (fromStorage) return fromStorage;
-  }
-  return DEMO_ZONE_ID;
 }
 
 function localDateString(date: Date): string {
@@ -191,8 +176,8 @@ function BillingSummaryChart({ summary }: { summary: ZoneBillingSummary }) {
 }
 
 export default function ZoneReportsPage() {
-  const [searchParams] = useSearchParams();
-  const zoneId = resolveActiveZoneId(searchParams);
+  const { user } = useAuth();
+  const zoneId = user?.zoneId ?? '';
   const [range, setRange] = useState<TimeRange>('month');
   const [meterId, setMeterId] = useState('all');
   const [activeTabId, setActiveTabId] = useState<string>('consumption');

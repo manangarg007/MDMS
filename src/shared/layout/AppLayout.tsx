@@ -4,6 +4,7 @@ import { PageLoader } from '../components';
 import { getStoredRole, resolveRoleFromPath, setStoredRole } from '../routes';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
+import { useAuth } from '../../features/auth/AuthProvider';
 
 const SIDEBAR_STORAGE_KEY = 'mdms_sidebar_collapsed';
 
@@ -31,10 +32,11 @@ function writeSidebarCollapsed(collapsed: boolean): void {
 
 export function AppLayout() {
   const { pathname } = useLocation();
+  const { user } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readSidebarCollapsed);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const activeRole = resolveRoleFromPath(pathname, getStoredRole());
+  const activeRole = user?.role ?? resolveRoleFromPath(pathname, getStoredRole());
 
   useEffect(() => {
     setStoredRole(activeRole);

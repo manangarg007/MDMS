@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import {
   ConfirmDialog,
   DataTable,
@@ -10,7 +9,7 @@ import type {
   DataTableFilter,
   DataTableServerConfig,
 } from '../../../shared/components';
-import { DEMO_ZONE_ID } from '../../../shared/config/demo';
+import { useAuth } from '../../auth/AuthProvider';
 import type { JsonServerTableQuery } from '../../../services/tableQuery';
 import type {
   Alert,
@@ -31,8 +30,6 @@ interface PendingAlertAction {
   alert: Alert;
   status: 'acknowledged' | 'resolved';
 }
-
-const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
 
 const ALERT_SEVERITY_FILTER: DataTableFilter<Alert> = {
   key: 'severity',
@@ -95,19 +92,6 @@ const ALERT_COLUMNS: TableColumn<Alert>[] = [
   },
 ];
 
-function resolveActiveZoneId(searchParams: URLSearchParams): string {
-  const fromQuery = searchParams.get('zoneId')?.trim();
-  if (fromQuery) return fromQuery;
-
-  if (typeof window !== 'undefined') {
-    const fromStorage = window.localStorage
-      .getItem(ACTIVE_ZONE_STORAGE_KEY)
-      ?.trim();
-    if (fromStorage) return fromStorage;
-  }
-  return DEMO_ZONE_ID;
-}
-
 function getSeverityFilter(query: JsonServerTableQuery): AlertSeverity | undefined {
   const value = query.filters?.severity;
   return value === 'critical' || value === 'warning' || value === 'info'
@@ -121,8 +105,8 @@ function getStatusFilter(query: JsonServerTableQuery): AlertStatusFilter {
 }
 
 export default function ZoneAlertsPage() {
-  const [searchParams] = useSearchParams();
-  const zoneId = resolveActiveZoneId(searchParams);
+  const { user } = useAuth();
+  const zoneId = user?.zoneId ?? '';
   const [query, setQuery] = useState<JsonServerTableQuery>({
     page: 1,
     limit: 10,

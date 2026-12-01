@@ -1,7 +1,11 @@
 import { Link } from 'react-router-dom';
 import { ThemeToggle } from '../components';
+import { useAuth } from '../../features/auth/AuthProvider';
+import { ROLE_META } from '../routes';
 
 export default function AccessDeniedPage() {
+  const { user } = useAuth();
+  const dashboardPath = user ? ROLE_META[user.role].defaultPath : '/login';
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-10 text-center text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <div className="absolute top-4 right-4">
@@ -35,24 +39,16 @@ export default function AccessDeniedPage() {
       </p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Permission required</h1>
       <p className="mt-3 max-w-sm text-sm text-slate-500 dark:text-slate-400">
-        You do not have permission to view this page. Contact your administrator or switch to an
-        authorised role.
+        You do not have permission to view this page. Contact your administrator if you need access.
       </p>
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <Link
-          to="/login"
+          to={dashboardPath}
           className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
         >
-          Back to Login
+          {user ? 'Back to my dashboard' : 'Back to Login'}
         </Link>
-        <button
-          type="button"
-          onClick={() => window.history.back()}
-          className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
-          Go back
-        </button>
       </div>
     </div>
   );
