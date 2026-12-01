@@ -34,9 +34,11 @@ export {
   updateZoneSettings,
 } from './zoneSettingsService';
 export {
+  createZoneCustomer,
   getZoneUserById,
   getZoneUserDetails,
   getZoneUsersPage,
   updateZoneUser,
   updateZoneUserStatus,
+  type CreateZoneCustomerInput,
 } from './zoneUserService';

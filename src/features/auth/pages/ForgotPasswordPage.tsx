@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { FormField, Input } from '../../../shared/components';
+import { FormField, Input, useToast } from '../../../shared/components';
 import { isEmail, required } from '../../../shared/utils/validators';
 import { AuthCardShell } from '../components';
+import { requestPasswordReset } from '../services/authService';
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
@@ -11,8 +12,10 @@ function validateEmail(value: string): string | undefined {
 }
 
 export default function ForgotPasswordPage() {
+  const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | undefined>();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [sentToEmail, setSentToEmail] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
 
@@ -27,7 +30,7 @@ export default function ForgotPasswordPage() {
     return () => window.clearTimeout(timer);
   }, [secondsLeft]);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const validationError = validateEmail(email);
     setError(validationError);
@@ -35,15 +38,37 @@ export default function ForgotPasswordPage() {
       return;
     }
 
-    setSentToEmail(email.trim());
-    setSecondsLeft(RESEND_COOLDOWN_SECONDS);
+    const trimmedEmail = email.trim();
+    setIsSubmitting(true);
+    try {
+      await requestPasswordReset(trimmedEmail);
+      setSentToEmail(trimmedEmail);
+      setSecondsLeft(RESEND_COOLDOWN_SECONDS);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to process reset request right now.';
+      showToast({ type: 'error', message });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleResend = () => {
-    if (secondsLeft > 0) {
+  const handleResend = async () => {
+    if (secondsLeft > 0 || !sentToEmail || isSubmitting) {
       return;
     }
-    setSecondsLeft(RESEND_COOLDOWN_SECONDS);
+    setIsSubmitting(true);
+    try {
+      await requestPasswordReset(sentToEmail);
+      setSecondsLeft(RESEND_COOLDOWN_SECONDS);
+      showToast({ type: 'success', message: 'Reset instructions re-sent if the account exists.' });
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to resend reset email.';
+      showToast({ type: 'error', message });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (sentToEmail) {
@@ -58,29 +83,29 @@ export default function ForgotPasswordPage() {
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Check your email</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            We sent a password reset link to{' '}
+            If an account exists for{' '}
             <span className="font-medium text-slate-900 dark:text-slate-100">
               {sentToEmail}
             </span>
-            .
+            , we&apos;ve sent a password reset link that expires in 30 minutes.
           </p>
         </div>
 
         <div className="space-y-3">
           <button
             type="button"
-            disabled={secondsLeft > 0}
-            onClick={handleResend}
+            disabled={secondsLeft > 0 || isSubmitting}
+            onClick={() => void handleResend()}
             className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             {secondsLeft > 0 ? `Resend (${secondsLeft}s)` : 'Resend'}
           </button>
 
           <Link
-            to="/reset-password/demo-token"
+            to="/dev/mailbox"
             className="block w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-indigo-700"
           >
-            Open reset link (demo)
+            Open Dev Mailbox
           </Link>
 
           <Link
@@ -103,7 +128,7 @@ export default function ForgotPasswordPage() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={(event) => void handleSubmit(event)} noValidate className="space-y-4">
         <FormField id="forgot-email" label="Email address" required error={error}>
           <Input
             id="forgot-email"
@@ -112,6 +137,7 @@ export default function ForgotPasswordPage() {
             placeholder="you@mdms.in"
             value={email}
             error={error}
+            disabled={isSubmitting}
             onChange={(e) => {
               const value = e.target.value;
               setEmail(value);
@@ -125,9 +151,10 @@ export default function ForgotPasswordPage() {
 
         <button
           type="submit"
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+          disabled={isSubmitting}
+          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-slate-900"
         >
-          Send reset link
+          {isSubmitting ? 'Sending…' : 'Send reset link'}
         </button>
       </form>
 

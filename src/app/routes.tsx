@@ -7,6 +7,7 @@ import { AppLayout } from '../shared/layout';
 import ServerErrorPage from '../shared/pages/ServerErrorPage';
 import {
   AccessDeniedPage,
+  DevMailboxPage,
   EndUserAlertsPage,
   EndUserBillDetailsPage,
   EndUserBillsPage,
@@ -68,6 +69,14 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<PageLoader />}>
             <ResetPasswordPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'dev/mailbox',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <DevMailboxPage />
           </Suspense>
         ),
       },

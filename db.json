@@ -32991,5 +32991,51 @@
       "defaultEmailNotifications": true,
       "defaultSmsNotifications": false
     }
+  ],
+  "passwordResetTokens": [
+    {
+      "id": "PRT001",
+      "token": "demo-reset-valid-u002",
+      "user": "U002",
+      "expiry": "2027-12-31T23:59:59.000Z",
+      "used": false
+    },
+    {
+      "id": "PRT002",
+      "token": "demo-reset-expired-u003",
+      "user": "U003",
+      "expiry": "2026-11-25T10:00:00.000Z",
+      "used": false
+    },
+    {
+      "id": "PRT003",
+      "token": "demo-reset-used-u004",
+      "user": "U004",
+      "expiry": "2027-12-31T23:59:59.000Z",
+      "used": true
+    }
+  ],
+  "mails": [
+    {
+      "id": "MAIL001",
+      "to": "sagar.joshi.za01@mdms.in",
+      "from": "noreply@mdms.in",
+      "subject": "Welcome to MDMS — Your Zone Admin Credentials",
+      "body": "Hello Sagar Joshi,\n\nYour Zone Admin account for Mangalore (Z01) is ready.\nLogin Email: sagar.joshi.za01@mdms.in\nTemporary Password: MdmsDemo123!\n\nPlease sign in and update your password from your Profile page.",
+      "type": "credentials",
+      "createdAt": "2026-11-25T09:00:00.000Z",
+      "read": true
+    },
+    {
+      "id": "MAIL002",
+      "to": "ananya.shetty.u002@mdms.in",
+      "from": "noreply@mdms.in",
+      "subject": "MDMS Password Reset Request",
+      "body": "Hello Ananya Shetty,\n\nWe received a request to reset your MDMS password.\nOpen the link below within 30 minutes to choose a new password:\n/reset-password/demo-reset-valid-u002",
+      "type": "password-reset",
+      "resetUrl": "/reset-password/demo-reset-valid-u002",
+      "createdAt": "2026-11-25T09:30:00.000Z",
+      "read": false
+    }
   ]
 }

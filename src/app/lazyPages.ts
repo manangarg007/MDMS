@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 
 export const AccessDeniedPage = lazy(() => import('../shared/pages/AccessDeniedPage'));
+export const DevMailboxPage = lazy(() => import('../features/auth/pages/DevMailboxPage'));
 export const EndUserAlertsPage = lazy(() => import('../features/end-user/pages/AlertsPage'));
 export const EndUserBillDetailsPage = lazy(() => import('../features/end-user/pages/BillDetailsPage'));
 export const EndUserBillsPage = lazy(() => import('../features/end-user/pages/BillsPage'));

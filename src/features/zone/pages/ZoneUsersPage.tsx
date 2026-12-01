@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ConfirmDialog,
   DataTable,
   EmptyState,
+  FormField,
+  Input,
   Modal,
   PageHeader,
   StatusBadge,
+  useToast,
 } from '../../../shared/components';
 import type {
   DataTableFilter,
@@ -21,6 +24,7 @@ import type {
 } from '../../../shared/types';
 import { useAuth } from '../../auth/AuthProvider';
 import {
+  createZoneCustomer,
   getZoneUserDetails,
   getZoneUsersPage,
   updateZoneUserStatus,
@@ -104,7 +108,13 @@ function formatCreatedAt(value?: string): string {
 
 export default function ZoneUsersPage() {
   const { user } = useAuth();
+  const { showToast } = useToast();
   const zoneId = user?.zoneId ?? '';
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+  const [isCreating, setIsCreating] = useState(false);
   const [query, setQuery] = useState<JsonServerTableQuery>({
     page: 1,
     limit: 10,
@@ -260,11 +270,51 @@ export default function ZoneUsersPage() {
     : 'deactivate';
   const meters: Meter[] = userDetails?.meters ?? [];
 
+  async function handleAddCustomer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!newName.trim() || !newEmail.trim()) return;
+    setIsCreating(true);
+    try {
+      await createZoneCustomer({
+        name: newName,
+        email: newEmail,
+        phone: newPhone,
+        zoneId,
+        zoneName: user?.zoneName,
+      });
+      showToast({
+        type: 'success',
+        message: 'Customer added and credentials email sent.',
+      });
+      setNewName('');
+      setNewEmail('');
+      setNewPhone('');
+      setIsAddOpen(false);
+      setTableRevision((revision) => revision + 1);
+    } catch (error: unknown) {
+      showToast({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Unable to add customer.',
+      });
+    } finally {
+      setIsCreating(false);
+    }
+  }
+
   return (
     <section className="space-y-6">
       <PageHeader
         title="Zone User Management"
         subtitle={`Manage customers assigned to zone ${zoneId}.`}
+        actions={
+          <button
+            type="button"
+            onClick={() => setIsAddOpen(true)}
+            className="inline-flex items-center rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
+          >
+            + Add Customer
+          </button>
+        }
       />
 
       {statusError && !pendingStatusChange ? (
@@ -419,6 +469,71 @@ export default function ZoneUsersPage() {
         tone={pendingStatusLabel === 'deactivate' ? 'danger' : 'default'}
         isLoading={isUpdatingStatus}
       />
+
+      <Modal
+        isOpen={isAddOpen}
+        onClose={() => {
+          if (!isCreating) setIsAddOpen(false);
+        }}
+        title="Add Customer"
+        description={`Create a new customer in zone ${zoneId} and send their login credentials email.`}
+        size="md"
+        footer={(
+          <>
+            <button
+              type="button"
+              onClick={() => setIsAddOpen(false)}
+              disabled={isCreating}
+              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="zone-add-customer-form"
+              disabled={isCreating}
+              className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+            >
+              {isCreating ? 'Creating…' : 'Create Customer'}
+            </button>
+          </>
+        )}
+      >
+        <form
+          id="zone-add-customer-form"
+          onSubmit={(event) => void handleAddCustomer(event)}
+          className="space-y-4"
+        >
+          <FormField id="zone-customer-name" label="Full name" required>
+            <Input
+              id="zone-customer-name"
+              required
+              value={newName}
+              onChange={(event) => setNewName(event.target.value)}
+              placeholder="e.g. Ananya Shetty"
+            />
+          </FormField>
+          <FormField id="zone-customer-email" label="Email address" required>
+            <Input
+              id="zone-customer-email"
+              type="email"
+              required
+              value={newEmail}
+              onChange={(event) => setNewEmail(event.target.value)}
+              placeholder="e.g. ananya@mdms.in"
+            />
+          </FormField>
+          <FormField id="zone-customer-phone" label="Phone number">
+            <Input
+              id="zone-customer-phone"
+              type="tel"
+              value={newPhone}
+              onChange={(event) => setNewPhone(event.target.value)}
+              placeholder="+919845010001"
+            />
+          </FormField>
+        </form>
+      </Modal>
     </section>
   );
 }
