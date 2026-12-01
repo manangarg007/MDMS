@@ -4,6 +4,8 @@ import type { JsonServerPage } from '../../../services/tableQuery';
 import { fetchJsonServerPage } from '../../../services/tableQuery';
 import type { Meter, TariffCategory, User, Zone } from '../../../shared/types';
 
+export type MeterActivationStatus = Extract<Meter['status'], 'active' | 'deactivated'>;
+
 export interface MeterInput {
   meterNumber: string;
   ownerId: string;
@@ -147,6 +149,37 @@ export const meterService = {
     await auditService.log({
       actorId,
       action: 'edit',
+      resource: 'meter',
+      resourceId: response.data.id,
+      status: 'success',
+    });
+    return response.data;
+  },
+
+  async setStatus(
+    sessionZoneId: string,
+    actorId: string,
+    meterId: string,
+    status: MeterActivationStatus,
+  ): Promise<Meter> {
+    const zoneId = requireZoneId(sessionZoneId);
+    if (!actorId.trim()) throw new Error('A signed-in actor is required to change meter status.');
+
+    const currentResponse = await http.get<Meter>(`/meters/${encodeURIComponent(meterId)}`, {
+      params: { zoneId },
+    });
+    if (currentResponse.data.zoneId !== zoneId) {
+      throw new Error('You can only change meters in your zone.');
+    }
+
+    const response = await http.patch<Meter>(
+      `/meters/${encodeURIComponent(meterId)}`,
+      { status },
+      { params: { zoneId } },
+    );
+    await auditService.log({
+      actorId,
+      action: status === 'active' ? 'activate' : 'deactivate',
       resource: 'meter',
       resourceId: response.data.id,
       status: 'success',

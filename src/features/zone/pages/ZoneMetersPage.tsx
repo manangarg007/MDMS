@@ -22,11 +22,11 @@ import type {
 } from '../../../shared/types';
 import { useServerTable } from '../../../shared/hooks/useServerTable';
 import { useFormSubmit } from '../../../shared/hooks/useFormSubmit';
+import { useToast } from '../../../shared/components/toast/useToast';
 import { numberRange, required } from '../../../shared/utils/validators';
 import { useAuth } from '../../auth/AuthProvider';
 import {
   meterService,
-  updateMeterStatus,
 } from '../services';
 import type { MeterInput } from '../services/meterService';
 
@@ -63,7 +63,7 @@ const STATUS_FILTER: DataTableFilter<Meter> = {
   label: 'Status',
   options: [
     { label: 'Active', value: 'active' },
-    { label: 'Inactive', value: 'inactive' },
+    { label: 'Inactive', value: 'deactivated' },
   ],
 };
 
@@ -127,11 +127,32 @@ export default function ZoneMetersPage() {
   const [editingMeter, setEditingMeter] = useState<Meter | null>(null);
   const [formValues, setFormValues] = useState<MeterFormValues>(() => createFormValues());
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<MeterFormField, string>>>({});
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, MeterStatus>>({});
   const [customers, setCustomers] = useState<Pick<User, 'id' | 'name'>[]>([]);
   const [customerError, setCustomerError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingMeterAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
+  const { showToast } = useToast();
+  const selectedStatus = typeof table.filters.status === 'string' ? table.filters.status : '';
+  const displayedMeters = useMemo(
+    () => table.data
+      .map((meter) => ({ ...meter, status: statusOverrides[meter.id] ?? meter.status }))
+      .filter((meter) => !selectedStatus || meter.status === selectedStatus),
+    [selectedStatus, statusOverrides, table.data],
+  );
+  const removedByStatusChange = useMemo(
+    () => table.data.filter((meter) => {
+      const overriddenStatus = statusOverrides[meter.id];
+      return Boolean(
+        selectedStatus
+        && overriddenStatus
+        && meter.status === selectedStatus
+        && overriddenStatus !== selectedStatus,
+      );
+    }).length,
+    [selectedStatus, statusOverrides, table.data],
+  );
   const serverConfig = useMemo<DataTableServerConfig<Meter>>(() => ({
     query: {
       page: table.page,
@@ -150,12 +171,12 @@ export default function ZoneMetersPage() {
       filters: query.filters,
     }),
     result: {
-      data: table.data,
-      total: table.total,
+      data: displayedMeters,
+      total: Math.max(0, table.total - removedByStatusChange),
       loading: sessionReady && table.loading,
       error: sessionReady ? table.error : 'A zone-admin session is required to manage meters.',
     },
-  }), [sessionReady, table]);
+  }), [displayedMeters, removedByStatusChange, sessionReady, table]);
 
   useEffect(() => {
     if (!sessionReady) return undefined;
@@ -282,14 +303,26 @@ export default function ZoneMetersPage() {
     setIsActionLoading(true);
     setActionError(null);
     try {
+      if (!sessionUser?.id || !sessionReady) throw new Error('Your zone-admin session is not ready.');
       const nextStatus: MeterStatus = pendingAction.kind === 'activate'
         ? 'active'
         : 'deactivated';
-      await updateMeterStatus(pendingAction.meter.id, nextStatus);
+      const updatedMeter = await meterService.setStatus(
+        zoneId,
+        sessionUser.id,
+        pendingAction.meter.id,
+        nextStatus,
+      );
+      setStatusOverrides((current) => ({ ...current, [updatedMeter.id]: updatedMeter.status }));
       setPendingAction(null);
-      setTableRevision((revision) => revision + 1);
+      showToast({
+        type: 'success',
+        message: `Meter ${updatedMeter.status === 'active' ? 'activated' : 'deactivated'} successfully.`,
+      });
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : 'Unable to update the meter.');
+      const message = error instanceof Error ? error.message : 'Unable to update the meter.';
+      setActionError(message);
+      showToast({ type: 'error', message });
     } finally {
       setIsActionLoading(false);
     }

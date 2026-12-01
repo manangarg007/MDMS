@@ -96473,6 +96473,26 @@
       "action": "Created zone",
       "resource": "Zone Z01",
       "status": "success"
+    },
+    {
+      "actorId": "ZA01",
+      "action": "deactivate",
+      "resource": "meter",
+      "resourceId": "M001",
+      "status": "success",
+      "timestamp": "2026-12-01T09:30:22.480Z",
+      "zoneId": "Z01",
+      "id": "xDNJR2ruyaM"
+    },
+    {
+      "actorId": "ZA01",
+      "action": "activate",
+      "resource": "meter",
+      "resourceId": "M001",
+      "status": "success",
+      "timestamp": "2026-12-01T09:30:27.552Z",
+      "zoneId": "Z01",
+      "id": "f8TdKID7oEw"
     }
   ],
   "settings": [
