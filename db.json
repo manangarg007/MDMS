@@ -32250,8 +32250,9 @@
       "title": "Scheduled Firmware Update",
       "message": "Meter firmware queued for nightly OTA update window. (Meter KA-Z01-1005)",
       "severity": "info",
-      "status": "acknowledged",
-      "createdAt": "2026-11-23T02:15:00.000Z"
+      "status": "resolved",
+      "createdAt": "2026-11-23T02:15:00.000Z",
+      "resolvedAt": "2026-12-01T18:41:13.120Z"
     },
     {
       "id": "A014",
@@ -33037,5 +33038,6 @@
       "createdAt": "2026-11-25T09:30:00.000Z",
       "read": false
     }
-  ]
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
 }
