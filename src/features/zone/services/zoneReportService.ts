@@ -1,4 +1,5 @@
 import http from '../../../services/http';
+import { buildReadingChartPoints, getMeterReadings } from '../../../services/readingAnalytics';
 import type { Bill, ChartSeriesPoint, Meter, MeterReading } from '../../../shared/types';
 import type {
   ZoneBillingPoint,
@@ -7,7 +8,6 @@ import type {
   ZoneReportQuery,
   ZoneReportSummaryRow,
 } from '../types';
-import { getZoneConsumptionTrend } from './zoneDashboardService';
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -40,30 +40,6 @@ function filterReadingsByDateRange(
     if (toIso && reading.timestamp > toIso) return false;
     return true;
   });
-}
-
-function aggregateReadingsToDailyTrend(readings: MeterReading[]): ChartSeriesPoint[] {
-  const byDate = new Map<string, number>();
-
-  for (const reading of readings) {
-    const day = reading.timestamp.slice(0, 10);
-    // Avoid double counting hourly + closing row on 2026-11-25 for M001
-    if (reading.notes === 'Daily closing reading') {
-      byDate.set(day, reading.consumption);
-      continue;
-    }
-    if (reading.notes === 'Peak hour interval' || reading.timestamp.endsWith(':00:00.000Z')) {
-      continue;
-    }
-    byDate.set(day, round2((byDate.get(day) ?? 0) + reading.consumption));
-  }
-
-  return Array.from(byDate.entries())
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([label, value]) => ({
-      label,
-      value: round2(value),
-    }));
 }
 
 function summarizeMeterReadings(meter: Meter, readings: MeterReading[]): ZoneReportSummaryRow {
@@ -113,20 +89,12 @@ export async function getZoneUsageTrend(
 ): Promise<ChartSeriesPoint[]> {
   const selectedMeterId =
     query.meterId && query.meterId !== 'all' ? query.meterId : undefined;
-
-  if (selectedMeterId) {
-    const response = await http.get<MeterReading[]>('/readings', {
-      params: {
-        meterId: selectedMeterId,
-        _sort: 'timestamp',
-      },
-      signal,
-    });
-    const filtered = filterReadingsByDateRange(response.data, query.from, query.to);
-    return aggregateReadingsToDailyTrend(filtered);
-  }
-
-  return getZoneConsumptionTrend(query.zoneId, query.range ?? 'month', signal);
+  const meters = selectedMeterId
+    ? [{ id: selectedMeterId }]
+    : await getZoneMeterOptions(query.zoneId, signal);
+  const readings = await getMeterReadings(meters.map((meter) => meter.id), signal);
+  const filtered = filterReadingsByDateRange(readings, query.from, query.to);
+  return buildReadingChartPoints(filtered, query.range ?? 'month');
 }
 
 export async function getZoneReportSummary(

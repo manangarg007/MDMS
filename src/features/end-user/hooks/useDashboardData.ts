@@ -107,8 +107,9 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
 
   useEffect(() => {
     let isCurrent = true;
+    const controller = new AbortController();
 
-    getConsumptionSeries('user', DEMO_USER_ID, range)
+    getConsumptionSeries('user', DEMO_USER_ID, range, controller.signal)
       .then((series) => {
         if (isCurrent) {
           setConsumption({ range, series, isLoading: false, error: null });
@@ -127,6 +128,7 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
 
     return () => {
       isCurrent = false;
+      controller.abort();
     };
   }, [range]);
 

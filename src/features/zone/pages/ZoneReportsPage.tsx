@@ -20,7 +20,7 @@ import {
   Tabs,
   TimeRangeToggle,
 } from '../../../shared/components';
-import { DEMO_ZONE_ID } from '../../../shared/config/demo';
+import { DEMO_ZONE_ID, REFERENCE_DATE } from '../../../shared/config/demo';
 import type { ChartSeriesPoint, Meter, TimeRange } from '../../../shared/types';
 import {
   getZoneBillingSummary,
@@ -53,19 +53,13 @@ function resolveActiveZoneId(searchParams: URLSearchParams): string {
   return DEMO_ZONE_ID;
 }
 
-function localDateString(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
 function getDateRange(range: TimeRange): DateRange {
-  const end = new Date();
+  const end = new Date(`${REFERENCE_DATE}T00:00:00.000Z`);
   const start = new Date(end);
-  const days = range === 'day' ? 0 : range === 'week' ? 6 : range === 'month' ? 29 : 364;
-  start.setDate(start.getDate() - days);
-  return { from: localDateString(start), to: localDateString(end) };
+  if (range === 'week') start.setUTCDate(start.getUTCDate() - 6);
+  else if (range === 'month') start.setUTCDate(1);
+  else if (range === 'year') start.setUTCMonth(0, 1);
+  return { from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) };
 }
 
 function formatKwh(value: number): string {

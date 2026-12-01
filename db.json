@@ -405,7 +405,8 @@
       "zoneName": "Udupi",
       "createdAt": "2023-10-13T09:00:00.000Z",
       "meterCount": 1,
-      "status": "deactivated"
+      "status": "deactivated",
+      "deactivatedAt": "2023-11-12T09:00:00.000Z"
     },
     {
       "id": "U022",
@@ -429,7 +430,8 @@
       "zoneName": "Udupi",
       "createdAt": "2025-12-27T09:00:00.000Z",
       "meterCount": 2,
-      "status": "deactivated"
+      "status": "deactivated",
+      "deactivatedAt": "2026-01-26T09:00:00.000Z"
     },
     {
       "id": "U024",
@@ -465,7 +467,8 @@
       "zoneName": "Udupi",
       "createdAt": "2023-03-21T09:00:00.000Z",
       "meterCount": 1,
-      "status": "deactivated"
+      "status": "deactivated",
+      "deactivatedAt": "2023-04-20T09:00:00.000Z"
     },
     {
       "id": "U027",
@@ -95557,8 +95560,9 @@
       "title": "Meter Restored Online",
       "message": "Telemetry link re-established after brief maintenance. (Meter KA-Z01-1003)",
       "severity": "info",
-      "status": "pending",
-      "createdAt": "2026-11-22T07:15:00.000Z"
+      "status": "resolved",
+      "createdAt": "2026-11-22T07:15:00.000Z",
+      "resolvedAt": "2026-12-01T06:03:51.160Z"
     },
     {
       "id": "A008",
@@ -96364,5 +96368,6 @@
       "defaultEmailNotifications": true,
       "defaultSmsNotifications": false
     }
-  ]
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
 }

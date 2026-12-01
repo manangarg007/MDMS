@@ -260,6 +260,10 @@ for (const zone of zones) {
     const id = `U${pad(customerCounter, 3)}`;
     const isDemo = id === 'U002';
     const name = isDemo ? 'Ananya Shetty' : makeKarnatakaName();
+    const createdAt = `${2022 + (customerCounter % 5)}-${pad((customerCounter % 12) + 1, 2)}-${pad(((customerCounter * 7) % 27) + 1, 2)}T09:00:00.000Z`;
+    const status = !isDemo && faker.number.float({ min: 0, max: 1 }) < 0.06
+      ? 'deactivated'
+      : 'active';
 
     const user = {
       id,
@@ -269,9 +273,12 @@ for (const zone of zones) {
       role: 'end-user',
       zoneId: zone.id,
       zoneName: zone.name,
-      createdAt: `${2022 + (customerCounter % 5)}-${pad((customerCounter % 12) + 1, 2)}-${pad(((customerCounter * 7) % 27) + 1, 2)}T09:00:00.000Z`,
+      createdAt,
+      ...(status === 'deactivated'
+        ? { deactivatedAt: new Date(Date.parse(createdAt) + 30 * 24 * 60 * 60 * 1000).toISOString() }
+        : {}),
       meterCount: 0, // updated after meters are generated
-      status: !isDemo && faker.number.float({ min: 0, max: 1 }) < 0.06 ? 'deactivated' : 'active',
+      status,
     };
 
     users.push(user);
@@ -826,6 +833,12 @@ function validateDatabase() {
   assert(endUsers.length === 84, `Expected 84 end-users, got ${endUsers.length}`);
   assert(userMap.get('U002')?.zoneId === 'Z01', 'U002 must belong to Z01');
   assert(userMap.get('U002')?.meterCount === 1, 'U002 must own exactly 1 meter');
+  for (const user of users) {
+    if (user.status === 'deactivated') {
+      assert(Boolean(user.deactivatedAt), `Deactivated user ${user.id} is missing deactivatedAt`);
+      assert(Date.parse(user.deactivatedAt) >= Date.parse(user.createdAt), `User ${user.id} was deactivated before registration`);
+    }
+  }
 
   // Meters
   const meterIds = new Set();

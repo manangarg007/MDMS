@@ -62,6 +62,8 @@ export interface EnterpriseKpiSummary {
 export interface ZoneComparisonItem {
   zoneId: string;
   zoneName: string;
+  latitude?: number;
+  longitude?: number;
   status: ZoneStatus;
   adminName?: string;
   totalMeters: number;
@@ -69,7 +71,9 @@ export interface ZoneComparisonItem {
   tamperedMeters: number;
   totalUsers: number;
   consumptionKwh: number;
+  monthlyConsumptionKwh: number;
   openAlerts: number;
+  criticalAlerts: number;
 }
 
 export interface EnterpriseDashboardOverview {
