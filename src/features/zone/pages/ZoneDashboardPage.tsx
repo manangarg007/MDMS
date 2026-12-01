@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { useCallback, useEffect, useId, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   Area,
   AreaChart,
@@ -19,8 +19,8 @@ import {
   TimeRangeToggle,
 } from '../../../shared/components';
 import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
-import { DEMO_ZONE_ID } from '../../../shared/config/demo';
 import type { ChartSeriesPoint, TimeRange } from '../../../shared/types';
+import { useAuth } from '../../auth/AuthProvider';
 import {
   getZoneConsumptionTrend,
   getZoneDashboardOverview,
@@ -29,23 +29,7 @@ import type { ZoneDashboardOverview } from '../types';
 
 // ─── constants ───────────────────────────────────────────────────────────────
 
-const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
-
 // ─── helpers ─────────────────────────────────────────────────────────────────
-
-function resolveActiveZoneId(searchParams: URLSearchParams): string {
-  const fromQuery = searchParams.get('zoneId')?.trim();
-  if (fromQuery) return fromQuery;
-
-  if (typeof window !== 'undefined') {
-    const fromStorage = window.localStorage
-      .getItem(ACTIVE_ZONE_STORAGE_KEY)
-      ?.trim();
-    if (fromStorage) return fromStorage;
-  }
-
-  return DEMO_ZONE_ID;
-}
 
 function formatKwh(value: number): string {
   return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(value)} kWh`;
@@ -224,8 +208,8 @@ function ConsumptionChart({ points }: ConsumptionChartProps) {
 // ─── main page ────────────────────────────────────────────────────────────────
 
 export default function ZoneDashboardPage() {
-  const [searchParams] = useSearchParams();
-  const zoneId = resolveActiveZoneId(searchParams);
+  const { user } = useAuth();
+  const zoneId = user?.zoneId ?? '';
 
   // overview (KPI + header)
   const [overview, setOverview] = useState<ZoneDashboardOverview | null>(null);

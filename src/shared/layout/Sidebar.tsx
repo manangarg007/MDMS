@@ -109,21 +109,6 @@ export function Sidebar({ role, collapsed, mobileOpen, onCloseMobile }: SidebarP
           ))}
         </nav>
 
-        <div className="border-t border-[var(--border-subtle)] p-3">
-          <Link
-            to="/login"
-            onClick={onCloseMobile}
-            title={collapsed ? 'Switch Role (Login)' : undefined}
-            className={`flex items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
-              collapsed ? 'lg:justify-center lg:px-2' : ''
-            }`}
-          >
-            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
-              <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span className={collapsed ? 'lg:hidden' : 'truncate'}>Switch Role (Login)</span>
-          </Link>
-        </div>
       </aside>
     </>
   );

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import {
   ConfirmDialog,
   DataTable,
@@ -12,7 +11,6 @@ import type {
   DataTableFilter,
   DataTableServerConfig,
 } from '../../../shared/components';
-import { DEMO_ZONE_ID } from '../../../shared/config/demo';
 import type { JsonServerTableQuery } from '../../../services/tableQuery';
 import type {
   Meter,
@@ -21,6 +19,7 @@ import type {
   User,
   UserStatus,
 } from '../../../shared/types';
+import { useAuth } from '../../auth/AuthProvider';
 import {
   getZoneUserDetails,
   getZoneUsersPage,
@@ -34,8 +33,6 @@ interface PendingStatusChange {
   user: User;
   nextStatus: UserStatus;
 }
-
-const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
 
 const USER_STATUS_FILTER: DataTableFilter<User> = {
   key: 'status',
@@ -94,20 +91,6 @@ const USER_COLUMNS: TableColumn<User>[] = [
   },
 ];
 
-function resolveActiveZoneId(searchParams: URLSearchParams): string {
-  const fromQuery = searchParams.get('zoneId')?.trim();
-  if (fromQuery) return fromQuery;
-
-  if (typeof window !== 'undefined') {
-    const fromStorage = window.localStorage
-      .getItem(ACTIVE_ZONE_STORAGE_KEY)
-      ?.trim();
-    if (fromStorage) return fromStorage;
-  }
-
-  return DEMO_ZONE_ID;
-}
-
 function getStatusFilter(query: JsonServerTableQuery): UserStatusFilter {
   const value = query.filters?.status;
   return value === 'active' || value === 'deactivated' ? value : '';
@@ -120,8 +103,8 @@ function formatCreatedAt(value?: string): string {
 }
 
 export default function ZoneUsersPage() {
-  const [searchParams] = useSearchParams();
-  const zoneId = resolveActiveZoneId(searchParams);
+  const { user } = useAuth();
+  const zoneId = user?.zoneId ?? '';
   const [query, setQuery] = useState<JsonServerTableQuery>({
     page: 1,
     limit: 10,
