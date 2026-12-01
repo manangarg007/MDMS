@@ -8,6 +8,7 @@ const SESSION_STORAGE_KEY = 'mdms_auth_session';
 interface AuthContextValue {
   user: User | null;
   login: (email: string, password: string, rememberMe: boolean) => Promise<User>;
+  updateUser: (user: User) => void;
   logout: () => void;
 }
 
@@ -36,6 +37,23 @@ function readSession(): User | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(readSession);
 
+  const updateUser = useCallback((updatedUser: User) => {
+    setUser((current) => current?.id === updatedUser.id ? updatedUser : current);
+    try {
+      const storage = window.localStorage.getItem(SESSION_STORAGE_KEY) !== null
+        ? window.localStorage
+        : window.sessionStorage;
+      const raw = storage.getItem(SESSION_STORAGE_KEY);
+      if (!raw) return;
+      const current: unknown = JSON.parse(raw);
+      if (typeof current === 'object' && current !== null && 'id' in current && current.id === updatedUser.id) {
+        storage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updatedUser));
+      }
+    } catch {
+      // Keep the in-memory session usable when browser storage is unavailable.
+    }
+  }, []);
+
   const login = useCallback(async (email: string, password: string, rememberMe: boolean) => {
     const authenticatedUser = await authenticate(email, password);
     const storage = rememberMe ? window.localStorage : window.sessionStorage;
@@ -53,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, login, logout }), [user, login, logout]);
+  const value = useMemo(() => ({ user, login, updateUser, logout }), [user, login, updateUser, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

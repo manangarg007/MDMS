@@ -3,6 +3,7 @@ import { getUserById } from '../../features/end-user/services/profileService';
 import { DEMO_USER_ID } from '../config/demo';
 import { getStoredRole } from '../routes';
 import type { User, UserRole } from '../types';
+import { useAuth } from '../../features/auth/AuthProvider';
 
 const DEMO_USER_BY_ROLE: Record<UserRole, string> = {
   'end-user': DEMO_USER_ID,
@@ -17,8 +18,9 @@ interface ProfileUserState {
 }
 
 export function useProfileUser() {
-  const role = getStoredRole();
-  const userId = DEMO_USER_BY_ROLE[role];
+  const { user: sessionUser } = useAuth();
+  const role = sessionUser?.role ?? getStoredRole();
+  const userId = sessionUser?.id ?? DEMO_USER_BY_ROLE[role];
   const [reloadCount, setReloadCount] = useState(0);
   const requestKey = `${userId}-${reloadCount}`;
 

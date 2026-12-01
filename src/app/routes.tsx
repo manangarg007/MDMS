@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { HomeRedirect, LoginRedirect } from './AuthRedirects';
 import { ProtectedRoute } from './ProtectedRoute';
+import { SessionTimeout } from '../shared/layout/SessionTimeout';
 import { PageLoader } from '../shared/components';
 import { AppLayout } from '../shared/layout';
 import ServerErrorPage from '../shared/pages/ServerErrorPage';
@@ -28,6 +29,7 @@ import {
   NotFoundPage,
   ProfilePage,
   ResetPasswordPage,
+  SessionExpiredPage,
   ZoneAlertsPage,
   ZoneDashboardPage,
   ZoneMeterDetailsPage,
@@ -40,6 +42,7 @@ import {
 export const router = createBrowserRouter([
   {
     path: '/',
+    element: <SessionTimeout />,
     errorElement: <ServerErrorPage />,
     children: [
       {
@@ -69,6 +72,14 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<PageLoader />}>
             <ResetPasswordPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'session-expired',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <SessionExpiredPage />
           </Suspense>
         ),
       },

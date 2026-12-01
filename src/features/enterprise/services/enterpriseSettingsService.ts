@@ -7,6 +7,7 @@ import type {
 
 const ENTERPRISE_SETTINGS_ID = 'enterprise';
 const DEFAULT_ENTERPRISE_ADMIN_ID = 'E01';
+export const ENTERPRISE_SETTINGS_UPDATED_EVENT = 'mdms:enterprise-settings-updated';
 
 export async function getEnterpriseSettings(
   signal?: AbortSignal,
@@ -25,6 +26,7 @@ export async function updateEnterpriseSettings(
     `/settings/${ENTERPRISE_SETTINGS_ID}`,
     payload,
   );
+  window.dispatchEvent(new Event(ENTERPRISE_SETTINGS_UPDATED_EVENT));
   return response.data;
 }
 

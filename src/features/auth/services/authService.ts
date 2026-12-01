@@ -121,6 +121,20 @@ export async function authenticate(email: string, password: string): Promise<Use
   return user;
 }
 
+export async function changePassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  const response = await http.get<StoredAuthUser>(`/users/${encodeURIComponent(userId)}`);
+  if (!(await matchesPassword(currentPassword, response.data.password))) {
+    throw new Error('The current password is incorrect.');
+  }
+
+  const password = await hashPassword(newPassword);
+  await http.patch(`/users/${encodeURIComponent(userId)}`, { password });
+}
+
 export async function requestPasswordReset(email: string): Promise<void> {
   const normalizedEmail = email.trim().toLowerCase();
   if (!normalizedEmail) return;

@@ -21,12 +21,12 @@ function isLanguageCode(value: string | null): value is LanguageCode {
   return value === 'EN' || value === 'HI' || value === 'KN';
 }
 
-function readStoredLanguage(): LanguageCode {
+function readStoredLanguage(storageKey: string): LanguageCode {
   if (typeof window === 'undefined') {
     return 'EN';
   }
   try {
-    const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    const saved = window.localStorage.getItem(storageKey);
     return isLanguageCode(saved) ? saved : 'EN';
   } catch {
     return 'EN';
@@ -39,10 +39,11 @@ export function Header({
   onToggleCollapse,
   onOpenMobileMenu,
 }: HeaderProps) {
-  const [language, setLanguage] = useState<LanguageCode>(readStoredLanguage);
+  const { user, logout } = useAuth();
+  const languageStorageKey = `${LANGUAGE_STORAGE_KEY}_${user?.id ?? 'anonymous'}`;
+  const [language, setLanguage] = useState<LanguageCode>(() => readStoredLanguage(languageStorageKey));
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const unreadCount = role === 'end-user' ? 6 : 3;
-  const { logout } = useAuth();
   const navigate = useNavigate();
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -50,11 +51,11 @@ export function Header({
   const alertsPath = getAlertsPathForRole(role);
   useEffect(() => {
     try {
-      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+      window.localStorage.setItem(languageStorageKey, language);
     } catch {
       // Ignore storage write errors
     }
-  }, [language]);
+  }, [language, languageStorageKey]);
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {

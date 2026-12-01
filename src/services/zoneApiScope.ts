@@ -90,6 +90,10 @@ export async function applyZoneApiScope(config: InternalAxiosRequestConfig): Pro
   const [collection, resourceId] = segments;
   if (!collection) return config;
 
+  if (collection === 'settings' && resourceId === 'enterprise' && config.method?.toLowerCase() === 'get') {
+    return config;
+  }
+
   const params = toParams(config);
   setZoneFilter(collection, session.zoneId, params);
 

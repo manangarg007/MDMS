@@ -22,6 +22,7 @@ export const MaintenancePage = lazy(() => import('../shared/pages/MaintenancePag
 export const NotFoundPage = lazy(() => import('../shared/pages/NotFoundPage'));
 export const ProfilePage = lazy(() => import('../shared/pages/ProfilePage'));
 export const ResetPasswordPage = lazy(() => import('../features/auth/pages/ResetPasswordPage'));
+export const SessionExpiredPage = lazy(() => import('../shared/pages/SessionExpiredPage'));
 export const ZoneAlertsPage = lazy(() => import('../features/zone/pages/ZoneAlertsPage'));
 export const ZoneDashboardPage = lazy(() => import('../features/zone/pages/ZoneDashboardPage'));
 export const ZoneMeterDetailsPage = lazy(() => import('../features/zone/pages/ZoneMeterDetailsPage'));
