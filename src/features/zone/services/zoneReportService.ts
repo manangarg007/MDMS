@@ -72,6 +72,16 @@ function summarizeMeterReadings(meter: Meter, readings: MeterReading[]): ZoneRep
   };
 }
 
+function getSelectedMeterIds(query: ZoneReportQuery): Set<string> | undefined {
+  if (query.meterIds && query.meterIds.length > 0) {
+    return new Set(query.meterIds);
+  }
+  if (query.meterId && query.meterId !== 'all') {
+    return new Set([query.meterId]);
+  }
+  return undefined;
+}
+
 export async function getZoneMeterOptions(
   zoneId: string,
   signal?: AbortSignal,
@@ -87,11 +97,11 @@ export async function getZoneUsageTrend(
   query: ZoneReportQuery,
   signal?: AbortSignal,
 ): Promise<ChartSeriesPoint[]> {
-  const selectedMeterId =
-    query.meterId && query.meterId !== 'all' ? query.meterId : undefined;
-  const meters = selectedMeterId
-    ? [{ id: selectedMeterId }]
-    : await getZoneMeterOptions(query.zoneId, signal);
+  const selectedMeterIds = getSelectedMeterIds(query);
+  const availableMeters = await getZoneMeterOptions(query.zoneId, signal);
+  const meters = selectedMeterIds
+    ? availableMeters.filter((meter) => selectedMeterIds.has(meter.id))
+    : availableMeters;
   const readings = await getMeterReadings(meters.map((meter) => meter.id), signal);
   const filtered = filterReadingsByDateRange(readings, query.from, query.to);
   return buildReadingChartPoints(filtered, query.range ?? 'month');
@@ -101,16 +111,15 @@ export async function getZoneReportSummary(
   query: ZoneReportQuery,
   signal?: AbortSignal,
 ): Promise<ZoneReportData> {
-  const selectedMeterId =
-    query.meterId && query.meterId !== 'all' ? query.meterId : undefined;
+  const selectedMeterIds = getSelectedMeterIds(query);
 
   const [meters, trend] = await Promise.all([
     getZoneMeterOptions(query.zoneId, signal),
     getZoneUsageTrend(query, signal),
   ]);
 
-  const targetMeters = selectedMeterId
-    ? meters.filter((meter) => meter.id === selectedMeterId)
+  const targetMeters = selectedMeterIds
+    ? meters.filter((meter) => selectedMeterIds.has(meter.id))
     : meters;
 
   const readingsResponses = await Promise.all(
@@ -154,8 +163,9 @@ export async function getZoneBillingSummary(
   signal?: AbortSignal,
 ): Promise<ZoneBillingSummary> {
   const meters = await getZoneMeterOptions(query.zoneId, signal);
-  const targetMeters = query.meterId && query.meterId !== 'all'
-    ? meters.filter((meter) => meter.id === query.meterId)
+  const selectedMeterIds = getSelectedMeterIds(query);
+  const targetMeters = selectedMeterIds
+    ? meters.filter((meter) => selectedMeterIds.has(meter.id))
     : meters;
   const billsByMeter = await Promise.all(
     targetMeters.map((meter) =>

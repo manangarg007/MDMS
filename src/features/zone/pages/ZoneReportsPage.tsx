@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Area,
@@ -19,6 +19,7 @@ import {
   StatusBadge,
   Tabs,
   TimeRangeToggle,
+  useToast,
 } from '../../../shared/components';
 import { DEMO_ZONE_ID, REFERENCE_DATE } from '../../../shared/config/demo';
 import type { ChartSeriesPoint, Meter, TimeRange } from '../../../shared/types';
@@ -96,7 +97,28 @@ function saveDownload(fileName: string, content: string, mimeType: string) {
   link.href = url;
   link.download = fileName;
   link.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function escapeHtml(value: string | number): string {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function openPrintDocument(title: string, body: string): boolean {
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) return false;
+  printWindow.document.write(`<!doctype html><html><head><title>${escapeHtml(title)}</title>
+    <style>body{font:14px Arial,sans-serif;color:#172033;margin:32px}h1{font-size:22px}p{color:#475569}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}.summary{display:flex;gap:28px;flex-wrap:wrap;margin:20px 0}.summary strong{display:block;margin-top:4px}</style>
+    </head><body>${body}</body></html>`);
+  printWindow.document.close();
+  printWindow.focus();
+  window.setTimeout(() => printWindow.print(), 250);
+  return true;
 }
 
 function ConsumptionTrendChart({ points }: { points: ChartSeriesPoint[] }) {
@@ -199,9 +221,11 @@ function BillingSummaryChart({ summary }: { summary: ZoneBillingSummary }) {
 export default function ZoneReportsPage() {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
+  const { showToast } = useToast();
   const zoneId = user?.zoneId ?? resolveActiveZoneId(searchParams);
   const [range, setRange] = useState<TimeRange>('month');
-  const [meterId, setMeterId] = useState('all');
+  const [meterIds, setMeterIds] = useState<string[]>([]);
+  const [dateRange, setDateRange] = useState<DateRange>(() => getDateRange('month'));
   const [activeTabId, setActiveTabId] = useState<string>('consumption');
   const [report, setReport] = useState<ZoneReportData | null>(null);
   const [billing, setBilling] = useState<ZoneBillingSummary | null>(null);
@@ -209,7 +233,11 @@ export default function ZoneReportsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
-  const dateRange = useMemo(() => getDateRange(range), [range]);
+  const invalidDateRange = Boolean(dateRange.from && dateRange.to && dateRange.from > dateRange.to);
+
+  useEffect(() => {
+    setDateRange(getDateRange(range));
+  }, [range]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -220,7 +248,7 @@ export default function ZoneReportsPage() {
       setError(null);
       const query = {
         zoneId,
-        meterId,
+        meterIds,
         from: dateRange.from,
         to: dateRange.to,
         range,
@@ -254,16 +282,16 @@ export default function ZoneReportsPage() {
       cancelled = true;
       controller.abort();
     };
-  }, [dateRange.from, dateRange.to, meterId, range, reloadCount, zoneId]);
+  }, [dateRange.from, dateRange.to, meterIds, range, reloadCount, zoneId]);
 
-  function exportReport(format: 'csv' | 'json') {
+  function exportReport(format: 'csv' | 'json' | 'pdf') {
     if (!report || !billing) return;
     const exportData = {
       zoneId,
       range,
       from: dateRange.from,
       to: dateRange.to,
-      meterId,
+      meterIds: meterIds.length > 0 ? meterIds : 'all',
       summary: {
         meterCount: report.meterCount,
         totalConsumptionKwh: report.totalConsumptionKwh,
@@ -277,6 +305,46 @@ export default function ZoneReportsPage() {
       billingByMonth: billing.points,
     };
     const filename = `zone-${zoneId}-report-${dateRange.from}-to-${dateRange.to}.${format}`;
+
+    if (format === 'pdf') {
+      const summary = [
+        ['Meters', report.meterCount],
+        ['Consumption', `${formatKwh(report.totalConsumptionKwh)}`],
+        ['Billed', formatCurrency(billing.billedAmount)],
+        ['Collected', formatCurrency(billing.paidAmount)],
+        ['Outstanding', formatCurrency(billing.outstandingAmount)],
+      ];
+      const summaryHtml = summary
+        .map(([label, value]) => (
+          `<div>${escapeHtml(String(label))}<strong>${escapeHtml(String(value))}</strong></div>`
+        ))
+        .join('');
+      const rowsHtml = report.summaryRows
+        .map((row) => {
+          const cells = [
+            row.meterNumber,
+            row.ownerName,
+            row.totalConsumptionKwh,
+            row.averageConsumptionKwh,
+            row.status,
+          ];
+          return `<tr>${cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`;
+        })
+        .join('');
+      const selectedMetersLabel = meterIds.length > 0
+        ? `${meterIds.length} selected meter(s)`
+        : 'All meters';
+      const body = `<h1>Zone ${escapeHtml(zoneId)} report</h1>
+        <p>${escapeHtml(dateRange.from)} to ${escapeHtml(dateRange.to)} · ${selectedMetersLabel}</p>
+        <div class="summary">${summaryHtml}</div>
+        <table><thead><tr><th>Meter</th><th>Owner</th><th>Consumption (kWh)</th><th>Average (kWh)</th><th>Status</th></tr></thead>
+        <tbody>${rowsHtml}</tbody></table>`;
+      const printTitle = `Zone ${zoneId} report ${dateRange.from} to ${dateRange.to}`;
+      if (!openPrintDocument(printTitle, body)) {
+        showToast({ type: 'error', message: 'Allow pop-ups to print or save this report as PDF.' });
+      }
+      return;
+    }
 
     if (format === 'json') {
       saveDownload(filename, JSON.stringify(exportData, null, 2), 'application/json');
@@ -315,22 +383,51 @@ export default function ZoneReportsPage() {
         actions={(
           <div className="flex flex-wrap items-center gap-2">
             <TimeRangeToggle value={range} onChange={setRange} />
-            <label className="sr-only" htmlFor="zone-report-meter">Filter by meter</label>
+            <label className="sr-only" htmlFor="zone-report-meter">Choose meters for report</label>
             <select
               id="zone-report-meter"
-              value={meterId}
-              onChange={(event) => setMeterId(event.target.value)}
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              multiple
+              value={meterIds.length > 0 ? meterIds : ['all']}
+              onChange={(event) => {
+                const selected = Array.from(event.currentTarget.selectedOptions, (option) => option.value);
+                setMeterIds(selected.includes('all') ? [] : selected);
+              }}
+              className="h-24 max-w-48 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              title="Select one or more meters; use Ctrl or Command for multiple selections"
             >
               <option value="all">All meters</option>
               {meters.map((meter) => (
                 <option key={meter.id} value={meter.id}>{meter.meterNumber}</option>
               ))}
             </select>
+            <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
+              From
+              <input
+                type="date"
+                value={dateRange.from}
+                max={dateRange.to}
+                onChange={(event) =>
+                  setDateRange((current) => ({ ...current, from: event.target.value }))
+                }
+                className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
+              To
+              <input
+                type="date"
+                value={dateRange.to}
+                min={dateRange.from}
+                onChange={(event) =>
+                  setDateRange((current) => ({ ...current, to: event.target.value }))
+                }
+                className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
+              />
+            </label>
             <button
               type="button"
               onClick={() => exportReport('csv')}
-              disabled={loading || !report}
+              disabled={loading || !report || !billing || invalidDateRange}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Export CSV
@@ -338,10 +435,18 @@ export default function ZoneReportsPage() {
             <button
               type="button"
               onClick={() => exportReport('json')}
-              disabled={loading || !report}
+              disabled={loading || !report || !billing || invalidDateRange}
               className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Export JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => exportReport('pdf')}
+              disabled={loading || !report || !billing || invalidDateRange}
+              className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Save PDF
             </button>
           </div>
         )}
