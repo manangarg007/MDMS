@@ -1,7 +1,7 @@
 import http from './http';
 import type { FilterParams, FilterValue, SortOrder } from '../shared/types';
 
-/** Query state accepted by the shared, server-paginated table. */
+/** Query state used by JSON Server 1.x table requests. */
 export interface JsonServerTableQuery<TFilters extends FilterParams = FilterParams> {
   page: number;
   limit: number;
@@ -12,16 +12,7 @@ export interface JsonServerTableQuery<TFilters extends FilterParams = FilterPara
 }
 
 export type JsonServerQueryValue = string | number | boolean;
-
-/** Flat Axios params understood by JSON Server. */
-export interface JsonServerQueryParams {
-  _page?: number;
-  _limit?: number;
-  _sort?: string;
-  _order?: SortOrder;
-  q?: string;
-  [field: string]: JsonServerQueryValue | undefined;
-}
+export type JsonServerQueryParams = Record<string, JsonServerQueryValue | undefined>;
 
 export interface JsonServerPage<T> {
   data: T[];
@@ -29,129 +20,90 @@ export interface JsonServerPage<T> {
 }
 
 export interface JsonServerFetchOptions {
-  /** Fields searched with JSON Server v1's case-insensitive `contains` operator. */
+  /** Applied last so URL-controlled filters cannot replace a session scope. */
+  scope?: Record<string, JsonServerQueryValue>;
+  /** Retained for existing callers; JSON Server 1.x `q` searches the resource fields. */
   searchFields?: string[];
-  /** Additional JSON Server v1 `_where` clauses, such as role groups. */
+  /** Additional JSON Server v1 clauses used by existing feature services. */
   where?: Record<string, unknown>;
 }
 
 interface JsonServerPaginatedResponse<T> {
   data: T[];
   items?: number;
+  pages?: number;
 }
 
-const RESERVED_QUERY_FIELDS = new Set(['_page', '_limit', '_sort', '_order', 'q']);
+const RESERVED_QUERY_FIELDS = new Set(['_page', '_limit', '_per_page', '_sort', '_order', '_where', 'q']);
 
-function normalizePositiveInteger(value: number): number | undefined {
-  if (!Number.isFinite(value)) return undefined;
-  return Math.max(1, Math.trunc(value));
+function positiveInteger(value: number): number | undefined {
+  return Number.isFinite(value) ? Math.max(1, Math.trunc(value)) : undefined;
 }
 
 function normalizeFilterValue(value: FilterValue): JsonServerQueryValue | undefined {
   if (value === undefined) return undefined;
-  if (typeof value === 'string') {
-    const normalized = value.trim();
-    return normalized.length > 0 ? normalized : undefined;
-  }
+  if (typeof value === 'string') return value.trim() || undefined;
   return value;
 }
 
-function parseTotalCount(value: unknown): number | undefined {
-  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
-    return value;
-  }
-  if (typeof value !== 'string') return undefined;
-
-  const normalized = value.trim();
-  if (!/^\d+$/.test(normalized)) return undefined;
-  const total = Number(normalized);
-  return Number.isSafeInteger(total) ? total : undefined;
+function parseCount(value: unknown): number | undefined {
+  const count = typeof value === 'string' ? Number(value) : value;
+  return typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : undefined;
 }
 
-/** Convert controlled table state into JSON Server's flat query parameter format. */
-export function buildJsonServerQueryParams<TFilters extends FilterParams = FilterParams>(
+/** Build parameters in JSON Server 1.x format. Scope always wins filter collisions. */
+export function buildJsonServerQueryParams<TFilters extends FilterParams>(
   query: JsonServerTableQuery<TFilters>,
+  scope: Record<string, JsonServerQueryValue> = {},
 ): JsonServerQueryParams {
   const params: JsonServerQueryParams = {};
-  const page = normalizePositiveInteger(query.page);
-  const limit = normalizePositiveInteger(query.limit);
-
+  const page = positiveInteger(query.page);
+  const perPage = positiveInteger(query.limit);
   if (page !== undefined) params._page = page;
-  if (limit !== undefined) params._limit = limit;
+  if (perPage !== undefined) params._per_page = perPage;
 
   const sortBy = query.sortBy?.trim();
-  if (sortBy) {
-    params._sort = sortBy;
-    if (query.sortOrder) params._order = query.sortOrder;
-  }
+  if (sortBy) params._sort = query.sortOrder === 'desc' ? `-${sortBy}` : sortBy;
 
   const search = query.search?.trim();
   if (search) params.q = search;
 
-  if (query.filters) {
-    for (const field of Object.keys(query.filters)) {
-      if (RESERVED_QUERY_FIELDS.has(field)) continue;
-      const value = normalizeFilterValue(query.filters[field]);
-      if (value !== undefined) params[field] = value;
-    }
+  for (const [field, value] of Object.entries(query.filters ?? {})) {
+    if (RESERVED_QUERY_FIELDS.has(field)) continue;
+    const normalized = normalizeFilterValue(value);
+    if (normalized !== undefined) params[field] = normalized;
   }
 
+  // Fixed scope is written last and cannot be overridden by filters from the URL.
+  for (const [field, value] of Object.entries(scope)) params[field] = value;
   return params;
 }
 
-/** Fetch one JSON Server page and its total count from the response header. */
+/** Fetch a JSON Server 1.x page and normalize its metadata envelope. */
 export async function fetchJsonServerPage<T>(
-  endpoint: string,
+  resource: string,
   query: JsonServerTableQuery,
   signal?: AbortSignal,
   options: JsonServerFetchOptions = {},
 ): Promise<JsonServerPage<T>> {
-  const queryParams = buildJsonServerQueryParams(query);
-  const requestParams: JsonServerQueryParams = { ...queryParams };
-  const perPage = requestParams._limit;
-  const sortBy = requestParams._sort;
-  const sortOrder = requestParams._order;
-  const search = requestParams.q;
-  delete requestParams._limit;
-  delete requestParams._order;
-  delete requestParams.q;
-
-  if (perPage !== undefined) requestParams._per_page = perPage;
-  if (sortBy) requestParams._sort = sortOrder === 'desc' ? `-${sortBy}` : sortBy;
-
+  const params = buildJsonServerQueryParams(query, options.scope);
   const searchFields = options.searchFields?.filter((field) => field.trim().length > 0) ?? [];
-  if (search || options.where) {
+  if (options.where || (query.search?.trim() && searchFields.length > 0)) {
     const where: Record<string, unknown> = { ...options.where };
-    for (const field of Object.keys(query.filters ?? {})) {
-      const value = query.filters?.[field];
-      const normalizedValue = normalizeFilterValue(value);
-      if (normalizedValue !== undefined && !RESERVED_QUERY_FIELDS.has(field)) {
-        where[field] = { eq: normalizedValue };
-      }
-      delete requestParams[field];
+    if (query.search?.trim() && searchFields.length > 0) {
+      delete params.q;
+      where.or = searchFields.map((field) => ({ [field]: { contains: query.search!.trim() } }));
     }
-    if (search && searchFields.length > 0) {
-      where.or = searchFields.map((field) => ({ [field]: { contains: search } }));
-    }
-    requestParams._where = JSON.stringify(where);
+    params._where = JSON.stringify(where);
   }
-  if (search && searchFields.length === 0) {
-    // Preserve compatibility with JSON Server versions that support q directly.
-    requestParams.q = search;
-  }
-
-  const response = await http.get<T[] | JsonServerPaginatedResponse<T>>(endpoint, {
-    // json-server v1 beta uses `_per_page`, signed `_sort`, and a metadata envelope.
-    // The exported query builder retains the stable `_limit` / `_order` adapter format.
-    params: requestParams,
+  const response = await http.get<T[] | JsonServerPaginatedResponse<T>>(resource, {
+    params,
     signal,
   });
   const payload = response.data;
-  const isPaginatedResponse = !Array.isArray(payload);
-  const data = isPaginatedResponse ? payload.data : payload;
-  const total = parseTotalCount(response.headers['x-total-count'])
-    ?? (isPaginatedResponse ? parseTotalCount(payload.items) : undefined)
+  const data = Array.isArray(payload) ? payload : payload.data;
+  const total = parseCount(response.headers['x-total-count'])
+    ?? (Array.isArray(payload) ? undefined : parseCount(payload.items))
     ?? data.length;
-
   return { data, total };
 }

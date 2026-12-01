@@ -26,6 +26,26 @@ export function isEmail(value: string): string | undefined {
   return emailRegex.test(trimmed) ? undefined : 'Please enter a valid email address.';
 }
 
+/** Alias with a descriptive name for form schemas. */
+export function emailFormat(value: string): string | undefined {
+  return isEmail(value);
+}
+
+/** Checks that a numeric value falls within the inclusive range. */
+export function numberRange(
+  value: number | string,
+  min: number,
+  max: number,
+  fieldName = 'This number',
+): string | undefined {
+  const numericValue = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(numericValue)) return `${fieldName} must be a number.`;
+  if (numericValue < min || numericValue > max) {
+    return `${fieldName} must be between ${min} and ${max}.`;
+  }
+  return undefined;
+}
+
 /**
  * Checks that a string has at least `min` characters (after trimming).
  */

@@ -9,3 +9,16 @@ export interface AuditLog {
   resource: string;
   status: AuditLogStatus;
 }
+
+export interface CreateAuditLogInput {
+  actorId: string;
+  action: string;
+  resource: string;
+  resourceId: string;
+  status: AuditLogStatus;
+}
+
+export interface AuditLogEntry extends CreateAuditLogInput {
+  id: string;
+  timestamp: string;
+}

@@ -40,6 +40,8 @@ export interface DataTableProps<T extends object> {
   loading?: boolean;
   emptyTitle?: string;
   emptyDescription?: string;
+  /** Custom controls rendered alongside the built-in search and filters. */
+  filterSlot?: ReactNode;
   /** Enables controlled server-side query state and JSON Server fetching. */
   server?: DataTableServerConfig<T>;
 }
@@ -54,6 +56,8 @@ export interface DataTableServerConfig<T extends object> {
   onQueryChange: (query: JsonServerTableQuery) => void;
   searchFields?: string[];
   refreshKey?: string | number;
+  /** Use data already loaded by a shared hook instead of fetching inside the table. */
+  result?: { data: T[]; total: number; loading: boolean; error: string | null };
 }
 
 type SortValue = string | number | boolean | Date | null | undefined;
@@ -122,6 +126,7 @@ export function DataTable<T extends object>({
   loading = false,
   emptyTitle = 'No records found',
   emptyDescription = 'Try changing your search or filters.',
+  filterSlot,
   server,
 }: DataTableProps<T>) {
   const [search, setSearch] = useState('');
@@ -154,30 +159,22 @@ export function DataTable<T extends object>({
     () => zoneFilter ? [...filters, zoneFilter] : filters,
     [filters, zoneFilter],
   );
-  const serverSearchFields = useMemo(
-    () => server?.searchFields ?? (searchKeys
-      ? searchKeys.map(String)
-      : visibleColumns.map((column) => String(column.accessorKey ?? column.key))),
-    [searchKeys, server?.searchFields, visibleColumns],
-  );
-  const serverRequestKey = `${serverEndpoint ?? 'service'}:${JSON.stringify(serverQuery ?? {})}:${JSON.stringify(serverSearchFields)}:${server?.refreshKey ?? ''}:${reloadToken}`;
+  const serverRequestKey = `${serverEndpoint ?? 'service'}:${JSON.stringify(serverQuery ?? {})}:${server?.refreshKey ?? ''}:${reloadToken}`;
   const serverResultIsCurrent = serverResult.requestKey === serverRequestKey;
-  const serverData = server && serverResultIsCurrent ? serverResult.data : [];
-  const serverTotal = server && serverResultIsCurrent ? serverResult.total : 0;
-  const serverLoading = Boolean((serverEndpoint || serverLoadPage) && serverQuery && !serverResultIsCurrent);
-  const serverError = serverResultIsCurrent ? serverResult.error : null;
+  const serverData = server?.result?.data ?? (server && serverResultIsCurrent ? serverResult.data : []);
+  const serverTotal = server?.result?.total ?? (server && serverResultIsCurrent ? serverResult.total : 0);
+  const serverLoading = server?.result?.loading ?? Boolean((serverEndpoint || serverLoadPage) && serverQuery && !serverResultIsCurrent);
+  const serverError = server?.result ? server.result.error : serverResultIsCurrent ? serverResult.error : null;
 
   useEffect(() => {
-    if (!serverQuery || (!serverEndpoint && !serverLoadPage)) return undefined;
+    if (server?.result || !serverQuery || (!serverEndpoint && !serverLoadPage)) return undefined;
 
     const controller = new AbortController();
     const requestKey = serverRequestKey;
     const request = serverLoadPage
       ? serverLoadPage(serverQuery, controller.signal)
       : serverEndpoint
-        ? fetchJsonServerPage<T>(serverEndpoint, serverQuery, controller.signal, {
-            searchFields: serverSearchFields,
-          })
+        ? fetchJsonServerPage<T>(serverEndpoint, serverQuery, controller.signal)
         : Promise.reject(new Error('A server endpoint or page loader is required.'));
 
     void request
@@ -195,7 +192,7 @@ export function DataTable<T extends object>({
       });
 
     return () => controller.abort();
-  }, [serverEndpoint, serverLoadPage, serverQuery, serverRequestKey, serverSearchFields]);
+  }, [server?.result, serverEndpoint, serverLoadPage, serverQuery, serverRequestKey]);
 
   const sourceData = server ? serverData : clientData;
   const filteredRows = useMemo(() => {
@@ -393,6 +390,7 @@ export function DataTable<T extends object>({
             ))}
           </div>
         ) : null}
+        {filterSlot}
       </div>
 
       {isLoading ? (
