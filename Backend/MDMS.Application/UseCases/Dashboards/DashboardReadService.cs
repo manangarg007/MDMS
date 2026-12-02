@@ -183,21 +183,53 @@ public sealed class DashboardReadService : IDashboardReadService
             var day = points.Where(p => p.TimestampUtc.Date == date).ToArray();
             var hourly = day.Where(p => IsHourlySnapshot(p.Notes)).ToArray();
             var selected = hourly.Length > 0 ? hourly : day.Where(p => !IsHourlySnapshot(p.Notes)).ToArray();
-            return selected.GroupBy(p => p.TimestampUtc.Hour).OrderBy(g => g.Key)
-                .Select(g => new ChartSeriesPointDto($"{g.Key:D2}:00", g.Sum(p => p.Consumption))).ToArray();
+            var consumptionByHour = selected
+                .GroupBy(p => p.TimestampUtc.Hour)
+                .ToDictionary(g => g.Key, g => g.Sum(p => p.Consumption));
+            return Enumerable.Range(0, 24)
+                .Select(hour => new ChartSeriesPointDto(
+                    $"{hour:D2}:00",
+                    consumptionByHour.GetValueOrDefault(hour)))
+                .ToArray();
         }
 
         var daily = points.Where(p => !IsHourlySnapshot(p.Notes));
-        return range switch
+        if (range == ChartTimeRange.Week)
         {
-            ChartTimeRange.Week => daily.GroupBy(p => DateOnly.FromDateTime(p.TimestampUtc.UtcDateTime))
-                .OrderBy(g => g.Key).Select(g => new ChartSeriesPointDto(g.Key.ToString("ddd"), g.Sum(p => p.Consumption))).ToArray(),
-            ChartTimeRange.Year => daily.GroupBy(p => p.TimestampUtc.Month)
-                .OrderBy(g => g.Key).Select(g => new ChartSeriesPointDto(
-                    new DateTime(2000, g.Key, 1).ToString("MMM"), g.Sum(p => p.Consumption))).ToArray(),
-            _ => daily.GroupBy(p => ((p.TimestampUtc.Day - 1) / 7) + 1)
-                .OrderBy(g => g.Key).Select(g => new ChartSeriesPointDto($"Week {g.Key}", g.Sum(p => p.Consumption))).ToArray()
-        };
+            var consumptionByDate = daily
+                .GroupBy(p => DateOnly.FromDateTime(p.TimestampUtc.UtcDateTime))
+                .ToDictionary(g => g.Key, g => g.Sum(p => p.Consumption));
+            return Enumerable.Range(0, 7)
+                .Select(offset =>
+                {
+                    var date = DateOnly.FromDateTime(fromUtc.AddDays(offset).UtcDateTime);
+                    return new ChartSeriesPointDto(
+                        date.ToDateTime(TimeOnly.MinValue).ToString("ddd"),
+                        consumptionByDate.GetValueOrDefault(date));
+                })
+                .ToArray();
+        }
+
+        if (range == ChartTimeRange.Year)
+        {
+            var consumptionByMonth = daily
+                .GroupBy(p => p.TimestampUtc.Month)
+                .ToDictionary(g => g.Key, g => g.Sum(p => p.Consumption));
+            return Enumerable.Range(1, 12)
+                .Select(month => new ChartSeriesPointDto(
+                    new DateTime(2000, month, 1).ToString("MMM"),
+                    consumptionByMonth.GetValueOrDefault(month)))
+                .ToArray();
+        }
+
+        var consumptionByWeek = daily
+            .GroupBy(p => ((p.TimestampUtc.Day - 1) / 7) + 1)
+            .ToDictionary(g => g.Key, g => g.Sum(p => p.Consumption));
+        return Enumerable.Range(1, 5)
+            .Select(week => new ChartSeriesPointDto(
+                $"Week {week}",
+                consumptionByWeek.GetValueOrDefault(week)))
+            .ToArray();
     }
 
     private static bool IsHourlySnapshot(string? notes) =>
