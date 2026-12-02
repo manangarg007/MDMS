@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { JsonServerTableQuery } from '../../services/tableQuery';
 import { fetchJsonServerPage } from '../../services/tableQuery';
 import type { JsonServerPage } from '../../services/tableQuery';
@@ -61,6 +62,123 @@ export interface DataTableServerConfig<T extends object> {
 }
 
 type SortValue = string | number | boolean | Date | null | undefined;
+
+interface RowActionsMenuProps<T extends object> {
+  row: T;
+  actions: TableRowAction<T>[];
+}
+
+function RowActionsMenu<T extends object,>({ row, actions }: RowActionsMenuProps<T>) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  const visibleActions = actions.filter((action) =>
+    !(typeof action.hidden === 'function' ? action.hidden(row) : action.hidden),
+  );
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (menuRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
+      setIsOpen(false);
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      setIsOpen(false);
+      triggerRef.current?.focus();
+    }
+
+    function closeOnScroll(event: Event) {
+      if (event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+      setIsOpen(false);
+    }
+
+    function closeOnResize() {
+      setIsOpen(false);
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', closeOnScroll, true);
+    window.addEventListener('resize', closeOnResize);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', closeOnScroll, true);
+      window.removeEventListener('resize', closeOnResize);
+    };
+  }, [isOpen]);
+
+  if (visibleActions.length === 0) return null;
+
+  function toggleMenu() {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const bounds = trigger.getBoundingClientRect();
+    const menuWidth = 176;
+    const estimatedMenuHeight = Math.min(visibleActions.length * 40 + 8, window.innerHeight - 16);
+    const left = Math.max(8, Math.min(bounds.right - menuWidth, window.innerWidth - menuWidth - 8));
+    const belowTop = bounds.bottom + 4;
+    const top = belowTop + estimatedMenuHeight <= window.innerHeight - 8
+      ? belowTop
+      : Math.max(8, bounds.top - estimatedMenuHeight - 4);
+    setPosition({ top, left });
+    setIsOpen((current) => !current);
+  }
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={menuId}
+        onClick={toggleMenu}
+        className="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+      >
+        More
+        <svg className="ml-1 inline h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+          <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {isOpen ? createPortal(
+        <div
+          id={menuId}
+          ref={menuRef}
+          className="fixed z-50 max-h-[calc(100vh-1rem)] min-w-44 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+          style={{ top: position.top, left: position.left }}
+        >
+          {visibleActions.map((action) => {
+            const disabled = typeof action.disabled === 'function'
+              ? action.disabled(row)
+              : action.disabled ?? false;
+            return (
+              <button
+                key={action.id}
+                type="button"
+                disabled={disabled}
+                onClick={() => {
+                  setIsOpen(false);
+                  action.onClick(row);
+                }}
+                className={`block w-full rounded-md px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-40 ${action.variant === 'danger' ? 'text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40' : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'}`}
+              >
+                {action.label}
+              </button>
+            );
+          })}
+        </div>,
+        document.body,
+      ) : null}
+    </>
+  );
+}
 
 function readValue<T extends object>(row: T, column: TableColumn<T>): unknown {
   if (column.accessorKey !== undefined) {
@@ -478,31 +596,7 @@ export function DataTable<T extends object>({
                   ))}
                   {hasActions ? (
                     <td className="px-4 py-3 text-right">
-                      <details className="group relative inline-block text-left">
-                        <summary className="cursor-pointer list-none rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
-                          More <span aria-hidden="true">▾</span>
-                        </summary>
-                        <div className="absolute right-0 z-10 mt-1 min-w-40 rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
-                          {rowActions
-                            .filter((action) => !(typeof action.hidden === 'function' ? action.hidden(row) : action.hidden))
-                            .map((action) => {
-                              const disabled = typeof action.disabled === 'function'
-                                ? action.disabled(row)
-                                : action.disabled ?? false;
-                              return (
-                                <button
-                                  key={action.id}
-                                  type="button"
-                                  disabled={disabled}
-                                  onClick={() => action.onClick(row)}
-                                  className={`block w-full rounded-md px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-40 ${action.variant === 'danger' ? 'text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40' : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'}`}
-                                >
-                                  {action.label}
-                                </button>
-                              );
-                            })}
-                        </div>
-                      </details>
+                      <RowActionsMenu row={row} actions={rowActions} />
                     </td>
                   ) : null}
                 </tr>
