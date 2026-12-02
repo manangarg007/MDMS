@@ -171,7 +171,7 @@ export default function ZoneMeterDetailsPage() {
           <section aria-label="Meter information" className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">Meter information</h2>
             <dl className="mt-4 grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Meter ID</dt><dd className="mt-1 break-all text-sm text-[var(--text-primary)]">{meter.id}</dd></div>
+              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Meter ID</dt><dd className="mt-1 break-all text-sm text-[var(--text-primary)]">{meter.meterCode ?? (/^M\d+$/.test(meter.id) ? meter.id : /^M\d+$/.test(meter.meterNumber) ? meter.meterNumber : meter.id)}</dd></div>
               <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Owner</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{meter.ownerName || meter.ownerId}</dd></div>
               <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Address</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{meter.address || '—'}</dd></div>
               <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Installed</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{formatDateTime(meter.installedDate)}</dd></div>

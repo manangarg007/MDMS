@@ -1001,10 +1001,21 @@ function validateDatabase() {
 
 validateDatabase();
 
+const meterIdCounter = {
+  value: meters.reduce((highest, meter) => {
+    const identifiers = [meter.id, meter.meterCode, meter.meterNumber];
+    return identifiers.reduce((currentHighest, identifier) => {
+      const match = typeof identifier === 'string' ? /^M(\d+)$/.exec(identifier) : null;
+      return match ? Math.max(currentHighest, Number(match[1])) : currentHighest;
+    }, highest);
+  }, 0),
+};
+
 const db = {
   zones,
   users,
   meters,
+  meterIdCounter,
   bills,
   billDays,
   readings,

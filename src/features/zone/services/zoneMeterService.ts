@@ -101,7 +101,25 @@ export async function getZoneMeterReadings(
 }
 
 export async function createMeter(payload: CreateZoneMeterInput): Promise<Meter> {
+  const sequence = await http.get<{ value: number }>('/meterIdCounter');
+  const existingMeters = await http.get<Array<Pick<Meter, 'id' | 'meterCode' | 'meterNumber'>>>('/meters', {
+    // JSON Server v1 treats unsupported `_select` as a filter, which returns no records.
+    params: {},
+  });
+  const highestVisibleMeterNumber = existingMeters.data.reduce((highest, meter) => {
+    const identifiers = [meter.meterCode, meter.id, meter.meterNumber];
+    return identifiers.reduce((currentHighest, identifier) => {
+      const match = identifier ? /^M(\d+)$/.exec(identifier) : null;
+      return match ? Math.max(currentHighest, Number(match[1])) : currentHighest;
+    }, highest);
+  }, 0);
+  const nextSequence = Math.max(sequence.data.value, highestVisibleMeterNumber) + 1;
+  const meterCode = `M${String(nextSequence).padStart(3, '0')}`;
+
+  await http.patch('/meterIdCounter', { value: nextSequence });
+
   const body: Omit<Meter, 'id'> = {
+    meterCode,
     meterNumber: payload.meterNumber,
     ownerId: payload.ownerId,
     ownerName: payload.ownerName,

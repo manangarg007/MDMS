@@ -72,7 +72,14 @@ const STATUS_FILTER: DataTableFilter<Meter> = {
 };
 
 const METER_COLUMNS: TableColumn<Meter>[] = [
-  { key: 'id', accessorKey: 'id', header: 'Meter ID', sortable: true },
+  {
+    key: 'meterCode',
+    accessorKey: 'meterCode',
+    header: 'Meter ID',
+    sortable: true,
+    render: (meter) => meter.meterCode
+      ?? (/^M\d+$/.test(meter.id) ? meter.id : /^M\d+$/.test(meter.meterNumber) ? meter.meterNumber : meter.id),
+  },
   { key: 'meterNumber', accessorKey: 'meterNumber', header: 'Meter number', sortable: true },
   { key: 'ownerName', accessorKey: 'ownerName', header: 'Owner', sortable: true },
   {
