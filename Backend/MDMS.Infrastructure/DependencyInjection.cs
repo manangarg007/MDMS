@@ -24,6 +24,7 @@ public static class DependencyInjection
 
         services.AddScoped<IApplicationDbContext>(sp =>
             sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<IAsyncQueryableExecutor, EfAsyncQueryableExecutor>();
 
         return services;
     }
