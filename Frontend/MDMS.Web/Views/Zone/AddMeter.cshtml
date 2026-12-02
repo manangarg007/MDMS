@@ -1,0 +1,89 @@
+@model AddMeterPageViewModel
+@{
+    ViewData["Title"] = "Add Meter";
+    var tariffOptions = new[] { "Residential", "Commercial", "Industrial", "Agricultural" };
+    var statusOptions = new[] { "Active", "Deactivated" };
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Add Meter",
+    "Validate new meter details for your zone. Meters are not persisted in Phase 1.",
+    [new("Back to meters", "/zone/meters", "btn-outline-primary")]))
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(Model.NoticeMessage))
+    {
+        <div class="alert alert-info" role="status">@Model.NoticeMessage</div>
+    }
+
+    <form class="profile-card component-form-grid" method="post" action="/zone/meters/add" novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation-summary" style="grid-column: 1 / -1;"></div>
+
+        <div class="component-form-field">
+            <label class="form-label" asp-for="Form.MeterNumber">Meter number <span class="required-indicator" aria-hidden="true">*</span></label>
+            <input class="form-control" asp-for="Form.MeterNumber" placeholder="e.g. MTR-Z01-099" />
+            <span asp-validation-for="Form.MeterNumber" class="field-validation-error"></span>
+        </div>
+
+        <div class="component-form-field">
+            <label class="form-label" asp-for="Form.OwnerId">Customer <span class="required-indicator" aria-hidden="true">*</span></label>
+            <select class="form-select" asp-for="Form.OwnerId">
+                <option value="">Select customer...</option>
+                @foreach (var owner in Model.OwnerOptions)
+                {
+                    <option value="@owner.Value">@owner.Label</option>
+                }
+            </select>
+            <span asp-validation-for="Form.OwnerId" class="field-validation-error"></span>
+        </div>
+
+        <div class="component-form-field">
+            <label class="form-label" asp-for="Form.Address">Installation address <span class="required-indicator" aria-hidden="true">*</span></label>
+            <input class="form-control" asp-for="Form.Address" placeholder="Street, block, or unit" />
+            <span asp-validation-for="Form.Address" class="field-validation-error"></span>
+        </div>
+
+        <div class="component-form-field">
+            <label class="form-label" asp-for="Form.InstalledDate">Installed date <span class="required-indicator" aria-hidden="true">*</span></label>
+            <input class="form-control" asp-for="Form.InstalledDate" type="date" />
+            <span asp-validation-for="Form.InstalledDate" class="field-validation-error"></span>
+        </div>
+
+        <div class="component-form-field">
+            <label class="form-label" asp-for="Form.TariffCategory">Tariff category <span class="required-indicator" aria-hidden="true">*</span></label>
+            <select class="form-select" asp-for="Form.TariffCategory">
+                @foreach (var category in tariffOptions)
+                {
+                    <option value="@category">@category</option>
+                }
+            </select>
+            <span asp-validation-for="Form.TariffCategory" class="field-validation-error"></span>
+        </div>
+
+        <div class="component-form-field">
+            <label class="form-label" asp-for="Form.Status">Initial status <span class="required-indicator" aria-hidden="true">*</span></label>
+            <select class="form-select" asp-for="Form.Status">
+                @foreach (var status in statusOptions)
+                {
+                    <option value="@status">@status</option>
+                }
+            </select>
+            <span asp-validation-for="Form.Status" class="field-validation-error"></span>
+        </div>
+
+        <div class="profile-form-actions">
+            <button class="btn btn-primary" type="submit">Validate meter</button>
+            <a class="btn btn-outline-secondary" href="/zone/meters">Cancel</a>
+        </div>
+    </form>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -17,7 +17,7 @@ public sealed class SidebarMenuViewComponent : ViewComponent
     public IViewComponentResult Invoke()
     {
         var controller = Convert.ToString(ViewContext.RouteData.Values["controller"]);
-        var action = Convert.ToString(ViewContext.RouteData.Values["action"]);
+        var action = NormalizeMenuAction(controller, Convert.ToString(ViewContext.RouteData.Values["action"]));
         var role = _devContext.CurrentRole;
         var items = RoleMenuConfiguration.GetItems(role)
             .Select(item => new SidebarMenuItemViewModel(
@@ -28,5 +28,20 @@ public sealed class SidebarMenuViewComponent : ViewComponent
             .ToArray();
 
         return View(new SidebarMenuViewModel(role, RoleMenuConfiguration.GetRoleName(role), items));
+    }
+
+    private static string? NormalizeMenuAction(string? controller, string? action)
+    {
+        if (!string.Equals(controller, "Zone", StringComparison.OrdinalIgnoreCase))
+        {
+            return action;
+        }
+
+        return action?.ToLowerInvariant() switch
+        {
+            "addmeter" or "meterdetails" or "metermanagement" => "Meters",
+            "userdetails" or "usermanagement" => "Users",
+            _ => action
+        };
     }
 }

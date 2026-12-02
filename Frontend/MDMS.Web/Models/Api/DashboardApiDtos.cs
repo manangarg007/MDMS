@@ -20,3 +20,28 @@ public sealed record DashboardTrendPointApiDto(
     string Label,
     decimal Value,
     decimal? PreviousValue = null);
+
+public sealed record ZoneDashboardAlertApiDto(
+    Guid Id,
+    string Code,
+    string Title,
+    string Severity,
+    string Status,
+    DateTimeOffset CreatedAtUtc);
+
+public sealed record ZoneDashboardApiDto
+{
+    public Guid ZoneId { get; init; }
+    public string ZoneCode { get; init; } = string.Empty;
+    public string ZoneName { get; init; } = string.Empty;
+    public string Location { get; init; } = string.Empty;
+    public int ActiveMeters { get; init; }
+    public int TotalMeters { get; init; }
+    public int CustomerCount { get; init; }
+    public decimal AverageUsageKwh { get; init; }
+    public decimal CurrentMonthConsumptionKwh { get; init; }
+    public decimal PreviousMonthConsumptionKwh { get; init; }
+    public int PendingAlerts { get; init; }
+    public IReadOnlyList<DashboardTrendPointApiDto> ConsumptionTrend { get; init; } = [];
+    public IReadOnlyList<ZoneDashboardAlertApiDto> RecentAlerts { get; init; } = [];
+}

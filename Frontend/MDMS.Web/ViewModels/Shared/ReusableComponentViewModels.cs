@@ -26,7 +26,8 @@ public sealed record DataTableActionViewModel(
     string Url,
     string CssClass = "",
     bool IsDisabled = false,
-    string? DisabledReason = null);
+    string? DisabledReason = null,
+    ConfirmDialogViewModel? ConfirmDialog = null);
 
 public sealed record DataTableRowViewModel(
     string Key,

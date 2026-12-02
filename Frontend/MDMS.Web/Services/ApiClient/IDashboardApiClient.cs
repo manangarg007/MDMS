@@ -8,4 +8,9 @@ public interface IDashboardApiClient
         Guid userId,
         string range,
         CancellationToken cancellationToken = default);
+
+    Task<ApiResult<ZoneDashboardApiDto>> GetZoneDashboardAsync(
+        Guid zoneId,
+        string range,
+        CancellationToken cancellationToken = default);
 }

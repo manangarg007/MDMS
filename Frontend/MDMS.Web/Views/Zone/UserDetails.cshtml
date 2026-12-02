@@ -1,0 +1,56 @@
+@model ZoneUserDetailsPageViewModel
+@{
+    ViewData["Title"] = "Customer Details";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Customer Details",
+    Model.Customer is null ? "Customer profile and associated meters." : $"{Model.Customer.Name} ({Model.Customer.Code})",
+    [new("Back to users", "/zone/users", "btn-outline-primary")]))
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.Customer is not null)
+{
+    var isActive = string.Equals(Model.Customer.Status, "Active", StringComparison.OrdinalIgnoreCase);
+
+    <section class="bill-summary-card" aria-labelledby="customer-summary-title">
+        <div class="bill-summary-heading">
+            <div>
+                <h2 id="customer-summary-title">@Model.Customer.Name</h2>
+                <p>Customer ID @Model.Customer.Code</p>
+            </div>
+            @await Html.PartialAsync("~/Views/Shared/Partials/_StatusBadge.cshtml",
+                new StatusBadgeViewModel(isActive ? StatusBadgeKind.Active : StatusBadgeKind.Deactivated, Model.Customer.Status))
+        </div>
+
+        <dl class="bill-summary-grid">
+            <div>
+                <dt>Email</dt>
+                <dd>@Model.Customer.Email</dd>
+            </div>
+            <div>
+                <dt>Phone</dt>
+                <dd>@(string.IsNullOrWhiteSpace(Model.Customer.Phone) ? "Not provided" : Model.Customer.Phone)</dd>
+            </div>
+            <div>
+                <dt>Meters</dt>
+                <dd>@Model.Customer.Meters.Count</dd>
+            </div>
+            <div>
+                <dt>Joined</dt>
+                <dd>@Model.Customer.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</dd>
+            </div>
+        </dl>
+    </section>
+
+    @if (Model.MetersTable is not null)
+    {
+        <section class="meter-readings-table" aria-labelledby="customer-meters-title">
+            <h2 class="gallery-section-title" id="customer-meters-title">Associated meters</h2>
+            @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.MetersTable)
+        </section>
+    }
+}

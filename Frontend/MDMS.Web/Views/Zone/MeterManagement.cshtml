@@ -1,2 +1,18 @@
-@{ ViewData["Title"] = "Meter Management"; }
-<h1 class="page-title">Meter Management</h1>
+@model ZoneMetersPageViewModel
+@{
+    ViewData["Title"] = "Meter Management";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Meter Management",
+    "Manage meters assigned to your zone.",
+    [new("Add Meter", "/zone/meters/add", "btn-primary")]))
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.Table is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
+}

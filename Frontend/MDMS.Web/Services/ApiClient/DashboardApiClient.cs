@@ -28,4 +28,19 @@ public sealed class DashboardApiClient : ApiClientBase, IDashboardApiClient
 
         return GetAsync<EndUserDashboardApiDto>(requestUri, "end-user dashboard", cancellationToken);
     }
+
+    public Task<ApiResult<ZoneDashboardApiDto>> GetZoneDashboardAsync(
+        Guid zoneId,
+        string range,
+        CancellationToken cancellationToken = default)
+    {
+        var requestUri = QueryHelpers.AddQueryString(
+            $"api/dashboard/zone/{zoneId:D}",
+            new Dictionary<string, string?>
+            {
+                ["range"] = range
+            });
+
+        return GetAsync<ZoneDashboardApiDto>(requestUri, "zone dashboard", cancellationToken);
+    }
 }

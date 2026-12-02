@@ -24,8 +24,8 @@ public static class RoleMenuConfiguration
             [DevelopmentRole.ZoneAdmin] =
             [
                 new("Dashboard", "Zone", "Dashboard", "/zone/dashboard"),
-                new("Meter Management", "Zone", "MeterManagement", "/zone/meter-management"),
-                new("User Management", "Zone", "UserManagement", "/zone/user-management"),
+                new("Meter Management", "Zone", "Meters", "/zone/meters"),
+                new("User Management", "Zone", "Users", "/zone/users"),
                 new("Reports & Analytics", "Zone", "ReportsAnalytics", "/zone/reports-analytics"),
                 new("Alerts", "Zone", "Alerts", "/zone/alerts"),
                 new("Settings", "Zone", "Settings", "/zone/settings")
