@@ -1,13 +1,30 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace MDMS.Infrastructure.Persistence.Seed;
 
 public static class DatabaseInitializer
 {
-    public static Task InitializeAsync(ApplicationDbContext context, ILogger logger, CancellationToken cancellationToken = default)
+    public static async Task InitializeDatabaseAsync(
+        this IServiceProvider services,
+        CancellationToken cancellationToken = default)
     {
-        // Hook for future EF Core migration/seed execution.
-        logger.LogDebug("DatabaseInitializer invoked (no seeders configured yet).");
-        return Task.CompletedTask;
+        await using var scope = services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var logger = scope.ServiceProvider
+            .GetRequiredService<ILoggerFactory>()
+            .CreateLogger(typeof(DatabaseInitializer).FullName ?? nameof(DatabaseInitializer));
+
+        await InitializeAsync(context, logger, cancellationToken);
+    }
+
+    public static async Task InitializeAsync(
+        ApplicationDbContext context,
+        ILogger logger,
+        CancellationToken cancellationToken = default)
+    {
+        await context.Database.MigrateAsync(cancellationToken);
+        await MdmsSeedData.SeedAsync(context, logger, cancellationToken);
     }
 }

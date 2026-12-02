@@ -14,6 +14,12 @@ public sealed class Alert : BaseEntity
         Id = id;
     }
 
+    public Alert(Guid id, DateTimeOffset createdAtUtc)
+    {
+        Id = id;
+        CreatedAtUtc = createdAtUtc;
+    }
+
     public string Code { get; set; } = string.Empty;
     public Guid ZoneId { get; set; }
     public Guid? MeterId { get; set; }

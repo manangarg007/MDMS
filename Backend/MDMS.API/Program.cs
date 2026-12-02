@@ -1,6 +1,7 @@
 using MDMS.API.Middleware;
 using MDMS.Application;
 using MDMS.Infrastructure;
+using MDMS.Infrastructure.Persistence.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,6 +32,7 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
+    await app.Services.InitializeDatabaseAsync();
     app.UseSwagger();
     app.UseSwaggerUI();
 }

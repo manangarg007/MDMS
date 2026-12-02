@@ -14,6 +14,12 @@ public sealed class Notification : BaseEntity
         Id = id;
     }
 
+    public Notification(Guid id, DateTimeOffset createdAtUtc)
+    {
+        Id = id;
+        CreatedAtUtc = createdAtUtc;
+    }
+
     public string Code { get; set; } = string.Empty;
     public Guid UserId { get; set; }
     public NotificationType Type { get; set; }
