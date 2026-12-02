@@ -28,8 +28,6 @@ builder.Services.AddHttpClient<IDashboardApiClient, DashboardApiClient>(Configur
 builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>(ConfigureMdmsApiClient);
 builder.Services.AddHttpClient<ICustomersApiClient, CustomersApiClient>(ConfigureMdmsApiClient);
 builder.Services.AddHttpClient<IMetersApiClient, MetersApiClient>(ConfigureMdmsApiClient);
-});
-builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>("MDMS.API");
 
 var app = builder.Build();
 

@@ -39,7 +39,7 @@ public sealed class UserController : Controller
             return BadRequest(new { message = "Range must be day, week, month, or year." });
         }
 
-        if (!Guid.TryParse(_devContext.DevelopmentCustomerId, out var customerId) || customerId == Guid.Empty)
+        if (!Guid.TryParse(_devContext.DevelopmentCustomerId, out var userId) || userId == Guid.Empty)
         {
             _logger.LogError("End-user dashboard cannot load because Development:CustomerId is missing or invalid.");
             return StatusCode(503, new
@@ -49,7 +49,7 @@ public sealed class UserController : Controller
         }
 
         var result = await _dashboardApiClient.GetEndUserDashboardAsync(
-            customerId,
+            userId,
             selectedRange,
             cancellationToken);
 

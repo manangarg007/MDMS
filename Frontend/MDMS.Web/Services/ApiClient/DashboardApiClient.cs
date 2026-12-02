@@ -11,10 +11,10 @@ public sealed class DashboardApiClient : ApiClientBase, IDashboardApiClient
     }
 
     /// <summary>
-    /// Assumed contract: the endpoint accepts customerId and range query parameters and returns one ConsumptionTrend for that range.
+    /// The Backend accepts userId and range query parameters and returns one ConsumptionTrend for that range.
     /// </summary>
     public Task<ApiResult<EndUserDashboardApiDto>> GetEndUserDashboardAsync(
-        Guid customerId,
+        Guid userId,
         string range,
         CancellationToken cancellationToken = default)
     {
@@ -22,7 +22,7 @@ public sealed class DashboardApiClient : ApiClientBase, IDashboardApiClient
             "api/dashboard/end-user",
             new Dictionary<string, string?>
             {
-                ["customerId"] = customerId.ToString("D"),
+                ["userId"] = userId.ToString("D"),
                 ["range"] = range
             });
 

@@ -5,7 +5,7 @@ namespace MDMS.Web.Services.ApiClient;
 public interface IDashboardApiClient
 {
     Task<ApiResult<EndUserDashboardApiDto>> GetEndUserDashboardAsync(
-        Guid customerId,
+        Guid userId,
         string range,
         CancellationToken cancellationToken = default);
 }
