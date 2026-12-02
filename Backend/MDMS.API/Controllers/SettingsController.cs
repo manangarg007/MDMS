@@ -1,0 +1,42 @@
+using MDMS.Application.Common.Interfaces;
+using MDMS.Application.DTOs;
+using Microsoft.AspNetCore.Mvc;
+
+namespace MDMS.API.Controllers;
+
+[Route("api/settings")]
+public sealed class SettingsController : ApiControllerBase
+{
+    private readonly ISettingsReadService _service;
+
+    public SettingsController(ISettingsReadService service) => _service = service;
+
+    [HttpGet("zones/{zoneId:guid}")]
+    [ProducesResponseType(typeof(ZoneSettingsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetZoneSettings(Guid zoneId, CancellationToken cancellationToken = default)
+    {
+        if (zoneId == Guid.Empty) return BadRequestProblem("Route parameter 'zoneId' must be a non-empty GUID.");
+        var settings = await _service.GetZoneSettingsAsync(zoneId, cancellationToken);
+        return settings is null ? NotFoundProblem($"Settings for zone '{zoneId}' were not found.") : Ok(settings);
+    }
+
+    [HttpGet("enterprise")]
+    [ProducesResponseType(typeof(EnterpriseSettingsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetEnterpriseSettings(CancellationToken cancellationToken = default)
+    {
+        var settings = await _service.GetEnterpriseSettingsAsync(cancellationToken);
+        return settings is null ? NotFoundProblem("Enterprise settings were not found.") : Ok(settings);
+    }
+
+    [HttpGet("users/{userId:guid}/profile")]
+    [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetUserProfile(Guid userId, CancellationToken cancellationToken = default)
+    {
+        if (userId == Guid.Empty) return BadRequestProblem("Route parameter 'userId' must be a non-empty GUID.");
+        var profile = await _service.GetUserProfileAsync(userId, cancellationToken);
+        return profile is null ? NotFoundProblem($"User '{userId}' was not found.") : Ok(profile);
+    }
+}

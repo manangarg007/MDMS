@@ -1,6 +1,12 @@
 using MDMS.Application.Common.Interfaces;
+using MDMS.Application.UseCases.Alerts;
+using MDMS.Application.UseCases.AuditLogs;
+using MDMS.Application.UseCases.Bills;
 using MDMS.Application.UseCases.Customers;
+using MDMS.Application.UseCases.Dashboards;
 using MDMS.Application.UseCases.Meters;
+using MDMS.Application.UseCases.Notifications;
+using MDMS.Application.UseCases.Settings;
 using MDMS.Application.UseCases.Zones;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,6 +19,12 @@ public static class DependencyInjection
         services.AddScoped<IZoneReadService, ZoneReadService>();
         services.AddScoped<ICustomerReadService, CustomerReadService>();
         services.AddScoped<IMeterReadService, MeterReadService>();
+        services.AddScoped<IBillReadService, BillReadService>();
+        services.AddScoped<IAlertReadService, AlertReadService>();
+        services.AddScoped<INotificationReadService, NotificationReadService>();
+        services.AddScoped<IAuditLogReadService, AuditLogReadService>();
+        services.AddScoped<ISettingsReadService, SettingsReadService>();
+        services.AddScoped<IDashboardReadService, DashboardReadService>();
 
         return services;
     }

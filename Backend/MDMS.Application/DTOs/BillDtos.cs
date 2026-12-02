@@ -49,4 +49,6 @@ public sealed record BillQueryParams(
     int Page = 1,
     int PageSize = 12,
     string? SortBy = null,
-    string SortDirection = "desc");
+    string SortDirection = "desc",
+    Guid? ZoneId = null,
+    string? Search = null);
