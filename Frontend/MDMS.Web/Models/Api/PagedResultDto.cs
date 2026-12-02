@@ -17,5 +17,11 @@ public sealed record PagedResultDto<T>
         : 0;
 
     public static PagedResultDto<T> Empty(int page = 1, int pageSize = 10) =>
-        new([], 0, page, pageSize);
+        new()
+        {
+            Items = [],
+            TotalCount = 0,
+            Page = page,
+            PageSize = pageSize
+        };
 }
