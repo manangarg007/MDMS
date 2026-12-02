@@ -89,7 +89,11 @@
       "password": "pbkdf2-sha256$120000$mdms-training-E01$ac96c47c781c9584b0994e8c86247e3cc06ece995b6093a355294d08e4e60557",
       "createdAt": "2022-04-01T09:00:00.000Z",
       "deactivatedAt": null,
-      "status": "active"
+      "status": "active",
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "ZA01",
@@ -102,7 +106,11 @@
       "zoneName": "Mangalore",
       "createdAt": "2023-01-01T09:00:00.000Z",
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "ZA02",
@@ -115,7 +123,11 @@
       "zoneName": "Udupi",
       "createdAt": "2024-02-01T09:00:00.000Z",
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "ZA03",
@@ -128,7 +140,11 @@
       "zoneName": "Surathkal",
       "createdAt": "2025-03-01T09:00:00.000Z",
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "ZA04",
@@ -141,7 +157,11 @@
       "zoneName": "Mulki",
       "createdAt": "2026-04-01T09:00:00.000Z",
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "ZA05",
@@ -154,7 +174,11 @@
       "zoneName": "Bajpe",
       "createdAt": "2023-05-01T09:00:00.000Z",
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "ZA06",
@@ -167,7 +191,11 @@
       "zoneName": "Kotekar",
       "createdAt": "2024-06-01T09:00:00.000Z",
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U001",
@@ -181,7 +209,11 @@
       "createdAt": "2023-02-08T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U002",
@@ -195,7 +227,11 @@
       "createdAt": "2024-03-15T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U003",
@@ -209,7 +245,11 @@
       "createdAt": "2025-04-22T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U004",
@@ -223,7 +263,11 @@
       "createdAt": "2026-05-02T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U005",
@@ -237,7 +281,11 @@
       "createdAt": "2022-06-09T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U006",
@@ -251,7 +299,11 @@
       "createdAt": "2023-07-16T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U007",
@@ -265,7 +317,11 @@
       "createdAt": "2024-08-23T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U008",
@@ -279,7 +335,11 @@
       "createdAt": "2025-09-03T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U009",
@@ -293,7 +353,11 @@
       "createdAt": "2026-10-10T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U010",
@@ -307,7 +371,11 @@
       "createdAt": "2022-11-17T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U011",
@@ -321,7 +389,11 @@
       "createdAt": "2023-12-24T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U012",
@@ -335,7 +407,11 @@
       "createdAt": "2024-01-04T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U013",
@@ -349,7 +425,11 @@
       "createdAt": "2025-02-11T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U014",
@@ -363,7 +443,11 @@
       "createdAt": "2026-03-18T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U015",
@@ -377,7 +461,11 @@
       "createdAt": "2022-04-25T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U016",
@@ -391,7 +479,11 @@
       "createdAt": "2023-05-05T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U017",
@@ -405,7 +497,11 @@
       "createdAt": "2024-06-12T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U018",
@@ -419,7 +515,11 @@
       "createdAt": "2025-07-19T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U019",
@@ -433,7 +533,11 @@
       "createdAt": "2026-08-26T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U020",
@@ -447,7 +551,11 @@
       "createdAt": "2022-09-06T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U021",
@@ -461,7 +569,11 @@
       "createdAt": "2023-10-13T09:00:00.000Z",
       "meterCount": 1,
       "status": "deactivated",
-      "deactivatedAt": "2023-11-12T09:00:00.000Z"
+      "deactivatedAt": "2023-11-12T09:00:00.000Z",
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U022",
@@ -475,7 +587,11 @@
       "createdAt": "2024-11-20T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U023",
@@ -489,7 +605,11 @@
       "createdAt": "2025-12-27T09:00:00.000Z",
       "meterCount": 2,
       "status": "deactivated",
-      "deactivatedAt": "2026-01-26T09:00:00.000Z"
+      "deactivatedAt": "2026-01-26T09:00:00.000Z",
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U024",
@@ -503,7 +623,11 @@
       "createdAt": "2026-01-07T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U025",
@@ -517,7 +641,11 @@
       "createdAt": "2022-02-14T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U026",
@@ -531,7 +659,11 @@
       "createdAt": "2023-03-21T09:00:00.000Z",
       "meterCount": 1,
       "status": "deactivated",
-      "deactivatedAt": "2023-04-20T09:00:00.000Z"
+      "deactivatedAt": "2023-04-20T09:00:00.000Z",
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U027",
@@ -545,7 +677,11 @@
       "createdAt": "2024-04-01T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U028",
@@ -559,7 +695,11 @@
       "createdAt": "2025-05-08T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U029",
@@ -573,7 +713,11 @@
       "createdAt": "2026-06-15T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U030",
@@ -587,7 +731,11 @@
       "createdAt": "2022-07-22T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U031",
@@ -601,7 +749,11 @@
       "createdAt": "2023-08-02T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U032",
@@ -615,7 +767,11 @@
       "createdAt": "2024-09-09T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U033",
@@ -629,7 +785,11 @@
       "createdAt": "2025-10-16T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U034",
@@ -643,7 +803,11 @@
       "createdAt": "2026-11-23T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U035",
@@ -657,7 +821,11 @@
       "createdAt": "2022-12-03T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U036",
@@ -671,7 +839,11 @@
       "createdAt": "2023-01-10T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U037",
@@ -685,7 +857,11 @@
       "createdAt": "2024-02-17T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U038",
@@ -699,7 +875,11 @@
       "createdAt": "2025-03-24T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U039",
@@ -713,7 +893,11 @@
       "createdAt": "2026-04-04T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U040",
@@ -727,7 +911,11 @@
       "createdAt": "2022-05-11T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U041",
@@ -741,7 +929,11 @@
       "createdAt": "2023-06-18T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U042",
@@ -755,7 +947,11 @@
       "createdAt": "2024-07-25T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U043",
@@ -769,7 +965,11 @@
       "createdAt": "2025-08-05T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U044",
@@ -783,7 +983,11 @@
       "createdAt": "2026-09-12T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U045",
@@ -797,7 +1001,11 @@
       "createdAt": "2022-10-19T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U046",
@@ -811,7 +1019,11 @@
       "createdAt": "2023-11-26T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U047",
@@ -825,7 +1037,11 @@
       "createdAt": "2024-12-06T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U048",
@@ -839,7 +1055,11 @@
       "createdAt": "2025-01-13T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U049",
@@ -853,7 +1073,11 @@
       "createdAt": "2026-02-20T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U050",
@@ -867,7 +1091,11 @@
       "createdAt": "2022-03-27T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U051",
@@ -881,7 +1109,11 @@
       "createdAt": "2023-04-07T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U052",
@@ -895,7 +1127,11 @@
       "createdAt": "2024-05-14T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U053",
@@ -909,7 +1145,11 @@
       "createdAt": "2025-06-21T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U054",
@@ -923,7 +1163,11 @@
       "createdAt": "2026-07-01T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U055",
@@ -937,7 +1181,11 @@
       "createdAt": "2022-08-08T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U056",
@@ -951,7 +1199,11 @@
       "createdAt": "2023-09-15T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U057",
@@ -965,7 +1217,11 @@
       "createdAt": "2024-10-22T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U058",
@@ -979,7 +1235,11 @@
       "createdAt": "2025-11-02T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U059",
@@ -993,7 +1253,11 @@
       "createdAt": "2026-12-09T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U060",
@@ -1007,7 +1271,11 @@
       "createdAt": "2022-01-16T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U061",
@@ -1021,7 +1289,11 @@
       "createdAt": "2023-02-23T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U062",
@@ -1035,7 +1307,11 @@
       "createdAt": "2024-03-03T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U063",
@@ -1049,7 +1325,11 @@
       "createdAt": "2025-04-10T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U064",
@@ -1063,7 +1343,11 @@
       "createdAt": "2026-05-17T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U065",
@@ -1077,7 +1361,11 @@
       "createdAt": "2022-06-24T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U066",
@@ -1091,7 +1379,11 @@
       "createdAt": "2023-07-04T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U067",
@@ -1105,7 +1397,11 @@
       "createdAt": "2024-08-11T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U068",
@@ -1119,7 +1415,11 @@
       "createdAt": "2025-09-18T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U069",
@@ -1133,7 +1433,11 @@
       "createdAt": "2026-10-25T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U070",
@@ -1147,7 +1451,11 @@
       "createdAt": "2022-11-05T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U071",
@@ -1161,7 +1469,11 @@
       "createdAt": "2023-12-12T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U072",
@@ -1175,7 +1487,11 @@
       "createdAt": "2024-01-19T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U073",
@@ -1189,7 +1505,11 @@
       "createdAt": "2025-02-26T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U074",
@@ -1203,7 +1523,11 @@
       "createdAt": "2026-03-06T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U075",
@@ -1217,7 +1541,11 @@
       "createdAt": "2022-04-13T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U076",
@@ -1231,7 +1559,11 @@
       "createdAt": "2023-05-20T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U077",
@@ -1245,7 +1577,11 @@
       "createdAt": "2024-06-27T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U078",
@@ -1259,7 +1595,11 @@
       "createdAt": "2025-07-07T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U079",
@@ -1273,7 +1613,11 @@
       "createdAt": "2026-08-14T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U080",
@@ -1287,7 +1631,11 @@
       "createdAt": "2022-09-21T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U081",
@@ -1301,7 +1649,11 @@
       "createdAt": "2023-10-01T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U082",
@@ -1315,7 +1667,11 @@
       "createdAt": "2024-11-08T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U083",
@@ -1329,7 +1685,11 @@
       "createdAt": "2025-12-15T09:00:00.000Z",
       "meterCount": 2,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     },
     {
       "id": "U084",
@@ -1343,7 +1703,11 @@
       "createdAt": "2026-01-22T09:00:00.000Z",
       "meterCount": 1,
       "status": "active",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "notificationPreferences": {
+        "email": true,
+        "sms": false
+      }
     }
   ],
   "meters": [
@@ -96147,6 +96511,69 @@
       "message": "Automated high consumption update for customer U008.",
       "createdAt": "2026-11-19T10:00:00.000Z",
       "read": true
+    },
+    {
+      "id": "N025",
+      "userId": "E01",
+      "type": "maintenance",
+      "title": "Enterprise alert summary",
+      "message": "Review the latest operational alerts across all zones.",
+      "createdAt": "2026-11-26T09:00:00.000Z",
+      "read": false
+    },
+    {
+      "id": "N026",
+      "userId": "ZA01",
+      "type": "maintenance",
+      "title": "New alert in Mangalore",
+      "message": "Review the latest operational alerts for Mangalore (Z01).",
+      "createdAt": "2026-11-26T09:00:00.000Z",
+      "read": false
+    },
+    {
+      "id": "N027",
+      "userId": "ZA02",
+      "type": "maintenance",
+      "title": "New alert in Udupi",
+      "message": "Review the latest operational alerts for Udupi (Z02).",
+      "createdAt": "2026-11-26T09:00:00.000Z",
+      "read": false
+    },
+    {
+      "id": "N028",
+      "userId": "ZA03",
+      "type": "maintenance",
+      "title": "New alert in Surathkal",
+      "message": "Review the latest operational alerts for Surathkal (Z03).",
+      "createdAt": "2026-11-26T09:00:00.000Z",
+      "read": false
+    },
+    {
+      "id": "N029",
+      "userId": "ZA04",
+      "type": "maintenance",
+      "title": "New alert in Mulki",
+      "message": "Review the latest operational alerts for Mulki (Z04).",
+      "createdAt": "2026-11-26T09:00:00.000Z",
+      "read": false
+    },
+    {
+      "id": "N030",
+      "userId": "ZA05",
+      "type": "maintenance",
+      "title": "New alert in Bajpe",
+      "message": "Review the latest operational alerts for Bajpe (Z05).",
+      "createdAt": "2026-11-26T09:00:00.000Z",
+      "read": false
+    },
+    {
+      "id": "N031",
+      "userId": "ZA06",
+      "type": "maintenance",
+      "title": "New alert in Kotekar",
+      "message": "Review the latest operational alerts for Kotekar (Z06).",
+      "createdAt": "2026-11-26T09:00:00.000Z",
+      "read": false
     }
   ],
   "auditLogs": [

@@ -15,8 +15,9 @@ import {
   type TabItem,
 } from '../components';
 import { ROLE_META } from '../routes';
-import type { User } from '../types';
+import type { User, UserRole } from '../types';
 import {
+  getUserById,
   updateUserProfile,
   type UpdateUserProfileInput,
 } from '../../features/end-user/services/profileService';
@@ -24,6 +25,10 @@ import { getZoneSettings, updateZoneSettings } from '../../features/zone/service
 import { DEMO_ZONE_ID } from '../config/demo';
 import type { ZoneSettings } from '../types';
 import { updateZoneAdminProfile } from '../../features/zone/services';
+import {
+  getEnterpriseSettings,
+  updateEnterpriseSettings,
+} from '../../features/enterprise/services/enterpriseSettingsService';
 import {
   isEmail,
   isPhone,
@@ -386,45 +391,116 @@ function ZoneNotificationsFormSection({ zoneId }: { zoneId: string }) {
   );
 }
 
-function NotificationsFormSection() {
+function NotificationsFormSection({ role, userId }: { role: UserRole; userId?: string }) {
   const { showToast } = useToast();
   const [emailEnabled, setEmailEnabled] = useState(true);
   const [smsEnabled, setSmsEnabled] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleToggle = (channel: 'Email' | 'SMS', next: boolean) => {
-    if (channel === 'Email') setEmailEnabled(next);
-    else setSmsEnabled(next);
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    setLoading(true);
+    setError(null);
 
-    showToast({
-      type: 'info',
-      message: `${channel} notifications ${next ? 'enabled' : 'disabled'} for this session.`,
-    });
+    const loadPreferences = role === 'enterprise'
+      ? getEnterpriseSettings(controller.signal).then((settings) => {
+          if (!active) return;
+          setEmailEnabled(settings.defaultEmailNotifications);
+          setSmsEnabled(settings.defaultSmsNotifications);
+        })
+      : userId
+        ? getUserById(userId, controller.signal).then((user) => {
+            if (!active) return;
+            setEmailEnabled(user.notificationPreferences?.email ?? true);
+            setSmsEnabled(user.notificationPreferences?.sms ?? false);
+          })
+        : Promise.reject(new Error('Profile preferences are unavailable.'));
+
+    loadPreferences
+      .catch((loadError: unknown) => {
+        if (!active || controller.signal.aborted) return;
+        setError(loadError instanceof Error ? loadError.message : 'Unable to load notification preferences.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [role, userId]);
+
+  const handleToggle = async (channel: 'Email' | 'SMS', next: boolean) => {
+    const nextEmail = channel === 'Email' ? next : emailEnabled;
+    const nextSms = channel === 'SMS' ? next : smsEnabled;
+    setSaving(true);
+    setError(null);
+    try {
+      if (role === 'enterprise') {
+        const updated = await updateEnterpriseSettings({
+          defaultEmailNotifications: nextEmail,
+          defaultSmsNotifications: nextSms,
+        });
+        setEmailEnabled(updated.defaultEmailNotifications);
+        setSmsEnabled(updated.defaultSmsNotifications);
+      } else if (userId) {
+        const updated = await updateUserProfile(userId, {
+          notificationPreferences: { email: nextEmail, sms: nextSms },
+        });
+        setEmailEnabled(updated.notificationPreferences?.email ?? nextEmail);
+        setSmsEnabled(updated.notificationPreferences?.sms ?? nextSms);
+      } else {
+        throw new Error('Profile preferences are unavailable.');
+      }
+      showToast({ type: 'success', message: `${channel} notification preference saved.` });
+    } catch (saveError: unknown) {
+      setError(saveError instanceof Error ? saveError.message : 'Unable to save notification preference.');
+    } finally {
+      setSaving(false);
+    }
   };
 
+  if (loading) {
+    return <p role="status" className="text-sm text-[var(--text-secondary)]">Loading notification preferences…</p>;
+  }
+
   return (
-    <div className="max-w-xl space-y-5 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+    <div className="max-w-xl space-y-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
+      <div>
+        <h2 className="text-sm font-medium text-[var(--text-primary)]">Notification preferences</h2>
+        <p className="mt-1 text-xs text-[var(--text-secondary)]">
+          {role === 'enterprise' ? 'Set default notification channels for the organization.' : 'Choose how you receive account updates.'}
+        </p>
+      </div>
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm font-medium text-slate-700 dark:text-slate-200">Appearance</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Theme preference is saved in this browser.</p>
+          <h3 className="text-sm font-medium text-[var(--text-primary)]">Appearance</h3>
+          <p className="text-xs text-[var(--text-secondary)]">Theme preference is saved in this browser.</p>
         </div>
         <ThemeToggle />
       </div>
       <Toggle
         checked={emailEnabled}
-        onChange={(checked) => handleToggle('Email', checked)}
+        onChange={(checked) => void handleToggle('Email', checked)}
         label="Email notifications"
-        description="Receive monthly bill statements, payment receipts, and maintenance updates."
+        description={role === 'enterprise' ? 'Enable email notifications by default across the organization.' : 'Receive bill statements, payment receipts, and maintenance updates.'}
+        disabled={saving}
       />
 
-      <div className="border-t border-slate-200 pt-5 dark:border-slate-800">
+      <div className="border-t border-[var(--border-subtle)] pt-5">
         <Toggle
           checked={smsEnabled}
-          onChange={(checked) => handleToggle('SMS', checked)}
+          onChange={(checked) => void handleToggle('SMS', checked)}
           label="SMS notifications"
-          description="Receive urgent payment due reminders and high consumption alerts via SMS."
+          description={role === 'enterprise' ? 'Enable SMS notifications by default across the organization.' : 'Receive urgent payment due reminders and high consumption alerts by SMS.'}
+          disabled={saving}
         />
       </div>
+      {error ? <p role="alert" className="text-sm text-[var(--status-danger-text)]">{error}</p> : null}
     </div>
   );
 }
@@ -557,7 +633,7 @@ export default function ProfilePage() {
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error ?? 'Zone profile is unavailable.'}</p>
         )
       ) : (
-        <NotificationsFormSection />
+        <NotificationsFormSection role={role} userId={user?.id} />
       )}
     </div>
   );

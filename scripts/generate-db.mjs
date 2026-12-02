@@ -224,6 +224,7 @@ users.push({
   email: 'raghavendra.pai.e01@mdms.in',
   phone: '+919845010001',
   role: 'enterprise',
+  notificationPreferences: { email: true, sms: false },
   password: makePasswordHash('E01'),
   createdAt: '2022-04-01T09:00:00.000Z',
   deactivatedAt: null,
@@ -241,6 +242,7 @@ ZONES_CONFIG.forEach((z, idx) => {
     email: makeEmail(adminName, adminId),
     phone: makeIndianPhone(),
     role: 'zone',
+    notificationPreferences: { email: true, sms: false },
     password: makePasswordHash(adminId),
     zoneId: z.id,
     zoneName: z.name,
@@ -285,6 +287,7 @@ for (const zone of zones) {
       email,
       phone,
       role: 'end-user',
+      notificationPreferences: { email: true, sms: false },
       password: makePasswordHash(id),
       zoneId: zone.id,
       zoneName: zone.name,
@@ -756,6 +759,23 @@ for (let i = 3; i <= 8; i++) {
     message: `Automated ${type.replace('_', ' ')} update for customer ${uid}.`,
     createdAt: `2026-11-${pad(18 + (i % 7), 2)}T10:00:00.000Z`,
     read: i % 2 === 0,
+  });
+}
+
+// Seed unread notifications for operational owners so every dashboard role
+// can exercise the shared header notification menu.
+const notificationOwners = users.filter((user) => user.role === 'enterprise' || user.role === 'zone');
+for (const owner of notificationOwners) {
+  notifications.push({
+    id: `N${pad(notifCounter++, 3)}`,
+    userId: owner.id,
+    type: 'maintenance',
+    title: owner.role === 'enterprise' ? 'Enterprise alert summary' : `New alert in ${owner.zoneName}`,
+    message: owner.role === 'enterprise'
+      ? 'Review the latest operational alerts across all zones.'
+      : `Review the latest operational alerts for ${owner.zoneName} (${owner.zoneId}).`,
+    createdAt: '2026-11-26T09:00:00.000Z',
+    read: false,
   });
 }
 

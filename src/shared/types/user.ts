@@ -4,6 +4,11 @@ export type UserRole = 'end-user' | 'zone' | 'enterprise';
 
 export type UserStatus = 'active' | 'deactivated';
 
+export interface NotificationPreferences {
+  email: boolean;
+  sms: boolean;
+}
+
 /**
  * System user entity (End-user consumer, Zone admin, or Enterprise admin).
  * A consumer can own one or more meters within their assigned zone.
@@ -18,6 +23,7 @@ export interface User {
   zoneName?: string;
   meterCount?: number;
   assignedMeterIds?: string[];
+  notificationPreferences?: NotificationPreferences;
   status: UserStatus;
   createdAt?: string;
   deactivatedAt?: string | null;
