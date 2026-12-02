@@ -33,7 +33,7 @@ public static class RoleMenuConfiguration
             [DevelopmentRole.EnterpriseAdmin] =
             [
                 new("Dashboard", "Enterprise", "Dashboard", "/enterprise/dashboard"),
-                new("Zone Management", "Enterprise", "ZoneManagement", "/enterprise/zone-management"),
+                new("Zone Management", "Enterprise", "Zones", "/enterprise/zones"),
                 new("Meter Management", "Enterprise", "MeterManagement", "/enterprise/meter-management"),
                 new("User & Role Management", "Enterprise", "UserRoleManagement", "/enterprise/user-role-management"),
                 new("Reports & Analytics", "Enterprise", "ReportsAnalytics", "/enterprise/reports-analytics"),

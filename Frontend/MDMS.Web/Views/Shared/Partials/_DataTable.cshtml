@@ -121,14 +121,30 @@
                             }
                             @foreach (var column in Model.Columns)
                             {
-                                <td class="@column.CssClass">@(row.Values.TryGetValue(column.Key, out var value) ? value : string.Empty)</td>
+                                <td class="@column.CssClass">
+                                    @if (row.Badges is not null && row.Badges.TryGetValue(column.Key, out var badge))
+                                    {
+                                        @await Html.PartialAsync("~/Views/Shared/Partials/_StatusBadge.cshtml", badge)
+                                    }
+                                    else
+                                    {
+                                        @(row.Values.TryGetValue(column.Key, out var value) ? value : string.Empty)
+                                    }
+                                </td>
                             }
                             @if (Model.Rows.Any(item => item.Actions is { Count: > 0 }))
                             {
                                 <td class="component-row-actions">
                                     @foreach (var action in row.Actions ?? Array.Empty<DataTableActionViewModel>())
                                     {
-                                        <a class="@action.CssClass" href="@action.Url">@action.Label</a>
+                                        @if (action.IsDisabled)
+                                        {
+                                            <button class="btn btn-sm @action.CssClass" type="button" disabled title="@action.DisabledReason">@action.Label</button>
+                                        }
+                                        else
+                                        {
+                                            <a class="@action.CssClass" href="@action.Url">@action.Label</a>
+                                        }
                                     }
                                 </td>
                             }
