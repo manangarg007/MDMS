@@ -10,7 +10,7 @@ public class ArchitectureBoundaryTests
 {
     private static readonly Assembly DomainAssembly = typeof(BaseEntity).Assembly;
     private static readonly Assembly ApplicationAssembly = typeof(IApplicationDbContext).Assembly;
-    private static readonly Assembly InfrastructureAssembly = typeof(MdmsDbContext).Assembly;
+    private static readonly Assembly InfrastructureAssembly = typeof(ApplicationDbContext).Assembly;
     private static readonly Assembly ApiAssembly = typeof(HealthController).Assembly;
 
     [Fact]

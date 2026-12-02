@@ -1,0 +1,29 @@
+using MDMS.Domain.Common;
+using MDMS.Domain.Enums;
+
+namespace MDMS.Domain.Entities;
+
+public sealed class Alert : BaseEntity
+{
+    public Alert()
+    {
+    }
+
+    public Alert(Guid id)
+    {
+        Id = id;
+    }
+
+    public string Code { get; set; } = string.Empty;
+    public Guid ZoneId { get; set; }
+    public Guid? MeterId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+    public AlertSeverity Severity { get; set; } = AlertSeverity.Warning;
+    public AlertStatus Status { get; set; } = AlertStatus.Pending;
+    public DateTimeOffset? AcknowledgedAtUtc { get; set; }
+    public DateTimeOffset? ResolvedAtUtc { get; set; }
+
+    public Zone Zone { get; set; } = null!;
+    public Meter? Meter { get; set; }
+}
