@@ -1,2 +1,75 @@
-@{ ViewData["Title"] = "Dashboard"; }
-<h1 class="page-title">Dashboard</h1>
+@model ZoneDashboardPageViewModel
+@{
+    ViewData["Title"] = "Zone Dashboard";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Zone Dashboard",
+    "Overview of meters, consumption, and alerts for your assigned zone.",
+    [
+        new("Add Meter", "/zone/meters/add", "btn-primary"),
+        new("Generate Report", "/zone/reports-analytics", "btn-outline-primary")
+    ]))
+
+<div data-zone-dashboard data-data-url="@Model.DataUrl" data-initial-range="@Model.InitialRange">
+    <div id="zone-dashboard-loading">
+        @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone dashboard", SkeletonRows: 4))
+    </div>
+
+    <section id="zone-dashboard-load-error" class="component-state component-error-state" role="alert" hidden>
+        <span class="component-state-mark" aria-hidden="true">!</span>
+        <h2>Unable to load zone dashboard</h2>
+        <p data-zone-dashboard-error-message>The zone dashboard could not be loaded.</p>
+        <button class="btn btn-sm btn-outline-primary" type="button" data-zone-dashboard-retry>Retry</button>
+    </section>
+
+    <div id="zone-dashboard-content" hidden>
+        <section class="dashboard-welcome" aria-labelledby="zone-welcome-title">
+            <div>
+                <p class="dashboard-eyebrow">Assigned Zone</p>
+                <h2 id="zone-welcome-title"><span data-zone-dashboard-field="zoneName">—</span></h2>
+                <p class="dashboard-date" data-zone-dashboard-field="today">—</p>
+            </div>
+            <dl class="dashboard-welcome-details">
+                <div>
+                    <dt>Zone code</dt>
+                    <dd data-zone-dashboard-field="zoneCode">—</dd>
+                </div>
+                <div>
+                    <dt>Location</dt>
+                    <dd data-zone-dashboard-field="location">—</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section aria-label="Zone summary">
+            <div id="zone-dashboard-stat-cards" class="component-stat-grid">
+                @foreach (var card in Model.StatCards)
+                {
+                    @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", card)
+                }
+            </div>
+        </section>
+
+        <section class="dashboard-consumption" aria-labelledby="zone-consumption-title">
+            <div class="component-chart-toolbar">
+                <div>
+                    <h2 class="gallery-section-title" id="zone-consumption-title">Zone consumption</h2>
+                    <p class="component-note">Consumption totals for the selected period in your development zone.</p>
+                </div>
+                @await Html.PartialAsync("~/Views/Shared/Partials/_TimeRangeToggle.cshtml", Model.RangeToggle)
+            </div>
+
+            <div id="zone-consumption-chart-status" class="dashboard-chart-status" role="status" aria-live="polite" hidden>
+                <span data-zone-chart-status-message></span>
+                <button class="btn btn-sm btn-outline-primary" type="button" data-zone-consumption-retry hidden>Retry</button>
+            </div>
+
+            @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", Model.ConsumptionChart)
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/zone-dashboard.js" asp-append-version="true"></script>
+}

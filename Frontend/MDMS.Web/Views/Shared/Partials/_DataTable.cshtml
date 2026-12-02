@@ -143,7 +143,11 @@
                                 <td class="component-row-actions">
                                     @foreach (var action in row.Actions ?? Array.Empty<DataTableActionViewModel>())
                                     {
-                                        @if (action.IsDisabled)
+                                        @if (action.ConfirmDialog is not null)
+                                        {
+                                            @await Html.PartialAsync("~/Views/Shared/Partials/_ConfirmDialog.cshtml", action.ConfirmDialog)
+                                        }
+                                        else if (action.IsDisabled)
                                         {
                                             <button class="btn btn-sm @action.CssClass" type="button" disabled title="@action.DisabledReason">@action.Label</button>
                                         }

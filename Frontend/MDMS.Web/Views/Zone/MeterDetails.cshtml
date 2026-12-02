@@ -1,0 +1,69 @@
+@model MeterDetailsPageViewModel
+@{
+    ViewData["Title"] = "Meter Details";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Meter Details",
+    Model.Meter is null ? "Meter specification and recent readings." : $"Meter {Model.Meter.MeterNumber} ({Model.Meter.Code})",
+    [new("Back to meters", "/zone/meters", "btn-outline-primary")]))
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.Meter is not null)
+{
+    var isActive = string.Equals(Model.Meter.Status, "Active", StringComparison.OrdinalIgnoreCase);
+
+    <section class="bill-summary-card" aria-labelledby="meter-summary-title">
+        <div class="bill-summary-heading">
+            <div>
+                <h2 id="meter-summary-title">@Model.Meter.MeterNumber</h2>
+                <p>Code @Model.Meter.Code · Installed @Model.Meter.InstalledDate.ToString("yyyy-MM-dd")</p>
+            </div>
+            @await Html.PartialAsync("~/Views/Shared/Partials/_StatusBadge.cshtml",
+                new StatusBadgeViewModel(isActive ? StatusBadgeKind.Active : StatusBadgeKind.Deactivated, Model.Meter.Status))
+        </div>
+
+        <dl class="bill-summary-grid">
+            <div>
+                <dt>Owner</dt>
+                <dd><a href="/zone/users/@Model.Meter.OwnerId.ToString("D")">@Model.Meter.OwnerName</a></dd>
+            </div>
+            <div>
+                <dt>Address</dt>
+                <dd>@Model.Meter.Address</dd>
+            </div>
+            <div>
+                <dt>Tariff category</dt>
+                <dd>@Model.Meter.TariffCategory</dd>
+            </div>
+            <div>
+                <dt>Last reading</dt>
+                <dd>
+                    @Model.Meter.LastReading.ToString("N2") kWh
+                    @if (Model.Meter.LastReadingAtUtc is DateTimeOffset lastAt)
+                    {
+                        <span class="d-block text-muted small">@lastAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                    }
+                </dd>
+            </div>
+        </dl>
+    </section>
+
+    @if (Model.UsageChart is not null)
+    {
+        <section class="dashboard-consumption" aria-label="Meter usage chart">
+            @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", Model.UsageChart)
+        </section>
+    }
+
+    @if (Model.ReadingsTable is not null)
+    {
+        <section class="meter-readings-table" aria-labelledby="recent-readings-title">
+            <h2 class="gallery-section-title" id="recent-readings-title">Recent readings</h2>
+            @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.ReadingsTable)
+        </section>
+    }
+}

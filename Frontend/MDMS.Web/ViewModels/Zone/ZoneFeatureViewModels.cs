@@ -1,0 +1,135 @@
+using System.ComponentModel.DataAnnotations;
+using MDMS.Web.Models.Api;
+using MDMS.Web.ViewModels.Shared;
+
+namespace MDMS.Web.ViewModels.Zone;
+
+public sealed record ZoneDashboardPageViewModel(
+    string DataUrl,
+    string InitialRange,
+    IReadOnlyList<StatCardViewModel> StatCards,
+    TimeRangeToggleViewModel RangeToggle,
+    ChartCardViewModel ConsumptionChart)
+{
+    public static ZoneDashboardPageViewModel CreateLoading(string dataUrl, string initialRange = "week") =>
+        new(
+            dataUrl,
+            initialRange,
+            [
+                new("Active meters", "—", "Loading active meter count..."),
+                new("Average usage", "—", "Loading monthly comparison..."),
+                new("Pending alerts", "—", LinkUrl: "/zone/alerts", LinkLabel: "View alerts")
+            ],
+            new("zone-consumption-range", [new("week", "Week"), new("month", "Month")], initialRange),
+            new("zone-consumption-chart", "Zone consumption", ChartKind.Line, [], [], "Consumption for the development zone."));
+}
+
+public sealed record ZoneDashboardDataViewModel(
+    string ZoneName,
+    string ZoneCode,
+    string Location,
+    string Today,
+    IReadOnlyList<StatCardViewModel> StatCards,
+    string Range,
+    IReadOnlyList<string> Labels,
+    IReadOnlyList<decimal> Values)
+{
+    public static ZoneDashboardDataViewModel FromApi(ZoneDashboardApiDto dto, string range)
+    {
+        var comparisonHint = dto.PreviousMonthConsumptionKwh > 0
+            ? $"This month: {dto.CurrentMonthConsumptionKwh:N1} kWh vs {dto.PreviousMonthConsumptionKwh:N1} kWh last month"
+            : $"This month: {dto.CurrentMonthConsumptionKwh:N1} kWh total across zone";
+
+        return new(
+            dto.ZoneName,
+            dto.ZoneCode,
+            dto.Location,
+            DateTimeOffset.UtcNow.ToLocalTime().ToString("dddd, MMM d, yyyy"),
+            [
+                new("Active meters", $"{dto.ActiveMeters:N0} / {dto.TotalMeters:N0}", $"{dto.CustomerCount:N0} customers in zone"),
+                new("Average usage", $"{dto.AverageUsageKwh:N1} kWh", comparisonHint),
+                new("Pending alerts", dto.PendingAlerts.ToString("N0"), "Requires zone admin review", "/zone/alerts", "View alerts")
+            ],
+            range,
+            dto.ConsumptionTrend.Select(point => point.Label).ToArray(),
+            dto.ConsumptionTrend.Select(point => point.Value).ToArray());
+    }
+}
+
+public sealed record ZoneMetersPageViewModel(
+    DataTableViewModel? Table = null,
+    ErrorStateViewModel? Error = null);
+
+public sealed class AddMeterInput : IValidatableObject
+{
+    private static readonly HashSet<string> AllowedTariffCategories =
+        new(StringComparer.OrdinalIgnoreCase) { "Residential", "Commercial", "Industrial", "Agricultural" };
+
+    private static readonly HashSet<string> AllowedStatuses =
+        new(StringComparer.OrdinalIgnoreCase) { "Active", "Deactivated" };
+
+    [Required(ErrorMessage = "Meter number is required.")]
+    [StringLength(40, MinimumLength = 3, ErrorMessage = "Meter number must be between 3 and 40 characters.")]
+    public string MeterNumber { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Please select a customer in this zone.")]
+    public Guid? OwnerId { get; set; }
+
+    [Required(ErrorMessage = "Installation address is required.")]
+    [StringLength(200, MinimumLength = 5, ErrorMessage = "Address must be between 5 and 200 characters.")]
+    public string Address { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Installed date is required.")]
+    [DataType(DataType.Date)]
+    public DateOnly? InstalledDate { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
+
+    [Required(ErrorMessage = "Please select a tariff category.")]
+    public string TariffCategory { get; set; } = "Residential";
+
+    [Required(ErrorMessage = "Please select an initial status.")]
+    public string Status { get; set; } = "Active";
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (OwnerId is null || OwnerId == Guid.Empty)
+        {
+            yield return new ValidationResult("Please select a customer in this zone.", [nameof(OwnerId)]);
+        }
+
+        if (InstalledDate is DateOnly installed && installed > DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)))
+        {
+            yield return new ValidationResult("Installed date cannot be in the future.", [nameof(InstalledDate)]);
+        }
+
+        if (!AllowedTariffCategories.Contains(TariffCategory))
+        {
+            yield return new ValidationResult("Select a valid tariff category.", [nameof(TariffCategory)]);
+        }
+
+        if (!AllowedStatuses.Contains(Status))
+        {
+            yield return new ValidationResult("Select a valid meter status.", [nameof(Status)]);
+        }
+    }
+}
+
+public sealed record AddMeterPageViewModel(
+    AddMeterInput Form,
+    IReadOnlyList<SelectOptionViewModel> OwnerOptions,
+    string? NoticeMessage = null,
+    ErrorStateViewModel? Error = null);
+
+public sealed record MeterDetailsPageViewModel(
+    MeterDetailsApiDto? Meter = null,
+    ChartCardViewModel? UsageChart = null,
+    DataTableViewModel? ReadingsTable = null,
+    ErrorStateViewModel? Error = null);
+
+public sealed record ZoneUsersPageViewModel(
+    DataTableViewModel? Table = null,
+    ErrorStateViewModel? Error = null);
+
+public sealed record ZoneUserDetailsPageViewModel(
+    CustomerDetailsApiDto? Customer = null,
+    DataTableViewModel? MetersTable = null,
+    ErrorStateViewModel? Error = null);

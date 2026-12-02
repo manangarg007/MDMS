@@ -1,2 +1,17 @@
-@{ ViewData["Title"] = "User Management"; }
-<h1 class="page-title">User Management</h1>
+@model ZoneUsersPageViewModel
+@{
+    ViewData["Title"] = "User Management";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "User Management",
+    "Customers assigned to your zone and their meter counts."))
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.Table is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
+}
