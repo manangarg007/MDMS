@@ -25,6 +25,10 @@ void ConfigureMdmsApiClient(HttpClient client)
 
 builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>("MDMS.API", ConfigureMdmsApiClient);
 builder.Services.AddHttpClient<IDashboardApiClient, DashboardApiClient>(ConfigureMdmsApiClient);
+builder.Services.AddHttpClient<IBillsApiClient, BillsApiClient>(ConfigureMdmsApiClient);
+builder.Services.AddHttpClient<IMeterDataApiClient, MeterDataApiClient>(ConfigureMdmsApiClient);
+builder.Services.AddHttpClient<INotificationsApiClient, NotificationsApiClient>(ConfigureMdmsApiClient);
+builder.Services.AddHttpClient<IUserProfileApiClient, UserProfileApiClient>(ConfigureMdmsApiClient);
 builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>(ConfigureMdmsApiClient);
 builder.Services.AddHttpClient<ICustomersApiClient, CustomersApiClient>(ConfigureMdmsApiClient);
 builder.Services.AddHttpClient<IMetersApiClient, MetersApiClient>(ConfigureMdmsApiClient);

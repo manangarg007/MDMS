@@ -37,36 +37,42 @@
 }
 
 <section class="component-data-table" aria-label="Data table">
-    <form class="component-table-toolbar" method="get" action="@Model.ActionUrl">
-        <input type="hidden" name="page" value="1" />
-        <input type="hidden" name="pageSize" value="@Model.Pagination.PageSize" />
-        <input type="hidden" name="sort" value="@Model.Pagination.Sort" />
-        <input type="hidden" name="dir" value="@Model.Pagination.Direction" />
-        <label class="component-search-field">
-            <span class="visually-hidden">Search rows</span>
-            <input class="form-control form-control-sm" type="search" name="search" value="@Model.Pagination.Search" placeholder="Search" />
-        </label>
-        @if (Model.FilterFields is not null)
-        {
-            @foreach (var filter in Model.FilterFields)
+    @if (Model.EnableSearch || (Model.FilterFields is { Count: > 0 }))
+    {
+        <form class="component-table-toolbar" method="get" action="@Model.ActionUrl">
+            <input type="hidden" name="page" value="1" />
+            <input type="hidden" name="pageSize" value="@Model.Pagination.PageSize" />
+            <input type="hidden" name="sort" value="@Model.Pagination.Sort" />
+            <input type="hidden" name="dir" value="@Model.Pagination.Direction" />
+            @if (Model.EnableSearch)
             {
-                <label class="component-filter-field">
-                    <span class="visually-hidden">@filter.Label</span>
-                    <select class="form-select form-select-sm" name="@($"filters[{filter.Name}]")" aria-label="@filter.Label">
-                        @foreach (var option in filter.Options)
-                        {
-                            <option value="@option.Value" selected="@(option.Value == filter.SelectedValue)">@option.Label</option>
-                        }
-                    </select>
+                <label class="component-search-field">
+                    <span class="visually-hidden">Search rows</span>
+                    <input class="form-control form-control-sm" type="search" name="search" value="@Model.Pagination.Search" placeholder="Search" />
                 </label>
             }
-        }
-        @foreach (var filter in filters.Where(filter => Model.FilterFields is null || Model.FilterFields.All(field => field.Name != filter.Key)))
-        {
-            <input type="hidden" name="@($"filters[{filter.Key}]")" value="@filter.Value" />
-        }
-        <button class="btn btn-sm btn-outline-primary" type="submit">Apply</button>
-    </form>
+            @if (Model.FilterFields is not null)
+            {
+                @foreach (var filter in Model.FilterFields)
+                {
+                    <label class="component-filter-field">
+                        <span class="visually-hidden">@filter.Label</span>
+                        <select class="form-select form-select-sm" name="@($"filters[{filter.Name}]")" aria-label="@filter.Label">
+                            @foreach (var option in filter.Options)
+                            {
+                                <option value="@option.Value" selected="@(option.Value == filter.SelectedValue)">@option.Label</option>
+                            }
+                        </select>
+                    </label>
+                }
+            }
+            @foreach (var filter in filters.Where(filter => Model.FilterFields is null || Model.FilterFields.All(field => field.Name != filter.Key)))
+            {
+                <input type="hidden" name="@($"filters[{filter.Key}]")" value="@filter.Value" />
+            }
+            <button class="btn btn-sm btn-outline-primary" type="submit">Apply</button>
+        </form>
+    }
 
     @if (Model.IsLoading)
     {
@@ -114,7 +120,7 @@
                 <tbody>
                     @foreach (var row in Model.Rows)
                     {
-                        <tr>
+                        <tr class="@row.CssClass">
                             @if (Model.EnableSelection)
                             {
                                 <td><input class="form-check-input" type="checkbox" name="selectedIds" value="@row.Key" data-row-select aria-label="Select row @row.Key" /></td>
