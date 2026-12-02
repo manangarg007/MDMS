@@ -1,6 +1,14 @@
-import type { ChartSeriesPoint, MeterReading } from '../types';
+import type { ChartSeriesPoint, Meter, MeterReading, Zone } from '../types';
 
 const DAILY_CLOSING_TIME = '23:59';
+
+export type ZoneConsumptionPeriod = 'month' | 'year';
+
+export interface ZoneConsumptionTotal {
+  zoneId: string;
+  zoneName: string;
+  consumptionKwh: number;
+}
 
 function isDailyClosingReading(reading: MeterReading): boolean {
   return reading.timestamp.slice(11, 16) === DAILY_CLOSING_TIME;
@@ -21,6 +29,61 @@ function getDailyConsumption(readings: readonly MeterReading[]): Map<string, num
   }
 
   return hourlyTotals;
+}
+
+/** Aggregates a zone's meter readings for the reference month or year.
+ * Hourly readings are summed when present; the daily closing summary is used
+ * only for dates without hourly entries, preventing duplicate consumption.
+ */
+export function sumReadingsByZone(
+  zones: readonly Zone[],
+  meters: readonly Meter[],
+  readings: readonly MeterReading[],
+  period: ZoneConsumptionPeriod,
+  referenceDate: string,
+): ZoneConsumptionTotal[] {
+  const zoneIds = new Set(zones.map((zone) => zone.id));
+  const meterById = new Map(meters.map((meter) => [meter.id, meter]));
+  const readingsByMeter = new Map<string, MeterReading[]>();
+
+  for (const reading of readings) {
+    const meter = meterById.get(reading.meterId);
+    if (!meter || !zoneIds.has(meter.zoneId)) continue;
+
+    const date = reading.timestamp.slice(0, 10);
+    if (!date || date > referenceDate) continue;
+    const isInPeriod = period === 'month'
+      ? date.startsWith(referenceDate.slice(0, 7))
+      : date.startsWith(referenceDate.slice(0, 4));
+    if (!isInPeriod) continue;
+
+    const meterReadings = readingsByMeter.get(meter.id) ?? [];
+    meterReadings.push(reading);
+    readingsByMeter.set(meter.id, meterReadings);
+  }
+
+  if (readingsByMeter.size === 0) return [];
+
+  const consumptionByZone = new Map<string, number>(zones.map((zone) => [zone.id, 0]));
+  for (const [meterId, meterReadings] of readingsByMeter) {
+    const meter = meterById.get(meterId);
+    if (!meter) continue;
+
+    let meterConsumption = 0;
+    for (const consumption of getDailyConsumption(meterReadings).values()) {
+      meterConsumption += consumption;
+    }
+    consumptionByZone.set(
+      meter.zoneId,
+      (consumptionByZone.get(meter.zoneId) ?? 0) + meterConsumption,
+    );
+  }
+
+  return zones.map((zone) => ({
+    zoneId: zone.id,
+    zoneName: zone.name,
+    consumptionKwh: Math.round((consumptionByZone.get(zone.id) ?? 0) * 100) / 100,
+  }));
 }
 
 function addUtcDays(date: string, days: number): string {

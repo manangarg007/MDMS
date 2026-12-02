@@ -23,15 +23,27 @@ import {
 import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
 import { EnterpriseZoneMap } from '../components/EnterpriseZoneMap';
 import type { Alert, ChartSeriesPoint, TimeRange } from '../../../shared/types';
+import type {
+  ZoneConsumptionPeriod,
+  ZoneConsumptionTotal,
+} from '../../../shared/utils/chartGrouping';
 import {
   getEnterpriseConsumptionTrend,
   getEnterpriseDashboardOverview,
+  getEnterpriseZoneConsumptionHeatmap,
   getEnterpriseZoneComparison,
 } from '../services';
 import type { EnterpriseDashboardOverview, ZoneComparisonItem } from '../types';
 
 function formatKwh(value: number): string {
   return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(value)} kWh`;
+}
+
+function formatExactKwh(value: number): string {
+  return `${new Intl.NumberFormat('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value)} kWh`;
 }
 
 function formatRelativeTime(isoString: string): string {
@@ -222,6 +234,84 @@ function ZoneComparisonChart({ items }: ZoneComparisonChartProps) {
   );
 }
 
+interface ZoneConsumptionHeatMapProps {
+  zones: ZoneConsumptionTotal[];
+  period: ZoneConsumptionPeriod;
+}
+
+function ZoneConsumptionHeatMap({ zones, period }: ZoneConsumptionHeatMapProps) {
+  if (zones.length === 0) {
+    return (
+      <EmptyState
+        title="No zone readings for this period"
+        description={`No meter readings are available for ${period === 'month' ? 'this month' : 'this year'}.`}
+        className="min-h-44"
+      />
+    );
+  }
+
+  const highestConsumption = Math.max(...zones.map((zone) => zone.consumptionKwh));
+  const orderedZones = [...zones].sort((left, right) => right.consumptionKwh - left.consumptionKwh);
+
+  return (
+    <div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+        {orderedZones.map((zone, index) => {
+          const intensity = highestConsumption > 0
+            ? Math.round(18 + (zone.consumptionKwh / highestConsumption) * 65)
+            : 0;
+          const tooltipId = `zone-consumption-tooltip-${index}`;
+          return (
+            <div key={zone.zoneId} className="group relative min-w-0">
+              <div
+                role="img"
+                tabIndex={0}
+                aria-label={`${zone.zoneName}: ${formatExactKwh(zone.consumptionKwh)} consumed.`}
+                aria-describedby={tooltipId}
+                className="flex min-h-24 flex-col justify-between rounded-lg border border-[var(--border-subtle)] p-3 shadow-[var(--shadow-sm)] outline-none transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                style={{
+                  backgroundColor: zone.consumptionKwh > 0
+                    ? `color-mix(in srgb, var(--accent) ${intensity}%, var(--bg-surface))`
+                    : 'var(--bg-subtle)',
+                }}
+              >
+                <span className="truncate text-sm font-medium text-[var(--text-primary)]">
+                  {zone.zoneName}
+                </span>
+                <span className="mt-3 text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                  {formatExactKwh(zone.consumptionKwh)}
+                </span>
+              </div>
+              <div
+                id={tooltipId}
+                role="tooltip"
+                className="pointer-events-none absolute bottom-[calc(100%+0.5rem)] left-1/2 z-10 w-max max-w-56 -translate-x-1/2 rounded-md bg-[var(--text-primary)] px-3 py-2 text-xs font-medium text-[var(--bg-surface)] opacity-0 shadow-[var(--shadow-md)] transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+              >
+                {zone.zoneName} ({zone.zoneId}): {formatExactKwh(zone.consumptionKwh)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div
+        role="img"
+        aria-label="Consumption intensity scale from lower to higher"
+        className="mt-4 flex items-center gap-3 text-xs text-[var(--text-secondary)]"
+      >
+        <span>Lower</span>
+        <span
+          aria-hidden="true"
+          className="h-2.5 flex-1 rounded-full"
+          style={{
+            backgroundImage: 'linear-gradient(to right, var(--bg-subtle), color-mix(in srgb, var(--accent) 83%, var(--bg-surface)))',
+          }}
+        />
+        <span>Higher</span>
+      </div>
+    </div>
+  );
+}
+
 interface CriticalAlertRowProps {
   alert: Alert;
 }
@@ -265,6 +355,13 @@ export default function EnterpriseDashboardPage() {
   const [trendPoints, setTrendPoints] = useState<ChartSeriesPoint[]>([]);
   const [zoneComparison, setZoneComparison] = useState<ZoneComparisonItem[]>([]);
   const [chartLoading, setChartLoading] = useState(false);
+  const [heatmapPeriod, setHeatmapPeriod] = useState<ZoneConsumptionPeriod>('month');
+  const [heatmapData, setHeatmapData] = useState<Record<ZoneConsumptionPeriod, ZoneConsumptionTotal[]>>({
+    month: [],
+    year: [],
+  });
+  const [heatmapLoading, setHeatmapLoading] = useState(true);
+  const [heatmapError, setHeatmapError] = useState<string | null>(null);
 
   const handleRetry = useCallback(() => {
     setReloadCount((prev) => prev + 1);
@@ -347,6 +444,33 @@ export default function EnterpriseDashboardPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chartRange]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
+    async function loadHeatmapData() {
+      setHeatmapLoading(true);
+      setHeatmapError(null);
+      try {
+        const data = await getEnterpriseZoneConsumptionHeatmap(controller.signal);
+        if (!cancelled) setHeatmapData(data);
+      } catch (err: unknown) {
+        if (cancelled || controller.signal.aborted || axios.isCancel(err)) return;
+        setHeatmapError(
+          err instanceof Error ? err.message : 'Unable to load zone consumption readings.',
+        );
+      } finally {
+        if (!cancelled) setHeatmapLoading(false);
+      }
+    }
+
+    void loadHeatmapData();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [reloadCount]);
 
   if (loading) {
     return <EnterpriseDashboardSkeleton />;
@@ -491,6 +615,37 @@ export default function EnterpriseDashboardPage() {
           )}
         </ChartCard>
       </div>
+
+      <ChartCard
+        title="Zone Consumption Heat Map"
+        description={`Compare each zone's total meter consumption for ${heatmapPeriod === 'month' ? 'this month' : 'this year'}.`}
+        actions={(
+          <TimeRangeToggle
+            value={heatmapPeriod}
+            onChange={(period) => {
+              if (period === 'month' || period === 'year') setHeatmapPeriod(period);
+            }}
+            options={[
+              { value: 'month', label: 'This Month' },
+              { value: 'year', label: 'This Year' },
+            ]}
+            ariaLabel="Select zone heat map period"
+          />
+        )}
+      >
+        {heatmapLoading ? (
+          <Skeleton className="h-48 w-full rounded-lg" />
+        ) : heatmapError ? (
+          <EmptyState
+            title="Could not load zone consumption"
+            description={heatmapError}
+            action={{ label: 'Retry', onClick: handleRetry }}
+            className="min-h-44"
+          />
+        ) : (
+          <ZoneConsumptionHeatMap zones={heatmapData[heatmapPeriod]} period={heatmapPeriod} />
+        )}
+      </ChartCard>
 
       <ChartCard
         title="Enterprise Zone Map"

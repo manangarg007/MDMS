@@ -1,6 +1,8 @@
 import http from '../../../services/http';
 import { buildReadingChartPoints, getMeterReadings } from '../../../services/readingAnalytics';
 import { fetchJsonServerPage } from '../../../services/tableQuery';
+import { REFERENCE_DATE } from '../../../shared/config/demo';
+import { sumReadingsByZone } from '../../../shared/utils/chartGrouping';
 import type {
   Alert,
   Bill,
@@ -10,6 +12,10 @@ import type {
   User,
   Zone,
 } from '../../../shared/types';
+import type {
+  ZoneConsumptionPeriod,
+  ZoneConsumptionTotal,
+} from '../../../shared/utils/chartGrouping';
 import type {
   EnterpriseDashboardOverview,
   EnterpriseKpiSummary,
@@ -214,6 +220,36 @@ export async function getEnterpriseZoneComparison(
       criticalAlerts: zoneAlerts.filter((alert) => alert.severity === 'critical').length,
     };
   });
+}
+
+export async function getEnterpriseZoneConsumptionHeatmap(
+  signal?: AbortSignal,
+): Promise<Record<ZoneConsumptionPeriod, ZoneConsumptionTotal[]>> {
+  const [zonesResponse, metersResponse] = await Promise.all([
+    http.get<Zone[]>('/zones', { signal }),
+    http.get<Meter[]>('/meters', { signal }),
+  ]);
+  const readings = await getMeterReadings(
+    metersResponse.data.map((meter) => meter.id),
+    signal,
+  );
+
+  return {
+    month: sumReadingsByZone(
+      zonesResponse.data,
+      metersResponse.data,
+      readings,
+      'month',
+      REFERENCE_DATE,
+    ),
+    year: sumReadingsByZone(
+      zonesResponse.data,
+      metersResponse.data,
+      readings,
+      'year',
+      REFERENCE_DATE,
+    ),
+  };
 }
 
 export async function getEnterpriseDashboardOverview(
