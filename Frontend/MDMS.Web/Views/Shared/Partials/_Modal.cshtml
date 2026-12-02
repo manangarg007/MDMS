@@ -1,0 +1,21 @@
+@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_Modal.cshtml", new ModalViewModel("dialog-id", "Title", "Body text")) *@
+@model ModalViewModel
+
+<div class="modal fade" id="@Model.Id" tabindex="-1" aria-labelledby="@($"{Model.Id}-title")" aria-hidden="true">
+    <div class="modal-dialog @Model.Size">
+        <div class="modal-content component-modal">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="@($"{Model.Id}-title")">@Model.Title</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Model.CloseLabel"></button>
+            </div>
+            <div class="modal-body">@Model.Body</div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Model.CloseLabel</button>
+                @if (!string.IsNullOrWhiteSpace(Model.ConfirmLabel))
+                {
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal" data-modal-confirm="@Model.ConfirmEvent" data-modal-id="@Model.Id">@Model.ConfirmLabel</button>
+                }
+            </div>
+        </div>
+    </div>
+</div>

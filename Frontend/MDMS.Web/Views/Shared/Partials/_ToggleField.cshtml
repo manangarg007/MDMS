@@ -1,0 +1,24 @@
+@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_ToggleField.cshtml", new ToggleFieldViewModel("enabled", "Enable notifications")) *@
+@model ToggleFieldViewModel
+@{
+    var id = Model.Id ?? Model.Name;
+}
+
+<div class="component-form-field">
+    <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" role="switch" id="@id" name="@Model.Name" value="true" checked="@Model.IsChecked" aria-describedby="@(Model.Hint is null ? null : $"{id}-hint")" />
+        <label class="form-check-label" for="@id">@Model.Label</label>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.Hint))
+    {
+        <div class="form-text" id="@($"{id}-hint")">@Model.Hint</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))
+    {
+        <div class="field-validation-error" role="alert">@Model.ValidationMessage</div>
+    }
+    else
+    {
+        @Html.ValidationMessage(Model.Name, null, new { @class = "field-validation-error" })
+    }
+</div>

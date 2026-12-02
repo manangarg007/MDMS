@@ -1,0 +1,15 @@
+@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Label", "Value", "Optional hint", "/details", "View")) *@
+@model StatCardViewModel
+
+<article class="component-stat-card">
+    <div class="component-stat-label">@Model.Label</div>
+    <div class="component-stat-value">@Model.Value</div>
+    @if (!string.IsNullOrWhiteSpace(Model.Hint))
+    {
+        <p class="component-stat-hint">@Model.Hint</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.LinkUrl) && !string.IsNullOrWhiteSpace(Model.LinkLabel))
+    {
+        <a class="component-stat-link" href="@Model.LinkUrl">@Model.LinkLabel</a>
+    }
+</article>

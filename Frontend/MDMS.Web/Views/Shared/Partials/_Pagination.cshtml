@@ -1,0 +1,51 @@
+@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_Pagination.cshtml", new PaginationViewModel("/items", page, pageSize, totalItems, search, sort, direction, filters)) *@
+@using Microsoft.AspNetCore.WebUtilities
+@model PaginationViewModel
+@{
+    var pageCount = Math.Max(1, (int)Math.Ceiling(Model.TotalItems / (double)Math.Max(1, Model.PageSize)));
+    var currentPage = Math.Clamp(Model.Page, 1, pageCount);
+    var firstItem = Model.TotalItems == 0 ? 0 : ((currentPage - 1) * Model.PageSize) + 1;
+    var lastItem = Math.Min(currentPage * Model.PageSize, Model.TotalItems);
+    var startPage = Math.Max(1, Math.Min(currentPage - 2, pageCount - 4));
+    var endPage = Math.Min(pageCount, startPage + 4);
+}
+@functions {
+    private string PageUrl(int page)
+    {
+        var query = new Dictionary<string, string?>
+        {
+            ["page"] = page.ToString(),
+            ["pageSize"] = Model.PageSize.ToString(),
+            ["search"] = Model.Search,
+            ["sort"] = Model.Sort,
+            ["dir"] = Model.Direction
+        };
+        if (Model.Filters is not null)
+        {
+            foreach (var filter in Model.Filters)
+            {
+                query[$"filters[{filter.Key}]"] = filter.Value;
+            }
+        }
+
+        return QueryHelpers.AddQueryString(Model.BaseUrl, query);
+    }
+}
+
+<nav class="component-pagination" aria-label="Pagination">
+    <span class="component-pagination-summary">Showing @firstItem–@lastItem of @Model.TotalItems</span>
+    <ul class="pagination pagination-sm mb-0">
+        <li class="page-item @(currentPage <= 1 ? "disabled" : string.Empty)">
+            <a class="page-link" href="@(currentPage <= 1 ? "#" : PageUrl(currentPage - 1))" aria-label="Previous page" aria-disabled="@(currentPage <= 1 ? "true" : "false")">Previous</a>
+        </li>
+        @for (var page = startPage; page <= endPage; page++)
+        {
+            <li class="page-item @(page == currentPage ? "active" : string.Empty)">
+                <a class="page-link" href="@PageUrl(page)" aria-current="@(page == currentPage ? "page" : null)">@(page)</a>
+            </li>
+        }
+        <li class="page-item @(currentPage >= pageCount ? "disabled" : string.Empty)">
+            <a class="page-link" href="@(currentPage >= pageCount ? "#" : PageUrl(currentPage + 1))" aria-label="Next page" aria-disabled="@(currentPage >= pageCount ? "true" : "false")">Next</a>
+        </li>
+    </ul>
+</nav>

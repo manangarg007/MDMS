@@ -1,0 +1,143 @@
+@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", a DataTableViewModel; search and links issue GET query parameters for server-side processing) *@
+@using Microsoft.AspNetCore.WebUtilities
+@model DataTableViewModel
+@{
+    var filters = Model.Pagination.Filters ?? new Dictionary<string, string>();
+}
+@functions {
+    private string QueryUrl(int page, string? sort = null, string? direction = null)
+    {
+        var query = new Dictionary<string, string?>
+        {
+            ["page"] = page.ToString(),
+            ["pageSize"] = Model.Pagination.PageSize.ToString(),
+            ["search"] = Model.Pagination.Search,
+            ["sort"] = sort ?? Model.Pagination.Sort,
+            ["dir"] = direction ?? Model.Pagination.Direction
+        };
+        if (Model.Pagination.Filters is not null)
+        {
+            foreach (var filter in Model.Pagination.Filters)
+            {
+                query[$"filters[{filter.Key}]"] = filter.Value;
+            }
+        }
+
+        return QueryHelpers.AddQueryString(Model.ActionUrl, query);
+    }
+
+    private string SortUrl(string key)
+    {
+        var direction = string.Equals(Model.Pagination.Sort, key, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(Model.Pagination.Direction, "asc", StringComparison.OrdinalIgnoreCase)
+            ? "desc"
+            : "asc";
+        return QueryUrl(1, key, direction);
+    }
+}
+
+<section class="component-data-table" aria-label="Data table">
+    <form class="component-table-toolbar" method="get" action="@Model.ActionUrl">
+        <input type="hidden" name="page" value="1" />
+        <input type="hidden" name="pageSize" value="@Model.Pagination.PageSize" />
+        <input type="hidden" name="sort" value="@Model.Pagination.Sort" />
+        <input type="hidden" name="dir" value="@Model.Pagination.Direction" />
+        <label class="component-search-field">
+            <span class="visually-hidden">Search rows</span>
+            <input class="form-control form-control-sm" type="search" name="search" value="@Model.Pagination.Search" placeholder="Search" />
+        </label>
+        @if (Model.FilterFields is not null)
+        {
+            @foreach (var filter in Model.FilterFields)
+            {
+                <label class="component-filter-field">
+                    <span class="visually-hidden">@filter.Label</span>
+                    <select class="form-select form-select-sm" name="@($"filters[{filter.Name}]")" aria-label="@filter.Label">
+                        @foreach (var option in filter.Options)
+                        {
+                            <option value="@option.Value" selected="@(option.Value == filter.SelectedValue)">@option.Label</option>
+                        }
+                    </select>
+                </label>
+            }
+        }
+        @foreach (var filter in filters.Where(filter => Model.FilterFields is null || Model.FilterFields.All(field => field.Name != filter.Key)))
+        {
+            <input type="hidden" name="@($"filters[{filter.Key}]")" value="@filter.Value" />
+        }
+        <button class="btn btn-sm btn-outline-primary" type="submit">Apply</button>
+    </form>
+
+    @if (Model.IsLoading)
+    {
+        @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading rows", SkeletonRows: 4))
+    }
+    else if (Model.Rows.Count == 0)
+    {
+        @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel("No results", Model.EmptyMessage))
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table component-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        @if (Model.EnableSelection)
+                        {
+                            <th scope="col" class="selection-column"><input class="form-check-input" type="checkbox" data-select-all aria-label="Select all visible rows" /></th>
+                        }
+                        @foreach (var column in Model.Columns)
+                        {
+                            <th scope="col" class="@column.CssClass">
+                                @if (column.Sortable)
+                                {
+                                    <a class="component-sort-link" href="@SortUrl(column.Key)">
+                                        @column.Label
+                                        @if (string.Equals(Model.Pagination.Sort, column.Key, StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span aria-hidden="true">@(string.Equals(Model.Pagination.Direction, "desc", StringComparison.OrdinalIgnoreCase) ? "↓" : "↑")</span>
+                                        }
+                                    </a>
+                                }
+                                else
+                                {
+                                    @column.Label
+                                }
+                            </th>
+                        }
+                        @if (Model.Rows.Any(row => row.Actions is { Count: > 0 }))
+                        {
+                            <th scope="col">Actions</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            @if (Model.EnableSelection)
+                            {
+                                <td><input class="form-check-input" type="checkbox" name="selectedIds" value="@row.Key" data-row-select aria-label="Select row @row.Key" /></td>
+                            }
+                            @foreach (var column in Model.Columns)
+                            {
+                                <td class="@column.CssClass">@(row.Values.TryGetValue(column.Key, out var value) ? value : string.Empty)</td>
+                            }
+                            @if (Model.Rows.Any(item => item.Actions is { Count: > 0 }))
+                            {
+                                <td class="component-row-actions">
+                                    @foreach (var action in row.Actions ?? Array.Empty<DataTableActionViewModel>())
+                                    {
+                                        <a class="@action.CssClass" href="@action.Url">@action.Label</a>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Pagination.cshtml", Model.Pagination)
+</section>

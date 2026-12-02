@@ -1,0 +1,8 @@
+@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_StatusBadge.cshtml", new StatusBadgeViewModel(StatusBadgeKind.Active)) *@
+@model StatusBadgeViewModel
+@{
+    var label = Model.Label ?? Model.Status.ToString();
+    var cssStatus = Model.Status.ToString().ToLowerInvariant();
+}
+
+<span class="component-status-badge status-@cssStatus">@label</span>
