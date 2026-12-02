@@ -1,0 +1,26 @@
+using MDMS.Domain.Common;
+using MDMS.Domain.Enums;
+
+namespace MDMS.Domain.Entities;
+
+public sealed class Notification : BaseEntity
+{
+    public Notification()
+    {
+    }
+
+    public Notification(Guid id)
+    {
+        Id = id;
+    }
+
+    public string Code { get; set; } = string.Empty;
+    public Guid UserId { get; set; }
+    public NotificationType Type { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+    public bool IsRead { get; set; }
+    public DateTimeOffset? ReadAtUtc { get; set; }
+
+    public User User { get; set; } = null!;
+}

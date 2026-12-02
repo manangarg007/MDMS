@@ -1,0 +1,41 @@
+namespace MDMS.Application.DTOs;
+
+public sealed record ZoneSettingsDto(
+    Guid Id,
+    Guid ZoneId,
+    string ZoneName,
+    decimal HighConsumptionThreshold,
+    decimal LowConsumptionThreshold,
+    decimal? LowVoltageThreshold,
+    decimal? HighVoltageThreshold,
+    bool TamperAlertsEnabled,
+    int AbnormalFrequencyMinutes,
+    int InactiveMeterHours,
+    bool EmailNotifications,
+    bool SmsNotifications);
+
+public sealed record EnterpriseSettingsDto(
+    Guid Id,
+    int DataRetentionDays,
+    int AutoLogoutMinutes,
+    int AuditLogRetentionDays,
+    string Timezone,
+    string DefaultLanguage,
+    string Currency,
+    bool DefaultEmailNotifications,
+    bool DefaultSmsNotifications);
+
+public sealed record UserNotificationPreferenceDto(
+    Guid UserId,
+    bool EmailEnabled,
+    bool SmsEnabled);
+
+public sealed record UserProfileDto(
+    Guid Id,
+    string Code,
+    string Name,
+    string Email,
+    string? Phone,
+    string Role,
+    string? ZoneName,
+    UserNotificationPreferenceDto NotificationPreferences);
