@@ -1,2 +1,74 @@
-@{ ViewData["Title"] = "Meter Data"; }
-<h1 class="page-title">Meter Data</h1>
+@model MeterDataPageViewModel
+@{
+    ViewData["Title"] = "Meter Data";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Meter Data",
+    "Compare consumption for the selected period with the immediately preceding period of equal length."))
+
+<form class="meter-data-filters" method="get" action="/user/meter-data">
+    <div class="component-form-field">
+        <label class="form-label" for="meterId">Meter</label>
+        <select class="form-select" id="meterId" name="meterId" required>
+            @foreach (var meter in Model.Meters)
+            {
+                <option value="@meter.Id" selected="@(meter.Id == Model.SelectedMeterId)">@meter.MeterNumber</option>
+            }
+        </select>
+    </div>
+    <div class="component-form-field">
+        <label class="form-label" for="start">Start date</label>
+        <input class="form-control" type="date" id="start" name="start" value="@Model.StartDate" required />
+    </div>
+    <div class="component-form-field">
+        <label class="form-label" for="end">End date</label>
+        <input class="form-control" type="date" id="end" name="end" value="@Model.EndDate" required />
+    </div>
+    <div class="component-form-field">
+        <label class="form-label" for="range">Chart grouping</label>
+        <select class="form-select" id="range" name="range">
+            <option value="day" selected="@(Model.Range == "day")">Day (hourly)</option>
+            <option value="week" selected="@(Model.Range == "week")">Week (daily)</option>
+            <option value="month" selected="@(Model.Range == "month")">Month (weekly)</option>
+        </select>
+    </div>
+    <button class="btn btn-primary align-self-end" type="submit">Apply</button>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))
+{
+    <div class="alert alert-warning" role="alert">@Model.ValidationMessage</div>
+}
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (!string.IsNullOrWhiteSpace(Model.EmptyMessage))
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "No meter data",
+        Model.EmptyMessage))
+}
+else
+{
+    @if (Model.Chart is not null)
+    {
+        <div class="meter-data-legend" aria-label="Chart series">
+            @foreach (var dataset in Model.Chart.Datasets)
+            {
+                <span><i aria-hidden="true"></i>@dataset.Label</span>
+            }
+        </div>
+        @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", Model.Chart)
+    }
+
+    @if (Model.Table is not null)
+    {
+        <section class="meter-readings-table" aria-labelledby="readings-title">
+            <h2 class="gallery-section-title" id="readings-title">Selected period readings</h2>
+            @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
+        </section>
+    }
+}

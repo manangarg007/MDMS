@@ -1,0 +1,75 @@
+using System.ComponentModel.DataAnnotations;
+using MDMS.Web.Models.Api;
+using MDMS.Web.ViewModels.Shared;
+
+namespace MDMS.Web.ViewModels.EndUser;
+
+public sealed record BillsPageViewModel(
+    DataTableViewModel? Table = null,
+    ErrorStateViewModel? Error = null);
+
+public sealed record BillDetailsPageViewModel(
+    BillDetailsApiDto? Bill = null,
+    DataTableViewModel? DailyTable = null,
+    ErrorStateViewModel? Error = null);
+
+public sealed record MeterOptionViewModel(Guid Id, string MeterNumber);
+
+public sealed record MeterDataPageViewModel(
+    string StartDate,
+    string EndDate,
+    string Range,
+    Guid? SelectedMeterId,
+    IReadOnlyList<MeterOptionViewModel> Meters,
+    ChartCardViewModel? Chart = null,
+    DataTableViewModel? Table = null,
+    string? EmptyMessage = null,
+    string? ValidationMessage = null,
+    ErrorStateViewModel? Error = null);
+
+public sealed record AlertsPageViewModel(
+    DataTableViewModel? Table = null,
+    ErrorStateViewModel? Error = null);
+
+public sealed class ProfileDetailsInput
+{
+    [Required]
+    [StringLength(120)]
+    public string Name { get; set; } = string.Empty;
+
+    [Required]
+    [EmailAddress]
+    [StringLength(200)]
+    public string Email { get; set; } = string.Empty;
+
+    [Phone]
+    [StringLength(40)]
+    public string? Phone { get; set; }
+}
+
+public sealed class ProfileSecurityInput
+{
+    [Required]
+    [DataType(DataType.Password)]
+    public string CurrentPassword { get; set; } = string.Empty;
+
+    [Required]
+    [MinLength(8)]
+    [DataType(DataType.Password)]
+    public string NewPassword { get; set; } = string.Empty;
+
+    [Required]
+    [Compare(nameof(NewPassword), ErrorMessage = "The new password and confirmation must match.")]
+    [DataType(DataType.Password)]
+    public string ConfirmPassword { get; set; } = string.Empty;
+}
+
+public sealed record ProfilePageViewModel(
+    UserProfileApiDto? Profile = null,
+    string SelectedTab = "profile",
+    ProfileDetailsInput? Details = null,
+    ProfileSecurityInput? Security = null,
+    bool EmailEnabled = false,
+    bool SmsEnabled = false,
+    string? Message = null,
+    ErrorStateViewModel? Error = null);

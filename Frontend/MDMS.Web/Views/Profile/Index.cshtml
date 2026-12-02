@@ -1,2 +1,126 @@
-@{ ViewData["Title"] = "Profile"; }
-<h1 class="page-title">Profile</h1>
+@model ProfilePageViewModel
+@{
+    ViewData["Title"] = "Profile & Settings";
+    var tabs = new[]
+    {
+        ("profile", "Profile"),
+        ("security", "Security"),
+        ("notifications", "Notifications")
+    };
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Profile & Settings",
+    "Account details and preferences are shared across roles."))
+
+<nav class="component-tabs profile-tabs" aria-label="Profile and settings">
+    @foreach (var tab in tabs)
+    {
+        <a class="component-tab @(Model.SelectedTab == tab.Item1 ? "active" : string.Empty)"
+           href="/profile?tab=@tab.Item1"
+           aria-current="@(Model.SelectedTab == tab.Item1 ? "page" : null)">@tab.Item2</a>
+    }
+</nav>
+
+@if (Model.Error is not null)
+{
+    <div class="profile-content">
+        @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+    </div>
+}
+else if (Model.Profile is not null)
+{
+    <div class="profile-content">
+        @if (!string.IsNullOrWhiteSpace(Model.Message))
+        {
+            <div class="alert alert-info" role="status">@Model.Message</div>
+        }
+
+        @if (Model.SelectedTab == "profile")
+        {
+            <form class="profile-card component-form-grid profile-details-form" method="post" action="/profile">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <h2 class="gallery-section-title profile-form-title">Personal details</h2>
+                <div class="component-form-field">
+                    <label class="form-label" asp-for="Details!.Name">Name</label>
+                    <input class="form-control" asp-for="Details!.Name" autocomplete="name" />
+                    <span asp-validation-for="Details!.Name" class="field-validation-error"></span>
+                </div>
+                <div class="component-form-field">
+                    <label class="form-label" asp-for="Details!.Email">Email</label>
+                    <input class="form-control" asp-for="Details!.Email" type="email" autocomplete="email" />
+                    <span asp-validation-for="Details!.Email" class="field-validation-error"></span>
+                </div>
+                <div class="component-form-field">
+                    <label class="form-label" asp-for="Details!.Phone">Phone</label>
+                    <input class="form-control" asp-for="Details!.Phone" type="tel" autocomplete="tel" placeholder="Not provided" />
+                    <span asp-validation-for="Details!.Phone" class="field-validation-error"></span>
+                </div>
+                <div class="profile-form-actions">
+                    <button class="btn btn-primary" type="submit">Validate</button>
+                </div>
+            </form>
+        }
+        else if (Model.SelectedTab == "security")
+        {
+            <form class="profile-card component-form-grid profile-security-form" method="post" action="/profile/security">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <h2 class="gallery-section-title profile-form-title">Change password</h2>
+                <div class="component-form-field">
+                    <label class="form-label" asp-for="Security!.CurrentPassword">Current password</label>
+                    <div class="component-password-control">
+                        <input class="form-control" id="Security_CurrentPassword" asp-for="Security!.CurrentPassword" type="password" autocomplete="current-password" />
+                        <button class="btn btn-outline-secondary" type="button" data-password-toggle="Security_CurrentPassword" aria-label="Show password">Show</button>
+                    </div>
+                    <span asp-validation-for="Security!.CurrentPassword" class="field-validation-error"></span>
+                </div>
+                <div class="component-form-field">
+                    <label class="form-label" asp-for="Security!.NewPassword">New password</label>
+                    <div class="component-password-control">
+                        <input class="form-control" id="Security_NewPassword" asp-for="Security!.NewPassword" type="password" autocomplete="new-password" />
+                        <button class="btn btn-outline-secondary" type="button" data-password-toggle="Security_NewPassword" aria-label="Show password">Show</button>
+                    </div>
+                    <span asp-validation-for="Security!.NewPassword" class="field-validation-error"></span>
+                </div>
+                <div class="component-form-field">
+                    <label class="form-label" asp-for="Security!.ConfirmPassword">Confirm new password</label>
+                    <div class="component-password-control">
+                        <input class="form-control" id="Security_ConfirmPassword" asp-for="Security!.ConfirmPassword" type="password" autocomplete="new-password" />
+                        <button class="btn btn-outline-secondary" type="button" data-password-toggle="Security_ConfirmPassword" aria-label="Show password">Show</button>
+                    </div>
+                    <span asp-validation-for="Security!.ConfirmPassword" class="field-validation-error"></span>
+                </div>
+                <div class="profile-form-actions">
+                    <button class="btn btn-primary" type="submit">Validate</button>
+                </div>
+            </form>
+        }
+        else
+        {
+            <form class="profile-card profile-notification-form" method="post" action="/profile/notifications">
+                @Html.AntiForgeryToken()
+                <h2 class="gallery-section-title">Notification preferences</h2>
+                <p class="component-note">Current preferences are loaded from your account. Changes are not persisted in Phase 1.</p>
+                <div class="profile-toggle-list">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="emailEnabled" name="emailEnabled" value="true" checked="@Model.EmailEnabled" />
+                        <input type="hidden" name="emailEnabled" value="false" />
+                        <label class="form-check-label" for="emailEnabled">Email notifications</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="smsEnabled" name="smsEnabled" value="true" checked="@Model.SmsEnabled" />
+                        <input type="hidden" name="smsEnabled" value="false" />
+                        <label class="form-check-label" for="smsEnabled">SMS notifications</label>
+                    </div>
+                </div>
+                <button class="btn btn-primary" type="submit">Validate preferences</button>
+            </form>
+        }
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,60 @@
+@model BillDetailsPageViewModel
+@{
+    ViewData["Title"] = "Bill Details";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/print.css" asp-append-version="true" />
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Bill Details",
+    Model.Bill is null ? "Bill information and daily breakdown." : $"Billing period {Model.Bill.BillingMonth}.",
+    [new("Back to bills", "/user/bills", "btn-outline-primary")]))
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.Bill is not null)
+{
+    <article class="bill-details-print">
+        <section class="bill-summary-card" aria-labelledby="bill-summary-title">
+            <div class="bill-summary-heading">
+                <div>
+                    <h2 id="bill-summary-title">@Model.Bill.BillingMonth bill</h2>
+                    <p>Bill @Model.Bill.Code · Meter @Model.Bill.MeterNumber</p>
+                </div>
+                @await Html.PartialAsync("~/Views/Shared/Partials/_StatusBadge.cshtml",
+                    new StatusBadgeViewModel(
+                        Model.Bill.Status.ToLowerInvariant() switch
+                        {
+                            "paid" => StatusBadgeKind.Paid,
+                            "overdue" => StatusBadgeKind.Overdue,
+                            _ => StatusBadgeKind.Pending
+                        },
+                        Model.Bill.Status))
+            </div>
+            <dl class="bill-summary-grid">
+                <div><dt>Month</dt><dd>@Model.Bill.BillingMonth</dd></div>
+                <div><dt>Total</dt><dd>@Model.Bill.Amount.ToString("C")</dd></div>
+                <div><dt>Due date</dt><dd>@Model.Bill.DueDate.ToString("yyyy-MM-dd")</dd></div>
+                <div><dt>Status</dt><dd>@Model.Bill.Status</dd></div>
+            </dl>
+        </section>
+
+        <section class="bill-breakdown-section" aria-labelledby="bill-breakdown-title">
+            <h2 class="gallery-section-title" id="bill-breakdown-title">Daily breakdown</h2>
+            @if (Model.DailyTable is not null)
+            {
+                @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.DailyTable)
+            }
+        </section>
+    </article>
+
+    <div class="bill-detail-actions">
+        <button class="btn btn-primary" type="button" onclick="window.print()">Print</button>
+        <button class="btn btn-outline-secondary" type="button" disabled title="Available in a later phase">Download PDF</button>
+        <button class="btn btn-outline-secondary" type="button" disabled title="Available in a later phase">Pay Now</button>
+    </div>
+}

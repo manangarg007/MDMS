@@ -424,3 +424,149 @@ body.account-page { min-height: 100vh; background: var(--app-page); }
   .password-rules ul { grid-template-columns: 1fr; }
   .account-form-options { font-size: .78rem; }
 }
+
+/* End-user bills, meter data, alerts, and shared profile */
+.table-row-unread > td {
+  background: color-mix(in srgb, var(--app-accent) 6%, var(--app-surface));
+  font-weight: 600;
+}
+
+.bill-summary-card,
+.profile-card {
+  padding: 20px;
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  background: var(--app-surface);
+  margin-bottom: 20px;
+}
+
+.bill-summary-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.bill-summary-heading h2 {
+  margin: 0 0 4px;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.bill-summary-heading p {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: .86rem;
+}
+
+.bill-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+.bill-summary-grid dt {
+  color: var(--app-muted);
+  font-size: .76rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.bill-summary-grid dd {
+  margin: 4px 0 0;
+  font-size: .96rem;
+  font-weight: 650;
+}
+
+.bill-breakdown-section,
+.meter-readings-table {
+  margin-top: 20px;
+}
+
+.bill-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.meter-data-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  padding: 16px;
+  margin-bottom: 18px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+}
+
+.meter-data-filters .component-form-field {
+  flex: 1 1 170px;
+  margin: 0;
+}
+
+.meter-data-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 10px;
+  font-size: .84rem;
+  color: var(--app-muted);
+}
+
+.meter-data-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.meter-data-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--app-accent);
+}
+
+.meter-data-legend span:nth-child(2) i {
+  background: var(--status-active);
+}
+
+.profile-tabs {
+  margin-bottom: 18px;
+}
+
+.profile-form-title,
+.profile-form-actions {
+  grid-column: 1 / -1;
+}
+
+.profile-toggle-list {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 20px;
+}
+
+.component-password-control {
+  display: flex;
+  gap: 8px;
+}
+
+.component-password-control .form-control {
+  min-width: 0;
+}
+
+.component-password-control .btn {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 768px) {
+  .bill-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

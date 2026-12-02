@@ -1,0 +1,34 @@
+@media print {
+  .app-header,
+  .app-sidebar,
+  .sidebar-backdrop,
+  .component-page-header,
+  .bill-detail-actions,
+  .component-table-toolbar,
+  .component-pagination {
+    display: none !important;
+  }
+
+  .app-frame,
+  .app-main,
+  .page-content {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .bill-summary-card,
+  .component-data-table {
+    break-inside: avoid;
+    border-color: #999 !important;
+    box-shadow: none !important;
+  }
+
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+}

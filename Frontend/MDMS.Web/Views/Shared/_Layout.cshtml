@@ -16,6 +16,7 @@
     </script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
     <header class="app-header">
@@ -40,10 +41,16 @@
             <button class="header-icon-button theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Switch theme" aria-pressed="false">
                 <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.6 8.6 0 1 0 20.2 15.1Z" /></svg>
             </button>
-            <button class="header-icon-button notification-button" type="button" aria-label="Notifications, 3 unread">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
-                <span class="notification-count" aria-hidden="true">3</span>
-            </button>
+            @{
+                var alertsPath = RoleMenuConfiguration.GetItems(DevContext.CurrentRole)
+                    .FirstOrDefault(item => item.Action == "Alerts")?.Path;
+            }
+            @if (alertsPath is not null)
+            {
+                <a class="header-icon-button notification-button" href="@alertsPath" aria-label="Open alerts">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+                </a>
+            }
 
             <div class="dropdown profile-dropdown">
                 <button class="profile-button dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -51,8 +58,7 @@
                     <span class="profile-button-text">Account</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a class="dropdown-item" href="/profile">Profile</a></li>
-                    <li><a class="dropdown-item" href="/settings">Settings</a></li>
+                    <li><a class="dropdown-item" href="/profile">Profile &amp; Settings</a></li>
                     <li><hr class="dropdown-divider" /></li>
                     <li><button class="dropdown-item" type="button" disabled title="Placeholder action">Logout</button></li>
                 </ul>

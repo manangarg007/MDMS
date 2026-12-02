@@ -32,7 +32,8 @@ public sealed record DataTableRowViewModel(
     string Key,
     IReadOnlyDictionary<string, string> Values,
     IReadOnlyList<DataTableActionViewModel>? Actions = null,
-    IReadOnlyDictionary<string, StatusBadgeViewModel>? Badges = null);
+    IReadOnlyDictionary<string, StatusBadgeViewModel>? Badges = null,
+    string? CssClass = null);
 
 public sealed record FilterOptionViewModel(string Value, string Label);
 
@@ -60,7 +61,8 @@ public sealed record DataTableViewModel(
     IReadOnlyList<DataTableFilterViewModel>? FilterFields = null,
     bool EnableSelection = false,
     bool IsLoading = false,
-    string EmptyMessage = "No rows to display.");
+    string EmptyMessage = "No rows to display.",
+    bool EnableSearch = true);
 
 public sealed record TabItemViewModel(string Label, string Url, bool IsActive = false);
 
