@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '../components';
 import { getAlertsPathForRole, ROLE_META } from '../routes';
 import type { NotificationItem, UserRole } from '../types';
-import { useAuth } from '../../features/auth/AuthProvider';
+import { useAuth } from '../../features/auth/AuthContext';
 import {
   getNotifications,
   getUnreadCount,
@@ -27,12 +27,12 @@ function isLanguageCode(value: string | null): value is LanguageCode {
   return value === 'EN' || value === 'HI' || value === 'KN';
 }
 
-function readStoredLanguage(): LanguageCode {
+function readStoredLanguage(storageKey: string): LanguageCode {
   if (typeof window === 'undefined') {
     return 'EN';
   }
   try {
-    const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    const saved = window.localStorage.getItem(storageKey);
     return isLanguageCode(saved) ? saved : 'EN';
   } catch {
     return 'EN';
@@ -45,7 +45,9 @@ export function Header({
   onToggleCollapse,
   onOpenMobileMenu,
 }: HeaderProps) {
-  const [language, setLanguage] = useState<LanguageCode>(readStoredLanguage);
+  const { user, logout } = useAuth();
+  const languageStorageKey = `${LANGUAGE_STORAGE_KEY}_${user?.id ?? 'anonymous'}`;
+  const [language, setLanguage] = useState<LanguageCode>(() => readStoredLanguage(languageStorageKey));
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -53,7 +55,6 @@ export function Header({
   const [notificationsLoading, setNotificationsLoading] = useState(true);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
   const [updatingNotifications, setUpdatingNotifications] = useState(false);
-  const { logout, user } = useAuth();
   const navigate = useNavigate();
   const menuRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
@@ -62,12 +63,7 @@ export function Header({
   const alertsPath = getAlertsPathForRole(role);
 
   const refreshNotifications = useCallback(async (signal?: AbortSignal) => {
-    if (!user?.id) {
-      setNotifications([]);
-      setUnreadCount(0);
-      setNotificationsLoading(false);
-      return;
-    }
+    if (!user?.id) return;
 
     try {
       const [latest, count] = await Promise.all([
@@ -84,24 +80,33 @@ export function Header({
     } finally {
       if (!signal?.aborted) setNotificationsLoading(false);
     }
-  }, [user?.id]);
+  }, [user]);
+
+  const visibleNotifications = user?.id ? notifications : [];
+  const visibleUnreadCount = user?.id ? unreadCount : 0;
+  const visibleNotificationsLoading = Boolean(user?.id) && notificationsLoading;
+  const visibleNotificationsError = user?.id ? notificationsError : null;
 
   useEffect(() => {
+    if (!user?.id) return undefined;
     const controller = new AbortController();
-    void refreshNotifications(controller.signal);
+    const initialRefreshId = window.setTimeout(() => {
+      void refreshNotifications(controller.signal);
+    }, 0);
     const intervalId = window.setInterval(() => void refreshNotifications(), 30_000);
     return () => {
       controller.abort();
+      window.clearTimeout(initialRefreshId);
       window.clearInterval(intervalId);
     };
-  }, [refreshNotifications]);
+  }, [refreshNotifications, user?.id]);
   useEffect(() => {
     try {
-      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+      window.localStorage.setItem(languageStorageKey, language);
     } catch {
       // Ignore storage write errors
     }
-  }, [language]);
+  }, [language, languageStorageKey]);
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
@@ -167,7 +172,7 @@ export function Header({
         <div className="relative" ref={notificationsRef}>
           <button
             type="button"
-            aria-label={`Notifications (${unreadCount} unread)`}
+            aria-label={`Notifications (${visibleUnreadCount} unread)`}
             aria-expanded={notificationsOpen}
             aria-haspopup="dialog"
             title="View alerts & notifications"
@@ -182,9 +187,9 @@ export function Header({
               <path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9" strokeLinejoin="round" />
               <path d="M13.73 21a2 2 0 01-3.46 0" strokeLinecap="round" />
             </svg>
-            {unreadCount > 0 ? (
+            {visibleUnreadCount > 0 ? (
               <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--status-danger)] px-1 text-[10px] font-bold text-white">
-                {unreadCount}
+                {visibleUnreadCount}
               </span>
             ) : null}
           </button>
@@ -197,11 +202,11 @@ export function Header({
               <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3">
                 <div>
                   <h2 className="text-sm font-semibold text-[var(--text-primary)]">Notifications</h2>
-                  <p className="text-xs text-[var(--text-muted)]">{unreadCount} unread</p>
+                  <p className="text-xs text-[var(--text-muted)]">{visibleUnreadCount} unread</p>
                 </div>
                 <button
                   type="button"
-                  disabled={unreadCount === 0 || updatingNotifications}
+                  disabled={visibleUnreadCount === 0 || updatingNotifications}
                   onClick={async () => {
                     if (!user?.id) return;
                     setUpdatingNotifications(true);
@@ -219,15 +224,15 @@ export function Header({
                   Mark all as read
                 </button>
               </div>
-              {notificationsLoading ? (
+              {visibleNotificationsLoading ? (
                 <p role="status" className="px-4 py-6 text-center text-sm text-[var(--text-secondary)]">Loading notifications…</p>
-              ) : notificationsError ? (
-                <p role="alert" className="px-4 py-6 text-center text-sm text-[var(--status-danger-text)]">{notificationsError}</p>
-              ) : notifications.length === 0 ? (
+              ) : visibleNotificationsError ? (
+                <p role="alert" className="px-4 py-6 text-center text-sm text-[var(--status-danger-text)]">{visibleNotificationsError}</p>
+              ) : visibleNotifications.length === 0 ? (
                 <p className="px-4 py-6 text-center text-sm text-[var(--text-secondary)]">You’re all caught up.</p>
               ) : (
                 <ul className="max-h-80 divide-y divide-[var(--border-subtle)] overflow-y-auto">
-                  {notifications.map((item) => (
+                  {visibleNotifications.map((item) => (
                     <li key={item.id} className={`px-4 py-3 ${item.read ? '' : 'bg-[var(--accent-soft)]/40'}`}>
                       <div className="flex items-start gap-3">
                         <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.read ? 'bg-transparent' : 'bg-[var(--accent)]'}`} aria-hidden="true" />

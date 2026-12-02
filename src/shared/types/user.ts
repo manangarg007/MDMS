@@ -27,6 +27,8 @@ export interface User {
   status: UserStatus;
   createdAt?: string;
   deactivatedAt?: string | null;
+  emailNotifications?: boolean;
+  smsNotifications?: boolean;
 }
 
 export interface UserQueryParams extends ListQueryParams {

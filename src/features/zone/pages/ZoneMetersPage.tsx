@@ -24,7 +24,7 @@ import { useServerTable } from '../../../shared/hooks/useServerTable';
 import { useFormSubmit } from '../../../shared/hooks/useFormSubmit';
 import { useToast } from '../../../shared/components/toast/useToast';
 import { numberRange, required } from '../../../shared/utils/validators';
-import { useAuth } from '../../auth/AuthProvider';
+import { useAuth } from '../../auth/AuthContext';
 import {
   meterService,
 } from '../services';
@@ -68,7 +68,14 @@ const STATUS_FILTER: DataTableFilter<Meter> = {
 };
 
 const METER_COLUMNS: TableColumn<Meter>[] = [
-  { key: 'id', accessorKey: 'id', header: 'Meter ID', sortable: true },
+  {
+    key: 'meterCode',
+    accessorKey: 'meterCode',
+    header: 'Meter ID',
+    sortable: true,
+    render: (meter) => meter.meterCode
+      ?? (/^M\d+$/.test(meter.id) ? meter.id : /^M\d+$/.test(meter.meterNumber) ? meter.meterNumber : meter.id),
+  },
   { key: 'meterNumber', accessorKey: 'meterNumber', header: 'Meter number', sortable: true },
   { key: 'ownerName', accessorKey: 'ownerName', header: 'Owner', sortable: true },
   {
@@ -109,7 +116,7 @@ function createFormValues(meter?: Meter): MeterFormValues {
 }
 
 export default function ZoneMetersPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user: sessionUser } = useAuth();
   const sessionReady = sessionUser?.role === 'zone' && Boolean(sessionUser.zoneId);
@@ -128,8 +135,14 @@ export default function ZoneMetersPage() {
   const [formValues, setFormValues] = useState<MeterFormValues>(() => createFormValues());
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<MeterFormField, string>>>({});
   const [statusOverrides, setStatusOverrides] = useState<Record<string, MeterStatus>>({});
-  const [customers, setCustomers] = useState<Pick<User, 'id' | 'name'>[]>([]);
-  const [customerError, setCustomerError] = useState<string | null>(null);
+  const [customerState, setCustomerState] = useState<{
+    zoneId: string;
+    customers: Pick<User, 'id' | 'name'>[];
+    error: string | null;
+  }>({ zoneId: '', customers: [], error: null });
+  const customers = customerState.zoneId === zoneId ? customerState.customers : [];
+  const customerError = customerState.zoneId === zoneId ? customerState.error : null;
+  const autoOpenAdd = sessionReady && searchParams.get('action') === 'add';
   const [pendingAction, setPendingAction] = useState<PendingMeterAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
@@ -181,24 +194,32 @@ export default function ZoneMetersPage() {
   useEffect(() => {
     if (!sessionReady) return undefined;
     const controller = new AbortController();
-    setCustomers([]);
-    setCustomerError(null);
     meterService.getCustomers(zoneId, controller.signal)
-      .then((items) => setCustomers(items.map(({ id, name }) => ({ id, name }))))
+      .then((items) => setCustomerState({
+        zoneId,
+        customers: items.map(({ id, name }) => ({ id, name })),
+        error: null,
+      }))
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          setCustomerError(error instanceof Error ? error.message : 'Unable to load zone customers.');
+          setCustomerState({
+            zoneId,
+            customers: [],
+            error: error instanceof Error ? error.message : 'Unable to load zone customers.',
+          });
         }
       });
     return () => controller.abort();
   }, [sessionReady, zoneId]);
 
   const processedRevision = useRef(0);
+  const tableFilters = table.filters;
+  const setTableFilters = table.setFilters;
   useEffect(() => {
     if (tableRevision <= processedRevision.current) return;
     processedRevision.current = tableRevision;
-    table.setFilters({ ...table.filters });
-  }, [table.filters, table.setFilters, tableRevision]);
+    setTableFilters({ ...tableFilters });
+  }, [setTableFilters, tableFilters, tableRevision]);
 
   const persistMeter = useCallback(async (input: MeterInput) => {
     if (!sessionReady || !sessionUser?.id) throw new Error('Your zone-admin session is not ready.');
@@ -220,12 +241,6 @@ export default function ZoneMetersPage() {
     setIsFormOpen(true);
   }, [sessionReady]);
 
-  useEffect(() => {
-    if (searchParams.get('action') === 'add' && sessionReady) {
-      openAddMeter();
-    }
-  }, [openAddMeter, searchParams, sessionReady]);
-
   const openEditMeter = useCallback((meter: Meter) => {
     setEditingMeter(meter);
     setFormValues(createFormValues(meter));
@@ -238,7 +253,12 @@ export default function ZoneMetersPage() {
     setIsFormOpen(false);
     setEditingMeter(null);
     setFieldErrors({});
-  }, [isSaving]);
+    if (searchParams.has('action')) {
+      const nextSearchParams = new URLSearchParams(searchParams);
+      nextSearchParams.delete('action');
+      setSearchParams(nextSearchParams, { replace: true });
+    }
+  }, [isSaving, searchParams, setSearchParams]);
 
   const rowActions = useMemo<TableRowAction<Meter>[]>(() => [
     {
@@ -376,7 +396,7 @@ export default function ZoneMetersPage() {
       />
 
       <Modal
-        isOpen={isFormOpen}
+        isOpen={isFormOpen || autoOpenAdd}
         onClose={closeForm}
         title={editingMeter ? 'Edit meter' : 'Add meter'}
         description={`Meter will be assigned to your zone (${sessionUser?.zoneName ?? zoneId}).`}

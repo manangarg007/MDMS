@@ -1,4 +1,5 @@
 import http from '../../../services/http';
+import { sendCredentialsEmail } from '../../../services/mailService';
 import type { JsonServerPage } from '../../../services/tableQuery';
 import { fetchJsonServerPage } from '../../../services/tableQuery';
 import type { Alert, Meter, TimeRange, User, Zone, ZoneStatus } from '../../../shared/types';
@@ -91,7 +92,28 @@ export async function createZone(payload: CreateEnterpriseZoneInput): Promise<Zo
   };
 
   const response = await http.post<Zone>('/zones', body);
-  return response.data;
+  const createdZone = response.data;
+
+  if (payload.adminId) {
+    try {
+      const adminRes = await http.get<User>(
+        `/users/${encodeURIComponent(payload.adminId)}`,
+      );
+      if (adminRes.data?.email) {
+        await sendCredentialsEmail({
+          to: adminRes.data.email,
+          name: adminRes.data.name,
+          role: 'zone',
+          zoneName: createdZone.name,
+          temporaryPassword: 'MdmsDemo123!',
+        });
+      }
+    } catch {
+      // Best-effort mail preview dispatch; do not fail zone creation if lookup/mail fails
+    }
+  }
+
+  return createdZone;
 }
 
 export async function updateZone(

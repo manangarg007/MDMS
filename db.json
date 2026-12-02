@@ -101,7 +101,7 @@
       "email": "sagar.joshi.za01@mdms.in",
       "phone": "+919900290772",
       "role": "zone",
-      "password": "pbkdf2-sha256$120000$mdms-training-ZA01$ded19d053ceec7c7dacaf4a10f3c88a3619eecc3bc5e58bc355eb3b2a6ee9c46",
+      "password": "pbkdf2-sha256$120000$ab6102dd-5780-4868-a0ed-d23561673cdb$b207c9b022a88a3770132c809780c38b54b75db4a2626f50342b5d0d5aed7607",
       "zoneId": "Z01",
       "zoneName": "Mangalore",
       "createdAt": "2023-01-01T09:00:00.000Z",
@@ -3124,8 +3124,106 @@
       "lastReadingAt": "2026-11-25T23:59:00.000Z",
       "installedDate": "2022-07-13",
       "tariffCategory": "residential"
+    },
+    {
+      "meterNumber": "M1000",
+      "ownerId": "U013",
+      "ownerName": "Akash D'Souza",
+      "zoneId": "Z01",
+      "address": "bhbhbhhbhhbhb",
+      "status": "active",
+      "lastReading": 565656,
+      "lastReadingAt": "2026-12-01T19:01:51.292Z",
+      "installedDate": "2026-12-02",
+      "tariffCategory": "residential",
+      "id": "Omem6e--91k"
+    },
+    {
+      "id": "eZpOb2cahtg",
+      "meterNumber": "M1001",
+      "ownerId": "U012",
+      "ownerName": "Akash Nayak",
+      "zoneId": "Z01",
+      "address": "sjadjdsajdsjjdsjh",
+      "status": "active",
+      "lastReading": 7878,
+      "lastReadingAt": "2026-12-01T19:13:10.895Z",
+      "installedDate": "2026-12-02",
+      "tariffCategory": "residential"
+    },
+    {
+      "id": "TN7fPmV5GG0",
+      "meterNumber": "M1002",
+      "ownerId": "U002",
+      "ownerName": "Ananya Shetty",
+      "zoneId": "Z01",
+      "address": "sddsfdf",
+      "status": "active",
+      "lastReading": 6767,
+      "lastReadingAt": "2026-12-01T19:15:25.688Z",
+      "installedDate": "2026-12-02",
+      "tariffCategory": "residential"
+    },
+    {
+      "meterCode": "M1003",
+      "meterNumber": "KA-Z01-1101",
+      "ownerId": "U011",
+      "ownerName": "Chetan Kulkarni",
+      "zoneId": "Z01",
+      "address": "dsdfsfdsffsasaf",
+      "status": "active",
+      "lastReading": 6767,
+      "lastReadingAt": "2026-12-01T19:24:37.066Z",
+      "installedDate": "2026-12-02",
+      "tariffCategory": "residential",
+      "id": "IXCH0BqWk8M"
+    },
+    {
+      "meterCode": "M1004",
+      "meterNumber": "KA-Z01-1111",
+      "ownerId": "U010",
+      "ownerName": "Kavya Poojary",
+      "zoneId": "Z01",
+      "address": "bsnbshhdshh",
+      "status": "active",
+      "lastReading": 3555,
+      "lastReadingAt": "2026-12-01T19:30:33.084Z",
+      "installedDate": "2026-12-02",
+      "tariffCategory": "residential",
+      "id": "kb_YOOAIrM8"
+    },
+    {
+      "meterCode": "M1005",
+      "meterNumber": "KA-Z01-1112",
+      "ownerId": "U010",
+      "ownerName": "Kavya Poojary",
+      "zoneId": "Z01",
+      "address": "bdnbnfdsbnfdsnbfs",
+      "status": "active",
+      "lastReading": 4743,
+      "lastReadingAt": "2026-12-01T19:36:01.240Z",
+      "installedDate": "2026-12-02",
+      "tariffCategory": "residential",
+      "id": "BPwZXk61cMw"
+    },
+    {
+      "meterCode": "M1006",
+      "meterNumber": "KA-Z01-1113",
+      "ownerId": "U011",
+      "ownerName": "Chetan Kulkarni",
+      "zoneId": "Z01",
+      "address": "jdjfajfaamfjfan",
+      "status": "active",
+      "lastReading": 4556,
+      "lastReadingAt": "2026-12-02T04:10:54.055Z",
+      "installedDate": "2026-12-02",
+      "tariffCategory": "residential",
+      "id": "Jl3r7WWeMpA"
     }
   ],
+  "meterIdCounter": {
+    "value": 1006
+  },
   "bills": [
     {
       "id": "B0001",
@@ -96172,7 +96270,7 @@
       "severity": "info",
       "status": "resolved",
       "createdAt": "2026-11-23T02:15:00.000Z",
-      "resolvedAt": "2026-12-02T06:40:46.170Z"
+      "resolvedAt": "2026-12-01T18:41:13.120Z"
     },
     {
       "id": "A014",
@@ -96994,6 +97092,71 @@
       "currency": "INR",
       "defaultEmailNotifications": true,
       "defaultSmsNotifications": false
+    }
+  ],
+
+  "passwordResetTokens": [
+    {
+      "id": "PRT001",
+      "token": "demo-reset-valid-u002",
+      "user": "U002",
+      "expiry": "2027-12-31T23:59:59.000Z",
+      "used": false
+    },
+    {
+      "id": "PRT002",
+      "token": "demo-reset-expired-u003",
+      "user": "U003",
+      "expiry": "2026-11-25T10:00:00.000Z",
+      "used": false
+    },
+    {
+      "id": "PRT003",
+      "token": "demo-reset-used-u004",
+      "user": "U004",
+      "expiry": "2027-12-31T23:59:59.000Z",
+      "used": true
+    },
+    {
+      "token": "0ea7353d-3c21-461f-83e6-3af68568637d",
+      "user": "ZA01",
+      "expiry": "2026-12-02T04:51:06.259Z",
+      "used": true,
+      "id": "1Z58muwVdX0"
+    }
+  ],
+  "mails": [
+    {
+      "id": "MAIL001",
+      "to": "sagar.joshi.za01@mdms.in",
+      "from": "noreply@mdms.in",
+      "subject": "Welcome to MDMS — Your Zone Admin Credentials",
+      "body": "Hello Sagar Joshi,\n\nYour Zone Admin account for Mangalore (Z01) is ready.\nLogin Email: sagar.joshi.za01@mdms.in\nTemporary Password: MdmsDemo123!\n\nPlease sign in and update your password from your Profile page.",
+      "type": "credentials",
+      "createdAt": "2026-11-25T09:00:00.000Z",
+      "read": true
+    },
+    {
+      "id": "MAIL002",
+      "to": "ananya.shetty.u002@mdms.in",
+      "from": "noreply@mdms.in",
+      "subject": "MDMS Password Reset Request",
+      "body": "Hello Ananya Shetty,\n\nWe received a request to reset your MDMS password.\nOpen the link below within 30 minutes to choose a new password:\n/reset-password/demo-reset-valid-u002",
+      "type": "password-reset",
+      "resetUrl": "/reset-password/demo-reset-valid-u002",
+      "createdAt": "2026-11-25T09:30:00.000Z",
+      "read": false
+    },
+    {
+      "to": "sagar.joshi.za01@mdms.in",
+      "from": "noreply@mdms.in",
+      "subject": "MDMS Password Reset Request",
+      "body": "Hello Sagar Joshi,\n\nWe received a request to reset your MDMS account password.\nUse the link below within 30 minutes to set a new password:\nhttp://localhost:5173/reset-password/0ea7353d-3c21-461f-83e6-3af68568637d\n\nIf you did not request this reset, you can safely ignore this email.",
+      "type": "password-reset",
+      "resetUrl": "/reset-password/0ea7353d-3c21-461f-83e6-3af68568637d",
+      "createdAt": "2026-12-02T04:21:06.306Z",
+      "read": false,
+      "id": "Npf9WwAic20"
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"
