@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MDMS</title>
+    <script>
+        (() => {
+            let theme = "light";
+            try { theme = localStorage.getItem("mdms-theme") === "dark" ? "dark" : "light"; } catch { }
+            document.documentElement.setAttribute("data-bs-theme", theme);
+        })();
+    </script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="account-page">
+    <header class="account-header">
+        <a class="brand" href="/" aria-label="MDMS home">
+            <span class="brand-mark" aria-hidden="true">M</span>
+            <span>MDMS</span>
+        </a>
+        <button class="header-icon-button theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Switch theme" aria-pressed="false">
+            <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.6 8.6 0 1 0 20.2 15.1Z" /></svg>
+        </button>
+    </header>
+    <main class="account-main">
+        @RenderBody()
+    </main>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

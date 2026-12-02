@@ -358,3 +358,52 @@ html[data-bs-theme="dark"] .component-data-table .table { --bs-table-striped-bg:
   .component-data-table { padding: 10px; }
   .component-time-range { max-width: 100%; overflow-x: auto; }
 }
+
+/* Standalone account and utility screens */
+body.account-page { min-height: 100vh; background: var(--app-page); }
+.account-header { display: flex; height: 68px; align-items: center; justify-content: space-between; padding: 0 clamp(18px, 5vw, 56px); border-bottom: 1px solid var(--app-border); background: var(--app-surface); }
+.account-main { display: grid; min-height: calc(100vh - 68px); place-items: start center; padding: clamp(24px, 7vh, 68px) 18px 48px; }
+.account-card { width: min(100%, 456px); padding: clamp(23px, 5vw, 36px); border: 1px solid var(--app-border); border-radius: 16px; background: var(--app-surface); box-shadow: 0 16px 44px rgb(16 24 40 / 6%); color: var(--app-text); }
+.account-card-heading { margin-bottom: 23px; }
+.account-card-heading h1 { margin: 6px 0 8px; color: var(--app-text); font-size: 1.65rem; font-weight: 730; letter-spacing: -.03em; }
+.account-card-heading p { margin: 0; color: var(--app-muted); font-size: .9rem; line-height: 1.55; }
+.account-eyebrow { color: var(--app-accent); font-size: .7rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+.account-field { margin-bottom: 17px; }
+.account-field .form-label { margin-bottom: 7px; color: var(--app-text); font-size: .84rem; font-weight: 650; }
+.account-field .form-control { min-height: 44px; border-color: var(--app-border); background-color: var(--app-surface); color: var(--app-text); }
+.account-field .form-control::placeholder { color: var(--app-muted); }
+.required-indicator { color: var(--status-critical); }
+.account-password-control { display: flex; gap: 8px; }
+.account-password-control .form-control { min-width: 0; }
+.account-password-control .btn { flex: 0 0 auto; }
+.account-form-options { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 19px; font-size: .82rem; }
+.account-form-options a, .account-back-link { color: var(--app-accent); font-weight: 600; text-decoration: none; }
+.account-form-options a:hover, .account-back-link:hover { text-decoration: underline; }
+.account-back-link { display: inline-block; margin-top: 18px; font-size: .86rem; }
+.phase-notice { margin: 18px 0 0; padding: 11px 12px; border-radius: 9px; background: var(--app-surface-muted); color: var(--app-muted); font-size: .78rem; line-height: 1.5; }
+.dev-role-links { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--app-border); }
+.dev-role-links h2 { margin: 0 0 5px; color: var(--app-text); font-size: .85rem; font-weight: 700; }
+.dev-role-links p { margin: 0 0 10px; color: var(--app-muted); font-size: .78rem; }
+.dev-role-link-list { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.dev-role-link-list a { color: var(--app-accent); font-size: .8rem; font-weight: 600; text-decoration: none; }
+.dev-role-link-list a:hover { text-decoration: underline; }
+.validation-summary:empty { display: none; }
+.validation-summary:not(:empty) { margin-bottom: 15px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--status-critical) 35%, var(--app-border)); border-radius: 8px; color: var(--status-critical); font-size: .82rem; }
+.field-validation-error { color: var(--status-critical); }
+.input-validation-error { border-color: var(--status-critical) !important; }
+.password-rules { margin: -6px 0 19px; padding: 12px 14px; border: 1px solid var(--app-border); border-radius: 9px; background: var(--app-surface-muted); color: var(--app-muted); font-size: .78rem; }
+.password-rules strong { color: var(--app-text); font-weight: 650; }
+.password-rules ul { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; margin: 8px 0 0; padding-left: 18px; }
+.account-message-card { text-align: center; }
+.account-message-card .account-card-heading { margin: 10px 0 20px; }
+.account-message-icon { display: inline-grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: var(--app-accent-soft); color: var(--app-accent); font-size: 1.35rem; }
+.account-message-success { background: color-mix(in srgb, var(--status-active) 12%, var(--app-surface)); color: var(--status-active); }
+.utility-code { display: block; color: var(--app-accent); font-size: 3rem; font-weight: 800; letter-spacing: -.06em; line-height: 1; }
+
+@media (max-width: 480px) {
+  .account-header { height: 60px; }
+  .account-main { min-height: calc(100vh - 60px); padding: 20px 12px 30px; }
+  .account-card { border-radius: 13px; }
+  .password-rules ul { grid-template-columns: 1fr; }
+  .account-form-options { font-size: .78rem; }
+}
