@@ -10,5 +10,18 @@ public sealed record PagedResultDto<T>
     public int Page { get; init; }
     public int PageSize { get; init; }
     public int TotalCount { get; init; }
-    public int TotalPages { get; init; }
+       
+
+    public int TotalPages => PageSize > 0
+        ? (int)Math.Ceiling(TotalCount / (double)PageSize)
+        : 0;
+
+    public static PagedResultDto<T> Empty(int page = 1, int pageSize = 10) =>
+        new()
+        {
+            Items = [],
+            TotalCount = 0,
+            Page = page,
+            PageSize = pageSize
+        };
 }

@@ -1,0 +1,164 @@
+export type ZoneStatus = "Active" | "Deactivated";
+export type UserStatus = "Active" | "Deactivated";
+export type MeterStatus = "Active" | "Deactivated" | "Maintenance";
+export type TariffCategory = "Residential" | "Commercial" | "Industrial";
+export type SortDirection = "asc" | "desc";
+
+export interface PagedResultDto<T> {
+  readonly items: readonly T[];
+  readonly totalCount: number;
+  readonly page: number;
+  readonly pageSize: number;
+  readonly totalPages: number;
+}
+
+export interface ApiHealthDto {
+  readonly status: string;
+  readonly service: string;
+  readonly utcTimestamp: string;
+}
+
+export interface ZoneDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly location: string;
+  readonly pincode: string;
+  readonly description: string;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly adminId: string | null;
+  readonly adminName: string | null;
+  readonly totalMeters: number;
+  readonly customerCount: number;
+  readonly status: ZoneStatus;
+}
+
+export interface CustomerDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly email: string;
+  readonly phone: string | null;
+  readonly status: UserStatus;
+  readonly zoneId: string | null;
+  readonly zoneName: string | null;
+  readonly meterCount: number;
+  readonly createdAtUtc: string;
+}
+
+export interface MeterDto {
+  readonly id: string;
+  readonly code: string;
+  readonly meterNumber: string;
+  readonly ownerId: string;
+  readonly ownerName: string;
+  readonly zoneId: string;
+  readonly zoneName: string;
+  readonly address: string;
+  readonly status: MeterStatus;
+  readonly lastReading: number;
+  readonly lastReadingAtUtc: string | null;
+  readonly installedDate: string;
+  readonly tariffCategory: TariffCategory;
+}
+
+export interface MeterReadingDto {
+  readonly id: string;
+  readonly meterId: string;
+  readonly readingValue: number;
+  readonly consumption: number;
+  readonly readingTimestampUtc: string;
+  readonly source: string;
+  readonly notes: string | null;
+}
+
+export interface ZoneDetailsDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly location: string;
+  readonly pincode: string;
+  readonly description: string;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly adminId: string | null;
+  readonly adminName: string | null;
+  readonly totalMeters: number;
+  readonly activeMeters: number;
+  readonly customerCount: number;
+  readonly openAlerts: number;
+  readonly status: ZoneStatus;
+  readonly meters: readonly MeterDto[];
+  readonly customers: readonly CustomerDto[];
+}
+
+export interface CustomerDetailsDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly email: string;
+  readonly phone: string | null;
+  readonly status: UserStatus;
+  readonly zoneId: string | null;
+  readonly zoneName: string | null;
+  readonly createdAtUtc: string;
+  readonly meters: readonly MeterDto[];
+}
+
+export interface MeterDetailsDto {
+  readonly id: string;
+  readonly code: string;
+  readonly meterNumber: string;
+  readonly ownerId: string;
+  readonly ownerName: string;
+  readonly ownerEmail: string | null;
+  readonly zoneId: string;
+  readonly zoneName: string;
+  readonly address: string;
+  readonly status: MeterStatus;
+  readonly lastReading: number;
+  readonly lastReadingAtUtc: string | null;
+  readonly installedDate: string;
+  readonly tariffCategory: TariffCategory;
+  readonly recentReadings: readonly MeterReadingDto[];
+}
+
+export interface ZoneQueryParams {
+  readonly page?: number;
+  readonly pageSize?: number;
+  readonly search?: string;
+  readonly status?: ZoneStatus;
+  readonly adminId?: string;
+  readonly sortBy?: string;
+  readonly sortDirection?: SortDirection;
+}
+
+export interface CustomerQueryParams {
+  readonly zoneId?: string;
+  readonly page?: number;
+  readonly pageSize?: number;
+  readonly search?: string;
+  readonly status?: UserStatus;
+  readonly sortBy?: string;
+  readonly sortDirection?: SortDirection;
+}
+
+export interface MeterQueryParams {
+  readonly zoneId?: string;
+  readonly ownerId?: string;
+  readonly page?: number;
+  readonly pageSize?: number;
+  readonly search?: string;
+  readonly status?: MeterStatus;
+  readonly tariffCategory?: TariffCategory;
+  readonly sortBy?: string;
+  readonly sortDirection?: SortDirection;
+}
+
+export interface MeterReadingQueryParams {
+  readonly fromUtc?: string;
+  readonly toUtc?: string;
+  readonly page?: number;
+  readonly pageSize?: number;
+}
