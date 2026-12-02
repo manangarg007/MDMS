@@ -6,7 +6,9 @@ export async function getUserById(id: string, signal?: AbortSignal): Promise<Use
   return response.data;
 }
 
-export type UpdateUserProfileInput = Partial<Pick<User, 'name' | 'email' | 'phone'>>;
+export type UpdateUserProfileInput = Partial<
+  Pick<User, 'name' | 'email' | 'phone' | 'notificationPreferences'>
+>;
 
 export async function updateUserProfile(
   id: string,

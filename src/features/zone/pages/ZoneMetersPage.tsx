@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -13,37 +13,35 @@ import type {
   DataTableServerConfig,
 } from '../../../shared/components';
 import type {
-  JsonServerTableQuery,
-} from '../../../services/tableQuery';
-import type {
   Meter,
   MeterStatus,
   TableColumn,
   TableRowAction,
   TariffCategory,
+  User,
 } from '../../../shared/types';
+import { useServerTable } from '../../../shared/hooks/useServerTable';
+import { useFormSubmit } from '../../../shared/hooks/useFormSubmit';
+import { useToast } from '../../../shared/components/toast/useToast';
+import { numberRange, required } from '../../../shared/utils/validators';
 import { useAuth } from '../../auth/AuthProvider';
 import {
-  createMeter,
-  getZoneMetersPage,
-  updateMeter,
-  updateMeterStatus,
+  meterService,
 } from '../services';
-import type { ZoneMetersQuery } from '../types';
+import type { MeterInput } from '../services/meterService';
 
-type MeterStatusFilter = 'active' | 'inactive' | 'tampered' | 'maintenance';
 type MeterActionKind = 'deactivate' | 'activate';
 
 interface MeterFormValues {
   meterNumber: string;
   ownerId: string;
-  ownerName: string;
   address: string;
   installedDate: string;
   tariffCategory: TariffCategory;
-  status: MeterStatus;
   lastReading: string;
 }
+
+type MeterFormField = keyof MeterFormValues;
 
 interface PendingMeterAction {
   meter: Meter;
@@ -53,11 +51,9 @@ interface PendingMeterAction {
 const EMPTY_METER_FORM: MeterFormValues = {
   meterNumber: '',
   ownerId: '',
-  ownerName: '',
   address: '',
   installedDate: '',
   tariffCategory: 'residential',
-  status: 'active',
   lastReading: '0',
 };
 
@@ -67,7 +63,7 @@ const STATUS_FILTER: DataTableFilter<Meter> = {
   label: 'Status',
   options: [
     { label: 'Active', value: 'active' },
-    { label: 'Inactive', value: 'inactive' },
+    { label: 'Inactive', value: 'deactivated' },
   ],
 };
 
@@ -96,20 +92,8 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
   },
 ];
 
-function isMeterStatusFilter(value: string): value is MeterStatusFilter {
-  return value === 'active'
-    || value === 'inactive'
-    || value === 'tampered'
-    || value === 'maintenance';
-}
-
 function isTariffCategory(value: string): value is TariffCategory {
   return value === 'residential' || value === 'commercial' || value === 'industrial';
-}
-
-function getMeterStatusFilter(query: JsonServerTableQuery): MeterStatusFilter | undefined {
-  const value = query.filters?.status;
-  return typeof value === 'string' && isMeterStatusFilter(value) ? value : undefined;
 }
 
 function createFormValues(meter?: Meter): MeterFormValues {
@@ -117,11 +101,9 @@ function createFormValues(meter?: Meter): MeterFormValues {
   return {
     meterNumber: meter.meterNumber,
     ownerId: meter.ownerId,
-    ownerName: meter.ownerName ?? '',
     address: meter.address ?? '',
     installedDate: meter.installedDate,
     tariffCategory: meter.tariffCategory,
-    status: meter.status,
     lastReading: String(meter.lastReading),
   };
 }
@@ -129,81 +111,125 @@ function createFormValues(meter?: Meter): MeterFormValues {
 export default function ZoneMetersPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const zoneId = user?.zoneId ?? '';
-  const [query, setQuery] = useState<JsonServerTableQuery>({
-    page: 1,
-    limit: 10,
-    sortBy: 'meterNumber',
+  const { user: sessionUser } = useAuth();
+  const sessionReady = sessionUser?.role === 'zone' && Boolean(sessionUser.zoneId);
+  const zoneId = sessionUser?.role === 'zone' && sessionUser.zoneId
+    ? sessionUser.zoneId
+    : '__zone_session_missing__';
+  const table = useServerTable<Meter>('/meters', {
+    pageSize: 10,
+    sortField: 'meterNumber',
     sortOrder: 'asc',
-    search: '',
-    filters: { zoneId },
+    scope: { zoneId },
   });
   const [tableRevision, setTableRevision] = useState(0);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingMeter, setEditingMeter] = useState<Meter | null>(null);
   const [formValues, setFormValues] = useState<MeterFormValues>(() => createFormValues());
-  const [formError, setFormError] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<MeterFormField, string>>>({});
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, MeterStatus>>({});
+  const [customers, setCustomers] = useState<Pick<User, 'id' | 'name'>[]>([]);
+  const [customerError, setCustomerError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingMeterAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
-
-  const controlledQuery = useMemo<JsonServerTableQuery>(
-    () => ({ ...query, filters: { ...query.filters, zoneId } }),
-    [query, zoneId],
+  const { showToast } = useToast();
+  const selectedStatus = typeof table.filters.status === 'string' ? table.filters.status : '';
+  const displayedMeters = useMemo(
+    () => table.data
+      .map((meter) => ({ ...meter, status: statusOverrides[meter.id] ?? meter.status }))
+      .filter((meter) => !selectedStatus || meter.status === selectedStatus),
+    [selectedStatus, statusOverrides, table.data],
   );
-
-  const handleQueryChange = useCallback((nextQuery: JsonServerTableQuery) => {
-    setQuery({
-      ...nextQuery,
-      filters: { ...nextQuery.filters, zoneId },
-    });
-  }, [zoneId]);
-
-  const loadMetersPage = useCallback((
-    tableQuery: JsonServerTableQuery,
-    signal: AbortSignal,
-  ) => {
-    const request: ZoneMetersQuery = {
-      zoneId,
-      page: tableQuery.page,
-      limit: tableQuery.limit,
-      sortBy: tableQuery.sortBy,
-      sortOrder: tableQuery.sortOrder,
-      search: tableQuery.search,
-      status: getMeterStatusFilter(tableQuery),
-    };
-    return getZoneMetersPage(request, signal);
-  }, [zoneId]);
-
-  const serverConfig = useMemo<DataTableServerConfig<Meter>>(
-    () => ({
-      loadPage: loadMetersPage,
-      query: controlledQuery,
-      onQueryChange: handleQueryChange,
-      refreshKey: tableRevision,
+  const removedByStatusChange = useMemo(
+    () => table.data.filter((meter) => {
+      const overriddenStatus = statusOverrides[meter.id];
+      return Boolean(
+        selectedStatus
+        && overriddenStatus
+        && meter.status === selectedStatus
+        && overriddenStatus !== selectedStatus,
+      );
+    }).length,
+    [selectedStatus, statusOverrides, table.data],
+  );
+  const serverConfig = useMemo<DataTableServerConfig<Meter>>(() => ({
+    query: {
+      page: table.page,
+      limit: table.pageSize,
+      sortBy: table.sortField,
+      sortOrder: table.sortOrder,
+      search: table.search,
+      filters: table.filters,
+    },
+    onQueryChange: (query) => table.setQuery({
+      page: query.page,
+      pageSize: query.limit,
+      sortField: query.sortBy,
+      sortOrder: query.sortOrder,
+      search: query.search,
+      filters: query.filters,
     }),
-    [controlledQuery, handleQueryChange, loadMetersPage, tableRevision],
-  );
-
-  const openAddMeter = useCallback(() => {
-    setEditingMeter(null);
-    setFormValues(createFormValues());
-    setFormError(null);
-    setIsFormOpen(true);
-  }, []);
+    result: {
+      data: displayedMeters,
+      total: Math.max(0, table.total - removedByStatusChange),
+      loading: sessionReady && table.loading,
+      error: sessionReady ? table.error : 'A zone-admin session is required to manage meters.',
+    },
+  }), [displayedMeters, removedByStatusChange, sessionReady, table]);
 
   useEffect(() => {
-    if (searchParams.get('action') === 'add') {
+    if (!sessionReady) return undefined;
+    const controller = new AbortController();
+    setCustomers([]);
+    setCustomerError(null);
+    meterService.getCustomers(zoneId, controller.signal)
+      .then((items) => setCustomers(items.map(({ id, name }) => ({ id, name }))))
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setCustomerError(error instanceof Error ? error.message : 'Unable to load zone customers.');
+        }
+      });
+    return () => controller.abort();
+  }, [sessionReady, zoneId]);
+
+  const processedRevision = useRef(0);
+  useEffect(() => {
+    if (tableRevision <= processedRevision.current) return;
+    processedRevision.current = tableRevision;
+    table.setFilters({ ...table.filters });
+  }, [table.filters, table.setFilters, tableRevision]);
+
+  const persistMeter = useCallback(async (input: MeterInput) => {
+    if (!sessionReady || !sessionUser?.id) throw new Error('Your zone-admin session is not ready.');
+    if (editingMeter) {
+      await meterService.update(zoneId, sessionUser.id, editingMeter.id, input);
+    } else {
+      await meterService.create(zoneId, sessionUser.id, input);
+    }
+  }, [editingMeter, sessionReady, sessionUser, zoneId]);
+  const { isSaving, submit } = useFormSubmit(persistMeter, {
+    successMessage: editingMeter ? 'Meter updated successfully.' : 'Meter created successfully.',
+  });
+
+  const openAddMeter = useCallback(() => {
+    if (!sessionReady) return;
+    setEditingMeter(null);
+    setFormValues(createFormValues());
+    setFieldErrors({});
+    setIsFormOpen(true);
+  }, [sessionReady]);
+
+  useEffect(() => {
+    if (searchParams.get('action') === 'add' && sessionReady) {
       openAddMeter();
     }
-  }, [openAddMeter, searchParams]);
+  }, [openAddMeter, searchParams, sessionReady]);
 
   const openEditMeter = useCallback((meter: Meter) => {
     setEditingMeter(meter);
     setFormValues(createFormValues(meter));
-    setFormError(null);
+    setFieldErrors({});
     setIsFormOpen(true);
   }, []);
 
@@ -211,7 +237,7 @@ export default function ZoneMetersPage() {
     if (isSaving) return;
     setIsFormOpen(false);
     setEditingMeter(null);
-    setFormError(null);
+    setFieldErrors({});
   }, [isSaving]);
 
   const rowActions = useMemo<TableRowAction<Meter>[]>(() => [
@@ -247,48 +273,28 @@ export default function ZoneMetersPage() {
 
   async function handleSaveMeter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFormError(null);
+    const nextErrors: Partial<Record<MeterFormField, string>> = {
+      meterNumber: required(formValues.meterNumber, 'Meter number'),
+      ownerId: required(formValues.ownerId, 'Customer'),
+      installedDate: required(formValues.installedDate, 'Installed date'),
+      lastReading: required(formValues.lastReading, 'Last reading')
+        ?? numberRange(formValues.lastReading, 0, Number.MAX_SAFE_INTEGER, 'Last reading'),
+    };
+    setFieldErrors(nextErrors);
+    if (Object.values(nextErrors).some(Boolean)) return;
 
-    const meterNumber = formValues.meterNumber.trim();
-    const ownerId = formValues.ownerId.trim();
-    if (!meterNumber || !ownerId) {
-      setFormError('Meter number and owner ID are required.');
-      return;
-    }
-
-    const lastReading = Number(formValues.lastReading);
-    if (!Number.isFinite(lastReading) || lastReading < 0) {
-      setFormError('Last reading must be a non-negative number.');
-      return;
-    }
-
-    const payload = {
-      meterNumber,
-      ownerId,
-      ownerName: formValues.ownerName.trim() || undefined,
-      zoneId,
+    const input: MeterInput = {
+      meterNumber: formValues.meterNumber.trim(),
+      ownerId: formValues.ownerId,
       address: formValues.address.trim() || undefined,
-      status: formValues.status,
-      lastReading,
       installedDate: formValues.installedDate,
       tariffCategory: formValues.tariffCategory,
+      lastReading: Number(formValues.lastReading),
     };
-
-    setIsSaving(true);
-    try {
-      if (editingMeter) {
-        await updateMeter(editingMeter.id, payload);
-      } else {
-        await createMeter(payload);
-        setQuery((current) => ({ ...current, page: 1 }));
-      }
+    if (await submit(input)) {
       setIsFormOpen(false);
       setEditingMeter(null);
       setTableRevision((revision) => revision + 1);
-    } catch (error: unknown) {
-      setFormError(error instanceof Error ? error.message : 'Unable to save the meter.');
-    } finally {
-      setIsSaving(false);
     }
   }
 
@@ -297,14 +303,26 @@ export default function ZoneMetersPage() {
     setIsActionLoading(true);
     setActionError(null);
     try {
+      if (!sessionUser?.id || !sessionReady) throw new Error('Your zone-admin session is not ready.');
       const nextStatus: MeterStatus = pendingAction.kind === 'activate'
         ? 'active'
         : 'deactivated';
-      await updateMeterStatus(pendingAction.meter.id, nextStatus);
+      const updatedMeter = await meterService.setStatus(
+        zoneId,
+        sessionUser.id,
+        pendingAction.meter.id,
+        nextStatus,
+      );
+      setStatusOverrides((current) => ({ ...current, [updatedMeter.id]: updatedMeter.status }));
       setPendingAction(null);
-      setTableRevision((revision) => revision + 1);
+      showToast({
+        type: 'success',
+        message: `Meter ${updatedMeter.status === 'active' ? 'activated' : 'deactivated'} successfully.`,
+      });
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : 'Unable to update the meter.');
+      const message = error instanceof Error ? error.message : 'Unable to update the meter.';
+      setActionError(message);
+      showToast({ type: 'error', message });
     } finally {
       setIsActionLoading(false);
     }
@@ -326,13 +344,20 @@ export default function ZoneMetersPage() {
           <button
             type="button"
             onClick={openAddMeter}
+            disabled={!sessionReady}
             className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
             <span aria-hidden="true">+</span>
-            Add Meter
+            Add meter
           </button>
         )}
       />
+
+      {!sessionReady ? (
+        <p role="alert" className="rounded-lg border border-[var(--status-danger)] bg-[var(--status-danger-soft)] px-4 py-3 text-sm text-[var(--status-danger-text)]">
+          A zone-admin session is required to manage meters.
+        </p>
+      ) : null}
 
       {actionError ? (
         <p role="alert" className="rounded-lg border border-[var(--status-danger)] bg-[var(--status-danger-soft)] px-4 py-3 text-sm text-[var(--status-danger-text)]">
@@ -354,7 +379,7 @@ export default function ZoneMetersPage() {
         isOpen={isFormOpen}
         onClose={closeForm}
         title={editingMeter ? 'Edit meter' : 'Add meter'}
-        description={`Meter will be assigned to zone ${zoneId}.`}
+        description={`Meter will be assigned to your zone (${sessionUser?.zoneName ?? zoneId}).`}
         size="lg"
         footer={(
           <>
@@ -386,23 +411,23 @@ export default function ZoneMetersPage() {
               onChange={(event) => setFormValues((current) => ({ ...current, meterNumber: event.target.value }))}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
             />
+            {fieldErrors.meterNumber ? <span role="alert" className="text-xs text-[var(--status-danger-text)]">{fieldErrors.meterNumber}</span> : null}
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Owner ID
-            <input
+            Customer
+            <select
               required
               value={formValues.ownerId}
               onChange={(event) => setFormValues((current) => ({ ...current, ownerId: event.target.value }))}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Owner name
-            <input
-              value={formValues.ownerName}
-              onChange={(event) => setFormValues((current) => ({ ...current, ownerName: event.target.value }))}
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-            />
+            >
+              <option value="">Select a customer</option>
+              {customers.map((customer) => (
+                <option key={customer.id} value={customer.id}>{customer.name} ({customer.id})</option>
+              ))}
+            </select>
+            {customerError ? <span role="alert" className="text-xs text-[var(--status-danger-text)]">{customerError}</span> : null}
+            {fieldErrors.ownerId ? <span role="alert" className="text-xs text-[var(--status-danger-text)]">{fieldErrors.ownerId}</span> : null}
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
             Address
@@ -421,6 +446,7 @@ export default function ZoneMetersPage() {
               onChange={(event) => setFormValues((current) => ({ ...current, installedDate: event.target.value }))}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
             />
+            {fieldErrors.installedDate ? <span role="alert" className="text-xs text-[var(--status-danger-text)]">{fieldErrors.installedDate}</span> : null}
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
             Tariff category
@@ -440,18 +466,6 @@ export default function ZoneMetersPage() {
             </select>
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Status
-            <select
-              value={formValues.status}
-              onChange={(event) => setFormValues((current) => ({ ...current, status: event.target.value as MeterStatus }))}
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-            >
-              <option value="active">Active</option>
-              <option value="deactivated">Inactive</option>
-              <option value="maintenance">Maintenance</option>
-            </select>
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
             Last reading (kWh)
             <input
               type="number"
@@ -461,10 +475,8 @@ export default function ZoneMetersPage() {
               onChange={(event) => setFormValues((current) => ({ ...current, lastReading: event.target.value }))}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
             />
+            {fieldErrors.lastReading ? <span role="alert" className="text-xs text-[var(--status-danger-text)]">{fieldErrors.lastReading}</span> : null}
           </label>
-          {formError ? (
-            <p role="alert" className="sm:col-span-2 text-sm text-[var(--status-danger-text)]">{formError}</p>
-          ) : null}
         </form>
       </Modal>
 

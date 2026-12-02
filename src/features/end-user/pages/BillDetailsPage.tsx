@@ -7,12 +7,57 @@ import {
   SkeletonCard,
   SkeletonTable,
   StatusBadge,
+  useToast,
 } from '../../../shared/components';
-import type { BillDay, TableColumn } from '../../../shared/types';
+import type { Bill, BillDay, TableColumn } from '../../../shared/types';
 import { useBillDetails } from '../hooks/useBillDetails';
 import { formatDate, formatInr, formatMonth } from '../utils/formatters';
 
+function escapeHtml(value: string | number): string {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function openBillPrintDocument(bill: Bill, billDays: BillDay[]): boolean {
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) return false;
+
+  const dailyRows = billDays.length > 0
+    ? billDays
+        .map((day) => {
+          const cells = [
+            formatDate(day.date),
+            day.reading.toFixed(2),
+            day.consumption.toFixed(2),
+            formatInr(day.cost),
+          ];
+          return `<tr>${cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`;
+        })
+        .join('')
+    : '<tr><td colspan="4">Daily breakdown is not available for this bill.</td></tr>';
+  const title = `Bill-${bill.id}-${bill.month}`;
+  const documentHtml = `<!doctype html><html><head><title>${escapeHtml(title)}</title>
+    <style>body{font:14px Arial,sans-serif;color:#172033;margin:32px}h1{font-size:22px}.summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0}.summary p{margin:4px 0;color:#475569}.summary strong{color:#172033}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}@media print{body{margin:12mm}}</style>
+    </head><body><h1>Electricity bill · ${escapeHtml(formatMonth(bill.month))}</h1>
+    <p>Bill ${escapeHtml(bill.id)} · Meter ${escapeHtml(bill.meterId)}</p>
+    <section class="summary"><div><p>Total amount</p><strong>${escapeHtml(formatInr(bill.amount))}</strong><p>${escapeHtml(bill.units.toFixed(1))} kWh billed</p></div>
+    <div><p>Status</p><strong>${escapeHtml(bill.status)}</strong></div>
+    <div><p>Due date</p><strong>${escapeHtml(formatDate(bill.dueDate))}</strong></div>
+    <div><p>Payment date</p><strong>${escapeHtml(bill.paidDate ? formatDate(bill.paidDate) : 'Not paid')}</strong></div></section>
+    <h2>Daily breakdown</h2><table><thead><tr><th>Date</th><th>Reading</th><th>Consumption (kWh)</th><th>Cost</th></tr></thead><tbody>${dailyRows}</tbody></table></body></html>`;
+  printWindow.document.write(documentHtml);
+  printWindow.document.close();
+  printWindow.focus();
+  window.setTimeout(() => printWindow.print(), 250);
+  return true;
+}
+
 export default function BillDetailsPage() {
+  const { showToast } = useToast();
   const { billId } = useParams<{ billId: string }>();
   const navigate = useNavigate();
   const { bill, billDays, loading, notFound, error, reload } = useBillDetails(billId);
@@ -135,8 +180,12 @@ export default function BillDetailsPage() {
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             <button
               type="button"
-              disabled
-              title="Coming in a later phase"
+              onClick={() => {
+                if (!openBillPrintDocument(bill, billDays)) {
+                  showToast({ type: 'error', message: 'Allow pop-ups to print or save this bill as PDF.' });
+                }
+              }}
+              title="Choose Save as PDF in the print dialog"
               className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
             >
               Download PDF

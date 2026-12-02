@@ -103,6 +103,7 @@ export interface ZoneUserDetails {
 export interface ZoneReportQuery {
   zoneId: string;
   meterId?: string;
+  meterIds?: string[];
   from?: string;
   to?: string;
   range?: TimeRange;
