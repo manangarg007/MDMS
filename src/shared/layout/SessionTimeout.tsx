@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../features/auth/AuthProvider';
+import { useAuth } from '../../features/auth/AuthContext';
 import {
   ENTERPRISE_SETTINGS_UPDATED_EVENT,
   getEnterpriseSettings,
@@ -66,7 +66,7 @@ export function SessionTimeout() {
       }
       window.removeEventListener(ENTERPRISE_SETTINGS_UPDATED_EVENT, refreshTimeout);
     };
-  }, [logout, navigate, user?.id]);
+  }, [logout, navigate, user]);
 
   return <Outlet />;
 }

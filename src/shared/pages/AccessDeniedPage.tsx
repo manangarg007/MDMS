@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ThemeToggle } from '../components';
-import { useAuth } from '../../features/auth/AuthProvider';
+import { useAuth } from '../../features/auth/AuthContext';
 import { ROLE_META } from '../routes';
 
 export default function AccessDeniedPage() {

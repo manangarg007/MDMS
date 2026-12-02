@@ -1,18 +1,10 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { User } from '../../shared/types';
 import { setStoredRole } from '../../shared/routes';
 import { authenticate } from './services/authService';
+import { AuthContext } from './AuthContext';
 
 const SESSION_STORAGE_KEY = 'mdms_auth_session';
-
-interface AuthContextValue {
-  user: User | null;
-  login: (email: string, password: string, rememberMe: boolean) => Promise<User>;
-  updateUser: (user: User) => void;
-  logout: () => void;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
 
 function readSession(): User | null {
   if (typeof window === 'undefined') return null;
@@ -75,8 +67,3 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth(): AuthContextValue {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within an AuthProvider');
-  return context;
-}

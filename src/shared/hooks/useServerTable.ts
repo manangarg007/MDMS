@@ -82,8 +82,6 @@ export function useServerTable<T>(resource: string, options: ServerTableOptions 
   const [debouncedSearch, setDebouncedSearch] = useState(state.search);
   const [data, setData] = useState<T[]>([]);
   const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const scopeKey = JSON.stringify(options.scope ?? {});
   const scope = useMemo(() => JSON.parse(scopeKey) as Record<string, JsonServerQueryValue>, [scopeKey]);
 
@@ -111,26 +109,33 @@ export function useServerTable<T>(resource: string, options: ServerTableOptions 
     search: debouncedSearch,
     filters: state.filters,
   }), [debouncedSearch, state]);
+  const requestKey = JSON.stringify([resource, query, scope]);
+  const [settledRequestKey, setSettledRequestKey] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{ requestKey: string; message: string } | null>(null);
+  const loading = settledRequestKey !== requestKey;
+  const error = loadError?.requestKey === requestKey ? loadError.message : null;
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError(null);
     void fetchJsonServerPage<T>(resource, query, controller.signal, { scope })
       .then((result) => {
         setData(result.data);
         setTotal(result.total);
+        setLoadError(null);
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
         setData([]);
         setTotal(0);
-        setError(cause instanceof Error ? cause.message : 'Unable to load table data.');
+        setLoadError({
+          requestKey,
+          message: cause instanceof Error ? cause.message : 'Unable to load table data.',
+        });
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) setSettledRequestKey(requestKey);
       });
     return () => controller.abort();
-  }, [query, resource, scope]);
+  }, [query, requestKey, resource, scope]);
 
   const setQuery = useCallback((next: Partial<ServerTableState>) => commit({ ...state, ...next }), [commit, state]);
   const setPage = useCallback((page: number) => commit({ ...state, page: parsePositiveInteger(String(page), 1) }), [commit, state]);

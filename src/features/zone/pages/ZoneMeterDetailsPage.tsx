@@ -19,7 +19,7 @@ import {
   StatusBadge,
 } from '../../../shared/components';
 import type { Meter, MeterReading, TableColumn } from '../../../shared/types';
-import { useAuth } from '../../auth/AuthProvider';
+import { useAuth } from '../../auth/AuthContext';
 import { getZoneMeterById, getZoneMeterReadings } from '../services';
 
 const EMPTY_READINGS: MeterReading[] = [];

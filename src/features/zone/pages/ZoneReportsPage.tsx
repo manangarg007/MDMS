@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Area,
@@ -23,7 +23,7 @@ import {
 } from '../../../shared/components';
 import { DEMO_ZONE_ID, REFERENCE_DATE } from '../../../shared/config/demo';
 import type { ChartSeriesPoint, Meter, TimeRange } from '../../../shared/types';
-import { useAuth } from '../../auth/AuthProvider';
+import { useAuth } from '../../auth/AuthContext';
 import {
   getZoneBillingSummary,
   getZoneMeterOptions,
@@ -235,9 +235,10 @@ export default function ZoneReportsPage() {
   const [reloadCount, setReloadCount] = useState(0);
   const invalidDateRange = Boolean(dateRange.from && dateRange.to && dateRange.from > dateRange.to);
 
-  useEffect(() => {
-    setDateRange(getDateRange(range));
-  }, [range]);
+  const handleRangeChange = useCallback((nextRange: TimeRange) => {
+    setRange(nextRange);
+    setDateRange(getDateRange(nextRange));
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -382,7 +383,7 @@ export default function ZoneReportsPage() {
         subtitle={`Consumption and billing summary for zone ${zoneId} (${dateRange.from} to ${dateRange.to}).`}
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <TimeRangeToggle value={range} onChange={setRange} />
+            <TimeRangeToggle value={range} onChange={handleRangeChange} />
             <label className="sr-only" htmlFor="zone-report-meter">Choose meters for report</label>
             <select
               id="zone-report-meter"

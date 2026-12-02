@@ -22,7 +22,7 @@ import type {
   User,
   UserStatus,
 } from '../../../shared/types';
-import { useAuth } from '../../auth/AuthProvider';
+import { useAuth } from '../../auth/AuthContext';
 import {
   createZoneCustomer,
   getZoneUserDetails,

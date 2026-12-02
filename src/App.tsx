@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { router } from './app/routes';
 import { ToastProvider } from './shared/components';
 import { THEME_STORAGE_KEY, ThemeProvider } from './shared/theme';
-import { AuthProvider, useAuth } from './features/auth/AuthProvider';
+import { AuthProvider } from './features/auth/AuthProvider';
+import { useAuth } from './features/auth/AuthContext';
 
 function UserThemeProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
