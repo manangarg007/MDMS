@@ -1,0 +1,16 @@
+@model SidebarMenuViewModel
+
+<div class="sidebar-heading">Workspace</div>
+<nav class="nav flex-column sidebar-nav" aria-label="@Model.RoleName navigation">
+    @foreach (var item in Model.Items)
+    {
+        <a class="sidebar-link @(item.IsActive ? "active" : string.Empty)" href="@item.Path" aria-current="@(item.IsActive ? "page" : null)">
+            <span class="sidebar-link-mark" aria-hidden="true">@item.Label[..1]</span>
+            <span>@item.Label</span>
+            @if (item.IsActive)
+            {
+                <span class="visually-hidden">(current page)</span>
+            }
+        </a>
+    }
+</nav>
