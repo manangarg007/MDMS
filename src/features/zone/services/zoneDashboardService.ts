@@ -1,7 +1,7 @@
 import http from '../../../services/http';
+import { buildReadingChartPoints, getMeterReadings } from '../../../services/readingAnalytics';
 import type { Alert, ChartSeriesPoint, Meter, TimeRange, User, Zone } from '../../../shared/types';
 import type {
-  ZoneConsumptionSeries,
   ZoneDashboardOverview,
   ZoneKpiSummary,
 } from '../types';
@@ -27,15 +27,15 @@ export async function getZoneConsumptionTrend(
   range: TimeRange = 'month',
   signal?: AbortSignal,
 ): Promise<ChartSeriesPoint[]> {
-  const response = await http.get<ZoneConsumptionSeries[]>('/consumptionSeries', {
-    params: {
-      scope: 'zone',
-      scopeId: zoneId,
-      range,
-    },
+  const meterResponse = await http.get<Meter[]>('/meters', {
+    params: { zoneId },
     signal,
   });
-  return response.data[0]?.points ?? [];
+  const readings = await getMeterReadings(
+    meterResponse.data.map((meter) => meter.id),
+    signal,
+  );
+  return buildReadingChartPoints(readings, range);
 }
 
 export async function getZoneKpiSummary(

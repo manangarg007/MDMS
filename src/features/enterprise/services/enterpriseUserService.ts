@@ -42,20 +42,19 @@ export async function getEnterpriseUserStatusCounts(
   signal?: AbortSignal,
 ): Promise<EnterpriseUserStatusCounts> {
   const response = await http.get<User[]>('/users', {
-    params: {
-      'createdAt:gte': `${year}-01-01T00:00:00.000Z`,
-      'createdAt:lt': `${year + 1}-01-01T00:00:00.000Z`,
-    },
     signal,
   });
-  return response.data.reduce<EnterpriseUserStatusCounts>(
-    (counts, user) => {
-      if (user.status === 'active') counts.active += 1;
-      else counts.deactivated += 1;
-      return counts;
-    },
-    { active: 0, deactivated: 0 },
-  );
+  const counts: EnterpriseUserStatusCounts = { active: 0, deactivated: 0 };
+  for (const user of response.data) {
+    const createdYear = user.createdAt ? new Date(user.createdAt).getUTCFullYear() : undefined;
+    const deactivatedYear = user.deactivatedAt
+      ? new Date(user.deactivatedAt).getUTCFullYear()
+      : createdYear;
+
+    if (user.status === 'active' && createdYear === year) counts.active += 1;
+    if (user.status === 'deactivated' && deactivatedYear === year) counts.deactivated += 1;
+  }
+  return counts;
 }
 
 export async function getEnterpriseUserById(

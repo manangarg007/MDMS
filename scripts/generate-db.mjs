@@ -113,6 +113,8 @@ const ZONES_CONFIG = [
     id: 'Z01',
     name: 'Mangalore',
     location: 'Mangalore, Dakshina Kannada',
+    latitude: 12.9141,
+    longitude: 74.8560,
     pincode: '575001',
     description: 'Central Mangalore urban residential and commercial feeder zone.',
     localities: ['Hampankatta', 'Kadri', 'Bejai', 'Kodialbail', 'Falnir', 'Attavar'],
@@ -121,6 +123,8 @@ const ZONES_CONFIG = [
     id: 'Z02',
     name: 'Udupi',
     location: 'Udupi, Udupi District',
+    latitude: 13.3409,
+    longitude: 74.7421,
     pincode: '576101',
     description: 'Udupi municipal and temple-town distribution zone.',
     localities: ['Manipal', 'Malpe', 'Kadiyali', 'Bannanje', 'Ambalpady', 'Kinnimulky'],
@@ -129,6 +133,8 @@ const ZONES_CONFIG = [
     id: 'Z03',
     name: 'Surathkal',
     location: 'Surathkal, Dakshina Kannada',
+    latitude: 13.0108,
+    longitude: 74.7943,
     pincode: '575014',
     description: 'Surathkal coastal, academic, and industrial corridor.',
     localities: ['Mukka', 'Katipalla', 'Krishnapura', 'Hosabettu', 'Iddya', 'Kana'],
@@ -137,6 +143,8 @@ const ZONES_CONFIG = [
     id: 'Z04',
     name: 'Mulki',
     location: 'Mulki, Dakshina Kannada',
+    latitude: 13.0918,
+    longitude: 74.7930,
     pincode: '574154',
     description: 'Mulki town and Shambhavi riverfront distribution zone.',
     localities: ['Karnad', 'Bappanadu', 'Chitrapu', 'Kilpady', 'Kolnad', 'Kinnigoli Road'],
@@ -145,6 +153,8 @@ const ZONES_CONFIG = [
     id: 'Z05',
     name: 'Bajpe',
     location: 'Bajpe, Dakshina Kannada',
+    latitude: 12.9616,
+    longitude: 74.8900,
     pincode: '574142',
     description: 'Bajpe airport and surrounding semi-urban feeder zone.',
     localities: ['Kenjar', 'Malavoor', 'Porkody', 'Permude', 'Kalavar', 'Jokatte'],
@@ -153,6 +163,8 @@ const ZONES_CONFIG = [
     id: 'Z06',
     name: 'Kotekar',
     location: 'Kotekar, Dakshina Kannada',
+    latitude: 12.8050,
+    longitude: 74.8580,
     pincode: '575022',
     description: 'Kotekar, Ullal, and Deralakatte southern coastal zone.',
     localities: ['Deralakatte', 'Beeri', 'Kumpala', 'Thokkottu', 'Someshwar', 'Ullal'],
@@ -212,6 +224,7 @@ users.push({
   email: 'raghavendra.pai.e01@mdms.in',
   phone: '+919845010001',
   role: 'enterprise',
+  notificationPreferences: { email: true, sms: false },
   password: makePasswordHash('E01'),
   createdAt: '2022-04-01T09:00:00.000Z',
   deactivatedAt: null,
@@ -229,6 +242,7 @@ ZONES_CONFIG.forEach((z, idx) => {
     email: makeEmail(adminName, adminId),
     phone: makeIndianPhone(),
     role: 'zone',
+    notificationPreferences: { email: true, sms: false },
     password: makePasswordHash(adminId),
     zoneId: z.id,
     zoneName: z.name,
@@ -241,6 +255,8 @@ ZONES_CONFIG.forEach((z, idx) => {
     id: z.id,
     name: z.name,
     location: z.location,
+    latitude: z.latitude,
+    longitude: z.longitude,
     pincode: z.pincode,
     description: z.description,
     adminId,
@@ -262,6 +278,7 @@ for (const zone of zones) {
     const name = isDemo ? 'Ananya Shetty' : makeKarnatakaName();
     const email = makeEmail(name, id);
     const phone = makeIndianPhone();
+    const createdAt = `${2022 + (customerCounter % 5)}-${pad((customerCounter % 12) + 1, 2)}-${pad(((customerCounter * 7) % 27) + 1, 2)}T09:00:00.000Z`;
     const isDeactivated = !isDemo && faker.number.float({ min: 0, max: 1 }) < 0.06;
 
     const user = {
@@ -270,13 +287,16 @@ for (const zone of zones) {
       email,
       phone,
       role: 'end-user',
+      notificationPreferences: { email: true, sms: false },
       password: makePasswordHash(id),
       zoneId: zone.id,
       zoneName: zone.name,
-      createdAt: `${2022 + (customerCounter % 5)}-${pad((customerCounter % 12) + 1, 2)}-${pad(((customerCounter * 7) % 27) + 1, 2)}T09:00:00.000Z`,
+      createdAt,
       meterCount: 0, // updated after meters are generated
       status: isDeactivated ? 'deactivated' : 'active',
-      deactivatedAt: isDeactivated ? `${REFERENCE_DATE}T09:00:00.000Z` : null,
+      deactivatedAt: isDeactivated
+        ? new Date(Date.parse(createdAt) + 30 * 24 * 60 * 60 * 1000).toISOString()
+        : null,
     };
 
     users.push(user);
@@ -350,7 +370,7 @@ customers.forEach((customer, idx) => {
 });
 
 // ---------------------------------------------------------------------------
-// 3. Readings (M002 full 12 months + 24h on 2026-11-25; others ~14 recent days)
+// 3. Readings (M002 full 12 months at hourly resolution; others ~14 recent days)
 // ---------------------------------------------------------------------------
 const readings = [];
 const metersByOwner = new Map();
@@ -377,70 +397,66 @@ for (const meter of meters) {
       for (let d = 1; d <= lastDay; d++) {
         const dateStr = `${ym}-${pad(d, 2)}`;
 
-        if (dateStr === REFERENCE_DATE) {
-          // Generate 24 hourly rows for 2026-11-25, summing to the day's consumption
-          let dayConsumption = 0;
-          for (let h = 0; h < 24; h++) {
-            // Higher usage in morning (7-10) and evening (18-22)
-            const isPeak = (h >= 7 && h <= 10) || (h >= 18 && h <= 22);
-            const hourlyCons = round2(
-              faker.number.float({
+        const referenceHourlyConsumption = dateStr === REFERENCE_DATE
+          ? Array.from({ length: 24 }, (_, hour) => {
+              const isPeak = (hour >= 7 && hour <= 10) || (hour >= 18 && hour <= 22);
+              return round2(faker.number.float({
                 min: isPeak ? 0.45 : 0.15,
                 max: isPeak ? 0.95 : 0.42,
-              }),
-            );
-            cumulative = round2(cumulative + hourlyCons);
-            dayConsumption = round2(dayConsumption + hourlyCons);
+              }));
+            })
+          : undefined;
+        const dayConsumption = referenceHourlyConsumption
+          ? round2(referenceHourlyConsumption.reduce((sum, value) => sum + value, 0))
+          : round2(faker.number.float({ min: 6.5, max: 11.5 }));
+        const hourlyWeights = referenceHourlyConsumption ?? Array.from({ length: 24 }, (_, hour) => {
+          const isPeak = (hour >= 7 && hour <= 10) || (hour >= 18 && hour <= 22);
+          const seed = (hour * 37 + d * 13 + Number(ym.slice(5, 7)) * 7) % 100;
+          return isPeak ? 0.45 + seed / 200 : 0.15 + seed / 370;
+        });
+        const totalWeight = referenceHourlyConsumption
+          ? 0
+          : hourlyWeights.reduce((sum, weight) => sum + weight, 0);
+        let allocatedConsumption = 0;
 
-            readings.push({
-              id: `R${pad(readingCounter++, 5)}`,
-              meterId: meter.id,
-              timestamp: `${dateStr}T${pad(h, 2)}:00:00.000Z`,
-              reading: cumulative,
-              consumption: hourlyCons,
-              notes: isPeak ? 'Peak hour interval' : undefined,
-            });
-          }
+        for (let hour = 0; hour < 24; hour++) {
+          const isPeak = (hour >= 7 && hour <= 10) || (hour >= 18 && hour <= 22);
+          const hourlyConsumption = referenceHourlyConsumption
+            ? referenceHourlyConsumption[hour]
+            : hour === 23
+              ? round2(dayConsumption - allocatedConsumption)
+              : Math.floor((dayConsumption * hourlyWeights[hour] / totalWeight) * 100) / 100;
 
-          const dailyRow = {
+          allocatedConsumption = round2(allocatedConsumption + hourlyConsumption);
+          cumulative = round2(cumulative + hourlyConsumption);
+          readings.push({
             id: `R${pad(readingCounter++, 5)}`,
             meterId: meter.id,
-            timestamp: `${dateStr}T23:59:00.000Z`,
+            timestamp: `${dateStr}T${pad(hour, 2)}:00:00.000Z`,
             reading: cumulative,
-            consumption: dayConsumption,
-            notes: 'Daily closing reading',
-            date: dateStr,
-          };
-          readings.push({
-            id: dailyRow.id,
-            meterId: dailyRow.meterId,
-            timestamp: dailyRow.timestamp,
-            reading: dailyRow.reading,
-            consumption: dailyRow.consumption,
-            notes: dailyRow.notes,
+            consumption: hourlyConsumption,
+            notes: isPeak ? 'Peak hour interval' : undefined,
           });
-          monthRows.push(dailyRow);
-        } else {
-          const dailyCons = round2(faker.number.float({ min: 6.5, max: 11.5 }));
-          cumulative = round2(cumulative + dailyCons);
-
-          const dailyRow = {
-            id: `R${pad(readingCounter++, 5)}`,
-            meterId: meter.id,
-            timestamp: `${dateStr}T23:59:00.000Z`,
-            reading: cumulative,
-            consumption: dailyCons,
-            date: dateStr,
-          };
-          readings.push({
-            id: dailyRow.id,
-            meterId: dailyRow.meterId,
-            timestamp: dailyRow.timestamp,
-            reading: dailyRow.reading,
-            consumption: dailyRow.consumption,
-          });
-          monthRows.push(dailyRow);
         }
+
+        const dailyRow = {
+          id: `R${pad(readingCounter++, 5)}`,
+          meterId: meter.id,
+          timestamp: `${dateStr}T23:59:00.000Z`,
+          reading: cumulative,
+          consumption: dayConsumption,
+          notes: 'Daily closing reading',
+          date: dateStr,
+        };
+        readings.push({
+          id: dailyRow.id,
+          meterId: dailyRow.meterId,
+          timestamp: dailyRow.timestamp,
+          reading: dailyRow.reading,
+          consumption: dailyRow.consumption,
+          notes: dailyRow.notes,
+        });
+        monthRows.push(dailyRow);
       }
 
           m002DailyByMonth.set(ym, monthRows);
@@ -746,6 +762,23 @@ for (let i = 3; i <= 8; i++) {
   });
 }
 
+// Seed unread notifications for operational owners so every dashboard role
+// can exercise the shared header notification menu.
+const notificationOwners = users.filter((user) => user.role === 'enterprise' || user.role === 'zone');
+for (const owner of notificationOwners) {
+  notifications.push({
+    id: `N${pad(notifCounter++, 3)}`,
+    userId: owner.id,
+    type: 'maintenance',
+    title: owner.role === 'enterprise' ? 'Enterprise alert summary' : `New alert in ${owner.zoneName}`,
+    message: owner.role === 'enterprise'
+      ? 'Review the latest operational alerts across all zones.'
+      : `Review the latest operational alerts for ${owner.zoneName} (${owner.zoneId}).`,
+    createdAt: '2026-11-26T09:00:00.000Z',
+    read: false,
+  });
+}
+
 // ---------------------------------------------------------------------------
 // 8. Audit Logs (at least 30)
 // ---------------------------------------------------------------------------
@@ -903,6 +936,12 @@ function validateDatabase() {
   assert(endUsers.length === 84, `Expected 84 end-users, got ${endUsers.length}`);
   assert(userMap.get('U002')?.zoneId === 'Z01', 'U002 must belong to Z01');
   assert(userMap.get('U002')?.meterCount === 1, 'U002 must own exactly 1 meter');
+  for (const user of users) {
+    if (user.status === 'deactivated') {
+      assert(Boolean(user.deactivatedAt), `Deactivated user ${user.id} is missing deactivatedAt`);
+      assert(Date.parse(user.deactivatedAt) >= Date.parse(user.createdAt), `User ${user.id} was deactivated before registration`);
+    }
+  }
 
   // Meters
   const meterIds = new Set();
@@ -962,8 +1001,14 @@ function validateDatabase() {
   // Readings for M002
   const m002Readings = readings.filter((r) => r.meterId === 'M002');
   const m002Hourly = m002Readings.filter((r) => r.timestamp.startsWith(REFERENCE_DATE) && !r.timestamp.endsWith('23:59:00.000Z'));
+  const m002HourlyCount = m002Readings.filter((r) => !r.timestamp.endsWith('23:59:00.000Z')).length;
   const m002Daily = m002Readings.filter((r) => r.timestamp.endsWith('23:59:00.000Z'));
   assert(m002Hourly.length === 24, `Expected 24 hourly readings for M002 on ${REFERENCE_DATE}, got ${m002Hourly.length}`);
+  const expectedHourlyCount = MONTHS.reduce((count, month) => {
+    const dayCount = month === '2026-11' ? 25 : daysInMonth(month);
+    return count + dayCount * 24;
+  }, 0);
+  assert(m002HourlyCount === expectedHourlyCount, `Expected ${expectedHourlyCount} hourly readings for M002, got ${m002HourlyCount}`);
   assert(m002Daily.length >= 355, `Expected ~12 months of daily readings for M002, got ${m002Daily.length}`);
 
   for (let i = 1; i < m002Daily.length; i++) {

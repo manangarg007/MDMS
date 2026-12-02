@@ -20,6 +20,8 @@ export {
   updateMeter,
   updateMeterStatus,
 } from './zoneMeterService';
+export { meterService } from './meterService';
+export type { MeterInput, MeterListQuery, MeterUpdateInput } from './meterService';
 export {
   getZoneBillingSummary,
   getZoneMeterOptions,
