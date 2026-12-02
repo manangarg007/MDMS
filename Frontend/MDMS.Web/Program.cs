@@ -22,13 +22,15 @@ builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>("MDMS.API", client
 
 var app = builder.Build();
 
+app.UseExceptionHandler("/utility/server-error");
+
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
+app.UseStatusCodePagesWithReExecute("/utility/not-found");
 app.UseRouting();
 
 app.UseAuthorization();

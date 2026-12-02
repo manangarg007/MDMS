@@ -1,0 +1,61 @@
+@model LoginViewModel
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+@{
+    ViewData["Title"] = "Log in";
+}
+
+<section class="account-card">
+    <div class="account-card-heading">
+        <span class="account-eyebrow">MDMS account</span>
+        <h1>Log in</h1>
+        <p>Enter your details to continue.</p>
+    </div>
+
+    @if (ViewData["LocalValidationNotice"] is string notice)
+    {
+        <div class="alert alert-info" role="status">@notice</div>
+    }
+
+    <form asp-controller="Account" asp-action="Login" method="post" novalidate>
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+        <div class="account-field">
+            <label asp-for="Email" class="form-label">Email address <span class="required-indicator" aria-hidden="true">*</span></label>
+            <input asp-for="Email" class="form-control" type="email" autocomplete="username" placeholder="name@example.com" />
+            <span asp-validation-for="Email" class="field-validation-error"></span>
+        </div>
+        <div class="account-field">
+            <label asp-for="Password" class="form-label">Password <span class="required-indicator" aria-hidden="true">*</span></label>
+            <div class="account-password-control">
+                <input asp-for="Password" class="form-control" type="password" autocomplete="current-password" data-password-input />
+                <button class="btn btn-outline-secondary" type="button" data-password-toggle="Password" aria-label="Show password">Show</button>
+            </div>
+            <span asp-validation-for="Password" class="field-validation-error"></span>
+        </div>
+        <div class="account-form-options">
+            <label class="form-check-label" for="RememberMe">
+                <input asp-for="RememberMe" class="form-check-input me-1" /> Remember me
+            </label>
+            <a href="/forgot-password">Forgot password?</a>
+        </div>
+        <button class="btn btn-primary w-100" type="submit">Log in</button>
+    </form>
+
+    <p class="phase-notice">Authentication arrives in Phase 2. This screen does not sign you in.</p>
+
+    @if (HostEnvironment.IsDevelopment())
+    {
+        <section class="dev-role-links" aria-labelledby="devRoleHeading">
+            <h2 id="devRoleHeading">Development only</h2>
+            <p>Open a role dashboard without signing in:</p>
+            <div class="dev-role-link-list">
+                <a href="/dev/login-role/EndUser">End-user</a>
+                <a href="/dev/login-role/ZoneAdmin">Zone Admin</a>
+                <a href="/dev/login-role/EnterpriseAdmin">Enterprise Admin</a>
+            </div>
+        </section>
+    }
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
