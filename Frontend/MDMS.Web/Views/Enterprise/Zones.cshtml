@@ -1,0 +1,28 @@
+@model ZonesPageViewModel
+@{
+    ViewData["Title"] = "Zones";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel("Zones", "Enterprise zone directory."))
+
+@switch (Model.State)
+{
+    case ZonesPageState.Loading:
+        @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zones", SkeletonRows: 5))
+        break;
+    case ZonesPageState.Empty:
+        @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel("No zones found", "No zones match the current search or filters.", "Clear filters", "/enterprise/zones"))
+        break;
+    case ZonesPageState.Error:
+        @if (Model.Error is not null)
+        {
+            @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+        }
+        break;
+    case ZonesPageState.Ready:
+        @if (Model.Table is not null)
+        {
+            @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
+        }
+        break;
+}
