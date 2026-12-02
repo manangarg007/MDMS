@@ -1,0 +1,5 @@
+@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_ConfirmDialog.cshtml", new ConfirmDialogViewModel("Open dialog", "btn-outline-danger", modal)) *@
+@model ConfirmDialogViewModel
+
+<button class="btn @Model.TriggerCssClass" type="button" data-bs-toggle="modal" data-bs-target="#@Model.Dialog.Id">@Model.TriggerLabel</button>
+@await Html.PartialAsync("~/Views/Shared/Partials/_Modal.cshtml", Model.Dialog)
