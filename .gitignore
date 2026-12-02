@@ -23,7 +23,36 @@ dist-ssr
 .DS_Store
 *.suo
 *.njsproj
-*.sln
 *.sw?
 Plan.md
 docs/understanding
+
+# .NET build artifacts, user files, and test results
+bin/
+obj/
+.vs/
+*.user
+*.userosscache
+*.sln.docstates
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+
+# Local secrets and environment-specific overrides
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+*.pfx
+*.key
