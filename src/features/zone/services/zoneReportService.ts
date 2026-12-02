@@ -1,5 +1,5 @@
 import http from '../../../services/http';
-import { buildReadingChartPoints, getMeterReadings } from '../../../services/readingAnalytics';
+import { buildReadingChartPoints } from '../../../services/readingAnalytics';
 import type { Bill, ChartSeriesPoint, Meter, MeterReading } from '../../../shared/types';
 import type {
   ZoneBillingPoint,
@@ -73,13 +73,29 @@ function summarizeMeterReadings(meter: Meter, readings: MeterReading[]): ZoneRep
 }
 
 function getSelectedMeterIds(query: ZoneReportQuery): Set<string> | undefined {
-  if (query.meterIds && query.meterIds.length > 0) {
+  if (query.meterIds !== undefined) {
     return new Set(query.meterIds);
   }
   if (query.meterId && query.meterId !== 'all') {
     return new Set([query.meterId]);
   }
   return undefined;
+}
+
+async function getZoneMeterReadings(
+  meterIds: readonly string[],
+  signal?: AbortSignal,
+): Promise<MeterReading[]> {
+  const uniqueMeterIds = [...new Set(meterIds)];
+  const responses = await Promise.all(
+    uniqueMeterIds.map((meterId) =>
+      http.get<MeterReading[]>('/readings', {
+        params: { meterId, _sort: 'timestamp' },
+        signal,
+      }),
+    ),
+  );
+  return responses.flatMap((response) => response.data);
 }
 
 export async function getZoneMeterOptions(
@@ -102,7 +118,10 @@ export async function getZoneUsageTrend(
   const meters = selectedMeterIds
     ? availableMeters.filter((meter) => selectedMeterIds.has(meter.id))
     : availableMeters;
-  const readings = await getMeterReadings(meters.map((meter) => meter.id), signal);
+  const readings = await getZoneMeterReadings(
+    meters.map((meter) => meter.id),
+    signal,
+  );
   const filtered = filterReadingsByDateRange(readings, query.from, query.to);
   return buildReadingChartPoints(filtered, query.range ?? 'month');
 }
@@ -111,33 +130,33 @@ export async function getZoneReportSummary(
   query: ZoneReportQuery,
   signal?: AbortSignal,
 ): Promise<ZoneReportData> {
+  const meters = await getZoneMeterOptions(query.zoneId, signal);
   const selectedMeterIds = getSelectedMeterIds(query);
-
-  const [meters, trend] = await Promise.all([
-    getZoneMeterOptions(query.zoneId, signal),
-    getZoneUsageTrend(query, signal),
-  ]);
-
   const targetMeters = selectedMeterIds
     ? meters.filter((meter) => selectedMeterIds.has(meter.id))
     : meters;
-
-  const readingsResponses = await Promise.all(
-    targetMeters.map((meter) =>
-      http.get<MeterReading[]>('/readings', {
-        params: { meterId: meter.id, _sort: 'timestamp' },
-        signal,
-      }),
-    ),
+  const readings = await getZoneMeterReadings(
+    targetMeters.map((meter) => meter.id),
+    signal,
   );
+  const filteredReadings = filterReadingsByDateRange(
+    readings,
+    query.from,
+    query.to,
+  );
+  const trend = buildReadingChartPoints(
+    filteredReadings,
+    query.range ?? 'month',
+  );
+  const readingsByMeter = new Map<string, MeterReading[]>();
+  for (const reading of filteredReadings) {
+    const meterReadings = readingsByMeter.get(reading.meterId) ?? [];
+    meterReadings.push(reading);
+    readingsByMeter.set(reading.meterId, meterReadings);
+  }
 
-  const summaryRows = targetMeters.map((meter, index) => {
-    const filtered = filterReadingsByDateRange(
-      readingsResponses[index]?.data ?? [],
-      query.from,
-      query.to,
-    );
-    return summarizeMeterReadings(meter, filtered);
+  const summaryRows = targetMeters.map((meter) => {
+    return summarizeMeterReadings(meter, readingsByMeter.get(meter.id) ?? []);
   });
 
   let totalConsumptionKwh = 0;

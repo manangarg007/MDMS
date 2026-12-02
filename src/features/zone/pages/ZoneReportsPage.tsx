@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Area,
@@ -267,6 +267,7 @@ export default function ZoneReportsPage() {
   const { showToast } = useToast();
   const zoneId = user?.zoneId ?? resolveActiveZoneId(searchParams);
   const [range, setRange] = useState<TimeRange>("month");
+  const [allMetersSelected, setAllMetersSelected] = useState(true);
   const [meterIds, setMeterIds] = useState<string[]>([]);
   const [dateRange, setDateRange] = useState<DateRange>(() =>
     getDateRange("month"),
@@ -275,6 +276,7 @@ export default function ZoneReportsPage() {
   const [report, setReport] = useState<ZoneReportData | null>(null);
   const [billing, setBilling] = useState<ZoneBillingSummary | null>(null);
   const [meters, setMeters] = useState<Meter[]>([]);
+  const meterFilterRef = useRef<HTMLDetailsElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
@@ -288,6 +290,34 @@ export default function ZoneReportsPage() {
   }, []);
 
   useEffect(() => {
+    function closeWhenClickingOutside(event: PointerEvent) {
+      const dropdown = meterFilterRef.current;
+      if (
+        dropdown?.open &&
+        event.target instanceof Node &&
+        !dropdown.contains(event.target)
+      ) {
+        dropdown.open = false;
+      }
+    }
+
+    function closeOnEscape(event: KeyboardEvent) {
+      const dropdown = meterFilterRef.current;
+      if (event.key === "Escape" && dropdown?.open) {
+        dropdown.open = false;
+        dropdown.querySelector("summary")?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", closeWhenClickingOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeWhenClickingOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
+
+  useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
 
@@ -296,7 +326,7 @@ export default function ZoneReportsPage() {
       setError(null);
       const query = {
         zoneId,
-        meterIds,
+        ...(allMetersSelected ? {} : { meterIds }),
         from: dateRange.from,
         to: dateRange.to,
         range,
@@ -330,7 +360,15 @@ export default function ZoneReportsPage() {
       cancelled = true;
       controller.abort();
     };
-  }, [dateRange.from, dateRange.to, meterIds, range, reloadCount, zoneId]);
+  }, [
+    allMetersSelected,
+    dateRange.from,
+    dateRange.to,
+    meterIds,
+    range,
+    reloadCount,
+    zoneId,
+  ]);
 
   function exportReport(format: "csv" | "json" | "pdf") {
     if (!report || !billing) return;
@@ -339,7 +377,7 @@ export default function ZoneReportsPage() {
       range,
       from: dateRange.from,
       to: dateRange.to,
-      meterIds: meterIds.length > 0 ? meterIds : "all",
+      meterIds: allMetersSelected ? "all" : meterIds,
       summary: {
         meterCount: report.meterCount,
         totalConsumptionKwh: report.totalConsumptionKwh,
@@ -450,61 +488,6 @@ export default function ZoneReportsPage() {
         subtitle={`Consumption and billing summary for zone ${zoneId} (${dateRange.from} to ${dateRange.to}).`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <TimeRangeToggle value={range} onChange={handleRangeChange} />
-            <label className="sr-only" htmlFor="zone-report-meter">
-              Choose meters for report
-            </label>
-            <select
-              id="zone-report-meter"
-              multiple
-              value={meterIds.length > 0 ? meterIds : ["all"]}
-              onChange={(event) => {
-                const selected = Array.from(
-                  event.currentTarget.selectedOptions,
-                  (option) => option.value,
-                );
-                setMeterIds(selected.includes("all") ? [] : selected);
-              }}
-              className="h-24 max-w-48 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-              title="Select one or more meters; use Ctrl or Command for multiple selections"
-            >
-              <option value="all">All meters</option>
-              {meters.map((meter) => (
-                <option key={meter.id} value={meter.id}>
-                  {meter.meterNumber}
-                </option>
-              ))}
-            </select>
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
-              From
-              <input
-                type="date"
-                value={dateRange.from}
-                max={dateRange.to}
-                onChange={(event) =>
-                  setDateRange((current) => ({
-                    ...current,
-                    from: event.target.value,
-                  }))
-                }
-                className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
-              To
-              <input
-                type="date"
-                value={dateRange.to}
-                min={dateRange.from}
-                onChange={(event) =>
-                  setDateRange((current) => ({
-                    ...current,
-                    to: event.target.value,
-                  }))
-                }
-                className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
-              />
-            </label>
             <button
               type="button"
               onClick={() => exportReport("csv")}
@@ -546,7 +529,7 @@ export default function ZoneReportsPage() {
               Choose a period, date range, or meters to include.
             </p>
           </div>
-          <TimeRangeToggle value={range} onChange={setRange} />
+          <TimeRangeToggle value={range} onChange={handleRangeChange} />
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
@@ -583,28 +566,39 @@ export default function ZoneReportsPage() {
             <span className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
               Meters
             </span>
-            <details className="group">
+            <details ref={meterFilterRef} className="group">
               <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                 <span className="truncate">
-                  {meterIds.length === 0
-                    ? "All meters"
-                    : `${meterIds.length} meters selected`}
+                  {allMetersSelected
+                    ? `All meters (${meters.length})`
+                    : meterIds.length === 0
+                      ? "No meters selected"
+                      : `${meterIds.length} of ${meters.length} meters`}
                 </span>
                 <span
                   aria-hidden="true"
                   className="text-[var(--text-muted)] transition group-open:rotate-180"
                 >
-                  ⌄
+                  &#9662;
                 </span>
               </summary>
               <div className="absolute left-0 top-full z-20 mt-2 max-h-72 w-full min-w-60 overflow-y-auto rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2 shadow-[var(--shadow-md)]">
-                <button
-                  type="button"
-                  onClick={() => setMeterIds([])}
-                  className="mb-1 w-full rounded-md px-2 py-2 text-left text-sm font-medium text-[var(--accent-text)] hover:bg-[var(--bg-subtle)]"
-                >
-                  All meters
-                </button>
+                <label className="mb-1 flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]">
+                  <input
+                    type="checkbox"
+                    checked={allMetersSelected}
+                    disabled={meters.length === 0}
+                    onChange={(event) => {
+                      setAllMetersSelected(event.target.checked);
+                      setMeterIds([]);
+                    }}
+                    className="h-4 w-4 accent-[var(--accent)]"
+                  />
+                  <span>All meters</span>
+                  <span className="ml-auto text-xs font-normal text-[var(--text-secondary)]">
+                    {meters.length}
+                  </span>
+                </label>
                 <div className="border-t border-[var(--border-subtle)] pt-1">
                   {meters.map((meter) => (
                     <label
@@ -613,13 +607,32 @@ export default function ZoneReportsPage() {
                     >
                       <input
                         type="checkbox"
-                        checked={meterIds.includes(meter.id)}
+                        checked={
+                          allMetersSelected || meterIds.includes(meter.id)
+                        }
                         onChange={(event) => {
-                          setMeterIds((current) =>
-                            event.target.checked
-                              ? [...current, meter.id]
-                              : current.filter((id) => id !== meter.id),
-                          );
+                          if (allMetersSelected && !event.target.checked) {
+                            setAllMetersSelected(false);
+                            setMeterIds(
+                              meters
+                                .filter((item) => item.id !== meter.id)
+                                .map((item) => item.id),
+                            );
+                            return;
+                          }
+
+                          const nextMeterIds = event.target.checked
+                            ? [...meterIds, meter.id]
+                            : meterIds.filter((id) => id !== meter.id);
+                          if (
+                            nextMeterIds.length === meters.length &&
+                            meters.length > 0
+                          ) {
+                            setAllMetersSelected(true);
+                            setMeterIds([]);
+                          } else {
+                            setMeterIds(nextMeterIds);
+                          }
                         }}
                         className="h-4 w-4 accent-[var(--accent)]"
                       />
@@ -666,7 +679,7 @@ export default function ZoneReportsPage() {
           className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 text-sm text-[var(--text-secondary)]"
           role="status"
         >
-          Loading report data…
+          Loading report data...
         </div>
       ) : (
         <>
