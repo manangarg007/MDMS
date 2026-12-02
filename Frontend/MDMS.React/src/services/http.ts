@@ -41,6 +41,42 @@ http.interceptors.request.use(applyZoneApiScope);
  */
 export const backendHttp = createHttpClient(BACKEND_API_BASE_URL);
 
+interface ProblemDetailsBody {
+  readonly title?: string;
+  readonly detail?: string;
+  readonly status?: number;
+}
+
+function extractApiErrorMessage(error: AxiosError): string {
+  const data: unknown = error.response?.data;
+  if (typeof data === "object" && data !== null) {
+    const problem = data as ProblemDetailsBody;
+    if (typeof problem.detail === "string" && problem.detail.trim().length > 0) {
+      return problem.detail;
+    }
+    if (typeof problem.title === "string" && problem.title.trim().length > 0) {
+      return problem.title;
+    }
+  }
+  return error.message || "HTTP request failed";
+}
+
+function toApiClientError(error: unknown): ApiClientError {
+  if (error instanceof ApiClientError) {
+    return error;
+  }
+  if (error instanceof AxiosError) {
+    return new ApiClientError(
+      extractApiErrorMessage(error),
+      error.response?.status,
+      error.response?.data,
+    );
+  }
+  return error instanceof Error
+    ? new ApiClientError(error.message)
+    : new ApiClientError("Unknown HTTP error");
+}
+
 export async function getJson<T>(
   url: string,
   config?: AxiosRequestConfig,
@@ -50,14 +86,23 @@ export async function getJson<T>(
     const response = await client.get<T>(url, config);
     return response.data;
   } catch (error: unknown) {
-    if (error instanceof AxiosError) {
-      throw new ApiClientError(
-        error.message || "HTTP request failed",
-        error.response?.status,
-        error.response?.data,
-      );
+    throw toApiClientError(error);
+  }
+}
+
+export async function getJsonOrNull<T>(
+  url: string,
+  config?: AxiosRequestConfig,
+  client: AxiosInstance = backendHttp,
+): Promise<T | null> {
+  try {
+    const response = await client.get<T>(url, config);
+    return response.data;
+  } catch (error: unknown) {
+    if (error instanceof AxiosError && error.response?.status === 404) {
+      return null;
     }
-    throw error instanceof Error ? error : new ApiClientError("Unknown HTTP error");
+    throw toApiClientError(error);
   }
 }
 

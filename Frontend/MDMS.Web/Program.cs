@@ -16,12 +16,17 @@ if (string.IsNullOrWhiteSpace(apiBaseUrl) ||
         "appsettings.Development.json or through the ApiSettings__BaseUrl environment variable.");
 }
 
-builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>("MDMS.API", client =>
+void ConfigureMdmsApiClient(HttpClient client)
 {
     client.BaseAddress = parsedApiBaseUri;
     client.Timeout = TimeSpan.FromSeconds(30);
     client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-});
+}
+
+builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>("MDMS.API", ConfigureMdmsApiClient);
+builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>(ConfigureMdmsApiClient);
+builder.Services.AddHttpClient<ICustomersApiClient, CustomersApiClient>(ConfigureMdmsApiClient);
+builder.Services.AddHttpClient<IMetersApiClient, MetersApiClient>(ConfigureMdmsApiClient);
 
 var app = builder.Build();
 
