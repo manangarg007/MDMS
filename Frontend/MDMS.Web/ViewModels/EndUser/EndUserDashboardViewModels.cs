@@ -1,0 +1,104 @@
+using System.Globalization;
+using MDMS.Web.Models.Api;
+using MDMS.Web.ViewModels.Shared;
+
+namespace MDMS.Web.ViewModels.EndUser;
+
+public sealed record EndUserDashboardPageViewModel(
+    string DataUrl,
+    string InitialRange,
+    IReadOnlyList<StatCardViewModel> StatCards,
+    ChartCardViewModel ConsumptionChart,
+    TimeRangeToggleViewModel RangeToggle)
+{
+    public static EndUserDashboardPageViewModel CreateLoading(string dataUrl)
+    {
+        var ranges = new[]
+        {
+            new TimeRangeOptionViewModel("day", "Day"),
+            new TimeRangeOptionViewModel("week", "Week"),
+            new TimeRangeOptionViewModel("month", "Month"),
+            new TimeRangeOptionViewModel("year", "Year")
+        };
+
+        return new EndUserDashboardPageViewModel(
+            dataUrl,
+            "month",
+            [
+                new StatCardViewModel("Current consumption", "—", "Loading"),
+                new StatCardViewModel("This month's bill", "—", "Loading"),
+                new StatCardViewModel("Outstanding balance", "—", "Loading"),
+                new StatCardViewModel("Last payment", "—", "Loading")
+            ],
+            new ChartCardViewModel(
+                "end-user-consumption-chart",
+                "Consumption overview",
+                ChartKind.Line,
+                [],
+                [new ChartDatasetViewModel("Consumption (kWh)", [])]),
+            new TimeRangeToggleViewModel("end-user-consumption-range", ranges, "month"));
+    }
+}
+
+public sealed record EndUserDashboardDataViewModel(
+    string CustomerName,
+    string Today,
+    string ZoneName,
+    string LastSynced,
+    string SourceMeterNumber,
+    IReadOnlyList<StatCardViewModel> StatCards,
+    string Range,
+    IReadOnlyList<string> Labels,
+    IReadOnlyList<decimal> Values)
+{
+    private static readonly CultureInfo DisplayCulture = CultureInfo.GetCultureInfo("en-IN");
+
+    public static EndUserDashboardDataViewModel FromApi(
+        EndUserDashboardApiDto dashboard,
+        string range)
+    {
+        var dueDate = dashboard.CurrentMonthBillDueDate is { } due
+            ? $"Due {due.ToString("d MMM yyyy", DisplayCulture)}"
+            : "Due date unavailable";
+        var lastPaymentValue = dashboard.LastPaymentAmount is { } amount
+            ? FormatCurrency(amount)
+            : "No payment recorded";
+        var lastPaymentHint = dashboard.LastPaymentAmount.HasValue
+            ? dashboard.LastPaymentDate is { } paidOn
+                ? $"Paid on {paidOn.ToString("d MMM yyyy", DisplayCulture)}"
+                : "Payment date unavailable"
+            : null;
+
+        var statCards = new[]
+        {
+            new StatCardViewModel(
+                "Current consumption",
+                $"{dashboard.CurrentConsumptionKwh.ToString("N1", DisplayCulture)} kWh"),
+            new StatCardViewModel(
+                "This month's bill",
+                FormatCurrency(dashboard.CurrentMonthBillAmount),
+                dueDate),
+            new StatCardViewModel(
+                "Outstanding balance",
+                FormatCurrency(dashboard.OutstandingBalance)),
+            new StatCardViewModel(
+                "Last payment",
+                lastPaymentValue,
+                lastPaymentHint)
+        };
+
+        var trend = dashboard.ConsumptionTrend ?? [];
+        return new EndUserDashboardDataViewModel(
+            dashboard.CustomerName,
+            DateOnly.FromDateTime(DateTime.Today).ToString("D", DisplayCulture),
+            dashboard.ZoneName,
+            dashboard.LastSyncedAtUtc?.ToLocalTime().ToString("g", DisplayCulture) ?? "Not available",
+            dashboard.SourceMeterNumber,
+            statCards,
+            range,
+            trend.Select(point => point.Label).ToArray(),
+            trend.Select(point => point.Value).ToArray());
+    }
+
+    private static string FormatCurrency(decimal value) => value.ToString("C", DisplayCulture);
+}
