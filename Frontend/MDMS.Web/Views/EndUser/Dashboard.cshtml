@@ -1,2 +1,83 @@
-@{ ViewData["Title"] = "Dashboard"; }
-<h1 class="page-title">Dashboard</h1>
+@model EndUserDashboardPageViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel("Dashboard", "Your electricity usage and account summary."))
+
+<div data-end-user-dashboard data-data-url="@Model.DataUrl" data-initial-range="@Model.InitialRange">
+    <div id="dashboard-loading">
+        @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading your dashboard", SkeletonRows: 4))
+    </div>
+
+    <section id="dashboard-load-error" class="component-state component-error-state" role="alert" hidden>
+        <span class="component-state-mark" aria-hidden="true">!</span>
+        <h2>Unable to load dashboard</h2>
+        <p data-dashboard-error-message>The dashboard data could not be loaded.</p>
+        <button class="btn btn-sm btn-outline-primary" type="button" data-dashboard-retry>Retry</button>
+    </section>
+
+    <div id="dashboard-content" hidden>
+        <section class="dashboard-welcome" aria-labelledby="dashboard-welcome-title">
+            <div>
+                <p class="dashboard-eyebrow">Welcome</p>
+                <h2 id="dashboard-welcome-title"><span data-dashboard-field="customerName">—</span></h2>
+                <p class="dashboard-date" data-dashboard-field="today">—</p>
+            </div>
+            <dl class="dashboard-welcome-details">
+                <div>
+                    <dt>Zone</dt>
+                    <dd data-dashboard-field="zoneName">—</dd>
+                </div>
+                <div>
+                    <dt>Source meter</dt>
+                    <dd data-dashboard-field="sourceMeterNumber">—</dd>
+                </div>
+                <div>
+                    <dt>Last synced</dt>
+                    <dd data-dashboard-field="lastSynced">—</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section aria-label="Account summary">
+            <div id="dashboard-stat-cards" class="component-stat-grid">
+                @foreach (var card in Model.StatCards)
+                {
+                    @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", card)
+                }
+            </div>
+        </section>
+
+        <section class="dashboard-quick-actions" aria-labelledby="dashboard-quick-actions-title">
+            <h2 id="dashboard-quick-actions-title">Quick actions</h2>
+            <div class="dashboard-quick-action-list">
+                <a class="btn btn-primary" href="/user/bills">Pay Bill</a>
+                <a class="btn btn-outline-primary" href="/user/bills">View Bill History</a>
+                <a class="btn btn-outline-primary" href="/user/meter-data">View Detailed Usage</a>
+                <a class="btn btn-outline-primary" href="/user/alerts">Manage Notifications</a>
+            </div>
+        </section>
+
+        <section class="dashboard-consumption" aria-labelledby="dashboard-consumption-title">
+            <div class="component-chart-toolbar">
+                <div>
+                    <h2 class="gallery-section-title" id="dashboard-consumption-title">Consumption overview</h2>
+                    <p class="component-note">Consumption values are provided by the Backend for the selected range.</p>
+                </div>
+                @await Html.PartialAsync("~/Views/Shared/Partials/_TimeRangeToggle.cshtml", Model.RangeToggle)
+            </div>
+
+            <div id="consumption-chart-status" class="dashboard-chart-status" role="status" aria-live="polite" hidden>
+                <span data-chart-status-message></span>
+                <button class="btn btn-sm btn-outline-primary" type="button" data-consumption-retry hidden>Retry</button>
+            </div>
+
+            @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", Model.ConsumptionChart)
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/end-user-dashboard.js" asp-append-version="true"></script>
+}
