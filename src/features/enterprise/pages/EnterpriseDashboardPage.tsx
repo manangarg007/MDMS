@@ -1,6 +1,6 @@
-import axios from 'axios';
-import { useCallback, useEffect, useId, useState } from 'react';
-import { Link } from 'react-router-dom';
+import axios from "axios";
+import { useCallback, useEffect, useId, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Area,
   AreaChart,
@@ -10,7 +10,7 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts';
+} from "recharts";
 import {
   ChartCard,
   ChartWrapper,
@@ -19,19 +19,31 @@ import {
   StatCard,
   StatusBadge,
   TimeRangeToggle,
-} from '../../../shared/components';
-import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
-import { EnterpriseZoneMap } from '../components/EnterpriseZoneMap';
-import type { Alert, ChartSeriesPoint, TimeRange } from '../../../shared/types';
+} from "../../../shared/components";
+import { Skeleton, SkeletonCard } from "../../../shared/components/loading";
+import { EnterpriseZoneMap } from "../components/EnterpriseZoneMap";
+import type { Alert, ChartSeriesPoint, TimeRange } from "../../../shared/types";
+import type {
+  ZoneConsumptionPeriod,
+  ZoneConsumptionTotal,
+} from "../../../shared/utils/chartGrouping";
 import {
   getEnterpriseConsumptionTrend,
   getEnterpriseDashboardOverview,
+  getEnterpriseZoneConsumptionHeatmap,
   getEnterpriseZoneComparison,
-} from '../services';
-import type { EnterpriseDashboardOverview, ZoneComparisonItem } from '../types';
+} from "../services";
+import type { EnterpriseDashboardOverview, ZoneComparisonItem } from "../types";
 
 function formatKwh(value: number): string {
-  return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(value)} kWh`;
+  return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value)} kWh`;
+}
+
+function formatExactKwh(value: number): string {
+  return `${new Intl.NumberFormat("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value)} kWh`;
 }
 
 function formatRelativeTime(isoString: string): string {
@@ -107,19 +119,46 @@ export function OrgConsumptionChart({ points }: OrgConsumptionChartProps) {
   return (
     <ChartWrapper height={260}>
       {(theme) => (
-        <AreaChart data={points} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
+        <AreaChart
+          data={points}
+          margin={{ top: 4, right: 8, left: 8, bottom: 0 }}
+        >
           <defs>
-            <linearGradient id={`${gradientId}-fill`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient
+              id={`${gradientId}-fill`}
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
               <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.25} />
               <stop offset="95%" stopColor="var(--accent)" stopOpacity={0.03} />
             </linearGradient>
-            <linearGradient id={`${gradientId}-prev`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="var(--text-muted)" stopOpacity={0.15} />
-              <stop offset="95%" stopColor="var(--text-muted)" stopOpacity={0} />
+            <linearGradient
+              id={`${gradientId}-prev`}
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
+              <stop
+                offset="5%"
+                stopColor="var(--text-muted)"
+                stopOpacity={0.15}
+              />
+              <stop
+                offset="95%"
+                stopColor="var(--text-muted)"
+                stopOpacity={0}
+              />
             </linearGradient>
           </defs>
 
-          <CartesianGrid strokeDasharray="3 3" stroke={theme.gridColor} vertical={false} />
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke={theme.gridColor}
+            vertical={false}
+          />
 
           <XAxis
             dataKey="label"
@@ -132,7 +171,9 @@ export function OrgConsumptionChart({ points }: OrgConsumptionChartProps) {
             tick={{ fill: theme.axisColor, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
-            tickFormatter={(v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v))}
+            tickFormatter={(v: number) =>
+              v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v)
+            }
             width={48}
           />
 
@@ -140,7 +181,7 @@ export function OrgConsumptionChart({ points }: OrgConsumptionChartProps) {
             contentStyle={theme.tooltipContentStyle}
             labelStyle={theme.tooltipLabelStyle}
             itemStyle={theme.tooltipItemStyle}
-            formatter={(value) => [formatKwh(Number(value)), '']}
+            formatter={(value) => [formatKwh(Number(value)), ""]}
           />
 
           <Area
@@ -163,7 +204,7 @@ export function OrgConsumptionChart({ points }: OrgConsumptionChartProps) {
             strokeWidth={2}
             fill={`url(#${gradientId}-fill)`}
             dot={false}
-            activeDot={{ r: 4, fill: 'var(--accent)' }}
+            activeDot={{ r: 4, fill: "var(--accent)" }}
           />
         </AreaChart>
       )}
@@ -189,8 +230,15 @@ function ZoneComparisonChart({ items }: ZoneComparisonChartProps) {
   return (
     <ChartWrapper height={260}>
       {(theme) => (
-        <BarChart data={items} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke={theme.gridColor} vertical={false} />
+        <BarChart
+          data={items}
+          margin={{ top: 4, right: 8, left: 8, bottom: 0 }}
+        >
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke={theme.gridColor}
+            vertical={false}
+          />
           <XAxis
             dataKey="zoneName"
             tick={{ fill: theme.axisColor, fontSize: 11 }}
@@ -201,14 +249,16 @@ function ZoneComparisonChart({ items }: ZoneComparisonChartProps) {
             tick={{ fill: theme.axisColor, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
-            tickFormatter={(v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v))}
+            tickFormatter={(v: number) =>
+              v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v)
+            }
             width={48}
           />
           <Tooltip
             contentStyle={theme.tooltipContentStyle}
             labelStyle={theme.tooltipLabelStyle}
             itemStyle={theme.tooltipItemStyle}
-            formatter={(value) => [formatKwh(Number(value)), 'Consumption']}
+            formatter={(value) => [formatKwh(Number(value)), "Consumption"]}
           />
           <Bar
             dataKey="consumptionKwh"
@@ -222,6 +272,95 @@ function ZoneComparisonChart({ items }: ZoneComparisonChartProps) {
   );
 }
 
+interface ZoneConsumptionHeatMapProps {
+  zones: ZoneConsumptionTotal[];
+  period: ZoneConsumptionPeriod;
+}
+
+function ZoneConsumptionHeatMap({
+  zones,
+  period,
+}: ZoneConsumptionHeatMapProps) {
+  if (zones.length === 0) {
+    return (
+      <EmptyState
+        title="No zone readings for this period"
+        description={`No meter readings are available for ${period === "month" ? "this month" : "this year"}.`}
+        className="min-h-44"
+      />
+    );
+  }
+
+  const highestConsumption = Math.max(
+    ...zones.map((zone) => zone.consumptionKwh),
+  );
+  const orderedZones = [...zones].sort(
+    (left, right) => right.consumptionKwh - left.consumptionKwh,
+  );
+
+  return (
+    <div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+        {orderedZones.map((zone, index) => {
+          const intensity =
+            highestConsumption > 0
+              ? Math.round(18 + (zone.consumptionKwh / highestConsumption) * 65)
+              : 0;
+          const tooltipId = `zone-consumption-tooltip-${index}`;
+          return (
+            <div key={zone.zoneId} className="group relative min-w-0">
+              <div
+                role="img"
+                tabIndex={0}
+                aria-label={`${zone.zoneName}: ${formatExactKwh(zone.consumptionKwh)} consumed.`}
+                aria-describedby={tooltipId}
+                className="flex min-h-24 flex-col justify-between rounded-lg border border-[var(--border-subtle)] p-3 shadow-[var(--shadow-sm)] outline-none transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                style={{
+                  backgroundColor:
+                    zone.consumptionKwh > 0
+                      ? `color-mix(in srgb, var(--accent) ${intensity}%, var(--bg-surface))`
+                      : "var(--bg-subtle)",
+                }}
+              >
+                <span className="truncate text-sm font-medium text-[var(--text-primary)]">
+                  {zone.zoneName}
+                </span>
+                <span className="mt-3 text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                  {formatExactKwh(zone.consumptionKwh)}
+                </span>
+              </div>
+              <div
+                id={tooltipId}
+                role="tooltip"
+                className="pointer-events-none absolute bottom-[calc(100%+0.5rem)] left-1/2 z-10 w-max max-w-56 -translate-x-1/2 rounded-md bg-[var(--text-primary)] px-3 py-2 text-xs font-medium text-[var(--bg-surface)] opacity-0 shadow-[var(--shadow-md)] transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+              >
+                {zone.zoneName} ({zone.zoneId}):{" "}
+                {formatExactKwh(zone.consumptionKwh)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div
+        role="img"
+        aria-label="Consumption intensity scale from lower to higher"
+        className="mt-4 flex items-center gap-3 text-xs text-[var(--text-secondary)]"
+      >
+        <span>Lower</span>
+        <span
+          aria-hidden="true"
+          className="h-2.5 flex-1 rounded-full"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, var(--bg-subtle), color-mix(in srgb, var(--accent) 83%, var(--bg-surface)))",
+          }}
+        />
+        <span>Higher</span>
+      </div>
+    </div>
+  );
+}
+
 interface CriticalAlertRowProps {
   alert: Alert;
 }
@@ -231,7 +370,9 @@ function CriticalAlertRow({ alert }: CriticalAlertRowProps) {
     <li className="flex flex-col gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="truncate text-sm font-medium text-[var(--text-primary)]">{alert.title}</p>
+          <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+            {alert.title}
+          </p>
           {alert.zoneName || alert.zoneId ? (
             <span className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
               {alert.zoneName ?? alert.zoneId}
@@ -239,7 +380,9 @@ function CriticalAlertRow({ alert }: CriticalAlertRowProps) {
           ) : null}
         </div>
         <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
-          {alert.meterNumber ?? alert.meterId ? `Meter ${alert.meterNumber ?? alert.meterId} · ` : ''}
+          {(alert.meterNumber ?? alert.meterId)
+            ? `Meter ${alert.meterNumber ?? alert.meterId} · `
+            : ""}
           {alert.message}
         </p>
       </div>
@@ -256,15 +399,29 @@ function CriticalAlertRow({ alert }: CriticalAlertRowProps) {
 }
 
 export default function EnterpriseDashboardPage() {
-  const [overview, setOverview] = useState<EnterpriseDashboardOverview | null>(null);
+  const [overview, setOverview] = useState<EnterpriseDashboardOverview | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
 
-  const [chartRange, setChartRange] = useState<TimeRange>('month');
+  const [chartRange, setChartRange] = useState<TimeRange>("month");
   const [trendPoints, setTrendPoints] = useState<ChartSeriesPoint[]>([]);
-  const [zoneComparison, setZoneComparison] = useState<ZoneComparisonItem[]>([]);
+  const [zoneComparison, setZoneComparison] = useState<ZoneComparisonItem[]>(
+    [],
+  );
   const [chartLoading, setChartLoading] = useState(false);
+  const [heatmapPeriod, setHeatmapPeriod] =
+    useState<ZoneConsumptionPeriod>("month");
+  const [heatmapData, setHeatmapData] = useState<
+    Record<ZoneConsumptionPeriod, ZoneConsumptionTotal[]>
+  >({
+    month: [],
+    year: [],
+  });
+  const [heatmapLoading, setHeatmapLoading] = useState(true);
+  const [heatmapError, setHeatmapError] = useState<string | null>(null);
 
   const handleRetry = useCallback(() => {
     setReloadCount((prev) => prev + 1);
@@ -279,12 +436,15 @@ export default function EnterpriseDashboardPage() {
       setError(null);
 
       try {
-        const data = await getEnterpriseDashboardOverview('month', controller.signal);
+        const data = await getEnterpriseDashboardOverview(
+          "month",
+          controller.signal,
+        );
         if (!cancelled) {
           setOverview(data);
           setTrendPoints(data.consumptionTrend);
           setZoneComparison(data.zoneComparison);
-          setChartRange('month');
+          setChartRange("month");
         }
       } catch (err: unknown) {
         if (cancelled || axios.isCancel(err) || controller.signal.aborted) {
@@ -293,7 +453,7 @@ export default function EnterpriseDashboardPage() {
         const message =
           err instanceof Error
             ? err.message
-            : 'Unable to load enterprise dashboard metrics. Check that JSON Server is running.';
+            : "Unable to load enterprise dashboard metrics. Check that JSON Server is running.";
         setError(message);
       } finally {
         if (!cancelled) {
@@ -312,7 +472,11 @@ export default function EnterpriseDashboardPage() {
 
   useEffect(() => {
     if (!overview) return;
-    if (chartRange === 'month' && trendPoints.length > 0 && zoneComparison.length > 0) {
+    if (
+      chartRange === "month" &&
+      trendPoints.length > 0 &&
+      zoneComparison.length > 0
+    ) {
       return;
     }
 
@@ -348,6 +512,38 @@ export default function EnterpriseDashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chartRange]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
+    async function loadHeatmapData() {
+      setHeatmapLoading(true);
+      setHeatmapError(null);
+      try {
+        const data = await getEnterpriseZoneConsumptionHeatmap(
+          controller.signal,
+        );
+        if (!cancelled) setHeatmapData(data);
+      } catch (err: unknown) {
+        if (cancelled || controller.signal.aborted || axios.isCancel(err))
+          return;
+        setHeatmapError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load zone consumption readings.",
+        );
+      } finally {
+        if (!cancelled) setHeatmapLoading(false);
+      }
+    }
+
+    void loadHeatmapData();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [reloadCount]);
+
   if (loading) {
     return <EnterpriseDashboardSkeleton />;
   }
@@ -371,8 +567,10 @@ export default function EnterpriseDashboardPage() {
 
         <EmptyState
           title="Could not load enterprise dashboard"
-          description={error ?? 'No enterprise metrics were returned from the server.'}
-          action={{ label: 'Try Again', onClick: handleRetry }}
+          description={
+            error ?? "No enterprise metrics were returned from the server."
+          }
+          action={{ label: "Try Again", onClick: handleRetry }}
         />
       </section>
     );
@@ -380,7 +578,9 @@ export default function EnterpriseDashboardPage() {
 
   const { kpis, recentCriticalAlerts } = overview;
   const activeRatio =
-    kpis.totalMeters > 0 ? Math.round((kpis.activeMeters / kpis.totalMeters) * 100) : 0;
+    kpis.totalMeters > 0
+      ? Math.round((kpis.activeMeters / kpis.totalMeters) * 100)
+      : 0;
   return (
     <section className="space-y-6">
       <PageHeader
@@ -391,7 +591,7 @@ export default function EnterpriseDashboardPage() {
           kpis.criticalAlerts > 0 ? (
             <StatusBadge
               status="critical"
-              label={`${kpis.criticalAlerts} Critical Alert${kpis.criticalAlerts === 1 ? '' : 's'}`}
+              label={`${kpis.criticalAlerts} Critical Alert${kpis.criticalAlerts === 1 ? "" : "s"}`}
             />
           ) : (
             <StatusBadge status="active" label="All Systems Nominal" />
@@ -421,8 +621,17 @@ export default function EnterpriseDashboardPage() {
           value={kpis.totalZones}
           description={`${kpis.activeZones} active · ${kpis.totalUsers} users`}
           icon={
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
-              <path d="M3 9l9-6 9 6v11a1 1 0 01-1 1H4a1 1 0 01-1-1V9z" strokeLinejoin="round" />
+            <svg
+              className="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+            >
+              <path
+                d="M3 9l9-6 9 6v11a1 1 0 01-1 1H4a1 1 0 01-1-1V9z"
+                strokeLinejoin="round"
+              />
               <path d="M9 21V12h6v9" strokeLinejoin="round" />
             </svg>
           }
@@ -433,12 +642,18 @@ export default function EnterpriseDashboardPage() {
           value={kpis.totalMeters}
           trend={{
             value: `${activeRatio}% active`,
-            direction: activeRatio >= 80 ? 'up' : 'flat',
-            tone: activeRatio >= 80 ? 'positive' : 'neutral',
+            direction: activeRatio >= 80 ? "up" : "flat",
+            tone: activeRatio >= 80 ? "positive" : "neutral",
             description: `${kpis.activeMeters} active · ${kpis.tamperedMeters} tampered`,
           }}
           icon={
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
+            <svg
+              className="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+            >
               <circle cx="12" cy="12" r="9" />
               <path d="M12 12l4-3M12 7v2" strokeLinecap="round" />
             </svg>
@@ -450,8 +665,18 @@ export default function EnterpriseDashboardPage() {
           value={kpis.criticalAlerts}
           description="Across all distribution zones"
           icon={
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
-              <path d="M6 4h12M6 9h12M9 4c3 0 5 2 5 5s-2 5-5 5H6l8 7" strokeLinecap="round" strokeLinejoin="round" />
+            <svg
+              className="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+            >
+              <path
+                d="M6 4h12M6 9h12M9 4c3 0 5 2 5 5s-2 5-5 5H6l8 7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           }
         />
@@ -461,7 +686,9 @@ export default function EnterpriseDashboardPage() {
         <ChartCard
           title="Enterprise Consumption Trend"
           description={`Total usage across all meters (${chartRange}).`}
-          actions={<TimeRangeToggle value={chartRange} onChange={setChartRange} />}
+          actions={
+            <TimeRangeToggle value={chartRange} onChange={setChartRange} />
+          }
         >
           {chartLoading ? (
             <Skeleton className="h-[260px] w-full rounded-lg" />
@@ -497,6 +724,41 @@ export default function EnterpriseDashboardPage() {
         description="Hover over or select a zone marker to view users, this month's consumption, and critical alerts."
       >
         <EnterpriseZoneMap zones={zoneComparison} />
+      </ChartCard>
+
+      <ChartCard
+        title="Zone Consumption Heat Map"
+        description={`Compare each zone's total meter consumption for ${heatmapPeriod === "month" ? "this month" : "this year"}.`}
+        actions={
+          <TimeRangeToggle
+            value={heatmapPeriod}
+            onChange={(period) => {
+              if (period === "month" || period === "year")
+                setHeatmapPeriod(period);
+            }}
+            options={[
+              { value: "month", label: "This Month" },
+              { value: "year", label: "This Year" },
+            ]}
+            ariaLabel="Select zone heat map period"
+          />
+        }
+      >
+        {heatmapLoading ? (
+          <Skeleton className="h-48 w-full rounded-lg" />
+        ) : heatmapError ? (
+          <EmptyState
+            title="Could not load zone consumption"
+            description={heatmapError}
+            action={{ label: "Retry", onClick: handleRetry }}
+            className="min-h-44"
+          />
+        ) : (
+          <ZoneConsumptionHeatMap
+            zones={heatmapData[heatmapPeriod]}
+            period={heatmapPeriod}
+          />
+        )}
       </ChartCard>
 
       <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]">

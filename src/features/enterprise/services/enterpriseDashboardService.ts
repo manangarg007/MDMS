@@ -1,6 +1,8 @@
 import http from '../../../services/http';
 import { buildReadingChartPoints, getMeterReadings } from '../../../services/readingAnalytics';
 import { fetchJsonServerPage } from '../../../services/tableQuery';
+import { REFERENCE_DATE } from '../../../shared/config/demo';
+import { sumReadingsByZone } from '../../../shared/utils/chartGrouping';
 import type {
   Alert,
   Bill,
@@ -9,12 +11,16 @@ import type {
   TimeRange,
   User,
   Zone,
-} from '../../../shared/types';
+} from "../../../shared/types";
+import type {
+  ZoneConsumptionPeriod,
+  ZoneConsumptionTotal,
+} from '../../../shared/utils/chartGrouping';
 import type {
   EnterpriseDashboardOverview,
   EnterpriseKpiSummary,
   ZoneComparisonItem,
-} from '../types';
+} from "../types";
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -22,7 +28,7 @@ function round2(value: number): number {
 
 function isTamperAlert(alert: Alert): boolean {
   const haystack = `${alert.title} ${alert.message}`.toLowerCase();
-  return haystack.includes('tamper');
+  return haystack.includes("tamper");
 }
 
 function computeMonthlyRevenue(bills: Bill[]): {
@@ -48,7 +54,7 @@ function computeMonthlyRevenue(bills: Bill[]): {
   for (const bill of bills) {
     if (bill.month !== latestMonth) continue;
     monthlyRevenue += bill.amount;
-    if (bill.status === 'paid') {
+    if (bill.status === "paid") {
       paidRevenue += bill.amount;
     } else {
       outstandingRevenue += bill.amount;
@@ -63,7 +69,7 @@ function computeMonthlyRevenue(bills: Bill[]): {
 }
 
 export async function getEnterpriseConsumptionTrend(
-  range: TimeRange = 'month',
+  range: TimeRange = "month",
   signal?: AbortSignal,
 ): Promise<ChartSeriesPoint[]> {
   const metersResponse = await http.get<Meter[]>('/meters', { signal });
@@ -77,14 +83,15 @@ export async function getEnterpriseConsumptionTrend(
 export async function getEnterpriseKpiSummary(
   signal?: AbortSignal,
 ): Promise<EnterpriseKpiSummary> {
-  const [zonesRes, metersRes, usersRes, alertsRes, billsRes, monthTrend] = await Promise.all([
-    http.get<Zone[]>('/zones', { signal }),
-    http.get<Meter[]>('/meters', { signal }),
-    http.get<User[]>('/users', { signal }),
-    http.get<Alert[]>('/alerts', { signal }),
-    http.get<Bill[]>('/bills', { signal }),
-    getEnterpriseConsumptionTrend('month', signal),
-  ]);
+  const [zonesRes, metersRes, usersRes, alertsRes, billsRes, monthTrend] =
+    await Promise.all([
+      http.get<Zone[]>("/zones", { signal }),
+      http.get<Meter[]>("/meters", { signal }),
+      http.get<User[]>("/users", { signal }),
+      http.get<Alert[]>("/alerts", { signal }),
+      http.get<Bill[]>("/bills", { signal }),
+      getEnterpriseConsumptionTrend("month", signal),
+    ]);
 
   const zones = zonesRes.data;
   const meters = metersRes.data;
@@ -94,21 +101,21 @@ export async function getEnterpriseKpiSummary(
 
   let activeZones = 0;
   for (const zone of zones) {
-    if (zone.status === 'active') activeZones += 1;
+    if (zone.status === "active") activeZones += 1;
   }
 
   let activeMeters = 0;
   let inactiveMeters = 0;
   let maintenanceMeters = 0;
   for (const meter of meters) {
-    if (meter.status === 'active') activeMeters += 1;
-    else if (meter.status === 'deactivated') inactiveMeters += 1;
-    else if (meter.status === 'maintenance') maintenanceMeters += 1;
+    if (meter.status === "active") activeMeters += 1;
+    else if (meter.status === "deactivated") inactiveMeters += 1;
+    else if (meter.status === "maintenance") maintenanceMeters += 1;
   }
 
   let activeUsers = 0;
   for (const user of users) {
-    if (user.status === 'active') activeUsers += 1;
+    if (user.status === "active") activeUsers += 1;
   }
 
   const tamperedMeterIds = new Set<string>();
@@ -117,16 +124,16 @@ export async function getEnterpriseKpiSummary(
   let pendingAlerts = 0;
 
   for (const alert of alerts) {
-    if (alert.status !== 'resolved') {
+    if (alert.status !== "resolved") {
       openAlerts += 1;
-      if (alert.severity === 'critical') {
+      if (alert.severity === "critical") {
         criticalAlerts += 1;
       }
       if (alert.meterId && isTamperAlert(alert)) {
         tamperedMeterIds.add(alert.meterId);
       }
     }
-    if (alert.status === 'pending') {
+    if (alert.status === "pending") {
       pendingAlerts += 1;
     }
   }
@@ -138,7 +145,8 @@ export async function getEnterpriseKpiSummary(
     previousMonthlyConsumptionKwh += point.previousValue ?? 0;
   }
 
-  const { monthlyRevenue, paidRevenue, outstandingRevenue } = computeMonthlyRevenue(bills);
+  const { monthlyRevenue, paidRevenue, outstandingRevenue } =
+    computeMonthlyRevenue(bills);
 
   return {
     totalZones: zones.length,
@@ -162,14 +170,14 @@ export async function getEnterpriseKpiSummary(
 }
 
 export async function getEnterpriseZoneComparison(
-  range: TimeRange = 'month',
+  range: TimeRange = "month",
   signal?: AbortSignal,
 ): Promise<ZoneComparisonItem[]> {
   const [zonesRes, metersRes, usersRes, alertsRes] = await Promise.all([
-    http.get<Zone[]>('/zones', { signal }),
-    http.get<Meter[]>('/meters', { signal }),
-    http.get<User[]>('/users', { signal }),
-    http.get<Alert[]>('/alerts', { signal }),
+    http.get<Zone[]>("/zones", { signal }),
+    http.get<Meter[]>("/meters", { signal }),
+    http.get<User[]>("/users", { signal }),
+    http.get<Alert[]>("/alerts", { signal }),
   ]);
   const readings = await getMeterReadings(metersRes.data.map((meter) => meter.id), signal);
   const meterZone = new Map(metersRes.data.map((meter) => [meter.id, meter.zoneId]));
@@ -183,11 +191,15 @@ export async function getEnterpriseZoneComparison(
   }
 
   return zonesRes.data.map((zone) => {
-    const zoneMeters = metersRes.data.filter((meter) => meter.zoneId === zone.id);
-    const activeMeters = zoneMeters.filter((meter) => meter.status === 'active').length;
+    const zoneMeters = metersRes.data.filter(
+      (meter) => meter.zoneId === zone.id,
+    );
+    const activeMeters = zoneMeters.filter(
+      (meter) => meter.status === "active",
+    ).length;
     const zoneUsers = usersRes.data.filter((user) => user.zoneId === zone.id);
     const zoneAlerts = alertsRes.data.filter(
-      (alert) => alert.zoneId === zone.id && alert.status !== 'resolved',
+      (alert) => alert.zoneId === zone.id && alert.status !== "resolved",
     );
     const tamperedMeterIds = new Set(
       zoneAlerts
@@ -216,26 +228,57 @@ export async function getEnterpriseZoneComparison(
   });
 }
 
+export async function getEnterpriseZoneConsumptionHeatmap(
+  signal?: AbortSignal,
+): Promise<Record<ZoneConsumptionPeriod, ZoneConsumptionTotal[]>> {
+  const [zonesResponse, metersResponse] = await Promise.all([
+    http.get<Zone[]>('/zones', { signal }),
+    http.get<Meter[]>('/meters', { signal }),
+  ]);
+  const readings = await getMeterReadings(
+    metersResponse.data.map((meter) => meter.id),
+    signal,
+  );
+
+  return {
+    month: sumReadingsByZone(
+      zonesResponse.data,
+      metersResponse.data,
+      readings,
+      'month',
+      REFERENCE_DATE,
+    ),
+    year: sumReadingsByZone(
+      zonesResponse.data,
+      metersResponse.data,
+      readings,
+      'year',
+      REFERENCE_DATE,
+    ),
+  };
+}
+
 export async function getEnterpriseDashboardOverview(
-  range: TimeRange = 'month',
+  range: TimeRange = "month",
   signal?: AbortSignal,
 ): Promise<EnterpriseDashboardOverview> {
-  const [kpis, consumptionTrend, zoneComparison, criticalAlertsPage] = await Promise.all([
-    getEnterpriseKpiSummary(signal),
-    getEnterpriseConsumptionTrend(range, signal),
-    getEnterpriseZoneComparison(range, signal),
-    fetchJsonServerPage<Alert>(
-      '/alerts',
-      {
-        page: 1,
-        limit: 5,
-        sortBy: 'createdAt',
-        sortOrder: 'desc',
-        filters: { severity: 'critical' },
-      },
-      signal,
-    ),
-  ]);
+  const [kpis, consumptionTrend, zoneComparison, criticalAlertsPage] =
+    await Promise.all([
+      getEnterpriseKpiSummary(signal),
+      getEnterpriseConsumptionTrend(range, signal),
+      getEnterpriseZoneComparison(range, signal),
+      fetchJsonServerPage<Alert>(
+        "/alerts",
+        {
+          page: 1,
+          limit: 5,
+          sortBy: "createdAt",
+          sortOrder: "desc",
+          filters: { severity: "critical" },
+        },
+        signal,
+      ),
+    ]);
 
   return {
     kpis,
