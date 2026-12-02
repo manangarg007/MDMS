@@ -10,9 +10,22 @@ export type UpdateUserProfileInput = Partial<
   Pick<User, 'name' | 'email' | 'phone' | 'notificationPreferences'>
 >;
 
+export type UpdateUserNotificationPreferencesInput = Pick<
+  User,
+  'emailNotifications' | 'smsNotifications'
+>;
+
 export async function updateUserProfile(
   id: string,
   payload: UpdateUserProfileInput,
+): Promise<User> {
+  const response = await http.patch<User>(`/users/${encodeURIComponent(id)}`, payload);
+  return response.data;
+}
+
+export async function updateUserNotificationPreferences(
+  id: string,
+  payload: UpdateUserNotificationPreferencesInput,
 ): Promise<User> {
   const response = await http.patch<User>(`/users/${encodeURIComponent(id)}`, payload);
   return response.data;

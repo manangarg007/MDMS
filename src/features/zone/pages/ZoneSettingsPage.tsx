@@ -9,7 +9,7 @@ import {
   Toggle,
 } from '../../../shared/components';
 import type { ZoneSettings } from '../../../shared/types';
-import { useAuth } from '../../auth/AuthProvider';
+import { useAuth } from '../../auth/AuthContext';
 import { getZoneSettings, updateZoneSettings } from '../services';
 import type { UpdateZoneSettingsInput } from '../types';
 

@@ -843,7 +843,75 @@ const settings = [
 ];
 
 // ---------------------------------------------------------------------------
-// 10. Validation
+// 10. Password Reset Tokens & Dev Mailbox Mails
+// ---------------------------------------------------------------------------
+const zoneAdmin01 = users.find((u) => u.id === 'ZA01');
+const demoUser02 = users.find((u) => u.id === 'U002');
+
+const passwordResetTokens = [
+  {
+    id: 'PRT001',
+    token: 'demo-reset-valid-u002',
+    user: 'U002',
+    expiry: '2027-12-31T23:59:59.000Z',
+    used: false,
+  },
+  {
+    id: 'PRT002',
+    token: 'demo-reset-expired-u003',
+    user: 'U003',
+    expiry: '2026-11-25T10:00:00.000Z',
+    used: false,
+  },
+  {
+    id: 'PRT003',
+    token: 'demo-reset-used-u004',
+    user: 'U004',
+    expiry: '2027-12-31T23:59:59.000Z',
+    used: true,
+  },
+];
+
+const mails = [
+  {
+    id: 'MAIL001',
+    to: zoneAdmin01?.email ?? 'za01@mdms.in',
+    from: 'noreply@mdms.in',
+    subject: 'Welcome to MDMS — Your Zone Admin Credentials',
+    body: [
+      `Hello ${zoneAdmin01?.name ?? 'Zone Admin'},`,
+      '',
+      'Your Zone Admin account for Mangalore (Z01) is ready.',
+      `Login Email: ${zoneAdmin01?.email ?? 'za01@mdms.in'}`,
+      `Temporary Password: ${DEMO_PASSWORD}`,
+      '',
+      'Please sign in and update your password from your Profile page.',
+    ].join('\n'),
+    type: 'credentials',
+    createdAt: '2026-11-25T09:00:00.000Z',
+    read: true,
+  },
+  {
+    id: 'MAIL002',
+    to: demoUser02?.email ?? 'u002@mdms.in',
+    from: 'noreply@mdms.in',
+    subject: 'MDMS Password Reset Request',
+    body: [
+      `Hello ${demoUser02?.name ?? 'Customer'},`,
+      '',
+      'We received a request to reset your MDMS password.',
+      'Open the link below within 30 minutes to choose a new password:',
+      '/reset-password/demo-reset-valid-u002',
+    ].join('\n'),
+    type: 'password-reset',
+    resetUrl: '/reset-password/demo-reset-valid-u002',
+    createdAt: '2026-11-25T09:30:00.000Z',
+    read: false,
+  },
+];
+
+// ---------------------------------------------------------------------------
+// 11. Validation
 // ---------------------------------------------------------------------------
 function assert(condition, message) {
   if (!condition) {
@@ -972,14 +1040,27 @@ function validateDatabase() {
 
   assert(auditLogs.length >= 30, `Expected >= 30 auditLogs, got ${auditLogs.length}`);
   assert(settings.length === 7, `Expected 7 settings docs (6 zones + 1 enterprise), got ${settings.length}`);
+  assert(passwordResetTokens.length >= 3, `Expected >= 3 passwordResetTokens, got ${passwordResetTokens.length}`);
+  assert(mails.length >= 2, `Expected >= 2 mails, got ${mails.length}`);
 }
 
 validateDatabase();
+
+const meterIdCounter = {
+  value: meters.reduce((highest, meter) => {
+    const identifiers = [meter.id, meter.meterCode, meter.meterNumber];
+    return identifiers.reduce((currentHighest, identifier) => {
+      const match = typeof identifier === 'string' ? /^M(\d+)$/.exec(identifier) : null;
+      return match ? Math.max(currentHighest, Number(match[1])) : currentHighest;
+    }, highest);
+  }, 0),
+};
 
 const db = {
   zones,
   users,
   meters,
+  meterIdCounter,
   bills,
   billDays,
   readings,
@@ -988,6 +1069,8 @@ const db = {
   notifications,
   auditLogs,
   settings,
+  passwordResetTokens,
+  mails,
 };
 
 fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2) + '\n', 'utf8');

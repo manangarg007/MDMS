@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { FormField, Input, PasswordField, useToast } from '../../../shared/components';
 import { isEmail, required } from '../../../shared/utils/validators';
 import { ROLE_META } from '../../../shared/routes';
-import { useAuth } from '../AuthProvider';
+import { useAuth } from '../AuthContext';
 import { AuthError } from '../services/authService';
 import { AuthCardShell } from '../components';
 import type { LoginCredentials } from '../types';

@@ -4,7 +4,7 @@ import { PageLoader } from '../components';
 import { getStoredRole, resolveRoleFromPath, setStoredRole } from '../routes';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
-import { useAuth } from '../../features/auth/AuthProvider';
+import { useAuth } from '../../features/auth/AuthContext';
 
 const SIDEBAR_STORAGE_KEY = 'mdms_sidebar_collapsed';
 

@@ -9,7 +9,7 @@ import type {
   DataTableFilter,
   DataTableServerConfig,
 } from '../../../shared/components';
-import { useAuth } from '../../auth/AuthProvider';
+import { useAuth } from '../../auth/AuthContext';
 import type { JsonServerTableQuery } from '../../../services/tableQuery';
 import type {
   Alert,

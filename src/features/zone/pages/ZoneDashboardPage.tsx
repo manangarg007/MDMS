@@ -20,7 +20,7 @@ import {
 } from '../../../shared/components';
 import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
 import type { ChartSeriesPoint, TimeRange } from '../../../shared/types';
-import { useAuth } from '../../auth/AuthProvider';
+import { useAuth } from '../../auth/AuthContext';
 import {
   getZoneConsumptionTrend,
   getZoneDashboardOverview,

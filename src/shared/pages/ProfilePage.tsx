@@ -15,20 +15,18 @@ import {
   type TabItem,
 } from '../components';
 import { ROLE_META } from '../routes';
-import type { User, UserRole } from '../types';
+import type { User } from '../types';
 import {
-  getUserById,
   updateUserProfile,
+  updateUserNotificationPreferences,
   type UpdateUserProfileInput,
 } from '../../features/end-user/services/profileService';
+import { changePassword } from '../../features/auth/services/authService';
 import { getZoneSettings, updateZoneSettings } from '../../features/zone/services';
+import { getEnterpriseSettings, updateEnterpriseSettings } from '../../features/enterprise/services';
 import { DEMO_ZONE_ID } from '../config/demo';
 import type { ZoneSettings } from '../types';
 import { updateZoneAdminProfile } from '../../features/zone/services';
-import {
-  getEnterpriseSettings,
-  updateEnterpriseSettings,
-} from '../../features/enterprise/services/enterpriseSettingsService';
 import {
   isEmail,
   isPhone,
@@ -38,6 +36,7 @@ import {
   required,
 } from '../utils/validators';
 import { useProfileUser } from './useProfileUser';
+import { useAuth } from '../../features/auth/AuthContext';
 
 type ProfileTab = 'profile' | 'security' | 'notifications';
 
@@ -182,12 +181,14 @@ function ProfileFormSection({ user, onSave }: ProfileFormSectionProps) {
   );
 }
 
-function SecurityFormSection() {
+function SecurityFormSection({ userId }: { userId: string }) {
   const { showToast } = useToast();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [currentError, setCurrentError] = useState<string | undefined>();
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const rules = passwordRules(newPassword);
   const allRulesPassed = rules.every((rule) => rule.passed);
@@ -202,7 +203,7 @@ function SecurityFormSection() {
     confirmPassword.length > 0 &&
     !matchError;
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const curErr = required(currentPassword, 'Current password');
     setCurrentError(curErr);
@@ -211,15 +212,24 @@ function SecurityFormSection() {
       return;
     }
 
-    showToast({ type: 'success', message: 'Password updated (demo only)' });
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
+    setSubmitError(null);
+    setSaving(true);
+    try {
+      await changePassword(userId, currentPassword, newPassword);
+      showToast({ type: 'success', message: 'Password updated.' });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (error: unknown) {
+      setSubmitError(error instanceof Error ? error.message : 'Unable to update password.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <form
-      onSubmit={handleSubmit}
+      onSubmit={(event) => void handleSubmit(event)}
       noValidate
       className="max-w-xl space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
     >
@@ -234,6 +244,7 @@ function SecurityFormSection() {
           autoComplete="current-password"
           value={currentPassword}
           error={currentError}
+          disabled={saving}
           onChange={(e) => {
             const val = e.target.value;
             setCurrentPassword(val);
@@ -248,6 +259,7 @@ function SecurityFormSection() {
           id="security-new"
           autoComplete="new-password"
           value={newPassword}
+          disabled={saving}
           onChange={(e) => setNewPassword(e.target.value)}
         />
       </FormField>
@@ -282,17 +294,20 @@ function SecurityFormSection() {
           autoComplete="new-password"
           value={confirmPassword}
           error={matchError}
+          disabled={saving}
           onChange={(e) => setConfirmPassword(e.target.value)}
         />
       </FormField>
 
+      {submitError ? <p role="alert" className="text-sm text-red-600 dark:text-red-400">{submitError}</p> : null}
+
       <div className="pt-2">
         <button
           type="submit"
-          disabled={!canSubmit}
+          disabled={!canSubmit || saving}
           className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-slate-900"
         >
-          Update password
+          {saving ? 'Updating…' : 'Update password'}
         </button>
       </div>
     </form>
@@ -391,95 +406,68 @@ function ZoneNotificationsFormSection({ zoneId }: { zoneId: string }) {
   );
 }
 
-function NotificationsFormSection({ role, userId }: { role: UserRole; userId?: string }) {
+function NotificationsFormSection({ user, onUserUpdated }: { user: User; onUserUpdated: (user: User) => void }) {
   const { showToast } = useToast();
-  const [emailEnabled, setEmailEnabled] = useState(true);
-  const [smsEnabled, setSmsEnabled] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [emailEnabled, setEmailEnabled] = useState(user.emailNotifications ?? true);
+  const [smsEnabled, setSmsEnabled] = useState(user.smsNotifications ?? false);
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(user.role === 'enterprise');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (user.role !== 'enterprise') return;
     const controller = new AbortController();
-    let active = true;
-    setLoading(true);
-    setError(null);
-
-    const loadPreferences = role === 'enterprise'
-      ? getEnterpriseSettings(controller.signal).then((settings) => {
-          if (!active) return;
-          setEmailEnabled(settings.defaultEmailNotifications);
-          setSmsEnabled(settings.defaultSmsNotifications);
-        })
-      : userId
-        ? getUserById(userId, controller.signal).then((user) => {
-            if (!active) return;
-            setEmailEnabled(user.notificationPreferences?.email ?? true);
-            setSmsEnabled(user.notificationPreferences?.sms ?? false);
-          })
-        : Promise.reject(new Error('Profile preferences are unavailable.'));
-
-    loadPreferences
+    getEnterpriseSettings(controller.signal)
+      .then((settings) => {
+        setEmailEnabled(settings.defaultEmailNotifications);
+        setSmsEnabled(settings.defaultSmsNotifications);
+      })
       .catch((loadError: unknown) => {
-        if (!active || controller.signal.aborted) return;
-        setError(loadError instanceof Error ? loadError.message : 'Unable to load notification preferences.');
+        if (!controller.signal.aborted) {
+          setError(loadError instanceof Error ? loadError.message : 'Unable to load notification preferences.');
+        }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [role, userId]);
+    return () => controller.abort();
+  }, [user.id, user.role]);
 
   const handleToggle = async (channel: 'Email' | 'SMS', next: boolean) => {
-    const nextEmail = channel === 'Email' ? next : emailEnabled;
-    const nextSms = channel === 'SMS' ? next : smsEnabled;
+    const previous = channel === 'Email' ? emailEnabled : smsEnabled;
+    if (channel === 'Email') setEmailEnabled(next);
+    else setSmsEnabled(next);
     setSaving(true);
     setError(null);
     try {
-      if (role === 'enterprise') {
-        const updated = await updateEnterpriseSettings({
-          defaultEmailNotifications: nextEmail,
-          defaultSmsNotifications: nextSms,
-        });
+      if (user.role === 'enterprise') {
+        const updated = await updateEnterpriseSettings(channel === 'Email'
+          ? { defaultEmailNotifications: next }
+          : { defaultSmsNotifications: next });
         setEmailEnabled(updated.defaultEmailNotifications);
         setSmsEnabled(updated.defaultSmsNotifications);
-      } else if (userId) {
-        const updated = await updateUserProfile(userId, {
-          notificationPreferences: { email: nextEmail, sms: nextSms },
-        });
-        setEmailEnabled(updated.notificationPreferences?.email ?? nextEmail);
-        setSmsEnabled(updated.notificationPreferences?.sms ?? nextSms);
       } else {
-        throw new Error('Profile preferences are unavailable.');
+        const updatedUser = await updateUserNotificationPreferences(user.id, channel === 'Email'
+          ? { emailNotifications: next }
+          : { smsNotifications: next });
+        onUserUpdated(updatedUser);
       }
       showToast({ type: 'success', message: `${channel} notification preference saved.` });
     } catch (saveError: unknown) {
+      if (channel === 'Email') setEmailEnabled(previous);
+      else setSmsEnabled(previous);
       setError(saveError instanceof Error ? saveError.message : 'Unable to save notification preference.');
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) {
-    return <p role="status" className="text-sm text-[var(--text-secondary)]">Loading notification preferences…</p>;
-  }
-
   return (
-    <div className="max-w-xl space-y-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
-      <div>
-        <h2 className="text-sm font-medium text-[var(--text-primary)]">Notification preferences</h2>
-        <p className="mt-1 text-xs text-[var(--text-secondary)]">
-          {role === 'enterprise' ? 'Set default notification channels for the organization.' : 'Choose how you receive account updates.'}
-        </p>
-      </div>
+    <div className="max-w-xl space-y-5 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h3 className="text-sm font-medium text-[var(--text-primary)]">Appearance</h3>
-          <p className="text-xs text-[var(--text-secondary)]">Theme preference is saved in this browser.</p>
+          <h2 className="text-sm font-medium text-slate-700 dark:text-slate-200">Appearance</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Theme preference is saved in this browser.</p>
         </div>
         <ThemeToggle />
       </div>
@@ -487,20 +475,20 @@ function NotificationsFormSection({ role, userId }: { role: UserRole; userId?: s
         checked={emailEnabled}
         onChange={(checked) => void handleToggle('Email', checked)}
         label="Email notifications"
-        description={role === 'enterprise' ? 'Enable email notifications by default across the organization.' : 'Receive bill statements, payment receipts, and maintenance updates.'}
-        disabled={saving}
+        description="Receive monthly bill statements, payment receipts, and maintenance updates."
+        disabled={saving || loading}
       />
 
-      <div className="border-t border-[var(--border-subtle)] pt-5">
+      <div className="border-t border-slate-200 pt-5 dark:border-slate-800">
         <Toggle
           checked={smsEnabled}
           onChange={(checked) => void handleToggle('SMS', checked)}
           label="SMS notifications"
-          description={role === 'enterprise' ? 'Enable SMS notifications by default across the organization.' : 'Receive urgent payment due reminders and high consumption alerts by SMS.'}
-          disabled={saving}
+          description="Receive urgent payment due reminders and high consumption alerts via SMS."
+          disabled={saving || loading}
         />
       </div>
-      {error ? <p role="alert" className="text-sm text-[var(--status-danger-text)]">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p> : null}
     </div>
   );
 }
@@ -558,11 +546,13 @@ export default function ProfilePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = parseTab(searchParams.get('tab'));
   const { role, user, loading, error, reload } = useProfileUser();
+  const { updateUser } = useAuth();
 
   async function saveProfile(userId: string, payload: UpdateUserProfileInput): Promise<User> {
     const updatedUser = role === 'zone'
       ? await updateZoneAdminProfile(userId, payload)
       : await updateUserProfile(userId, payload);
+    updateUser(updatedUser);
     reload();
     return updatedUser;
   }
@@ -623,7 +613,7 @@ export default function ProfilePage() {
           />
         )
       ) : activeTab === 'security' ? (
-        <SecurityFormSection />
+        user ? <SecurityFormSection userId={user.id} /> : <p role="status">Loading profile…</p>
       ) : role === 'zone' ? (
         user ? (
           <ZoneNotificationsFormSection zoneId={user.zoneId ?? DEMO_ZONE_ID} />
@@ -633,7 +623,11 @@ export default function ProfilePage() {
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error ?? 'Zone profile is unavailable.'}</p>
         )
       ) : (
-        <NotificationsFormSection role={role} userId={user?.id} />
+        user ? (
+          <NotificationsFormSection user={user} onUserUpdated={updateUser} />
+        ) : (
+          <p role="status">Loading profile…</p>
+        )
       )}
     </div>
   );

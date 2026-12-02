@@ -134,11 +134,9 @@ export function EnterpriseZoneMap({ zones }: EnterpriseZoneMapProps) {
   useEffect(() => {
     let active = true;
     if (!apiKey) {
-      setLoadError('Add VITE_GOOGLE_MAPS_API_KEY to your local .env file to load the enterprise map.');
       return () => { active = false; };
     }
 
-    setLoadError(null);
     void loadGoogleMaps(apiKey)
       .then((api) => {
         if (active) setMapsApi(api);
@@ -203,10 +201,13 @@ export function EnterpriseZoneMap({ zones }: EnterpriseZoneMapProps) {
     };
   }, [locatedZones, mapsApi]);
 
-  if (loadError) {
+  const visibleLoadError = loadError
+    ?? (!apiKey ? 'Add VITE_GOOGLE_MAPS_API_KEY to your local .env file to load the enterprise map.' : null);
+
+  if (visibleLoadError) {
     return (
       <div role="status" className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-6 text-sm text-[var(--text-secondary)]">
-        {loadError}
+        {visibleLoadError}
       </div>
     );
   }

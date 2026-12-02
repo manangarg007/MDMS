@@ -10,6 +10,8 @@ export type TariffCategory = 'residential' | 'commercial' | 'industrial';
  */
 export interface Meter {
   id: string;
+  /** Human-facing sequential meter identifier; JSON Server's resource key remains `id`. */
+  meterCode?: string;
   meterNumber: string;
   ownerId: string;
   ownerName?: string;
