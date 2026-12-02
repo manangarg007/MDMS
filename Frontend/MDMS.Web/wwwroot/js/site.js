@@ -1,4 +1,61 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+(() => {
+    const themeKey = "mdms-theme";
+    const themeButton = document.getElementById("themeToggle");
 
-// Write your JavaScript code.
+    const updateThemeButton = (theme) => {
+        if (!themeButton) return;
+        const isDark = theme === "dark";
+        themeButton.setAttribute("aria-pressed", String(isDark));
+        themeButton.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} theme`);
+        themeButton.title = `Switch to ${isDark ? "light" : "dark"} theme`;
+    };
+
+    const applyTheme = (theme, persist) => {
+        const selectedTheme = theme === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-bs-theme", selectedTheme);
+        updateThemeButton(selectedTheme);
+        if (persist) {
+            try {
+                localStorage.setItem(themeKey, selectedTheme);
+            } catch { }
+        }
+    };
+
+    let savedTheme = "light";
+    try {
+        savedTheme = localStorage.getItem(themeKey) === "dark" ? "dark" : "light";
+    } catch { }
+    applyTheme(savedTheme, false);
+
+    themeButton?.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-bs-theme");
+        applyTheme(current === "dark" ? "light" : "dark", true);
+    });
+
+    const sidebar = document.getElementById("appSidebar");
+    const sidebarToggle = document.getElementById("sidebarToggle");
+    const backdrop = document.getElementById("sidebarBackdrop");
+
+    const setSidebarOpen = (isOpen) => {
+        if (!sidebar || !sidebarToggle || !backdrop) return;
+        sidebar.classList.toggle("is-open", isOpen);
+        sidebarToggle.setAttribute("aria-expanded", String(isOpen));
+        sidebarToggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+        backdrop.hidden = !isOpen;
+        document.body.classList.toggle("sidebar-open", isOpen);
+    };
+
+    sidebarToggle?.addEventListener("click", () => {
+        setSidebarOpen(sidebarToggle.getAttribute("aria-expanded") !== "true");
+    });
+    backdrop?.addEventListener("click", () => setSidebarOpen(false));
+    sidebar?.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => setSidebarOpen(false));
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") setSidebarOpen(false);
+    });
+    window.addEventListener("resize", () => {
+        if (window.innerWidth >= 768) setSidebarOpen(false);
+    });
+})();
