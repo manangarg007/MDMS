@@ -19,10 +19,8 @@ import {
   StatCard,
   StatusBadge,
   TimeRangeToggle,
-  TimeRangeToggle,
 } from "../../../shared/components";
 import { Skeleton, SkeletonCard } from "../../../shared/components/loading";
-import { EnterpriseZoneMap } from "../components/EnterpriseZoneMap";
 import { EnterpriseZoneMap } from "../components/EnterpriseZoneMap";
 import type { Alert, ChartSeriesPoint, TimeRange } from "../../../shared/types";
 import type {
@@ -39,13 +37,6 @@ import type { EnterpriseDashboardOverview, ZoneComparisonItem } from "../types";
 
 function formatKwh(value: number): string {
   return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value)} kWh`;
-}
-
-function formatExactKwh(value: number): string {
-  return `${new Intl.NumberFormat("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value)} kWh`;
 }
 
 function formatExactKwh(value: number): string {
@@ -709,22 +700,6 @@ export default function EnterpriseDashboardPage() {
 
       <div>
         <ChartCard
-          title="Enterprise Consumption Trend"
-          description={`Total usage across all meters (${chartRange}).`}
-          actions={
-            <TimeRangeToggle value={chartRange} onChange={setChartRange} />
-          }
-        >
-          {chartLoading ? (
-            <Skeleton className="h-[260px] w-full rounded-lg" />
-          ) : (
-            <OrgConsumptionChart points={trendPoints} />
-          )}
-        </ChartCard>
-      </div>
-
-      <div>
-        <ChartCard
           title="Cross-Zone Consumption Comparison"
           description={`Total consumption by zone (${chartRange}).`}
           actions={
@@ -784,13 +759,6 @@ export default function EnterpriseDashboardPage() {
             period={heatmapPeriod}
           />
         )}
-      </ChartCard>
-
-      <ChartCard
-        title="Enterprise Zone Map"
-        description="Hover over or select a zone marker to view users, this month's consumption, and critical alerts."
-      >
-        <EnterpriseZoneMap zones={zoneComparison} />
       </ChartCard>
 
       <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]">

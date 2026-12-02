@@ -1,25 +1,13 @@
-import http from "../../../services/http";
-import {
-  buildReadingChartPoints,
-  getMeterReadings,
-} from "../../../services/readingAnalytics";
-import {
-  buildReadingChartPoints,
-  getMeterReadings,
-} from "../../../services/readingAnalytics";
-import type {
-  Bill,
-  ChartSeriesPoint,
-  Meter,
-  MeterReading,
-} from "../../../shared/types";
+import http from '../../../services/http';
+import { buildReadingChartPoints, getMeterReadings } from '../../../services/readingAnalytics';
+import type { Bill, ChartSeriesPoint, Meter, MeterReading } from '../../../shared/types';
 import type {
   ZoneBillingPoint,
   ZoneBillingSummary,
   ZoneReportData,
   ZoneReportQuery,
   ZoneReportSummaryRow,
-} from "../types";
+} from '../types';
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -28,13 +16,13 @@ function round2(value: number): number {
 function toDayStartIso(date?: string): string | undefined {
   const trimmed = date?.trim();
   if (!trimmed) return undefined;
-  return trimmed.includes("T") ? trimmed : `${trimmed}T00:00:00.000Z`;
+  return trimmed.includes('T') ? trimmed : `${trimmed}T00:00:00.000Z`;
 }
 
 function toDayEndIso(date?: string): string | undefined {
   const trimmed = date?.trim();
   if (!trimmed) return undefined;
-  return trimmed.includes("T") ? trimmed : `${trimmed}T23:59:59.999Z`;
+  return trimmed.includes('T') ? trimmed : `${trimmed}T23:59:59.999Z`;
 }
 
 function filterReadingsByDateRange(
@@ -54,13 +42,9 @@ function filterReadingsByDateRange(
   });
 }
 
-function summarizeMeterReadings(
-  meter: Meter,
-  readings: MeterReading[],
-): ZoneReportSummaryRow {
+function summarizeMeterReadings(meter: Meter, readings: MeterReading[]): ZoneReportSummaryRow {
   const dailyReadings = readings.filter(
-    (r) =>
-      r.notes !== "Peak hour interval" && !r.timestamp.endsWith(":00:00.000Z"),
+    (r) => r.notes !== 'Peak hour interval' && !r.timestamp.endsWith(':00:00.000Z'),
   );
   const source = dailyReadings.length > 0 ? dailyReadings : readings;
 
@@ -92,7 +76,7 @@ function getSelectedMeterIds(query: ZoneReportQuery): Set<string> | undefined {
   if (query.meterIds && query.meterIds.length > 0) {
     return new Set(query.meterIds);
   }
-  if (query.meterId && query.meterId !== "all") {
+  if (query.meterId && query.meterId !== 'all') {
     return new Set([query.meterId]);
   }
   return undefined;
@@ -102,8 +86,8 @@ export async function getZoneMeterOptions(
   zoneId: string,
   signal?: AbortSignal,
 ): Promise<Meter[]> {
-  const response = await http.get<Meter[]>("/meters", {
-    params: { zoneId, _sort: "meterNumber" },
+  const response = await http.get<Meter[]>('/meters', {
+    params: { zoneId, _sort: 'meterNumber' },
     signal,
   });
   return response.data;
@@ -118,23 +102,9 @@ export async function getZoneUsageTrend(
   const meters = selectedMeterIds
     ? availableMeters.filter((meter) => selectedMeterIds.has(meter.id))
     : availableMeters;
-  const readings = await getMeterReadings(
-    meters.map((meter) => meter.id),
-    signal,
-  );
+  const readings = await getMeterReadings(meters.map((meter) => meter.id), signal);
   const filtered = filterReadingsByDateRange(readings, query.from, query.to);
-  return buildReadingChartPoints(filtered, query.range ?? "month");
-  const selectedMeterId =
-    query.meterId && query.meterId !== "all" ? query.meterId : undefined;
-  const meters = selectedMeterId
-    ? [{ id: selectedMeterId }]
-    : await getZoneMeterOptions(query.zoneId, signal);
-  const readings = await getMeterReadings(
-    meters.map((meter) => meter.id),
-    signal,
-  );
-  const filtered = filterReadingsByDateRange(readings, query.from, query.to);
-  return buildReadingChartPoints(filtered, query.range ?? "month");
+  return buildReadingChartPoints(filtered, query.range ?? 'month');
 }
 
 export async function getZoneReportSummary(
@@ -154,8 +124,8 @@ export async function getZoneReportSummary(
 
   const readingsResponses = await Promise.all(
     targetMeters.map((meter) =>
-      http.get<MeterReading[]>("/readings", {
-        params: { meterId: meter.id, _sort: "timestamp" },
+      http.get<MeterReading[]>('/readings', {
+        params: { meterId: meter.id, _sort: 'timestamp' },
         signal,
       }),
     ),
@@ -199,7 +169,7 @@ export async function getZoneBillingSummary(
     : meters;
   const billsByMeter = await Promise.all(
     targetMeters.map((meter) =>
-      http.get<Bill[]>("/bills", {
+      http.get<Bill[]>('/bills', {
         params: { meterId: meter.id },
         signal,
       }),
@@ -219,26 +189,23 @@ export async function getZoneBillingSummary(
       if (toMonth && bill.month > toMonth) continue;
 
       const point = monthly.get(bill.month) ?? {
-        label: new Date(`${bill.month}-01T00:00:00.000Z`).toLocaleDateString(
-          "en-IN",
-          {
-            month: "short",
-            year: "2-digit",
-            timeZone: "UTC",
-          },
-        ),
+        label: new Date(`${bill.month}-01T00:00:00.000Z`).toLocaleDateString('en-IN', {
+          month: 'short',
+          year: '2-digit',
+          timeZone: 'UTC',
+        }),
         billedAmount: 0,
         paidAmount: 0,
         outstandingAmount: 0,
       };
       point.billedAmount += bill.amount;
-      if (bill.status === "paid") point.paidAmount += bill.amount;
+      if (bill.status === 'paid') point.paidAmount += bill.amount;
       else point.outstandingAmount += bill.amount;
       monthly.set(bill.month, point);
 
       billCount += 1;
       billedAmount += bill.amount;
-      if (bill.status === "paid") paidAmount += bill.amount;
+      if (bill.status === 'paid') paidAmount += bill.amount;
       else outstandingAmount += bill.amount;
     }
   }

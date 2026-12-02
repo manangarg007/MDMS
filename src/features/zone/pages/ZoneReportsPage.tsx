@@ -1,7 +1,5 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Area,
   AreaChart,
@@ -11,7 +9,7 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from "recharts";
+} from 'recharts';
 import {
   ChartCard,
   ChartWrapper,
@@ -22,29 +20,20 @@ import {
   Tabs,
   TimeRangeToggle,
   useToast,
-} from "../../../shared/components";
-import { DEMO_ZONE_ID, REFERENCE_DATE } from "../../../shared/config/demo";
-import { DEMO_ZONE_ID, REFERENCE_DATE } from "../../../shared/config/demo";
-import type { ChartSeriesPoint, Meter, TimeRange } from "../../../shared/types";
-import { useAuth } from "../../auth/AuthProvider";
+} from '../../../shared/components';
+import { DEMO_ZONE_ID, REFERENCE_DATE } from '../../../shared/config/demo';
+import type { ChartSeriesPoint, Meter, TimeRange } from '../../../shared/types';
+import { useAuth } from '../../auth/AuthProvider';
 import {
   getZoneBillingSummary,
   getZoneMeterOptions,
   getZoneReportSummary,
-} from "../services";
-import type { ZoneBillingSummary, ZoneReportData } from "../types";
+} from '../services';
+import type { ZoneBillingSummary, ZoneReportData } from '../types';
 
 const REPORT_TABS = [
-  {
-    id: "consumption",
-    label: "Consumption trends",
-    panelId: "zone-report-consumption-panel",
-  },
-  {
-    id: "billing",
-    label: "Billing & revenue",
-    panelId: "zone-report-billing-panel",
-  },
+  { id: 'consumption', label: 'Consumption trends', panelId: 'zone-report-consumption-panel' },
+  { id: 'billing', label: 'Billing & revenue', panelId: 'zone-report-billing-panel' },
 ] as const;
 
 interface DateRange {
@@ -52,28 +41,13 @@ interface DateRange {
   to: string;
 }
 
-const ACTIVE_ZONE_STORAGE_KEY = "mdms_active_zone_id";
+const ACTIVE_ZONE_STORAGE_KEY = 'mdms_active_zone_id';
 
 function resolveActiveZoneId(searchParams: URLSearchParams): string {
-  const fromQuery = searchParams.get("zoneId")?.trim();
+  const fromQuery = searchParams.get('zoneId')?.trim();
   if (fromQuery) return fromQuery;
 
-  if (typeof window !== "undefined") {
-    const fromStorage = window.localStorage
-      .getItem(ACTIVE_ZONE_STORAGE_KEY)
-      ?.trim();
-    if (fromStorage) return fromStorage;
-  }
-  return DEMO_ZONE_ID;
-}
-
-const ACTIVE_ZONE_STORAGE_KEY = "mdms_active_zone_id";
-
-function resolveActiveZoneId(searchParams: URLSearchParams): string {
-  const fromQuery = searchParams.get("zoneId")?.trim();
-  if (fromQuery) return fromQuery;
-
-  if (typeof window !== "undefined") {
+  if (typeof window !== 'undefined') {
     const fromStorage = window.localStorage
       .getItem(ACTIVE_ZONE_STORAGE_KEY)
       ?.trim();
@@ -84,38 +58,31 @@ function resolveActiveZoneId(searchParams: URLSearchParams): string {
 
 function localDateString(date: Date): string {
   const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
 
 function getDateRange(range: TimeRange): DateRange {
-  const [year, month, day] = REFERENCE_DATE.split("-").map(Number);
-  const referenceDate = new Date(year, month - 1, day);
-  const today = new Date();
-  const end = today < referenceDate ? today : referenceDate;
-  const [year, month, day] = REFERENCE_DATE.split("-").map(Number);
+  const [year, month, day] = REFERENCE_DATE.split('-').map(Number);
   const referenceDate = new Date(year, month - 1, day);
   const today = new Date();
   const end = today < referenceDate ? today : referenceDate;
   const start = new Date(end);
-  if (range === "week") start.setDate(start.getDate() - 6);
-  else if (range === "month") start.setDate(1);
-  else if (range === "year") start.setMonth(0, 1);
-  if (range === "week") start.setDate(start.getDate() - 6);
-  else if (range === "month") start.setDate(1);
-  else if (range === "year") start.setMonth(0, 1);
+  if (range === 'week') start.setDate(start.getDate() - 6);
+  else if (range === 'month') start.setDate(1);
+  else if (range === 'year') start.setMonth(0, 1);
   return { from: localDateString(start), to: localDateString(end) };
 }
 
 function formatKwh(value: number): string {
-  return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value)} kWh`;
+  return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(value)} kWh`;
 }
 
 function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
     maximumFractionDigits: 0,
   }).format(value);
 }
@@ -126,7 +93,7 @@ function escapeCsvCell(value: string | number): string {
 
 function saveDownload(fileName: string, content: string, mimeType: string) {
   const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
-  const link = document.createElement("a");
+  const link = document.createElement('a');
   link.href = url;
   link.download = fileName;
   link.click();
@@ -135,18 +102,17 @@ function saveDownload(fileName: string, content: string, mimeType: string) {
 
 function escapeHtml(value: string | number): string {
   return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 function openPrintDocument(title: string, body: string): boolean {
-  const printWindow = window.open("", "_blank");
+  const printWindow = window.open('', '_blank');
   if (!printWindow) return false;
-  printWindow.document
-    .write(`<!doctype html><html><head><title>${escapeHtml(title)}</title>
+  printWindow.document.write(`<!doctype html><html><head><title>${escapeHtml(title)}</title>
     <style>body{font:14px Arial,sans-serif;color:#172033;margin:32px}h1{font-size:22px}p{color:#475569}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}.summary{display:flex;gap:28px;flex-wrap:wrap;margin:20px 0}.summary strong{display:block;margin-top:4px}</style>
     </head><body>${body}</body></html>`);
   printWindow.document.close();
@@ -169,27 +135,14 @@ function ConsumptionTrendChart({ points }: { points: ChartSeriesPoint[] }) {
   return (
     <ChartWrapper height={300}>
       {(theme) => (
-        <AreaChart
-          data={points}
-          margin={{ top: 8, right: 12, left: 4, bottom: 0 }}
-        >
+        <AreaChart data={points} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
           <defs>
-            <linearGradient
-              id="zone-report-consumption-fill"
-              x1="0"
-              y1="0"
-              x2="0"
-              y2="1"
-            >
+            <linearGradient id="zone-report-consumption-fill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.25} />
               <stop offset="95%" stopColor="var(--accent)" stopOpacity={0.02} />
             </linearGradient>
           </defs>
-          <CartesianGrid
-            stroke={theme.gridColor}
-            strokeDasharray="3 3"
-            vertical={false}
-          />
+          <CartesianGrid stroke={theme.gridColor} strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="label"
             tick={{ fill: theme.axisColor, fontSize: 11 }}
@@ -200,9 +153,7 @@ function ConsumptionTrendChart({ points }: { points: ChartSeriesPoint[] }) {
             tick={{ fill: theme.axisColor, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
-            tickFormatter={(value: number) =>
-              value >= 1000 ? `${(value / 1000).toFixed(1)}k` : String(value)
-            }
+            tickFormatter={(value: number) => value >= 1000 ? `${(value / 1000).toFixed(1)}k` : String(value)}
             width={48}
           />
           <Tooltip
@@ -239,15 +190,8 @@ function BillingSummaryChart({ summary }: { summary: ZoneBillingSummary }) {
   return (
     <ChartWrapper height={300}>
       {(theme) => (
-        <BarChart
-          data={summary.points}
-          margin={{ top: 8, right: 12, left: 8, bottom: 0 }}
-        >
-          <CartesianGrid
-            stroke={theme.gridColor}
-            strokeDasharray="3 3"
-            vertical={false}
-          />
+        <BarChart data={summary.points} margin={{ top: 8, right: 12, left: 8, bottom: 0 }}>
+          <CartesianGrid stroke={theme.gridColor} strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="label"
             tick={{ fill: theme.axisColor, fontSize: 11 }}
@@ -258,9 +202,7 @@ function BillingSummaryChart({ summary }: { summary: ZoneBillingSummary }) {
             tick={{ fill: theme.axisColor, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
-            tickFormatter={(value: number) =>
-              value >= 1000 ? `${(value / 1000).toFixed(0)}k` : String(value)
-            }
+            tickFormatter={(value: number) => value >= 1000 ? `${(value / 1000).toFixed(0)}k` : String(value)}
             width={48}
           />
           <Tooltip
@@ -268,18 +210,8 @@ function BillingSummaryChart({ summary }: { summary: ZoneBillingSummary }) {
             labelStyle={theme.tooltipLabelStyle}
             itemStyle={theme.tooltipItemStyle}
           />
-          <Bar
-            dataKey="paidAmount"
-            name="Collected"
-            fill="var(--status-success-text)"
-            radius={[4, 4, 0, 0]}
-          />
-          <Bar
-            dataKey="outstandingAmount"
-            name="Outstanding"
-            fill="var(--status-warning-text)"
-            radius={[4, 4, 0, 0]}
-          />
+          <Bar dataKey="paidAmount" name="Collected" fill="var(--status-success-text)" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="outstandingAmount" name="Outstanding" fill="var(--status-warning-text)" radius={[4, 4, 0, 0]} />
         </BarChart>
       )}
     </ChartWrapper>
@@ -288,26 +220,20 @@ function BillingSummaryChart({ summary }: { summary: ZoneBillingSummary }) {
 
 export default function ZoneReportsPage() {
   const [searchParams] = useSearchParams();
-  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { showToast } = useToast();
   const zoneId = user?.zoneId ?? resolveActiveZoneId(searchParams);
-  const zoneId = user?.zoneId ?? resolveActiveZoneId(searchParams);
-  const [range, setRange] = useState<TimeRange>("month");
+  const [range, setRange] = useState<TimeRange>('month');
   const [meterIds, setMeterIds] = useState<string[]>([]);
-  const [dateRange, setDateRange] = useState<DateRange>(() =>
-    getDateRange("month"),
-  );
-  const [activeTabId, setActiveTabId] = useState<string>("consumption");
+  const [dateRange, setDateRange] = useState<DateRange>(() => getDateRange('month'));
+  const [activeTabId, setActiveTabId] = useState<string>('consumption');
   const [report, setReport] = useState<ZoneReportData | null>(null);
   const [billing, setBilling] = useState<ZoneBillingSummary | null>(null);
   const [meters, setMeters] = useState<Meter[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
-  const invalidDateRange = Boolean(
-    dateRange.from && dateRange.to && dateRange.from > dateRange.to,
-  );
+  const invalidDateRange = Boolean(dateRange.from && dateRange.to && dateRange.from > dateRange.to);
 
   useEffect(() => {
     setDateRange(getDateRange(range));
@@ -344,7 +270,7 @@ export default function ZoneReportsPage() {
         setError(
           loadError instanceof Error
             ? loadError.message
-            : "Unable to load zone report data.",
+            : 'Unable to load zone report data.',
         );
       } finally {
         if (!cancelled) setLoading(false);
@@ -358,14 +284,14 @@ export default function ZoneReportsPage() {
     };
   }, [dateRange.from, dateRange.to, meterIds, range, reloadCount, zoneId]);
 
-  function exportReport(format: "csv" | "json" | "pdf") {
+  function exportReport(format: 'csv' | 'json' | 'pdf') {
     if (!report || !billing) return;
     const exportData = {
       zoneId,
       range,
       from: dateRange.from,
       to: dateRange.to,
-      meterIds: meterIds.length > 0 ? meterIds : "all",
+      meterIds: meterIds.length > 0 ? meterIds : 'all',
       summary: {
         meterCount: report.meterCount,
         totalConsumptionKwh: report.totalConsumptionKwh,
@@ -380,20 +306,19 @@ export default function ZoneReportsPage() {
     };
     const filename = `zone-${zoneId}-report-${dateRange.from}-to-${dateRange.to}.${format}`;
 
-    if (format === "pdf") {
+    if (format === 'pdf') {
       const summary = [
-        ["Meters", report.meterCount],
-        ["Consumption", `${formatKwh(report.totalConsumptionKwh)}`],
-        ["Billed", formatCurrency(billing.billedAmount)],
-        ["Collected", formatCurrency(billing.paidAmount)],
-        ["Outstanding", formatCurrency(billing.outstandingAmount)],
+        ['Meters', report.meterCount],
+        ['Consumption', `${formatKwh(report.totalConsumptionKwh)}`],
+        ['Billed', formatCurrency(billing.billedAmount)],
+        ['Collected', formatCurrency(billing.paidAmount)],
+        ['Outstanding', formatCurrency(billing.outstandingAmount)],
       ];
       const summaryHtml = summary
-        .map(
-          ([label, value]) =>
-            `<div>${escapeHtml(String(label))}<strong>${escapeHtml(String(value))}</strong></div>`,
-        )
-        .join("");
+        .map(([label, value]) => (
+          `<div>${escapeHtml(String(label))}<strong>${escapeHtml(String(value))}</strong></div>`
+        ))
+        .join('');
       const rowsHtml = report.summaryRows
         .map((row) => {
           const cells = [
@@ -403,93 +328,31 @@ export default function ZoneReportsPage() {
             row.averageConsumptionKwh,
             row.status,
           ];
-          return `<tr>${cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`;
+          return `<tr>${cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`;
         })
-        .join("");
-      const selectedMetersLabel =
-        meterIds.length > 0
-          ? `${meterIds.length} selected meter(s)`
-          : "All meters";
+        .join('');
+      const selectedMetersLabel = meterIds.length > 0
+        ? `${meterIds.length} selected meter(s)`
+        : 'All meters';
       const body = `<h1>Zone ${escapeHtml(zoneId)} report</h1>
-        <p>${escapeHtml(dateRange.from)} to ${escapeHtml(dateRange.to)} · ${selectedMetersLabel}</p>
+        <p>${escapeHtml(dateRange.from)} to ${escapeHtml(dateRange.to)} - ${selectedMetersLabel}</p>
         <div class="summary">${summaryHtml}</div>
         <table><thead><tr><th>Meter</th><th>Owner</th><th>Consumption (kWh)</th><th>Average (kWh)</th><th>Status</th></tr></thead>
         <tbody>${rowsHtml}</tbody></table>`;
       const printTitle = `Zone ${zoneId} report ${dateRange.from} to ${dateRange.to}`;
       if (!openPrintDocument(printTitle, body)) {
-        showToast({
-          type: "error",
-          message: "Allow pop-ups to print or save this report as PDF.",
-        });
+        showToast({ type: 'error', message: 'Allow pop-ups to print or save this report as PDF.' });
       }
       return;
     }
 
-    if (format === "pdf") {
-      const summary = [
-        ["Meters", report.meterCount],
-        ["Consumption", `${formatKwh(report.totalConsumptionKwh)}`],
-        ["Billed", formatCurrency(billing.billedAmount)],
-        ["Collected", formatCurrency(billing.paidAmount)],
-        ["Outstanding", formatCurrency(billing.outstandingAmount)],
-      ];
-      const summaryHtml = summary
-        .map(
-          ([label, value]) =>
-            `<div>${escapeHtml(String(label))}<strong>${escapeHtml(String(value))}</strong></div>`,
-        )
-        .join("");
-      const rowsHtml = report.summaryRows
-        .map((row) => {
-          const cells = [
-            row.meterNumber,
-            row.ownerName,
-            row.totalConsumptionKwh,
-            row.averageConsumptionKwh,
-            row.status,
-          ];
-          return `<tr>${cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`;
-        })
-        .join("");
-      const selectedMetersLabel =
-        meterIds.length > 0
-          ? `${meterIds.length} selected meter(s)`
-          : "All meters";
-      const body = `<h1>Zone ${escapeHtml(zoneId)} report</h1>
-        <p>${escapeHtml(dateRange.from)} to ${escapeHtml(dateRange.to)} · ${selectedMetersLabel}</p>
-        <div class="summary">${summaryHtml}</div>
-        <table><thead><tr><th>Meter</th><th>Owner</th><th>Consumption (kWh)</th><th>Average (kWh)</th><th>Status</th></tr></thead>
-        <tbody>${rowsHtml}</tbody></table>`;
-      const printTitle = `Zone ${zoneId} report ${dateRange.from} to ${dateRange.to}`;
-      if (!openPrintDocument(printTitle, body)) {
-        showToast({
-          type: "error",
-          message: "Allow pop-ups to print or save this report as PDF.",
-        });
-      }
-      return;
-    }
-
-    if (format === "json") {
-      saveDownload(
-        filename,
-        JSON.stringify(exportData, null, 2),
-        "application/json",
-      );
+    if (format === 'json') {
+      saveDownload(filename, JSON.stringify(exportData, null, 2), 'application/json');
       return;
     }
 
     const rows: Array<Array<string | number>> = [
-      [
-        "Meter ID",
-        "Meter number",
-        "Owner",
-        "Tariff",
-        "Consumption (kWh)",
-        "Average (kWh)",
-        "Last reading (kWh)",
-        "Status",
-      ],
+      ['Meter ID', 'Meter number', 'Owner', 'Tariff', 'Consumption (kWh)', 'Average (kWh)', 'Last reading (kWh)', 'Status'],
       ...report.summaryRows.map((row) => [
         row.meterId,
         row.meterNumber,
@@ -501,84 +364,27 @@ export default function ZoneReportsPage() {
         row.status,
       ]),
       [],
-      ["Billing summary", "Amount"],
-      ["Billed", billing.billedAmount],
-      ["Collected", billing.paidAmount],
-      ["Outstanding", billing.outstandingAmount],
+      ['Billing summary', 'Amount'],
+      ['Billed', billing.billedAmount],
+      ['Collected', billing.paidAmount],
+      ['Outstanding', billing.outstandingAmount],
     ];
-    const csv = rows
-      .map((row) => row.map(escapeCsvCell).join(","))
-      .join("\r\n");
-    saveDownload(filename, csv, "text/csv;charset=utf-8");
+    const csv = rows.map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
+    saveDownload(filename, csv, 'text/csv;charset=utf-8');
   }
 
-  const activeTab = activeTabId === "billing" ? "billing" : "consumption";
+  const activeTab = activeTabId === 'billing' ? 'billing' : 'consumption';
 
   return (
     <section className="space-y-6">
       <PageHeader
         title="Zone Reports & Analytics"
         subtitle={`Consumption and billing summary for zone ${zoneId} (${dateRange.from} to ${dateRange.to}).`}
-        actions={
+        actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <TimeRangeToggle value={range} onChange={setRange} />
-            <label className="sr-only" htmlFor="zone-report-meter">
-              Choose meters for report
-            </label>
-            <select
-              id="zone-report-meter"
-              multiple
-              value={meterIds.length > 0 ? meterIds : ["all"]}
-              onChange={(event) => {
-                const selected = Array.from(
-                  event.currentTarget.selectedOptions,
-                  (option) => option.value,
-                );
-                setMeterIds(selected.includes("all") ? [] : selected);
-              }}
-              className="h-24 max-w-48 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-              title="Select one or more meters; use Ctrl or Command for multiple selections"
-            >
-              <option value="all">All meters</option>
-              {meters.map((meter) => (
-                <option key={meter.id} value={meter.id}>
-                  {meter.meterNumber}
-                </option>
-              ))}
-            </select>
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
-              From
-              <input
-                type="date"
-                value={dateRange.from}
-                max={dateRange.to}
-                onChange={(event) =>
-                  setDateRange((current) => ({
-                    ...current,
-                    from: event.target.value,
-                  }))
-                }
-                className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
-              To
-              <input
-                type="date"
-                value={dateRange.to}
-                min={dateRange.from}
-                onChange={(event) =>
-                  setDateRange((current) => ({
-                    ...current,
-                    to: event.target.value,
-                  }))
-                }
-                className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
-              />
-            </label>
             <button
               type="button"
-              onClick={() => exportReport("csv")}
+              onClick={() => exportReport('csv')}
               disabled={loading || !report || !billing || invalidDateRange}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -586,7 +392,7 @@ export default function ZoneReportsPage() {
             </button>
             <button
               type="button"
-              onClick={() => exportReport("json")}
+              onClick={() => exportReport('json')}
               disabled={loading || !report || !billing || invalidDateRange}
               className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -594,48 +400,125 @@ export default function ZoneReportsPage() {
             </button>
             <button
               type="button"
-              onClick={() => exportReport("pdf")}
+              onClick={() => exportReport('pdf')}
               disabled={loading || !report || !billing || invalidDateRange}
               className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Save PDF
             </button>
           </div>
-        }
+        )}
       />
+
+      <section
+        aria-label="Report filters"
+        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-[var(--shadow-sm)]"
+      >
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">Filters</h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Choose a period, date range, or meters to include.
+            </p>
+          </div>
+          <TimeRangeToggle value={range} onChange={setRange} />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
+            From
+            <input
+              type="date"
+              value={dateRange.from}
+              max={dateRange.to}
+              onChange={(event) =>
+                setDateRange((current) => ({ ...current, from: event.target.value }))
+              }
+              className="min-w-0 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
+            To
+            <input
+              type="date"
+              value={dateRange.to}
+              min={dateRange.from}
+              onChange={(event) =>
+                setDateRange((current) => ({ ...current, to: event.target.value }))
+              }
+              className="min-w-0 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            />
+          </label>
+          <div className="relative min-w-0">
+            <span className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Meters</span>
+            <details className="group">
+              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
+                <span className="truncate">
+                  {meterIds.length === 0 ? 'All meters' : `${meterIds.length} meters selected`}
+                </span>
+                <span aria-hidden="true" className="text-[var(--text-muted)] transition group-open:rotate-180">⌄</span>
+              </summary>
+              <div className="absolute left-0 top-full z-20 mt-2 max-h-72 w-full min-w-60 overflow-y-auto rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2 shadow-[var(--shadow-md)]">
+                <button
+                  type="button"
+                  onClick={() => setMeterIds([])}
+                  className="mb-1 w-full rounded-md px-2 py-2 text-left text-sm font-medium text-[var(--accent-text)] hover:bg-[var(--bg-subtle)]"
+                >
+                  All meters
+                </button>
+                <div className="border-t border-[var(--border-subtle)] pt-1">
+                  {meters.map((meter) => (
+                    <label key={meter.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]">
+                      <input
+                        type="checkbox"
+                        checked={meterIds.includes(meter.id)}
+                        onChange={(event) => {
+                          setMeterIds((current) => event.target.checked
+                            ? [...current, meter.id]
+                            : current.filter((id) => id !== meter.id));
+                        }}
+                        className="h-4 w-4 accent-[var(--accent)]"
+                      />
+                      <span className="truncate">{meter.meterNumber}</span>
+                    </label>
+                  ))}
+                  {meters.length === 0 ? (
+                    <p className="px-2 py-3 text-sm text-[var(--text-secondary)]">No meters available.</p>
+                  ) : null}
+                </div>
+              </div>
+            </details>
+          </div>
+          <div className="flex items-end">
+            {invalidDateRange ? (
+              <p role="alert" className="text-sm text-[var(--status-danger-text)]">
+                The start date must be on or before the end date.
+              </p>
+            ) : (
+              <p className="text-xs text-[var(--text-secondary)]">
+                Showing {dateRange.from} through {dateRange.to}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
 
       {error ? (
         <EmptyState
           title="Could not load zone reports"
           description={error}
-          action={{
-            label: "Retry",
-            onClick: () => setReloadCount((count) => count + 1),
-          }}
+          action={{ label: 'Retry', onClick: () => setReloadCount((count) => count + 1) }}
         />
       ) : loading || !report || !billing ? (
-        <div
-          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 text-sm text-[var(--text-secondary)]"
-          role="status"
-        >
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 text-sm text-[var(--text-secondary)]" role="status">
           Loading report data…
         </div>
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard title="Meters in report" value={report.meterCount} />
-            <StatCard
-              title="Total consumption"
-              value={formatKwh(report.totalConsumptionKwh)}
-            />
-            <StatCard
-              title="Billed amount"
-              value={formatCurrency(billing.billedAmount)}
-            />
-            <StatCard
-              title="Outstanding"
-              value={formatCurrency(billing.outstandingAmount)}
-            />
+            <StatCard title="Total consumption" value={formatKwh(report.totalConsumptionKwh)} />
+            <StatCard title="Billed amount" value={formatCurrency(billing.billedAmount)} />
+            <StatCard title="Outstanding" value={formatCurrency(billing.outstandingAmount)} />
           </div>
 
           <Tabs
@@ -646,7 +529,7 @@ export default function ZoneReportsPage() {
             onChange={setActiveTabId}
           />
 
-          {activeTab === "consumption" ? (
+          {activeTab === 'consumption' ? (
             <div
               id="zone-report-consumption-panel"
               role="tabpanel"
@@ -662,19 +545,11 @@ export default function ZoneReportsPage() {
 
               <section className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[var(--shadow-sm)]">
                 <div className="border-b border-[var(--border-subtle)] px-5 py-4">
-                  <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                    Meter consumption breakdown
-                  </h2>
-                  <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                    Summary for meters in the selected report range.
-                  </p>
+                  <h2 className="text-base font-semibold text-[var(--text-primary)]">Meter consumption breakdown</h2>
+                  <p className="mt-1 text-sm text-[var(--text-secondary)]">Summary for meters in the selected report range.</p>
                 </div>
                 {report.summaryRows.length === 0 ? (
-                  <EmptyState
-                    title="No meter summary"
-                    description="No meter readings matched this report."
-                    className="border-0"
-                  />
+                  <EmptyState title="No meter summary" description="No meter readings matched this report." className="border-0" />
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-[var(--border-subtle)] text-left text-sm">
@@ -683,42 +558,20 @@ export default function ZoneReportsPage() {
                           <th className="px-4 py-3 font-semibold">Meter</th>
                           <th className="px-4 py-3 font-semibold">Owner</th>
                           <th className="px-4 py-3 font-semibold">Tariff</th>
-                          <th className="px-4 py-3 text-right font-semibold">
-                            Consumption
-                          </th>
-                          <th className="px-4 py-3 text-right font-semibold">
-                            Average
-                          </th>
+                          <th className="px-4 py-3 text-right font-semibold">Consumption</th>
+                          <th className="px-4 py-3 text-right font-semibold">Average</th>
                           <th className="px-4 py-3 font-semibold">Status</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border-subtle)]">
                         {report.summaryRows.map((row) => (
                           <tr key={row.id}>
-                            <td className="whitespace-nowrap px-4 py-3 font-medium text-[var(--text-primary)]">
-                              {row.meterNumber}
-                            </td>
-                            <td className="px-4 py-3 text-[var(--text-secondary)]">
-                              {row.ownerName}
-                            </td>
-                            <td className="px-4 py-3 capitalize text-[var(--text-secondary)]">
-                              {row.tariffCategory}
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-3 text-right text-[var(--text-primary)]">
-                              {formatKwh(row.totalConsumptionKwh)}
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-3 text-right text-[var(--text-secondary)]">
-                              {formatKwh(row.averageConsumptionKwh)}
-                            </td>
-                            <td className="px-4 py-3">
-                              <StatusBadge
-                                status={
-                                  row.status === "deactivated"
-                                    ? "inactive"
-                                    : row.status
-                                }
-                              />
-                            </td>
+                            <td className="whitespace-nowrap px-4 py-3 font-medium text-[var(--text-primary)]">{row.meterNumber}</td>
+                            <td className="px-4 py-3 text-[var(--text-secondary)]">{row.ownerName}</td>
+                            <td className="px-4 py-3 capitalize text-[var(--text-secondary)]">{row.tariffCategory}</td>
+                            <td className="whitespace-nowrap px-4 py-3 text-right text-[var(--text-primary)]">{formatKwh(row.totalConsumptionKwh)}</td>
+                            <td className="whitespace-nowrap px-4 py-3 text-right text-[var(--text-secondary)]">{formatKwh(row.averageConsumptionKwh)}</td>
+                            <td className="px-4 py-3"><StatusBadge status={row.status === 'deactivated' ? 'inactive' : row.status} /></td>
                           </tr>
                         ))}
                       </tbody>
@@ -742,14 +595,8 @@ export default function ZoneReportsPage() {
               </ChartCard>
               <div className="grid gap-4 sm:grid-cols-3">
                 <StatCard title="Bills issued" value={billing.billCount} />
-                <StatCard
-                  title="Revenue collected"
-                  value={formatCurrency(billing.paidAmount)}
-                />
-                <StatCard
-                  title="Revenue outstanding"
-                  value={formatCurrency(billing.outstandingAmount)}
-                />
+                <StatCard title="Revenue collected" value={formatCurrency(billing.paidAmount)} />
+                <StatCard title="Revenue outstanding" value={formatCurrency(billing.outstandingAmount)} />
               </div>
             </section>
           )}

@@ -61,7 +61,7 @@ function saveDownload(fileName: string, content: string, mimeType: string) {
   link.href = url;
   link.download = fileName;
   link.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function isReportTabId(value: string): value is ReportTabId {
@@ -413,26 +413,6 @@ export default function EnterpriseReportsPage() {
         subtitle="Compare energy consumption, billing collections, and operational health across zones."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Filter report by zone"
-              value={selectedZoneId}
-              onChange={(event) => setSelectedZoneId(event.target.value)}
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-            >
-              <option value="all">All Zones</option>
-              {zones.map((zone) => (
-                <option key={zone.id} value={zone.id}>
-                  {zone.name} ({zone.id})
-                </option>
-              ))}
-            </select>
-
-            <TimeRangeToggle
-              value={range}
-              onChange={setRange}
-              ariaLabel="Select report time range"
-            />
-
             <button
               type="button"
               onClick={handleExportCsv}
@@ -450,6 +430,38 @@ export default function EnterpriseReportsPage() {
           </div>
         }
       />
+
+      <section
+        aria-label="Report filters"
+        className="flex flex-col gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-[var(--shadow-sm)] sm:flex-row sm:items-end sm:justify-between"
+      >
+        <label className="flex w-full max-w-sm flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
+          Zone
+          <select
+            aria-label="Filter report by zone"
+            value={selectedZoneId}
+            onChange={(event) => setSelectedZoneId(event.target.value)}
+            className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
+          >
+            <option value="all">All zones</option>
+            {zones.map((zone) => (
+              <option key={zone.id} value={zone.id}>
+                {zone.name} ({zone.id})
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="min-w-0">
+          <span className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+            Time range
+          </span>
+          <TimeRangeToggle
+            value={range}
+            onChange={setRange}
+            ariaLabel="Select report time range"
+          />
+        </div>
+      </section>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
