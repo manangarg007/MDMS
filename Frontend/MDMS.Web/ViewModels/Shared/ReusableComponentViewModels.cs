@@ -21,12 +21,18 @@ public sealed record StatusBadgeViewModel(StatusBadgeKind Status, string? Label 
 
 public sealed record DataTableColumnViewModel(string Key, string Label, bool Sortable = true, string? CssClass = null);
 
-public sealed record DataTableActionViewModel(string Label, string Url, string CssClass = "");
+public sealed record DataTableActionViewModel(
+    string Label,
+    string Url,
+    string CssClass = "",
+    bool IsDisabled = false,
+    string? DisabledReason = null);
 
 public sealed record DataTableRowViewModel(
     string Key,
     IReadOnlyDictionary<string, string> Values,
-    IReadOnlyList<DataTableActionViewModel>? Actions = null);
+    IReadOnlyList<DataTableActionViewModel>? Actions = null,
+    IReadOnlyDictionary<string, StatusBadgeViewModel>? Badges = null);
 
 public sealed record FilterOptionViewModel(string Value, string Label);
 

@@ -19,6 +19,7 @@ builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>("MDMS.API", client
     client.BaseAddress = new Uri(apiBaseUrl.TrimEnd('/') + "/");
     client.Timeout = TimeSpan.FromSeconds(30);
 });
+builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>("MDMS.API");
 
 var app = builder.Build();
 
