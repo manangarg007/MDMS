@@ -1,0 +1,25 @@
+@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", new ChartCardViewModel("chart-id", "Title", ChartKind.Line, labels, datasets)) *@
+@using System.Text.Json
+@model ChartCardViewModel
+@{
+    var config = JsonSerializer.Serialize(new
+    {
+        labels = Model.Labels,
+        datasets = Model.Datasets.Select(dataset => new { label = dataset.Label, data = dataset.Values })
+    });
+}
+
+<section class="component-chart-card" aria-labelledby="@($"{Model.Id}-title")">
+    <div class="component-chart-heading">
+        <div>
+            <h3 id="@($"{Model.Id}-title")">@Model.Title</h3>
+            @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+            {
+                <p>@Model.Subtitle</p>
+            }
+        </div>
+    </div>
+    <div class="component-chart-canvas">
+        <canvas id="@Model.Id" data-mdms-chart data-chart-kind="@Model.Kind.ToString().ToLowerInvariant()" data-chart-config="@config" role="img" aria-label="@Model.Title"></canvas>
+    </div>
+</section>

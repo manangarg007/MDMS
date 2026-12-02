@@ -58,4 +58,60 @@
     window.addEventListener("resize", () => {
         if (window.innerWidth >= 768) setSidebarOpen(false);
     });
+
+    document.querySelectorAll("[data-time-range-toggle]").forEach((toggle) => {
+        toggle.addEventListener("click", (event) => {
+            const button = event.target.closest("button[data-time-range]");
+            if (!button || !toggle.contains(button)) return;
+
+            toggle.querySelectorAll("button[data-time-range]").forEach((option) => {
+                const selected = option === button;
+                option.setAttribute("aria-pressed", String(selected));
+                option.classList.toggle("btn-primary", selected);
+                option.classList.toggle("btn-outline-secondary", !selected);
+            });
+
+            toggle.dispatchEvent(new CustomEvent("mdms:time-range-change", {
+                bubbles: true,
+                detail: { id: toggle.dataset.timeRangeToggle, range: button.dataset.timeRange }
+            }));
+        });
+    });
+
+    document.querySelectorAll("[data-password-toggle]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const input = document.getElementById(button.dataset.passwordToggle);
+            if (!input) return;
+            const reveal = input.type === "password";
+            input.type = reveal ? "text" : "password";
+            button.textContent = reveal ? "Hide" : "Show";
+            button.setAttribute("aria-label", `${reveal ? "Hide" : "Show"} password`);
+        });
+    });
+
+    document.querySelectorAll("[data-select-all]").forEach((master) => {
+        master.addEventListener("change", () => {
+            const table = master.closest("table");
+            table?.querySelectorAll("[data-row-select]").forEach((checkbox) => {
+                checkbox.checked = master.checked;
+            });
+        });
+    });
+
+    document.querySelectorAll("[data-toast-trigger]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const toastElement = document.querySelector(button.dataset.toastTrigger);
+            if (toastElement && window.bootstrap?.Toast) {
+                window.bootstrap.Toast.getOrCreateInstance(toastElement).show();
+            }
+        });
+    });
+
+    document.querySelectorAll("[data-modal-confirm]").forEach((button) => {
+        button.addEventListener("click", () => {
+            document.dispatchEvent(new CustomEvent(button.dataset.modalConfirm || "mdms:modal-confirmed", {
+                detail: { id: button.dataset.modalId }
+            }));
+        });
+    });
 })();

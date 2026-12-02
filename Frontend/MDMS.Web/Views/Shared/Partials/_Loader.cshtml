@@ -1,0 +1,23 @@
+@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading data", SkeletonRows: 3)) *@
+@model LoaderViewModel
+
+<div class="component-loader" role="status" aria-live="polite" aria-busy="true">
+    @if (Model.ShowSpinner)
+    {
+        <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+    }
+    <span class="visually-hidden">@Model.Label</span>
+    @if (Model.SkeletonRows > 0)
+    {
+        <div class="component-skeleton-list" aria-hidden="true">
+            @for (var row = 0; row < Model.SkeletonRows; row++)
+            {
+                <div class="component-skeleton-row"><span></span><span></span><span></span></div>
+            }
+        </div>
+    }
+    else
+    {
+        <span aria-hidden="true">@Model.Label</span>
+    }
+</div>
