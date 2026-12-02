@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using MDMS.Web.Services.ApiClient;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,17 +8,25 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<MDMS.Web.Services.DevContext.IDevContext, MDMS.Web.Services.DevContext.DevContext>();
 
 var apiBaseUrl = builder.Configuration["ApiSettings:BaseUrl"];
-if (string.IsNullOrWhiteSpace(apiBaseUrl))
+if (string.IsNullOrWhiteSpace(apiBaseUrl) ||
+    !Uri.TryCreate(apiBaseUrl.TrimEnd('/') + "/", UriKind.Absolute, out var parsedApiBaseUri))
 {
     throw new InvalidOperationException(
-        "Missing required configuration 'ApiSettings:BaseUrl'. Set it in appsettings.Development.json " +
-        "or through the ApiSettings__BaseUrl environment variable.");
+        "Missing or invalid configuration 'ApiSettings:BaseUrl'. Set a valid absolute URL in " +
+        "appsettings.Development.json or through the ApiSettings__BaseUrl environment variable.");
 }
 
-builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>("MDMS.API", client =>
+void ConfigureMdmsApiClient(HttpClient client)
 {
-    client.BaseAddress = new Uri(apiBaseUrl.TrimEnd('/') + "/");
+    client.BaseAddress = parsedApiBaseUri;
     client.Timeout = TimeSpan.FromSeconds(30);
+    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+}
+
+builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>("MDMS.API", ConfigureMdmsApiClient);
+builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>(ConfigureMdmsApiClient);
+builder.Services.AddHttpClient<ICustomersApiClient, CustomersApiClient>(ConfigureMdmsApiClient);
+builder.Services.AddHttpClient<IMetersApiClient, MetersApiClient>(ConfigureMdmsApiClient);
 });
 builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>("MDMS.API");
 

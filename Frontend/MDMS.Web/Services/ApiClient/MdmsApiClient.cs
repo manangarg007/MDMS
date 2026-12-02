@@ -1,19 +1,21 @@
-using System.Net.Http.Json;
 using MDMS.Web.Models;
 
 namespace MDMS.Web.Services.ApiClient;
 
-public sealed class MdmsApiClient : IMdmsApiClient
+public sealed class MdmsApiClient : MdmsApiClientBase, IMdmsApiClient
 {
-    private readonly HttpClient _httpClient;
-
-    public MdmsApiClient(HttpClient httpClient)
+    public MdmsApiClient(HttpClient httpClient, ILogger<MdmsApiClient> logger)
+        : base(httpClient, logger)
     {
-        _httpClient = httpClient;
     }
 
-    public Task<ApiHealthResponse?> GetHealthAsync(CancellationToken cancellationToken = default)
+    public new async Task<T?> GetAsync<T>(string relativePath, CancellationToken cancellationToken = default)
     {
-        return _httpClient.GetFromJsonAsync<ApiHealthResponse>("api/health", cancellationToken);
+        return await base.GetAsync<T>(relativePath, cancellationToken);
+    }
+
+    public async Task<ApiHealthResponse?> GetHealthAsync(CancellationToken cancellationToken = default)
+    {
+        return await base.GetAsync<ApiHealthResponse>("api/health", cancellationToken);
     }
 }
