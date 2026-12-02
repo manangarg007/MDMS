@@ -4,10 +4,18 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 
-var apiBaseUrl = builder.Configuration["ApiSettings:BaseUrl"] ?? "http://localhost:5000";
-builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>(client =>
+var apiBaseUrl = builder.Configuration["ApiSettings:BaseUrl"];
+if (string.IsNullOrWhiteSpace(apiBaseUrl))
+{
+    throw new InvalidOperationException(
+        "Missing required configuration 'ApiSettings:BaseUrl'. Set it in appsettings.Development.json " +
+        "or through the ApiSettings__BaseUrl environment variable.");
+}
+
+builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>("MDMS.API", client =>
 {
     client.BaseAddress = new Uri(apiBaseUrl.TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromSeconds(30);
 });
 
 var app = builder.Build();

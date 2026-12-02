@@ -47,3 +47,22 @@ This workspace uses the **`/dev/mailbox` mail preview** approach backed by the `
 - **Forgot password (`/forgot-password`)**: Always displays a generic *"Check your email"* confirmation without revealing whether the email exists. For active accounts, a single-use token with a 30-minute expiry is saved to `passwordResetTokens` and a reset link email is written to `mails`.
 - **Reset password (`/reset-password/:token`)**: Validates token existence, 30-minute expiry, and single-use status, updates the user's PBKDF2-SHA256 password hash, marks the token as `used: true`, and redirects to `/login`.
 - **Dev Mailbox (`/dev/mailbox`)**: Inspect all outgoing credentials and password-reset emails locally and click reset links directly.
+
+## Frontend setup
+
+The MVC frontend requires the .NET 10 SDK. Run the Backend Web API and frontend in separate PowerShell terminals from the repository root. The backend must be running before you use the frontend.
+
+In the first terminal, start the Backend using its HTTP launch profile (`http://localhost:5000`):
+
+```powershell
+dotnet run --project Backend/MDMS.API --launch-profile http
+```
+
+In the second terminal, point the frontend at the Backend and start it:
+
+```powershell
+$env:ApiSettings__BaseUrl = "http://localhost:5000"
+dotnet run --project Frontend/MDMS.Web
+```
+
+The `ApiSettings__BaseUrl` environment variable maps to the `ApiSettings:BaseUrl` setting. The checked-in appsettings files contain only a safe placeholder; set your local backend URL in the terminal rather than committing a local value. The variable applies to the frontend process started from that terminal.
