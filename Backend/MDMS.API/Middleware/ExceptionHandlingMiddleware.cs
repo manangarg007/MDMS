@@ -1,6 +1,6 @@
-using System.Net;
-using System.Text.Json;
+using System.Diagnostics;
 using MDMS.Domain.Common;
+using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Middleware;
 
@@ -8,11 +8,16 @@ public sealed class ExceptionHandlingMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly ILogger<ExceptionHandlingMiddleware> _logger;
+    private readonly IProblemDetailsService _problemDetailsService;
 
-    public ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
+    public ExceptionHandlingMiddleware(
+        RequestDelegate next,
+        ILogger<ExceptionHandlingMiddleware> logger,
+        IProblemDetailsService problemDetailsService)
     {
         _next = next;
         _logger = logger;
+        _problemDetailsService = problemDetailsService;
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -21,30 +26,52 @@ public sealed class ExceptionHandlingMiddleware
         {
             await _next(context);
         }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
+        }
         catch (DomainException ex)
         {
-            _logger.LogWarning(ex, "Domain rule violation");
-            await WriteProblemAsync(context, HttpStatusCode.BadRequest, ex.Message);
+            _logger.LogWarning(ex, "Domain rule violation on {Method} {Path}", context.Request.Method, context.Request.Path);
+            await WriteProblemAsync(
+                context,
+                StatusCodes.Status400BadRequest,
+                "Domain validation error",
+                ex.Message);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Unhandled exception");
-            await WriteProblemAsync(context, HttpStatusCode.InternalServerError, "An unexpected error occurred.");
+            var traceId = Activity.Current?.Id ?? context.TraceIdentifier;
+            _logger.LogError(ex, "Unhandled exception (traceId: {TraceId}) on {Method} {Path}", traceId, context.Request.Method, context.Request.Path);
+            await WriteProblemAsync(
+                context,
+                StatusCodes.Status500InternalServerError,
+                "Internal server error",
+                "An unexpected error occurred while processing the request.");
         }
     }
 
-    private static Task WriteProblemAsync(HttpContext context, HttpStatusCode statusCode, string detail)
+    private Task WriteProblemAsync(
+        HttpContext context,
+        int statusCode,
+        string title,
+        string detail)
     {
-        context.Response.StatusCode = (int)statusCode;
-        context.Response.ContentType = "application/problem+json";
+        context.Response.StatusCode = statusCode;
 
-        var payload = JsonSerializer.Serialize(new
+        var problemDetails = new ProblemDetails
         {
-            status = (int)statusCode,
-            title = statusCode.ToString(),
-            detail
-        });
+            Status = statusCode,
+            Title = title,
+            Detail = detail,
+            Instance = context.Request.Path
+        };
+        problemDetails.Extensions["traceId"] = Activity.Current?.Id ?? context.TraceIdentifier;
 
-        return context.Response.WriteAsync(payload);
+        return _problemDetailsService.WriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = context,
+            ProblemDetails = problemDetails
+        }).AsTask();
     }
 }

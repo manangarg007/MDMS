@@ -17,4 +17,8 @@ public interface IMeterReadService
         Guid meterId,
         MeterReadingQueryParams query,
         CancellationToken cancellationToken = default);
+
+    Task<bool> MeterExistsAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
 }

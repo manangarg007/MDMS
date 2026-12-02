@@ -14,6 +14,12 @@ public sealed class User : BaseEntity
         Id = id;
     }
 
+    public User(Guid id, DateTimeOffset createdAtUtc)
+    {
+        Id = id;
+        CreatedAtUtc = createdAtUtc;
+    }
+
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
