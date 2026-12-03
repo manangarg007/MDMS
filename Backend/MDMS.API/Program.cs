@@ -5,10 +5,8 @@ using System.Text;
 using System.Text.Json.Serialization;
 using MDMS.API.Middleware;
 using MDMS.API.Security;
-using MDMS.API.Services;
 using MDMS.Application;
 using MDMS.Domain.Enums;
-using MDMS.Application.Common.Interfaces;
 using MDMS.Infrastructure;
 using MDMS.Infrastructure.Persistence.Seed;
 using MDMS.Infrastructure.Security;
@@ -23,6 +21,62 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
+
+var securityOptions = new SecurityOptions();
+builder.Configuration.GetSection(SecurityOptions.SectionName).Bind(securityOptions);
+builder.Services.AddSingleton(Options.Create(securityOptions));
+
+var configuredJwtKey = builder.Configuration["Jwt:SecretKey"];
+string effectiveJwtKey;
+if (!string.IsNullOrWhiteSpace(configuredJwtKey) && Encoding.UTF8.GetByteCount(configuredJwtKey) >= 32)
+{
+    effectiveJwtKey = configuredJwtKey;
+}
+else if (builder.Environment.IsDevelopment())
+{
+    // Ephemeral dev-only signing key so local startup works without committing secrets to git.
+    effectiveJwtKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+}
+else
+{
+    throw new InvalidOperationException("Jwt:SecretKey must be configured and at least 32 bytes long.");
+}
+
+var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "MDMS.API";
+var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "MDMS.Client";
+var jwtExpiryMinutes = int.TryParse(builder.Configuration["Jwt:ExpiryMinutes"], out var exp) ? exp : 480;
+
+builder.Services.AddSingleton(Options.Create(new JwtOptions
+{
+    SecretKey = effectiveJwtKey,
+    Issuer = jwtIssuer,
+    Audience = jwtAudience,
+    ExpiryMinutes = jwtExpiryMinutes
+}));
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+            ValidateAudience = true,
+            ValidAudience = jwtAudience,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(effectiveJwtKey)),
+            RoleClaimType = ClaimTypes.Role,
+            NameClaimType = ClaimTypes.NameIdentifier,
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    });
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("EnterpriseOnly", policy => policy.RequireRole(nameof(UserRole.EnterpriseAdmin)))
+    .AddPolicy("ZoneOrEnterprise", policy => policy.RequireRole(nameof(UserRole.ZoneAdmin), nameof(UserRole.EnterpriseAdmin)))
+    .AddPolicy("EndUserOnly", policy => policy.RequireRole(nameof(UserRole.EndUser)));
 
 var securityOptions = new SecurityOptions();
 builder.Configuration.GetSection(SecurityOptions.SectionName).Bind(securityOptions);

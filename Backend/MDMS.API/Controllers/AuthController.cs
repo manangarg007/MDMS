@@ -14,7 +14,13 @@ public sealed class AuthController : ApiControllerBase
 
     [AllowAnonymous]
     [HttpPost("login")]
-    public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken = default)
+    [ProducesResponseType(typeof(LoginResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> Login(
+        [FromBody] LoginRequest request,
+        CancellationToken cancellationToken = default)
     {
         var result = await _authService.LoginAsync(request, cancellationToken);
         return Ok(result);
@@ -22,7 +28,11 @@ public sealed class AuthController : ApiControllerBase
 
     [AllowAnonymous]
     [HttpPost("forgot-password")]
-    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken cancellationToken = default)
+    [ProducesResponseType(typeof(ForgotPasswordResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ForgotPassword(
+        [FromBody] ForgotPasswordRequest request,
+        CancellationToken cancellationToken = default)
     {
         var result = await _authService.ForgotPasswordAsync(request, cancellationToken);
         return Ok(result);
@@ -30,7 +40,10 @@ public sealed class AuthController : ApiControllerBase
 
     [AllowAnonymous]
     [HttpGet("reset-password/{token}/validate")]
-    public async Task<IActionResult> ValidateResetToken(string token, CancellationToken cancellationToken = default)
+    [ProducesResponseType(typeof(ValidateResetTokenResponseDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ValidateResetToken(
+        string token,
+        CancellationToken cancellationToken = default)
     {
         var result = await _authService.ValidateResetTokenAsync(token, cancellationToken);
         return Ok(result);
@@ -38,7 +51,12 @@ public sealed class AuthController : ApiControllerBase
 
     [AllowAnonymous]
     [HttpPost("reset-password")]
-    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken cancellationToken = default)
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ResetPassword(
+        [FromBody] ResetPasswordRequest request,
+        CancellationToken cancellationToken = default)
     {
         await _authService.ResetPasswordAsync(request, cancellationToken);
         return NoContent();
@@ -46,7 +64,12 @@ public sealed class AuthController : ApiControllerBase
 
     [Authorize]
     [HttpPost("change-password")]
-    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request, CancellationToken cancellationToken = default)
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ChangePassword(
+        [FromBody] ChangePasswordRequest request,
+        CancellationToken cancellationToken = default)
     {
         if (!CurrentUserId.HasValue)
         {
@@ -59,6 +82,9 @@ public sealed class AuthController : ApiControllerBase
 
     [Authorize]
     [HttpGet("me")]
+    [ProducesResponseType(typeof(AuthUserDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetCurrentUser(CancellationToken cancellationToken = default)
     {
         if (!CurrentUserId.HasValue)
@@ -70,11 +96,3 @@ public sealed class AuthController : ApiControllerBase
         return user is null ? NotFoundProblem("User account was not found.") : Ok(user);
     }
 }
-
-public record LoginResponse(string AccessToken, string ExpiresAt, AuthUserDto User);
-
-public record ForgotPasswordResponse(bool EmailExists);
-
-public record ValidateResetTokenResponse(bool Valid, string? Reason);
-
-public record AuthUser(Guid Id, string Email, string Role, string? ZoneName);

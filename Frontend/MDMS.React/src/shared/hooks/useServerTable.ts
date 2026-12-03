@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FilterParams, FilterValue, SortOrder } from '../types';
 import { fetchBackendTablePage, type JsonServerQueryValue } from '../../services/tableQuery';
-import type { PagedResultDto } from '../../services/api/contracts';
-import { backendHttp } from '../../services/http';
-import { fetchJsonServerPage } from '../../services/tableQuery';
 
 export interface ServerTableOptions {
   pageSize?: number;
@@ -146,18 +143,7 @@ export function useServerTable<T>(resource: string, options: ServerTableOptions 
   const error = loadError?.requestKey === requestKey ? loadError.message : null;
   useEffect(() => {
     const controller = new AbortController();
-    void fetchBackendTablePage<T>(resource, query, controller.signal, { scope });
-    let promise: Promise<{ data: T[]; total: number }>;
-
-    if (options.apiMode) {
-      promise = fetchApiPage<T>(resource, query, controller.signal);
-    } else {
-      promise = fetchJsonServerPage<T>(resource, query, controller.signal, {
-        scope,
-      });
-    }
-
-    void promise
+    void fetchBackendTablePage<T>(resource, query, controller.signal, { scope })
       .then((result) => {
         setData(result.data);
         setTotal(result.total);

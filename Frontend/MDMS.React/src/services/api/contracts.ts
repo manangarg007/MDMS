@@ -187,19 +187,3 @@ export interface UpdateMeterRequest {
 export interface SetMeterStatusRequest {
   readonly status: MeterStatus;
 }
-
-export interface CreateCustomerRequest {
-  readonly name: string;
-  readonly email: string;
-  readonly phone?: string;
-}
-
-export interface UpdateCustomerRequest {
-  readonly name: string;
-  readonly email: string;
-  readonly phone?: string;
-}
-
-export interface SetCustomerStatusRequest {
-  readonly status: UserStatus;
-}

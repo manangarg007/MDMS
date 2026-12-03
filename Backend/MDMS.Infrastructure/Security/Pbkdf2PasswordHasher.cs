@@ -1,18 +1,15 @@
 using System.Security.Cryptography;
 using System.Text;
-using MDMS.Application.Common.Interfaces;
 
 namespace MDMS.Infrastructure.Security;
 
-public sealed class Pbkdf2PasswordHasher : IPasswordHasher
+public static class Pbkdf2PasswordHasher
 {
     public const int DefaultIterations = 120_000;
     private const int KeySizeBytes = 32;
     private const string AlgorithmPrefix = "pbkdf2-sha256";
 
-    public string HashPassword(string password) => HashPasswordWithSalt(password);
-
-    public static string HashPasswordWithSalt(string password, string? customSalt = null)
+    public static string HashPassword(string password, string? customSalt = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(password);
 
@@ -31,7 +28,7 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
         return $"{AlgorithmPrefix}${DefaultIterations}${salt}${hex}";
     }
 
-    public bool VerifyPassword(string password, string encodedHash)
+    public static bool VerifyPassword(string password, string encodedHash)
     {
         if (string.IsNullOrEmpty(password) || string.IsNullOrWhiteSpace(encodedHash))
         {

@@ -38,34 +38,4 @@ public sealed class User : BaseEntity
     public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
     public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
     public ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
-
-    public void UpdateProfileDetails(string name, string email, string? phone, DateTimeOffset utcNow)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            throw new DomainValidationException("Name is required.");
-        }
-
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            throw new DomainValidationException("Email is required.");
-        }
-
-        Name = name.Trim();
-        Email = email.Trim().ToLowerInvariant();
-        Phone = string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
-        UpdatedAtUtc = utcNow;
-    }
-
-    public void SetStatus(UserStatus status, DateTimeOffset utcNow)
-    {
-        if (!Enum.IsDefined(status))
-        {
-            throw new DomainValidationException("User status is invalid.");
-        }
-
-        Status = status;
-        DeactivatedAtUtc = status == UserStatus.Deactivated ? utcNow : null;
-        UpdatedAtUtc = utcNow;
-    }
 }

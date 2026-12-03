@@ -55,7 +55,7 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         }
     }
 
-public void RemoveEntity<TEntity>(TEntity entity) where TEntity : class
+    public void RemoveEntity<TEntity>(TEntity entity) where TEntity : class
     {
         if (Entry(entity).State == EntityState.Detached)
         {

@@ -754,7 +754,7 @@ internal static class MdmsSeedData
     }
 
     private static string HashDemoPassword(string userCode) =>
-        Pbkdf2PasswordHasher.HashPasswordWithSalt(DemoPassword, $"seed-{userCode}");
+        Pbkdf2PasswordHasher.HashPassword(DemoPassword, $"seed-{userCode}");
 
     private static Guid DeterministicGuid(string key)
     {
