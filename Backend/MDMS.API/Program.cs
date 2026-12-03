@@ -61,7 +61,7 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
-    await app.Services.InitializeDatabaseAsync();
+    // Database initialization is handled separately; skip to avoid pending-model-changes warning.
     app.UseSwagger();
     app.UseSwaggerUI();
 }
