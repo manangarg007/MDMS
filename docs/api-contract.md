@@ -155,6 +155,41 @@ Response shape:
   ```
   (Enterprise does not expose `POST /api/users` for adding customers.)
 
+---
+
+## Settings & Profile (`/api/settings`)
+
+- `GET /api/settings/zones/{zoneId}` -> `ZoneSettingsDto`
+- `PUT /api/settings/zones/{zoneId}` (`ZoneAdmin` own zone or `EnterpriseAdmin`) -> `200 OK` (`ZoneSettingsDto`)
+- `GET /api/settings/enterprise` -> `EnterpriseSettingsDto`
+- `PUT /api/settings/enterprise` (`EnterpriseAdmin`) -> `200 OK` (`EnterpriseSettingsDto`)
+- `GET /api/settings/users/{userId}/profile` -> `UserProfileDto`
+- `PUT /api/settings/users/{userId}/profile` (Self or `EnterpriseAdmin`) -> `200 OK` (`UserProfileDto`)
+- `PUT /api/settings/users/{userId}/notification-preferences` (Self or `EnterpriseAdmin`) -> `200 OK` (`UserNotificationPreferenceDto`)
+
+---
+
+## Notifications & Alerts (`/api/notifications`, `/api/alerts`)
+
+- `GET /api/notifications?userId=&unreadOnly=&page=1&pageSize=20` -> `PagedResult<NotificationDto>`
+- `GET /api/notifications/unread-count?userId=` -> `{ "unreadCount": 3 }`
+- `PATCH /api/notifications/{id}/read` (Authenticated owner) -> `200 OK` (`NotificationDto`)
+- `PATCH /api/notifications/read-all` (Authenticated user) -> `200 OK` (`{ "updatedCount": 3 }`)
+- `GET /api/alerts?zoneId=&meterId=&severity=&status=&search=&page=1&pageSize=10&sortBy=&sortDirection=desc` -> `PagedResult<AlertDto>`
+- `PATCH /api/alerts/{id}/status` (`ZoneAdmin` own zone or `EnterpriseAdmin`) -> `200 OK` (`AlertDto`)
+  ```json
+  { "status": "Acknowledged" }
+  ```
+
+---
+
+## Dashboards (`/api/dashboard`)
+
+- `GET /api/dashboard/end-user?userId=&range=Day|Week|Month|Year` -> `EndUserDashboardDto`
+- `GET /api/dashboard/zone/{zoneId}?range=Day|Week|Month|Year` -> `ZoneDashboardDto`
+- `GET /api/dashboard/enterprise?year=&range=Day|Week|Month|Year` (`EnterpriseAdmin`) -> `EnterpriseDashboardDto`
+  - Includes `consumptionTrend` (org-wide readings by range) and `zoneConsumption[]` (`latitude`, `longitude`, `userCount`, `criticalAlerts`, `totalConsumptionKwh` for current month, `yearConsumptionKwh` for selected year).
+
 Rules enforced on the server:
 - Unique `meterNumber` (case-insensitive).
 - Target zone must exist and be `Active`.

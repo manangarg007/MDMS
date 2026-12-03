@@ -3,6 +3,7 @@ using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
 using MDMS.Application.UseCases.Alerts;
 using MDMS.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Controllers;
@@ -11,11 +12,16 @@ namespace MDMS.API.Controllers;
 public sealed class AlertsController : ApiControllerBase
 {
     private readonly IAlertReadService _service;
+    private readonly IAlertService _alertService;
     private readonly IMeterReadService _meterReadService;
 
-    public AlertsController(IAlertReadService service, IMeterReadService meterReadService)
+    public AlertsController(
+        IAlertReadService service,
+        IAlertService alertService,
+        IMeterReadService meterReadService)
     {
         _service = service;
+        _alertService = alertService;
         _meterReadService = meterReadService;
     }
 
@@ -99,5 +105,21 @@ public sealed class AlertsController : ApiControllerBase
         }
 
         return Ok(alert);
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPatch("{id:guid}/status")]
+    [ProducesResponseType(typeof(AlertDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetAlertStatus(
+        Guid id,
+        [FromBody] SetAlertStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty) return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        return Ok(await _alertService.SetAlertStatusAsync(id, request, cancellationToken));
     }
 }
