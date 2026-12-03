@@ -1,11 +1,14 @@
-import { getJson, getJsonOrNull } from "../http";
+import { getJson, getJsonOrNull, patchJson, postJson, putJson } from "../http";
 import type {
+  CreateMeterRequest,
   MeterDetailsDto,
   MeterDto,
   MeterQueryParams,
   MeterReadingDto,
   MeterReadingQueryParams,
   PagedResultDto,
+  SetMeterStatusRequest,
+  UpdateMeterRequest,
 } from "./contracts";
 
 export function getMeters(
@@ -33,5 +36,36 @@ export function getMeterReadings(
   return getJson<PagedResultDto<MeterReadingDto>>(
     `/api/meters/${encodeURIComponent(meterId)}/readings`,
     { params, signal },
+  );
+}
+
+export function createMeter(
+  request: CreateMeterRequest,
+  signal?: AbortSignal,
+): Promise<MeterDto> {
+  return postJson<MeterDto, CreateMeterRequest>("/api/meters", request, { signal });
+}
+
+export function updateMeter(
+  id: string,
+  request: UpdateMeterRequest,
+  signal?: AbortSignal,
+): Promise<MeterDto> {
+  return putJson<MeterDto, UpdateMeterRequest>(
+    `/api/meters/${encodeURIComponent(id)}`,
+    request,
+    { signal },
+  );
+}
+
+export function setMeterStatus(
+  id: string,
+  request: SetMeterStatusRequest,
+  signal?: AbortSignal,
+): Promise<MeterDto> {
+  return patchJson<MeterDto, SetMeterStatusRequest>(
+    `/api/meters/${encodeURIComponent(id)}/status`,
+    request,
+    { signal },
   );
 }

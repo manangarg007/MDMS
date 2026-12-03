@@ -162,3 +162,28 @@ export interface MeterReadingQueryParams {
   readonly page?: number;
   readonly pageSize?: number;
 }
+
+export interface CreateMeterRequest {
+  readonly meterNumber: string;
+  readonly ownerId: string;
+  readonly zoneId?: string | null;
+  readonly address: string;
+  readonly installedDate: string;
+  readonly tariffCategory: TariffCategory;
+  readonly lastReading: number;
+  readonly status?: MeterStatus;
+}
+
+export interface UpdateMeterRequest {
+  readonly meterNumber: string;
+  readonly ownerId: string;
+  readonly zoneId?: string | null;
+  readonly address: string;
+  readonly installedDate: string;
+  readonly tariffCategory: TariffCategory;
+  readonly lastReading: number;
+}
+
+export interface SetMeterStatusRequest {
+  readonly status: MeterStatus;
+}

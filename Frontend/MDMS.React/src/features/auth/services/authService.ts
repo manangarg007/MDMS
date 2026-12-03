@@ -1,31 +1,61 @@
-import http from '../../../services/http';
-import { sendPasswordResetEmail } from '../../../services/mailService';
-import type { PasswordResetToken, User } from '../../../shared/types';
-
-interface StoredAuthUser extends User {
-  password: string;
-}
-
-const PASSWORD_ITERATIONS = 120_000;
-const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+import axios from 'axios';
+import { backendHttp } from '../../../services/http';
+import type { PasswordResetToken, User, UserRole, UserStatus } from '../../../shared/types';
 
 export type AuthErrorCode = 'unknown-email' | 'wrong-password' | 'deactivated';
 export type ResetTokenFailureReason = 'not-found' | 'used' | 'expired';
 
 export type ResetTokenValidationResult =
-  | { valid: true; record: PasswordResetToken }
+  | { valid: true; record?: PasswordResetToken }
   | { valid: false; reason: ResetTokenFailureReason };
+
+interface BackendAuthUserDto {
+  id: string;
+  code: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  role: string;
+  status: string;
+  zoneId?: string | null;
+  zoneName?: string | null;
+  createdAtUtc: string;
+}
+
+interface BackendLoginResponseDto {
+  accessToken: string;
+  expiresAtUtc: string;
+  user: BackendAuthUserDto;
+}
+
+interface BackendValidateResetTokenResponseDto {
+  valid: boolean;
+  reason?: string | null;
+}
+
+interface ProblemDetailsPayload {
+  detail?: string;
+  title?: string;
+  code?: string;
+}
+
+export interface AuthSessionResult {
+  user: User;
+  accessToken: string;
+}
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
 
-  constructor(code: AuthErrorCode) {
+  constructor(code: AuthErrorCode, message?: string, options?: ErrorOptions) {
     super(
-      code === 'unknown-email'
-        ? 'No account was found with that email address.'
-        : code === 'wrong-password'
-          ? 'The password you entered is incorrect.'
-          : 'This account is deactivated. Contact your administrator.',
+      message ??
+        (code === 'unknown-email'
+          ? 'No account was found with that email address.'
+          : code === 'wrong-password'
+            ? 'The password you entered is incorrect.'
+            : 'This account is deactivated. Contact your administrator.'),
+      options,
     );
     this.name = 'AuthError';
     this.code = code;
@@ -35,18 +65,22 @@ export class AuthError extends Error {
 export class ResetTokenError extends Error {
   readonly reason: ResetTokenFailureReason;
 
-  constructor(reason: ResetTokenFailureReason) {
+  constructor(reason: ResetTokenFailureReason, message?: string, options?: ErrorOptions) {
     super(
-      reason === 'used'
-        ? 'This password reset link has already been used.'
-        : reason === 'expired'
-          ? 'This password reset link has expired.'
-          : 'This password reset link is invalid.',
+      message ??
+        (reason === 'used'
+          ? 'This password reset link has already been used.'
+          : reason === 'expired'
+            ? 'This password reset link has expired.'
+            : 'This password reset link is invalid.'),
+      options,
     );
     this.name = 'ResetTokenError';
     this.reason = reason;
   }
 }
+
+const PASSWORD_ITERATIONS = 120_000;
 
 function createRandomToken(): string {
   if (typeof window !== 'undefined' && window.crypto?.randomUUID) {
@@ -55,6 +89,7 @@ function createRandomToken(): string {
   return `prt-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
+/** Used by legacy json-server user creation services until migrated to MDMS.API. */
 export async function hashPassword(password: string, customSalt?: string): Promise<string> {
   const salt = customSalt ?? createRandomToken();
   const key = await window.crypto.subtle.importKey(
@@ -73,96 +108,114 @@ export async function hashPassword(password: string, customSalt?: string): Promi
   return `pbkdf2-sha256$${PASSWORD_ITERATIONS}$${salt}$${hex}`;
 }
 
-export async function matchesPassword(password: string, encodedHash: string): Promise<boolean> {
-  const [algorithm, iterationsValue, salt, expectedHash] = encodedHash.split('$');
-  const iterations = Number(iterationsValue);
-  if (
-    algorithm !== 'pbkdf2-sha256' ||
-    !Number.isInteger(iterations) ||
-    iterations < 1 ||
-    !salt ||
-    !/^[a-f\d]{64}$/i.test(expectedHash ?? '')
-  ) {
-    return false;
+function mapRole(role: string): UserRole {
+  switch (role) {
+    case 'EnterpriseAdmin':
+    case 'enterprise':
+      return 'enterprise';
+    case 'ZoneAdmin':
+    case 'zone':
+      return 'zone';
+    default:
+      return 'end-user';
   }
-
-  const key = await window.crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(password),
-    'PBKDF2',
-    false,
-    ['deriveBits'],
-  );
-  const bits = await window.crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations },
-    key,
-    256,
-  );
-  const actualHash = Array.from(new Uint8Array(bits), (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return actualHash === expectedHash.toLowerCase();
 }
 
-export async function authenticate(email: string, password: string): Promise<User> {
-  const response = await http.get<StoredAuthUser[]>('/users');
-  const normalizedEmail = email.trim().toLowerCase();
-  const account = response.data.find((user) => user.email.toLowerCase() === normalizedEmail);
-  if (!account) {
-    throw new AuthError('unknown-email');
-  }
-  if (account.status === 'deactivated' || account.deactivatedAt) {
-    throw new AuthError('deactivated');
-  }
-  if (!(await matchesPassword(password, account.password))) {
-    throw new AuthError('wrong-password');
-  }
+function mapStatus(status: string): UserStatus {
+  return status === 'Deactivated' || status === 'deactivated' ? 'deactivated' : 'active';
+}
 
-  const { password: _password, ...user } = account;
-  void _password;
-  return user;
+function mapAuthUser(dto: BackendAuthUserDto): User {
+  return {
+    id: dto.id,
+    name: dto.name,
+    email: dto.email,
+    phone: dto.phone ?? undefined,
+    role: mapRole(dto.role),
+    zoneId: dto.zoneId ?? undefined,
+    zoneName: dto.zoneName ?? undefined,
+    status: mapStatus(dto.status),
+    createdAt: dto.createdAtUtc,
+  };
+}
+
+function readProblemDetails(err: unknown): ProblemDetailsPayload | undefined {
+  if (!axios.isAxiosError(err)) return undefined;
+  const data = err.response?.data;
+  if (typeof data === 'object' && data !== null) {
+    return data as ProblemDetailsPayload;
+  }
+  return undefined;
+}
+
+function toResetFailureReason(reason?: string | null): ResetTokenFailureReason {
+  if (reason === 'used' || reason === 'expired' || reason === 'not-found') {
+    return reason;
+  }
+  return 'not-found';
+}
+
+export async function authenticate(email: string, password: string): Promise<AuthSessionResult> {
+  try {
+    const response = await backendHttp.post<BackendLoginResponseDto>('/api/auth/login', {
+      email: email.trim(),
+      password,
+    });
+
+    return {
+      user: mapAuthUser(response.data.user),
+      accessToken: response.data.accessToken,
+    };
+  } catch (err: unknown) {
+    const problem = readProblemDetails(err);
+    if (
+      problem?.code === 'unknown-email' ||
+      problem?.code === 'wrong-password' ||
+      problem?.code === 'deactivated'
+    ) {
+      throw new AuthError(problem.code, problem.detail, { cause: err });
+    }
+    if (problem?.detail) {
+      throw new Error(problem.detail, { cause: err });
+    }
+    throw err;
+  }
 }
 
 export async function changePassword(
-  userId: string,
+  _userId: string,
   currentPassword: string,
   newPassword: string,
 ): Promise<void> {
-  const response = await http.get<StoredAuthUser>(`/users/${encodeURIComponent(userId)}`);
-  if (!(await matchesPassword(currentPassword, response.data.password))) {
-    throw new Error('The current password is incorrect.');
+  try {
+    await backendHttp.post('/api/auth/change-password', {
+      currentPassword,
+      newPassword,
+    });
+  } catch (err: unknown) {
+    const problem = readProblemDetails(err);
+    if (problem?.detail) {
+      throw new Error(problem.detail, { cause: err });
+    }
+    throw err;
   }
-
-  const password = await hashPassword(newPassword);
-  await http.patch(`/users/${encodeURIComponent(userId)}`, { password });
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
-  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedEmail = email.trim();
   if (!normalizedEmail) return;
 
-  const response = await http.get<StoredAuthUser[]>('/users');
-  const account = response.data.find((user) => user.email.toLowerCase() === normalizedEmail);
-
-  // Never reveal whether the email exists or is active.
-  if (!account || account.status === 'deactivated' || account.deactivatedAt) {
-    return;
+  try {
+    await backendHttp.post('/api/auth/forgot-password', {
+      email: normalizedEmail,
+    });
+  } catch (err: unknown) {
+    const problem = readProblemDetails(err);
+    if (problem?.detail) {
+      throw new Error(problem.detail, { cause: err });
+    }
+    throw err;
   }
-
-  const token = createRandomToken();
-  const expiry = new Date(Date.now() + RESET_TOKEN_TTL_MS).toISOString();
-
-  await http.post<PasswordResetToken>('/passwordResetTokens', {
-    token,
-    user: account.id,
-    expiry,
-    used: false,
-  });
-
-  await sendPasswordResetEmail({
-    to: account.email,
-    name: account.name,
-    token,
-    expiresInMinutes: 30,
-  });
 }
 
 export async function validateResetToken(
@@ -174,42 +227,39 @@ export async function validateResetToken(
     return { valid: false, reason: 'not-found' };
   }
 
-  const response = await http.get<PasswordResetToken[]>('/passwordResetTokens', {
-    params: { token: trimmed },
-    signal,
-  });
+  const response = await backendHttp.get<BackendValidateResetTokenResponseDto>(
+    `/api/auth/reset-password/${encodeURIComponent(trimmed)}/validate`,
+    { signal },
+  );
 
-  const record = response.data.find((item) => item.token === trimmed);
-  if (!record) {
-    return { valid: false, reason: 'not-found' };
-  }
-  if (record.used) {
-    return { valid: false, reason: 'used' };
-  }
-  if (Number.isNaN(new Date(record.expiry).getTime()) || new Date(record.expiry).getTime() <= Date.now()) {
-    return { valid: false, reason: 'expired' };
+  if (!response.data.valid) {
+    return { valid: false, reason: toResetFailureReason(response.data.reason) };
   }
 
-  return { valid: true, record };
+  return { valid: true };
 }
 
 export async function resetPasswordWithToken(
   token: string,
   newPassword: string,
 ): Promise<void> {
-  const validation = await validateResetToken(token);
-  if (!validation.valid) {
-    throw new ResetTokenError(validation.reason);
+  try {
+    await backendHttp.post('/api/auth/reset-password', {
+      token: token.trim(),
+      newPassword,
+    });
+  } catch (err: unknown) {
+    const problem = readProblemDetails(err);
+    if (
+      problem?.code === 'not-found' ||
+      problem?.code === 'used' ||
+      problem?.code === 'expired'
+    ) {
+      throw new ResetTokenError(problem.code, problem.detail, { cause: err });
+    }
+    if (problem?.detail) {
+      throw new Error(problem.detail, { cause: err });
+    }
+    throw err;
   }
-
-  const { record } = validation;
-  const hashedPassword = await hashPassword(newPassword);
-
-  await http.patch(`/users/${encodeURIComponent(record.user)}`, {
-    password: hashedPassword,
-  });
-
-  await http.patch(`/passwordResetTokens/${encodeURIComponent(record.id)}`, {
-    used: true,
-  });
 }
