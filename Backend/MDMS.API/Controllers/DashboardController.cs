@@ -55,12 +55,14 @@ public sealed class DashboardController : ApiControllerBase
     [ProducesResponseType(typeof(EnterpriseDashboardDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetEnterpriseDashboard(
         [FromQuery] int? year = null,
+        [FromQuery] ChartTimeRange range = ChartTimeRange.Month,
         CancellationToken cancellationToken = default)
     {
         var roleError = RequireRole(UserRole.EnterpriseAdmin);
         if (roleError is not null) return roleError;
 
         if (year is < 2000 or > 2200) return BadRequestProblem("Query parameter 'year' must be between 2000 and 2200.");
-        return Ok(await _service.GetEnterpriseDashboardAsync(year, cancellationToken));
+        if (!Enum.IsDefined(range)) return BadRequestProblem("Query parameter 'range' is invalid.");
+        return Ok(await _service.GetEnterpriseDashboardAsync(year, range, cancellationToken));
     }
 }

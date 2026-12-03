@@ -181,6 +181,15 @@ Response shape:
   { "status": "Acknowledged" }
   ```
 
+---
+
+## Dashboards (`/api/dashboard`)
+
+- `GET /api/dashboard/end-user?userId=&range=Day|Week|Month|Year` -> `EndUserDashboardDto`
+- `GET /api/dashboard/zone/{zoneId}?range=Day|Week|Month|Year` -> `ZoneDashboardDto`
+- `GET /api/dashboard/enterprise?year=&range=Day|Week|Month|Year` (`EnterpriseAdmin`) -> `EnterpriseDashboardDto`
+  - Includes `consumptionTrend` (org-wide readings by range) and `zoneConsumption[]` (`latitude`, `longitude`, `userCount`, `criticalAlerts`, `totalConsumptionKwh` for current month, `yearConsumptionKwh` for selected year).
+
 Rules enforced on the server:
 - Unique `meterNumber` (case-insensitive).
 - Target zone must exist and be `Active`.

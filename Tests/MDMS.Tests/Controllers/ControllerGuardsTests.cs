@@ -182,6 +182,9 @@ public sealed class ControllerGuardsTests
 
         public Task<EnterpriseDashboardDto> GetEnterpriseDashboardAsync(int? year = null, CancellationToken cancellationToken = default) =>
             Task.FromResult(new EnterpriseDashboardDto(0, 0, 0, 0, [], [], new UserStatusBreakdownDto(2026, 0, 0)));
+
+        public Task<EnterpriseDashboardDto> GetEnterpriseDashboardAsync(int? year, ChartTimeRange range, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new EnterpriseDashboardDto(0, 0, 0, 0, [], [], new UserStatusBreakdownDto(2026, 0, 0)));
     }
 
     private sealed class StubAuditLogReadService : IAuditLogReadService
