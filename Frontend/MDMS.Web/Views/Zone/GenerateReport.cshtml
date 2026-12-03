@@ -1,0 +1,63 @@
+﻿@model GenerateZoneReportPageViewModel
+@{
+    ViewData["Title"] = "Generate Report";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Generate Zone Report",
+    "Validate a report request. File generation and export are not part of Phase 1.",
+    [new("Back to Reports", "/zone/reports", "btn-outline-primary")]))
+
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading report options", SkeletonRows: 3))
+</div>
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.MeterOptions.Count == 0)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "No meters available", "A report request needs at least one meter in this zone.", "Back to Reports", "/zone/reports"))
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(Model.NoticeMessage))
+    {
+        <div class="alert alert-info" role="status">@Model.NoticeMessage</div>
+    }
+
+    <form method="post" action="/zone/reports/generate" class="component-card" novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="form-from-date">From date</label>
+                <input class="form-control" id="form-from-date" name="Form.FromDate" type="date" value="@(Model.Form.FromDate?.ToString("yyyy-MM-dd"))" required />
+                <span asp-validation-for="Form.FromDate" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="form-to-date">To date</label>
+                <input class="form-control" id="form-to-date" name="Form.ToDate" type="date" value="@(Model.Form.ToDate?.ToString("yyyy-MM-dd"))" required />
+                <span asp-validation-for="Form.ToDate" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="form-meter">Meter</label>
+                <select class="form-select" id="form-meter" name="Form.MeterId">
+                    @foreach (var option in Model.MeterOptions)
+                    {
+                        <option value="@option.Value" selected="@(option.Value == (Model.Form.MeterId?.ToString("D") ?? string.Empty))">@option.Label</option>
+                    }
+                </select>
+                <span asp-validation-for="Form.MeterId" class="field-validation-error"></span>
+            </div>
+        </div>
+        <p class="component-note mt-3">This Phase 1 flow validates the selections only. It does not create, download, or save a report.</p>
+        <button class="btn btn-primary" type="submit">Validate report request</button>
+    </form>
+}
+
+@section Scripts {
+    <partial name="~/Views/Shared/_ValidationScriptsPartial.cshtml" />
+}

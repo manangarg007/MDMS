@@ -1,4 +1,4 @@
-@model BillsPageViewModel
+﻿@model BillsPageViewModel
 @{
     ViewData["Title"] = "Bills & Payments";
 }
@@ -7,6 +7,10 @@
     "Bills & Payments",
     "Review your bills and payment status. Payments are not available in Phase 1."))
 
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading bills", SkeletonRows: 4))
+</div>
+
 @if (Model.Error is not null)
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
@@ -14,4 +18,9 @@
 else if (Model.Table is not null)
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
+}
+else
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "No bills", "No bill data is available for this account."))
 }

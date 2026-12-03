@@ -1,2 +1,49 @@
-@{ ViewData["Title"] = "Reports & Analytics"; }
-<h1 class="page-title">Reports &amp; Analytics</h1>
+﻿@model EnterpriseReportsPageViewModel
+@{
+    ViewData["Title"] = "Reports & Analytics";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Reports & Analytics", "Compare consumption across zones for the selected period."))
+
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading enterprise consumption report", SkeletonRows: 4))
+</div>
+
+@if (Model.IsLoading)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading enterprise consumption report", SkeletonRows: 4))
+}
+else if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else
+{
+    <section class="component-card mb-4" aria-labelledby="enterprise-report-filter-title">
+        <h2 id="enterprise-report-filter-title" class="h5">Report period</h2>
+        <p class="component-note">Each zone is compared with the same elapsed portion of the previous period.</p>
+        <form method="get" action="/enterprise/reports" class="row g-3 align-items-end">
+            <div class="col-12 col-sm-6 col-md-4">
+                <label class="form-label" for="enterprise-report-period">Period</label>
+                <select class="form-select" id="enterprise-report-period" name="period">
+                    <option value="Month" selected="@(Model.SelectedPeriod == "Month")">This month</option>
+                    <option value="Year" selected="@(Model.SelectedPeriod == "Year")">This year</option>
+                </select>
+            </div>
+            <div class="col-12 col-sm-auto">
+                <button class="btn btn-primary" type="submit">Apply period</button>
+            </div>
+        </form>
+    </section>
+
+    @if (Model.ConsumptionChart is null)
+    {
+        @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+            "No consumption data", "No meter readings were found for the selected period."))
+    }
+    else
+    {
+        @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", Model.ConsumptionChart)
+    }
+}

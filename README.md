@@ -1,68 +1,100 @@
-# MDMS Application
+# Meter Data Management System (MDMS)
 
-## Requirements
+MDMS is a Phase 1 read-only meter data application. Its active UI is the ASP.NET Core MVC/Razor application in `Frontend/MDMS.Web`; it calls the typed REST API in `Backend/MDMS.API`, which reads seeded PostgreSQL data through EF Core.
 
-- Node.js 20 or later
-- npm
+## Prerequisites
 
-## Environment Configuration
+- .NET 10 SDK
+- PostgreSQL 14 or later and a local database (the examples below use `mdms_db`)
+- Git
 
-Copy `.env.example` to `.env` before running locally (`.env` is gitignored):
+`Frontend/MDMS.React` is an earlier prototype. Use `Frontend/MDMS.Web` for the Razor UI walkthrough and development workflow below.
 
-```bash
-cp .env.example .env
-```
+## Database, migrations, and seed data
 
-Environment variables:
-
-- `VITE_API_BASE_URL` — JSON Server / API base URL (default `http://localhost:3000`).
-- `VITE_MAIL_MODE` — Mail delivery mode (`mailbox` writes preview emails to `db.json` `/mails`).
-- `VITE_MAIL_FROM` — Sender address shown on outgoing emails (`noreply@mdms.in`).
-- `VITE_APP_URL` — Frontend base URL used when building password reset links (`http://localhost:5173`).
-
-## Install and Run
-
-```bash
-npm install
-npm run seed
-```
-
-Start the mock JSON Server in one terminal:
-
-```bash
-npm run server
-```
-
-Start the React application in another terminal:
-
-```bash
-npm run dev
-```
-
-## Email Delivery & Password Reset (`/dev/mailbox`)
-
-This workspace uses the **`/dev/mailbox` mail preview** approach backed by the `mails` and `passwordResetTokens` collections in `db.json`:
-
-- **Credentials emails**: Automatically generated when a zone is created with an admin or when a customer is added, containing the recipient's login email, role, and temporary password.
-- **Forgot password (`/forgot-password`)**: Always displays a generic *"Check your email"* confirmation without revealing whether the email exists. For active accounts, a single-use token with a 30-minute expiry is saved to `passwordResetTokens` and a reset link email is written to `mails`.
-- **Reset password (`/reset-password/:token`)**: Validates token existence, 30-minute expiry, and single-use status, updates the user's PBKDF2-SHA256 password hash, marks the token as `used: true`, and redirects to `/login`.
-- **Dev Mailbox (`/dev/mailbox`)**: Inspect all outgoing credentials and password-reset emails locally and click reset links directly.
-
-## Frontend setup
-
-The MVC frontend requires the .NET 10 SDK. Run the Backend Web API and frontend in separate PowerShell terminals from the repository root. The backend must be running before you use the frontend.
-
-In the first terminal, start the Backend using its HTTP launch profile (`http://localhost:5000`):
+The API uses `ConnectionStrings:DefaultConnection`. Keep your real connection string local. From PowerShell, set it for the API process before starting the API:
 
 ```powershell
+$env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=mdms_db;Username=postgres;Password=<your-local-password>"
+```
+
+Create the database first if it does not exist. For example, with PostgreSQL command-line tools:
+
+```powershell
+createdb -U postgres mdms_db
+```
+
+In Development, API startup applies pending EF Core migrations and seeds the database. The seeder is idempotent, so it fills missing Phase 1 data on subsequent starts.
+
+To add a migration after changing the EF model, install/use the EF tool and run this from the repository root:
+
+```powershell
+dotnet ef migrations add <MigrationName> --project Backend/MDMS.Infrastructure --startup-project Backend/MDMS.API --output-dir Persistence/Migrations
+```
+
+Do not commit real passwords, connection strings, API keys, or local configuration overrides. The checked-in appsettings templates contain placeholders only; use environment variables for local secrets.
+
+## Run the application
+
+Open two PowerShell terminals at the repository root. Start the API first:
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=mdms_db;Username=postgres;Password=<your-local-password>"
 dotnet run --project Backend/MDMS.API --launch-profile http
 ```
 
-In the second terminal, point the frontend at the Backend and start it:
+The API listens at `http://localhost:5000`. In Development, Swagger UI is at `http://localhost:5000/swagger`.
+
+In the second terminal, configure the Razor app to call the API and select seeded development records. Replace the example IDs with IDs returned by your local API if your seed data differs:
 
 ```powershell
 $env:ApiSettings__BaseUrl = "http://localhost:5000"
-dotnet run --project Frontend/MDMS.Web
+$env:Development__CustomerId = "<seeded-customer-guid>"
+$env:Development__ZoneId = "<seeded-zone-guid>"
+dotnet run --project Frontend/MDMS.Web --launch-profile http
 ```
 
-The `ApiSettings__BaseUrl` environment variable maps to the `ApiSettings:BaseUrl` setting. The checked-in appsettings files contain only a safe placeholder; set your local backend URL in the terminal rather than committing a local value. The variable applies to the frontend process started from that terminal.
+The Razor app listens at `http://localhost:5057`. Open that URL, then use the development role control in the sidebar to switch among End-user, Zone Admin, and Enterprise Admin views. It is a presentation aid, not authentication or authorization.
+
+Configuration keys:
+
+| Key | Used by | Purpose |
+| --- | --- | --- |
+| `ConnectionStrings:DefaultConnection` | API | PostgreSQL connection; provide locally through `ConnectionStrings__DefaultConnection`. |
+| `Cors:AllowedOrigins` | API | Browser origins allowed by the API. The Razor server-side API clients do not require browser CORS. |
+| `ApiSettings:BaseUrl` | Razor app | API base URL; override with `ApiSettings__BaseUrl`. |
+| `Development:CustomerId` | Razor app | Seeded customer used for End-user and shared Profile pages. |
+| `Development:ZoneId` | Razor app | Seeded zone used for Zone Admin pages. |
+
+## Folder structure
+
+```text
+Backend/
+  MDMS.Domain/          Entities and domain enums
+  MDMS.Application/     Read services, DTOs, and query contracts
+  MDMS.Infrastructure/  EF Core, PostgreSQL, migrations, and seed data
+  MDMS.API/             HTTP controllers, Swagger, and API startup
+Frontend/
+  MDMS.Web/             ASP.NET Core MVC/Razor pages, API clients, and shared UI
+  MDMS.React/           Earlier frontend prototype
+Tests/MDMS.Tests/       Automated tests
+```
+
+The Razor request path is: **browser → MVC controller → typed API client → `ApiClientBase` → Backend endpoint → read service → EF Core/PostgreSQL**. Controllers map API DTOs into page/view models, and Razor views render shared tables, badges, charts, and feedback states.
+
+## Phase 1 scope
+
+Phase 1 is a read-only demonstration. Pages can search, filter, sort, and paginate through API data. Forms validate input and explain when a change is not saved in Phase 1. No bill payment, meter/zone mutation, settings persistence, authentication, or report-file generation is performed by the Razor UI.
+
+## Demo walkthrough
+
+1. **Application shell:** show the shared header, theme toggle, responsive sidebar, active navigation, and development role switcher.
+2. **End-user:** open Dashboard, Bills and Bill Details, Meter Data, and Alerts. Explain how the configured customer ID scopes API requests and how loading, empty, and error feedback works.
+3. **Zone Admin:** open Dashboard, Meter Management and Meter Details, User Management and User Details, Reports, Generate Report, Alerts, and Settings. Explain that the development zone ID scopes data and that report generation/settings changes are placeholders in Phase 1.
+4. **Enterprise Admin:** open Dashboard, Zone Management and Zone Details, Meter Management, User & Role Management, Reports, Alerts, Audit Logs, and Settings. Point out the all-zone filters, server-side table queries, year selector, and read-only configuration.
+5. **Data path:** follow one page request from its Razor controller through its typed `ApiClientBase` service to the API controller, application read service, EF Core, and PostgreSQL.
+6. **Code structure:** finish with the Domain, Application, Infrastructure, API, Razor frontend, and Tests projects in the solution.
+
+## Safety and development-only pages
+
+The `/dev/components` gallery and `/dev/force-error` route are guarded to Development. The development role selector is also disabled outside Development. Do not expose the development role switcher as production security; real authentication and role authorization are future work.

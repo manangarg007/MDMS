@@ -1,2 +1,78 @@
-@{ ViewData["Title"] = "Audit Logs"; }
-<h1 class="page-title">Audit Logs</h1>
+﻿@model EnterpriseAuditLogsPageViewModel
+@{
+    ViewData["Title"] = "Audit Logs";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Audit Logs", "Review enterprise activity by user, status, and date range."))
+
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading audit logs", SkeletonRows: 5))
+</div>
+
+@if (Model.IsLoading)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading audit logs", SkeletonRows: 5))
+}
+else if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else
+{
+    <section class="component-card mb-4" aria-labelledby="audit-filter-title">
+        <h2 id="audit-filter-title" class="h5">Audit log filters</h2>
+        <form method="get" action="/enterprise/audit-logs" class="row g-3 align-items-end">
+            <input type="hidden" name="page" value="1" />
+            <input type="hidden" name="pageSize" value="@(Model.Table?.Pagination.PageSize ?? 15)" />
+            <input type="hidden" name="sort" value="@(Model.Table?.Pagination.Sort ?? "timestampUtc")" />
+            <input type="hidden" name="dir" value="@(Model.Table?.Pagination.Direction ?? "desc")" />
+            <div class="col-12 col-md-6 col-xl-3">
+                <label class="form-label" for="audit-user">User</label>
+                <select class="form-select" id="audit-user" name="filters[userId]">
+                    @foreach (var option in Model.UserOptions ?? [new SelectOptionViewModel(string.Empty, "All users")])
+                    {
+                        <option value="@option.Value" selected="@(option.Value == (Model.SelectedUserId?.ToString("D") ?? string.Empty))">@option.Label</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-2">
+                <label class="form-label" for="audit-status">Status</label>
+                <select class="form-select" id="audit-status" name="filters[status]">
+                    <option value="" selected="@(string.IsNullOrEmpty(Model.SelectedStatus))">All statuses</option>
+                    <option value="Success" selected="@(Model.SelectedStatus == "Success")">Success</option>
+                    <option value="Failed" selected="@(Model.SelectedStatus == "Failed")">Failed</option>
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-2">
+                <label class="form-label" for="audit-from-date">From</label>
+                <input class="form-control" id="audit-from-date" type="date" name="filters[fromDate]" value="@Model.FromDate?.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-12 col-sm-6 col-xl-2">
+                <label class="form-label" for="audit-to-date">To</label>
+                <input class="form-control" id="audit-to-date" type="date" name="filters[toDate]" value="@Model.ToDate?.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-12 col-sm-6 col-xl-2">
+                <label class="form-label" for="audit-search">Search</label>
+                <input class="form-control" id="audit-search" type="search" name="search" value="@(Model.Table?.Pagination.Search ?? string.Empty)" placeholder="Search logs" />
+            </div>
+            <div class="col-12 col-xl-1">
+                <button class="btn btn-primary w-100" type="submit">Apply</button>
+            </div>
+        </form>
+        @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))
+        {
+            <p class="field-validation-error mt-2" role="alert">@Model.ValidationMessage</p>
+        }
+    </section>
+
+    @if (Model.Table is not null)
+    {
+        @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
+    }
+    else
+    {
+        @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+            "No audit logs", "The Backend did not return audit log data."))
+    }
+}

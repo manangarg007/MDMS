@@ -129,6 +129,59 @@ public sealed record ZoneUsersPageViewModel(
     DataTableViewModel? Table = null,
     ErrorStateViewModel? Error = null);
 
+public sealed record ZoneReportsPageViewModel(
+    DateOnly FromDate,
+    DateOnly ToDate,
+    Guid? SelectedMeterId,
+    IReadOnlyList<SelectOptionViewModel> MeterOptions,
+    ChartCardViewModel? TrendChart = null,
+    DataTableViewModel? SummaryTable = null,
+    string? ValidationMessage = null,
+    ErrorStateViewModel? Error = null,
+    bool IsLoading = false);
+
+public sealed record ZoneAlertsPageViewModel(
+    DataTableViewModel? Table = null,
+    ErrorStateViewModel? Error = null,
+    bool IsLoading = false);
+
+public sealed record ZoneSettingsPageViewModel(
+    ZoneSettingsApiDto? Settings = null,
+    ErrorStateViewModel? Error = null,
+    bool IsLoading = false);
+
+public sealed class GenerateZoneReportInput : IValidatableObject
+{
+    [Required(ErrorMessage = "Choose a start date.")]
+    public DateOnly? FromDate { get; set; }
+
+    [Required(ErrorMessage = "Choose an end date.")]
+    public DateOnly? ToDate { get; set; }
+
+    public Guid? MeterId { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (FromDate.HasValue && ToDate.HasValue && FromDate.Value > ToDate.Value)
+        {
+            yield return new ValidationResult(
+                "Start date must be on or before the end date.",
+                [nameof(FromDate), nameof(ToDate)]);
+        }
+
+        if (MeterId == Guid.Empty)
+        {
+            yield return new ValidationResult("Select a valid meter or all meters.", [nameof(MeterId)]);
+        }
+    }
+}
+
+public sealed record GenerateZoneReportPageViewModel(
+    GenerateZoneReportInput Form,
+    IReadOnlyList<SelectOptionViewModel> MeterOptions,
+    string? NoticeMessage = null,
+    ErrorStateViewModel? Error = null);
+
 public sealed record ZoneUserDetailsPageViewModel(
     CustomerDetailsApiDto? Customer = null,
     DataTableViewModel? MetersTable = null,

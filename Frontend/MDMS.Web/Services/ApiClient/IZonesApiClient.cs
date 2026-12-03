@@ -13,5 +13,5 @@ public interface IZonesApiClient
         string sortDirection = "asc",
         CancellationToken cancellationToken = default);
 
-    Task<ApiResult<ZoneDto>> GetZoneAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<ApiResult<ZoneDetailsApiDto>> GetZoneAsync(Guid id, CancellationToken cancellationToken = default);
 }

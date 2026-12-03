@@ -152,8 +152,11 @@
                 const data = JSON.parse(canvas.dataset.chartConfig || "{}");
                 const kind = canvas.dataset.chartKind || "line";
                 createOrUpdate(canvas, kind, data);
-            } catch (error) {
-                console.error("Could not initialize chart component.", error);
+            } catch {
+                const chartCard = canvas.closest(".component-chart-card");
+                const errorMessage = chartCard?.querySelector("[data-chart-error]");
+                if (errorMessage instanceof HTMLElement) errorMessage.hidden = false;
+                canvas.setAttribute("aria-hidden", "true");
             }
         });
     };

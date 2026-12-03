@@ -32,8 +32,8 @@ public sealed class ZonesApiClient : ApiClientBase, IZonesApiClient
         return GetAsync<PagedResultDto<ZoneDto>>(requestUri, "zones list", cancellationToken);
     }
 
-    public Task<ApiResult<ZoneDto>> GetZoneAsync(Guid id, CancellationToken cancellationToken = default)
+    public Task<ApiResult<ZoneDetailsApiDto>> GetZoneAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return GetAsync<ZoneDto>($"api/zones/{id:D}", "zone details", cancellationToken);
+        return GetAsync<ZoneDetailsApiDto>($"api/zones/{id:D}", "zone details", cancellationToken);
     }
 }

@@ -1,4 +1,4 @@
-@model MeterDetailsPageViewModel
+﻿@model MeterDetailsPageViewModel
 @{
     ViewData["Title"] = "Meter Details";
 }
@@ -7,6 +7,10 @@
     "Meter Details",
     Model.Meter is null ? "Meter specification and recent readings." : $"Meter {Model.Meter.MeterNumber} ({Model.Meter.Code})",
     [new("Back to meters", "/zone/meters", "btn-outline-primary")]))
+
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading meter details", SkeletonRows: 3))
+</div>
 
 @if (Model.Error is not null)
 {
@@ -59,11 +63,21 @@ else if (Model.Meter is not null)
         </section>
     }
 
-    @if (Model.ReadingsTable is not null)
-    {
-        <section class="meter-readings-table" aria-labelledby="recent-readings-title">
-            <h2 class="gallery-section-title" id="recent-readings-title">Recent readings</h2>
+    <section class="meter-readings-table" aria-labelledby="recent-readings-title">
+        <h2 class="gallery-section-title" id="recent-readings-title">Recent readings</h2>
+        @if (Model.ReadingsTable is not null)
+        {
             @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.ReadingsTable)
-        </section>
-    }
+        }
+        else
+        {
+            @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+                "No readings", "No meter readings are available yet."))
+        }
+    </section>
+}
+else
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "Meter not found", "No meter details are available for this request.", "Back to meters", "/zone/meters"))
 }

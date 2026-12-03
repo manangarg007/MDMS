@@ -16,6 +16,7 @@
   --status-overdue: #bd3434;
   --status-critical: #bd3434;
   --status-warning: #a15c00;
+  --status-info: #2366d1;
 }
 
 html[data-bs-theme="dark"] {
@@ -36,6 +37,7 @@ html[data-bs-theme="dark"] {
   --status-overdue: #ff8585;
   --status-critical: #ff8585;
   --status-warning: #ffc66d;
+  --status-info: #83b2ff;
 }
 
 html {
@@ -141,7 +143,7 @@ a { color: var(--app-accent); }
 .dropdown-item { color: var(--app-text); }
 .dropdown-item:hover, .dropdown-item:focus { background: var(--app-surface-muted); color: var(--app-text); }
 
-.app-frame { display: flex; min-height: calc(100vh - 68px); }
+.app-frame { display: flex; width: 100%; min-width: 0; min-height: calc(100vh - 68px); }
 
 .app-sidebar {
   position: relative;
@@ -206,8 +208,8 @@ a { color: var(--app-accent); }
 .sidebar-footer { padding: 11px 10px 0; color: var(--app-muted); font-size: .75rem; font-weight: 700; }
 .sidebar-footer span { display: block; margin-top: 3px; font-size: .68rem; font-weight: 400; }
 
-.app-main { min-width: 0; flex: 1; padding: 34px clamp(20px, 4vw, 58px); }
-.page-content { width: 100%; max-width: 1360px; margin: 0 auto; }
+.app-main { width: 0; min-width: 0; flex: 1 1 0%; padding: 34px clamp(20px, 4vw, 58px); }
+.page-content { width: 100%; min-width: 0; max-width: 1360px; margin: 0 auto; }
 .page-title { margin: 0; color: var(--app-text); font-size: clamp(1.55rem, 2vw, 1.9rem); font-weight: 700; letter-spacing: -.025em; }
 
 .sidebar-toggle { display: none; width: 40px; padding: 8px; }
@@ -261,9 +263,12 @@ button:focus-visible, a:focus-visible, select:focus-visible {
 .gallery-section-title { margin: 0 0 14px; color: var(--app-text); font-size: 1.08rem; font-weight: 700; }
 .gallery-subsection-title { margin: 18px 0 10px; color: var(--app-muted); font-size: .88rem; font-weight: 700; }
 .component-note { margin: -5px 0 14px; color: var(--app-muted); font-size: .86rem; }
-.component-page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
+.component-page-header { display: flex; width: 100%; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
+.component-page-header > div:first-child { min-width: 0; flex: 1 1 auto; }
 .component-page-subtitle { margin: 8px 0 0; color: var(--app-muted); }
-.component-page-actions, .component-state-actions, .component-overlay-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.component-page-actions, .component-state-actions, .component-overlay-actions { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 9px; }
+.component-page-actions { max-width: 65%; flex: 0 1 auto; justify-content: flex-end; }
+.component-page-actions > * { min-width: 0; max-width: 100%; }
 .component-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .dashboard-welcome { display: flex; align-items: center; justify-content: space-between; gap: 28px; margin-bottom: 18px; padding: 22px; border: 1px solid var(--app-border); border-radius: 13px; background: var(--app-surface); color: var(--app-text); }
 .dashboard-welcome h2 { margin: 0; font-size: 1.45rem; font-weight: 750; }
@@ -297,7 +302,10 @@ button:focus-visible, a:focus-visible, select:focus-visible {
 .status-deactivated { color: var(--status-deactivated); background: color-mix(in srgb, var(--status-deactivated) 10%, var(--app-surface)); }
 .status-pending, .status-warning { color: var(--status-warning); background: color-mix(in srgb, var(--status-warning) 11%, var(--app-surface)); }
 .status-overdue, .status-critical { color: var(--status-critical); background: color-mix(in srgb, var(--status-critical) 11%, var(--app-surface)); }
+.status-info { color: var(--status-info); background: color-mix(in srgb, var(--status-info) 11%, var(--app-surface)); }
+.status-maintenance { color: var(--status-warning); background: color-mix(in srgb, var(--status-warning) 11%, var(--app-surface)); }
 .component-data-table { overflow: hidden; padding: 16px; }
+.component-data-table .table-responsive { width: 100%; max-width: 100%; }
 .gallery-table-state-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .component-table-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-bottom: 14px; }
 .component-search-field { flex: 1 1 220px; }
@@ -352,6 +360,7 @@ button:focus-visible, a:focus-visible, select:focus-visible {
 .component-chart-heading h3 { margin: 0; color: var(--app-text); font-size: .95rem; font-weight: 700; }
 .component-chart-heading p { margin: 4px 0 0; color: var(--app-muted); font-size: .78rem; }
 .component-chart-canvas { position: relative; height: 260px; margin-top: 15px; }
+.component-chart-canvas canvas { display: block; max-width: 100%; }
 .component-modal { background: var(--app-surface); }
 .component-modal .modal-header, .component-modal .modal-footer { border-color: var(--app-border); }
 .component-modal .modal-title, .component-modal .modal-body { color: var(--app-text); }
@@ -368,12 +377,35 @@ html[data-bs-theme="dark"] .component-data-table .table { --bs-table-striped-bg:
 @media (max-width: 640px) {
   .gallery-table-state-grid { grid-template-columns: 1fr; }
   .component-page-header, .component-chart-toolbar { flex-direction: column; }
+  .component-stat-grid { grid-template-columns: minmax(0, 1fr); }
   .dashboard-welcome-details { grid-template-columns: 1fr; }
   .component-page-actions { width: 100%; }
   .component-form-grid, .component-chart-grid { grid-template-columns: 1fr; }
   .component-chart-grid .component-chart-canvas { height: 230px; }
   .component-data-table { padding: 10px; }
   .component-time-range { max-width: 100%; overflow-x: auto; }
+}
+
+@media (max-width: 480px) {
+  .app-header { gap: 8px; padding-right: 10px; padding-left: 10px; }
+  .header-left, .header-actions { min-width: 0; }
+  .header-left { gap: 7px; }
+  .header-actions { flex: 0 0 auto; }
+  .language-control { display: none; }
+  .brand { gap: 7px; font-size: 1rem; }
+  .header-icon-button { flex: 0 0 36px; width: 36px; min-width: 36px; padding: 5px; }
+  .profile-button { flex: 0 0 40px; width: 40px; min-width: 40px; justify-content: center; padding: 3px; }
+  .profile-button.dropdown-toggle::after { display: none; }
+  .header-actions { gap: 3px; }
+  .profile-avatar { width: 30px; height: 30px; flex: 0 0 30px; }
+  .app-main { padding-right: 14px; padding-left: 14px; }
+  .component-stat-card { min-width: 0; }
+  .component-form-grid { padding: 14px; }
+}
+
+@media (max-width: 767.98px) {
+  .component-page-header { align-items: stretch; flex-direction: column; }
+  .component-page-actions { width: 100%; max-width: 100%; justify-content: flex-start; }
 }
 
 /* Standalone account and utility screens */

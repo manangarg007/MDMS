@@ -31,11 +31,8 @@ public sealed record ZoneViewModel(
 
     public DataTableRowViewModel ToDataTableRow()
     {
-        var toggleAction = string.Equals(Status, "Active", StringComparison.OrdinalIgnoreCase)
-            ? "Deactivate"
-            : string.Equals(Status, "Deactivated", StringComparison.OrdinalIgnoreCase)
-                ? "Activate"
-                : "Activate/Deactivate";
+        var isActive = string.Equals(Status, "Active", StringComparison.OrdinalIgnoreCase);
+        var toggleAction = isActive ? "Deactivate" : "Activate";
 
         var badges = StatusBadge is null
             ? null
@@ -53,8 +50,13 @@ public sealed record ZoneViewModel(
             },
             [
                 new DataTableActionViewModel("View", $"/enterprise/zones/{Id:D}", "btn btn-sm btn-link"),
-                new DataTableActionViewModel("Edit", string.Empty, "btn-outline-secondary", IsDisabled: true, DisabledReason: "Editing is not available in this prototype."),
-                new DataTableActionViewModel(toggleAction, string.Empty, "btn-outline-secondary", IsDisabled: true, DisabledReason: "Zone status changes are not available in this prototype.")
+                new DataTableActionViewModel("Edit", $"/enterprise/zones/{Id:D}/edit", "btn btn-sm btn-outline-secondary"),
+                new DataTableActionViewModel(toggleAction, string.Empty, "btn-sm btn-outline-secondary", ConfirmDialog: new ConfirmDialogViewModel(
+                    toggleAction,
+                    "btn-sm btn-outline-secondary",
+                    new ModalViewModel($"zone-status-{Id:N}", $"{toggleAction} {Name}?",
+                        "This is a confirmation placeholder. Zone status will not change in Phase 1.",
+                        ConfirmLabel: "Understood", ConfirmEvent: "zone-status-placeholder")))
             ],
             badges);
     }

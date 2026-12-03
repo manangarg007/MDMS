@@ -1,4 +1,4 @@
-@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", new ChartCardViewModel("chart-id", "Title", ChartKind.Line, labels, datasets)) *@
+﻿@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", new ChartCardViewModel("chart-id", "Title", ChartKind.Line, labels, datasets)) *@
 @using System.Text.Json
 @model ChartCardViewModel
 @{
@@ -21,5 +21,6 @@
     </div>
     <div class="component-chart-canvas">
         <canvas id="@Model.Id" data-mdms-chart data-chart-kind="@Model.Kind.ToString().ToLowerInvariant()" data-chart-config="@config" role="img" aria-label="@Model.Title"></canvas>
+        <p class="component-chart-error" data-chart-error role="alert" hidden>The chart could not be displayed. Reload the page to try again.</p>
     </div>
 </section>
