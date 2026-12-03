@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using MDMS.Application.Common.Exceptions;
 using MDMS.Domain.Common;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,6 +31,21 @@ public sealed class ExceptionHandlingMiddleware
         {
             context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
         }
+        catch (AuthFailureException ex)
+        {
+            _logger.LogWarning("Authentication failure ({Code}) on {Method} {Path}", ex.Code, context.Request.Method, context.Request.Path);
+            await WriteProblemAsync(
+                context,
+                ex.StatusCode,
+                "Authentication error",
+                ex.Message,
+                ex.Code);
+        }
+        catch (DomainValidationException ex) when (ex.Errors.Count > 0)
+        {
+            _logger.LogWarning(ex, "Validation error on {Method} {Path}", context.Request.Method, context.Request.Path);
+            await WriteValidationProblemAsync(context, ex);
+        }
         catch (DomainException ex)
         {
             _logger.LogWarning(ex, "Domain rule violation on {Method} {Path}", context.Request.Method, context.Request.Path);
@@ -37,6 +53,24 @@ public sealed class ExceptionHandlingMiddleware
                 context,
                 StatusCodes.Status400BadRequest,
                 "Domain validation error",
+                ex.Message);
+        }
+        catch (ResourceNotFoundException ex)
+        {
+            _logger.LogWarning(ex, "Resource not found on {Method} {Path}", context.Request.Method, context.Request.Path);
+            await WriteProblemAsync(
+                context,
+                StatusCodes.Status404NotFound,
+                "Resource not found",
+                ex.Message);
+        }
+        catch (ForbiddenAccessException ex)
+        {
+            _logger.LogWarning(ex, "Forbidden access on {Method} {Path}", context.Request.Method, context.Request.Path);
+            await WriteProblemAsync(
+                context,
+                StatusCodes.Status403Forbidden,
+                "Access denied",
                 ex.Message);
         }
         catch (Exception ex)
@@ -55,7 +89,8 @@ public sealed class ExceptionHandlingMiddleware
         HttpContext context,
         int statusCode,
         string title,
-        string detail)
+        string detail,
+        string? code = null)
     {
         context.Response.StatusCode = statusCode;
 
@@ -67,11 +102,38 @@ public sealed class ExceptionHandlingMiddleware
             Instance = context.Request.Path
         };
         problemDetails.Extensions["traceId"] = Activity.Current?.Id ?? context.TraceIdentifier;
+        if (!string.IsNullOrWhiteSpace(code))
+        {
+            problemDetails.Extensions["code"] = code;
+        }
 
         return _problemDetailsService.WriteAsync(new ProblemDetailsContext
         {
             HttpContext = context,
             ProblemDetails = problemDetails
+        }).AsTask();
+    }
+
+    private Task WriteValidationProblemAsync(
+        HttpContext context,
+        DomainValidationException exception)
+    {
+        context.Response.StatusCode = StatusCodes.Status400BadRequest;
+
+        var validationProblem = new HttpValidationProblemDetails(
+            exception.Errors.ToDictionary(kvp => kvp.Key, kvp => kvp.Value, StringComparer.OrdinalIgnoreCase))
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Title = "One or more validation errors occurred.",
+            Detail = exception.Message,
+            Instance = context.Request.Path
+        };
+        validationProblem.Extensions["traceId"] = Activity.Current?.Id ?? context.TraceIdentifier;
+
+        return _problemDetailsService.WriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = context,
+            ProblemDetails = validationProblem
         }).AsTask();
     }
 }

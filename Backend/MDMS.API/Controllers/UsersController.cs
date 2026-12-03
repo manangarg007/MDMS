@@ -27,6 +27,16 @@ public sealed class UsersController : ApiControllerBase
         [FromQuery] string sortDirection = "asc",
         CancellationToken cancellationToken = default)
     {
+        var scopeError = ScopeZoneAccess(zoneId, out var effectiveZoneId);
+        if (scopeError is not null)
+        {
+            return scopeError;
+        }
+
+        var effectiveRole = IsAuthenticated && CurrentUserRole == UserRole.ZoneAdmin
+            ? UserRole.EndUser
+            : role;
+
         var error = ValidatePaginationAndSorting(page, pageSize, sortDirection, sortBy, CustomerReadService.IsAllowedSortField);
         if (error is not null) return BadRequestProblem(error);
         if (zoneId == Guid.Empty) return BadRequestProblem("Query parameter 'zoneId' cannot be an empty GUID.");
@@ -34,7 +44,7 @@ public sealed class UsersController : ApiControllerBase
         if (status.HasValue && !Enum.IsDefined(status.Value)) return BadRequestProblem("Query parameter 'status' is invalid.");
 
         return Ok(await _service.GetUsersAsync(
-            new CustomerQueryParams(zoneId, page, pageSize, search, status, role, sortBy, sortDirection),
+            new CustomerQueryParams(effectiveZoneId, page, pageSize, search, status, effectiveRole, sortBy, sortDirection),
             cancellationToken));
     }
 }

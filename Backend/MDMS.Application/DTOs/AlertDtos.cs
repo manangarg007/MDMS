@@ -26,7 +26,8 @@ public sealed record AlertQueryParams(
     int PageSize = 10,
     string? Search = null,
     string? SortBy = null,
-    string SortDirection = "desc");
+    string SortDirection = "desc",
+    Guid? OwnerId = null);
 
 public sealed record NotificationDto(
     Guid Id,

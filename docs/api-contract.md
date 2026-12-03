@@ -1,0 +1,138 @@
+# MDMS REST API Contract
+
+Base URL (Development): `http://localhost:5000` (Swagger UI at `/swagger`)
+
+## Authentication & Authorization
+Send the JWT access token in the `Authorization` header:
+
+```http
+Authorization: Bearer <accessToken>
+```
+
+JWT claims:
+- `sub` / `nameidentifier`: user `Guid`
+- `email`, `name`, `userCode`
+- `role`: `EndUser` | `ZoneAdmin` | `EnterpriseAdmin`
+- `zoneId`: assigned zone `Guid` (present for `ZoneAdmin` and `EndUser`)
+
+### Auth Endpoints
+- `POST /api/auth/login` (Anonymous)
+  - Body: `{ "email": "string", "password": "string" }`
+  - `200 OK`: `{ "accessToken": "string", "expiresAtUtc": "ISO-8601", "user": { "id", "code", "name", "email", "phone", "role", "status", "zoneId", "zoneName", "createdAtUtc" } }`
+  - `401` (`code: "unknown-email"` | `"wrong-password"`), `403` (`code: "deactivated"`)
+- `POST /api/auth/forgot-password` (Anonymous)
+  - Body: `{ "email": "string" }`
+  - `200 OK`: `{ "message": "If an account with that email exists, a password reset link has been sent." }`
+- `GET /api/auth/reset-password/{token}/validate` (Anonymous)
+  - `200 OK`: `{ "valid": true|false, "reason": null | "not-found" | "used" | "expired" }`
+- `POST /api/auth/reset-password` (Anonymous)
+  - Body: `{ "token": "string", "newPassword": "string" }` -> `204 No Content`
+- `POST /api/auth/change-password` (Authenticated)
+  - Body: `{ "currentPassword": "string", "newPassword": "string" }` -> `204 No Content`
+- `GET /api/auth/me` (Authenticated) -> `200 OK` (`AuthUserDto`)
+- `GET /api/mails`, `PATCH /api/mails/{id}/read`, `DELETE /api/mails/{id}` (Dev mailbox preview)
+
+---
+
+## Common Pagination & Envelope (`PagedResult<T>`)
+
+List endpoints accept:
+- `page` (default `1`, `>= 1`)
+- `pageSize` (default `10`–`20`, max `100`)
+- `search` (optional string)
+- `sortBy` (resource-specific allowed field)
+- `sortDirection`: `asc` | `desc`
+
+Response shape:
+```json
+{
+  "items": [],
+  "totalCount": 0,
+  "page": 1,
+  "pageSize": 10,
+  "totalPages": 0
+}
+```
+
+---
+
+## Meters (`/api/meters`)
+
+### Read
+- `GET /api/meters?zoneId=&ownerId=&page=1&pageSize=10&search=&status=&tariffCategory=&sortBy=&sortDirection=asc`
+  - `EndUser`: automatically scoped to own `ownerId`.
+  - `ZoneAdmin`: automatically scoped to own `zoneId` (`403` if querying another zone).
+  - `EnterpriseAdmin`: can query across all zones.
+- `GET /api/meters/{id}` -> `MeterDetailsDto`
+- `GET /api/meters/{id}/readings?fromUtc=&toUtc=&page=1&pageSize=50` -> `PagedResult<MeterReadingDto>`
+
+### Write (`ZoneAdmin` or `EnterpriseAdmin`)
+- `POST /api/meters` -> `201 Created` (`MeterDto`)
+  ```json
+  {
+    "meterNumber": "MTR-9001",
+    "ownerId": "guid",
+    "zoneId": "guid-or-null-for-zone-admin",
+    "address": "12 MG Road",
+    "installedDate": "2026-12-01",
+    "tariffCategory": "Residential",
+    "lastReading": 0,
+    "status": "Active"
+  }
+  ```
+- `PUT /api/meters/{id}` -> `200 OK` (`MeterDto`)
+  ```json
+  {
+    "meterNumber": "MTR-9001",
+    "ownerId": "guid",
+    "zoneId": "guid-or-null",
+    "address": "12 MG Road",
+    "installedDate": "2026-12-01",
+    "tariffCategory": "Commercial",
+    "lastReading": 120.5
+  }
+  ```
+- `PATCH /api/meters/{id}/status` -> `200 OK` (`MeterDto`)
+  ```json
+  { "status": "Active" }
+  ```
+  (`status`: `Active` | `Deactivated` | `Maintenance`)
+
+Rules enforced on the server:
+- Unique `meterNumber` (case-insensitive).
+- Target zone must exist and be `Active`.
+- Owner must exist, be an active `EndUser`, and belong to the target zone.
+- `ZoneAdmin` can only create/update/toggle meters in their own `zoneId`.
+- Every create/update/status change writes an `AuditLog` entry.
+
+---
+
+## Error Responses (`ProblemDetails` & `ValidationProblemDetails`)
+
+### Standard Error (`400` / `401` / `403` / `404` / `500`)
+```json
+{
+  "type": "about:blank",
+  "title": "Access denied",
+  "status": 403,
+  "detail": "Zone administrators can only modify meters in their assigned zone.",
+  "instance": "/api/meters/...",
+  "traceId": "...",
+  "code": "optional-machine-code"
+}
+```
+
+### Field-Level Validation Error (`400 Bad Request`)
+```json
+{
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "detail": "Meter business rules validation failed.",
+  "instance": "/api/meters",
+  "traceId": "...",
+  "errors": {
+    "meterNumber": ["A meter with number 'MTR-9001' already exists."],
+    "ownerId": ["Meter owner must belong to the same zone as the meter."]
+  }
+}
+```

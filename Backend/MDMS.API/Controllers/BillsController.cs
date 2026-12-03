@@ -13,8 +13,13 @@ public sealed class BillsController : ApiControllerBase
 {
     private static readonly Regex BillingMonthPattern = new("^\\d{4}-(0[1-9]|1[0-2])$", RegexOptions.Compiled);
     private readonly IBillReadService _service;
+    private readonly IMeterReadService _meterReadService;
 
-    public BillsController(IBillReadService service) => _service = service;
+    public BillsController(IBillReadService service, IMeterReadService meterReadService)
+    {
+        _service = service;
+        _meterReadService = meterReadService;
+    }
 
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<BillDto>), StatusCodes.Status200OK)]
@@ -32,6 +37,28 @@ public sealed class BillsController : ApiControllerBase
         [FromQuery] string sortDirection = "desc",
         CancellationToken cancellationToken = default)
     {
+        var authError = EnsureReadAuthorized();
+        if (authError is not null) return authError;
+
+        var effectiveUserId = userId;
+        var effectiveZoneId = zoneId;
+        if (IsAuthenticated)
+        {
+            if (CurrentUserRole == UserRole.EndUser)
+            {
+                if (!CurrentUserId.HasValue || (userId.HasValue && userId.Value != CurrentUserId.Value))
+                    return ForbiddenProblem("End users can only view their own bills.");
+                if (zoneId.HasValue)
+                    return ForbiddenProblem("End users cannot query bills by zone.");
+                effectiveUserId = CurrentUserId.Value;
+            }
+            else if (CurrentUserRole == UserRole.ZoneAdmin)
+            {
+                var scopeError = ScopeZoneAccess(zoneId, out effectiveZoneId);
+                if (scopeError is not null) return scopeError;
+            }
+        }
+
         var error = ValidatePaginationAndSorting(page, pageSize, sortDirection, sortBy, BillReadService.IsAllowedSortField);
         if (error is not null) return BadRequestProblem(error);
         if (status.HasValue && !Enum.IsDefined(status.Value)) return BadRequestProblem("Query parameter 'status' is invalid.");
@@ -41,7 +68,7 @@ public sealed class BillsController : ApiControllerBase
             return BadRequestProblem("Query parameter 'billingMonth' must use YYYY-MM format.");
 
         return Ok(await _service.GetBillsAsync(
-            new BillQueryParams(userId, meterId, status, billingMonth, page, pageSize, sortBy, sortDirection, zoneId, search),
+            new BillQueryParams(effectiveUserId, meterId, status, billingMonth, page, pageSize, sortBy, sortDirection, effectiveZoneId, search),
             cancellationToken));
     }
 
@@ -50,8 +77,30 @@ public sealed class BillsController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetBill(Guid id, CancellationToken cancellationToken = default)
     {
+        var authError = EnsureReadAuthorized();
+        if (authError is not null) return authError;
+
         if (id == Guid.Empty) return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
         var bill = await _service.GetBillByIdAsync(id, cancellationToken);
-        return bill is null ? NotFoundProblem($"Bill '{id}' was not found.") : Ok(bill);
+        if (bill is null) return NotFoundProblem($"Bill '{id}' was not found.");
+
+        if (IsAuthenticated)
+        {
+            if (CurrentUserRole == UserRole.EndUser && bill.UserId != CurrentUserId)
+            {
+                return ForbiddenProblem("End users can only view their own bills.");
+            }
+
+            if (CurrentUserRole == UserRole.ZoneAdmin)
+            {
+                var meter = await _meterReadService.GetMeterByIdAsync(bill.MeterId, cancellationToken);
+                if (meter is null || meter.ZoneId != CurrentUserZoneId)
+                {
+                    return ForbiddenProblem("Zone administrators can only view bills within their assigned zone.");
+                }
+            }
+        }
+
+        return Ok(bill);
     }
 }

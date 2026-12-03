@@ -59,3 +59,24 @@ public sealed record MeterReadingQueryParams(
     DateTimeOffset? ToUtc = null,
     int Page = 1,
     int PageSize = 50);
+
+public sealed record CreateMeterRequest(
+    string MeterNumber,
+    Guid OwnerId,
+    Guid? ZoneId,
+    string Address,
+    DateOnly InstalledDate,
+    TariffCategory TariffCategory = TariffCategory.Residential,
+    decimal LastReading = 0m,
+    MeterStatus Status = MeterStatus.Active);
+
+public sealed record UpdateMeterRequest(
+    string MeterNumber,
+    Guid OwnerId,
+    Guid? ZoneId,
+    string Address,
+    DateOnly InstalledDate,
+    TariffCategory TariffCategory,
+    decimal LastReading);
+
+public sealed record SetMeterStatusRequest(MeterStatus Status);
