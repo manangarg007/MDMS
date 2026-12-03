@@ -13,7 +13,7 @@
 
 <div data-zone-dashboard data-data-url="@Model.DataUrl" data-initial-range="@Model.InitialRange">
     <div id="zone-dashboard-loading">
-        @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone dashboard", SkeletonRows: 4))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_DashboardSkeleton.cshtml", 3)
     </div>
 
     <section id="zone-dashboard-load-error" class="component-state component-error-state" role="alert" hidden>
@@ -43,10 +43,17 @@
         </section>
 
         <section aria-label="Zone summary">
-            <div id="zone-dashboard-stat-cards" class="component-stat-grid">
+            <div id="zone-dashboard-stat-cards" class="component-stat-grid component-stat-grid-3">
                 @foreach (var card in Model.StatCards)
                 {
-                    @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", card)
+                    var icon = card.Label switch
+                    {
+                        "Active meters" => "meters",
+                        "Average usage" => "consumption",
+                        "Pending alerts" => "alerts",
+                        _ => card.Icon
+                    };
+                    @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", card with { Icon = icon })
                 }
             </div>
         </section>
@@ -54,8 +61,8 @@
         <section class="dashboard-consumption" aria-labelledby="zone-consumption-title">
             <div class="component-chart-toolbar">
                 <div>
-                    <h2 class="gallery-section-title" id="zone-consumption-title">Zone consumption</h2>
-                    <p class="component-note">Consumption totals for the selected period in your development zone.</p>
+                    <h2 class="section-title" id="zone-consumption-title">Zone consumption</h2>
+                    <p class="section-note">Consumption totals for the selected period in your development zone.</p>
                 </div>
                 @await Html.PartialAsync("~/Views/Shared/Partials/_TimeRangeToggle.cshtml", Model.RangeToggle)
             </div>

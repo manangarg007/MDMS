@@ -24,6 +24,7 @@ import { useServerTable } from '../../../shared/hooks/useServerTable';
 import { useFormSubmit } from '../../../shared/hooks/useFormSubmit';
 import { useToast } from '../../../shared/components/toast/useToast';
 import { numberRange, required } from '../../../shared/utils/validators';
+import { ApiClientError } from '../../../services/http';
 import { useAuth } from '../../auth/AuthContext';
 import {
   meterService,
@@ -73,8 +74,11 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
     accessorKey: 'meterCode',
     header: 'Meter ID',
     sortable: true,
-    render: (meter) => meter.meterCode
-      ?? (/^M\d+$/.test(meter.id) ? meter.id : /^M\d+$/.test(meter.meterNumber) ? meter.meterNumber : meter.id),
+    render: (meter) => {
+      const code = meter.meterCode ?? (meter as Meter & { code?: string }).code;
+      return code
+        ?? (/^M\d+$/.test(meter.id) ? meter.id : /^M\d+$/.test(meter.meterNumber) ? meter.meterNumber : meter.id);
+    },
   },
   { key: 'meterNumber', accessorKey: 'meterNumber', header: 'Meter number', sortable: true },
   { key: 'ownerName', accessorKey: 'ownerName', header: 'Owner', sortable: true },
@@ -150,7 +154,10 @@ export default function ZoneMetersPage() {
   const selectedStatus = typeof table.filters.status === 'string' ? table.filters.status : '';
   const displayedMeters = useMemo(
     () => table.data
-      .map((meter) => ({ ...meter, status: statusOverrides[meter.id] ?? meter.status }))
+      .map((meter) => {
+        const normalizedStatus = (statusOverrides[meter.id] ?? meter.status).toLowerCase() as MeterStatus;
+        return { ...meter, status: normalizedStatus };
+      })
       .filter((meter) => !selectedStatus || meter.status === selectedStatus),
     [selectedStatus, statusOverrides, table.data],
   );
@@ -223,10 +230,24 @@ export default function ZoneMetersPage() {
 
   const persistMeter = useCallback(async (input: MeterInput) => {
     if (!sessionReady || !sessionUser?.id) throw new Error('Your zone-admin session is not ready.');
-    if (editingMeter) {
-      await meterService.update(zoneId, sessionUser.id, editingMeter.id, input);
-    } else {
-      await meterService.create(zoneId, sessionUser.id, input);
+    try {
+      if (editingMeter) {
+        await meterService.update(zoneId, sessionUser.id, editingMeter.id, input);
+      } else {
+        await meterService.create(zoneId, sessionUser.id, input);
+      }
+    } catch (error: unknown) {
+      if (error instanceof ApiClientError && error.fieldErrors) {
+        const serverFieldErrors: Partial<Record<MeterFormField, string>> = {};
+        for (const field of ['meterNumber', 'ownerId', 'address', 'installedDate', 'tariffCategory', 'lastReading'] as const) {
+          const message = error.fieldErrors[field];
+          if (message) serverFieldErrors[field] = message;
+        }
+        if (Object.keys(serverFieldErrors).length > 0) {
+          setFieldErrors(serverFieldErrors);
+        }
+      }
+      throw error;
     }
   }, [editingMeter, sessionReady, sessionUser, zoneId]);
   const { isSaving, submit } = useFormSubmit(persistMeter, {

@@ -1,8 +1,18 @@
-import http from '../../../services/http';
-import { auditService } from '../../../services/auditService';
+import { getCustomers as fetchCustomers } from '../../../services/api/customersApi';
+import {
+  createMeter,
+  getMeters,
+  setMeterStatus,
+  updateMeter,
+} from '../../../services/api/metersApi';
+import type {
+  CustomerDto,
+  MeterDto,
+  MeterStatus as ApiMeterStatus,
+  TariffCategory as ApiTariffCategory,
+} from '../../../services/api/contracts';
 import type { JsonServerPage } from '../../../services/tableQuery';
-import { fetchJsonServerPage } from '../../../services/tableQuery';
-import type { Meter, TariffCategory, User, Zone } from '../../../shared/types';
+import type { Meter, MeterStatus, TariffCategory, User } from '../../../shared/types';
 
 export type MeterActivationStatus = Extract<Meter['status'], 'active' | 'deactivated'>;
 
@@ -26,165 +36,140 @@ export interface MeterListQuery {
   filters?: Record<string, string | number | boolean | undefined>;
 }
 
-function requireZoneId(sessionZoneId: string): string {
-  const zoneId = sessionZoneId.trim();
-  if (!zoneId) throw new Error('A signed-in zone admin is required to manage meters.');
-  return zoneId;
+const TO_API_TARIFF: Record<TariffCategory, ApiTariffCategory> = {
+  residential: 'Residential',
+  commercial: 'Commercial',
+  industrial: 'Industrial',
+};
+
+const TO_API_STATUS: Record<MeterActivationStatus, ApiMeterStatus> = {
+  active: 'Active',
+  deactivated: 'Deactivated',
+};
+
+function toMeterStatus(status: ApiMeterStatus): MeterStatus {
+  const lower = status.toLowerCase();
+  if (lower === 'deactivated' || lower === 'maintenance') return lower;
+  return 'active';
 }
 
-async function getOwnerInZone(ownerId: string, zoneId: string): Promise<User> {
-  const response = await http.get<User>(`/users/${encodeURIComponent(ownerId)}`);
-  const owner = response.data;
-  if (owner.role !== 'end-user' || owner.zoneId !== zoneId) {
-    throw new Error('Select a customer from your zone.');
-  }
-  return owner;
+function toTariffCategory(category: ApiTariffCategory): TariffCategory {
+  const lower = category.toLowerCase();
+  if (lower === 'commercial' || lower === 'industrial') return lower;
+  return 'residential';
 }
 
-async function assertUniqueMeterNumber(meterNumber: string, currentId?: string): Promise<void> {
-  const response = await http.get<Meter[]>('/meters', { params: { meterNumber: meterNumber.trim() } });
-  if (response.data.some((meter) => meter.id !== currentId)) {
-    throw new Error('This meter number is already in use.');
-  }
-}
-
-async function getZoneName(zoneId: string): Promise<string | undefined> {
-  const response = await http.get<Zone>(`/zones/${encodeURIComponent(zoneId)}`);
-  return response.data.name;
-}
-
-function validateMeterInput(input: MeterInput): MeterInput {
-  const meterNumber = input.meterNumber.trim();
-  const ownerId = input.ownerId.trim();
-  if (!meterNumber) throw new Error('Meter number is required.');
-  if (!ownerId) throw new Error('Customer is required.');
-  if (!input.installedDate) throw new Error('Installed date is required.');
-  if (!Number.isFinite(input.lastReading) || input.lastReading < 0) {
-    throw new Error('Last reading must be a non-negative number.');
-  }
+function mapMeterDto(dto: MeterDto): Meter {
   return {
-    meterNumber,
-    ownerId,
-    address: input.address?.trim() || undefined,
-    installedDate: input.installedDate,
-    tariffCategory: input.tariffCategory,
-    lastReading: input.lastReading,
+    id: dto.id,
+    meterCode: dto.code,
+    meterNumber: dto.meterNumber,
+    ownerId: dto.ownerId,
+    ownerName: dto.ownerName,
+    zoneId: dto.zoneId,
+    zoneName: dto.zoneName,
+    address: dto.address,
+    status: toMeterStatus(dto.status),
+    lastReading: dto.lastReading,
+    lastReadingAt: dto.lastReadingAtUtc ?? undefined,
+    installedDate: dto.installedDate,
+    tariffCategory: toTariffCategory(dto.tariffCategory),
   };
+}
+
+function mapCustomerDto(dto: CustomerDto, fallbackZoneId: string): User {
+  return {
+    id: dto.id,
+    name: dto.name,
+    email: dto.email,
+    phone: dto.phone ?? undefined,
+    role: 'end-user',
+    status: dto.status === 'Deactivated' ? 'deactivated' : 'active',
+    zoneId: dto.zoneId ?? fallbackZoneId,
+    zoneName: dto.zoneName ?? undefined,
+    createdAt: dto.createdAtUtc,
+  };
+}
+
+function toOptionalApiStatus(value: string | number | boolean | undefined): ApiMeterStatus | undefined {
+  if (typeof value !== 'string') return undefined;
+  const lower = value.trim().toLowerCase();
+  if (lower === 'active') return 'Active';
+  if (lower === 'deactivated' || lower === 'inactive') return 'Deactivated';
+  if (lower === 'maintenance') return 'Maintenance';
+  return undefined;
 }
 
 export const meterService = {
   async getPage(sessionZoneId: string, query: MeterListQuery, signal?: AbortSignal): Promise<JsonServerPage<Meter>> {
-    const zoneId = requireZoneId(sessionZoneId);
-    return fetchJsonServerPage<Meter>('/meters', {
-      ...query,
-      filters: { ...query.filters, zoneId },
-    }, signal, { scope: { zoneId } });
+    const result = await getMeters(
+      {
+        zoneId: sessionZoneId || undefined,
+        ownerId: typeof query.filters?.ownerId === 'string' ? query.filters.ownerId : undefined,
+        page: query.page,
+        pageSize: query.limit,
+        search: query.search?.trim() || undefined,
+        status: toOptionalApiStatus(query.filters?.status),
+        sortBy: query.sortBy,
+        sortDirection: query.sortOrder,
+      },
+      signal,
+    );
+    return {
+      data: result.items.map(mapMeterDto),
+      total: result.totalCount,
+    };
   },
 
   async getCustomers(sessionZoneId: string, signal?: AbortSignal): Promise<User[]> {
-    const zoneId = requireZoneId(sessionZoneId);
-    const response = await http.get<User[]>('/users', {
-      params: { zoneId, role: 'end-user' },
+    const result = await fetchCustomers(
+      {
+        zoneId: sessionZoneId || undefined,
+        page: 1,
+        pageSize: 100,
+      },
       signal,
-    });
-    return response.data;
+    );
+    return result.items.map((item) => mapCustomerDto(item, sessionZoneId));
   },
 
-  async create(sessionZoneId: string, actorId: string, rawInput: MeterInput): Promise<Meter> {
-    const zoneId = requireZoneId(sessionZoneId);
-    if (!actorId.trim()) throw new Error('A signed-in actor is required to create meters.');
-    const input = validateMeterInput(rawInput);
-    const [owner, zoneName] = await Promise.all([
-      getOwnerInZone(input.ownerId, zoneId),
-      getZoneName(zoneId),
-    ]);
-    await assertUniqueMeterNumber(input.meterNumber);
-
-    const response = await http.post<Meter>('/meters', {
-      ...input,
-      ownerId: owner.id,
-      ownerName: owner.name,
-      zoneId,
-      zoneName,
-      status: 'active',
-      lastReadingAt: new Date().toISOString(),
+  async create(sessionZoneId: string, _actorId: string, rawInput: MeterInput): Promise<Meter> {
+    const created = await createMeter({
+      meterNumber: rawInput.meterNumber.trim(),
+      ownerId: rawInput.ownerId.trim(),
+      zoneId: sessionZoneId || null,
+      address: rawInput.address?.trim() ?? '',
+      installedDate: rawInput.installedDate,
+      tariffCategory: TO_API_TARIFF[rawInput.tariffCategory],
+      lastReading: rawInput.lastReading,
+      status: 'Active',
     });
-    await auditService.log({
-      actorId,
-      action: 'create',
-      resource: 'meter',
-      resourceId: response.data.id,
-      status: 'success',
-    });
-    return response.data;
+    return mapMeterDto(created);
   },
 
-  async update(sessionZoneId: string, actorId: string, meterId: string, rawInput: MeterUpdateInput): Promise<Meter> {
-    const zoneId = requireZoneId(sessionZoneId);
-    if (!actorId.trim()) throw new Error('A signed-in actor is required to edit meters.');
-    const existingResponse = await http.get<Meter>(`/meters/${encodeURIComponent(meterId)}`);
-    const existing = existingResponse.data;
-    if (existing.zoneId !== zoneId) throw new Error('You can only edit meters in your zone.');
-
-    const input = validateMeterInput({
-      meterNumber: rawInput.meterNumber ?? existing.meterNumber,
-      ownerId: rawInput.ownerId ?? existing.ownerId,
-      address: rawInput.address ?? existing.address,
-      installedDate: rawInput.installedDate ?? existing.installedDate,
-      tariffCategory: rawInput.tariffCategory ?? existing.tariffCategory,
-      lastReading: rawInput.lastReading ?? existing.lastReading,
+  async update(sessionZoneId: string, _actorId: string, meterId: string, rawInput: MeterUpdateInput): Promise<Meter> {
+    const updated = await updateMeter(meterId, {
+      meterNumber: rawInput.meterNumber?.trim() ?? '',
+      ownerId: rawInput.ownerId?.trim() ?? '',
+      zoneId: sessionZoneId || null,
+      address: rawInput.address?.trim() ?? '',
+      installedDate: rawInput.installedDate ?? '',
+      tariffCategory: TO_API_TARIFF[rawInput.tariffCategory ?? 'residential'],
+      lastReading: rawInput.lastReading ?? 0,
     });
-    const [owner] = await Promise.all([
-      getOwnerInZone(input.ownerId, zoneId),
-      assertUniqueMeterNumber(input.meterNumber, meterId),
-    ]);
-    const response = await http.patch<Meter>(`/meters/${encodeURIComponent(meterId)}`, {
-      ...input,
-      ownerId: owner.id,
-      ownerName: owner.name,
-      zoneId,
-      zoneName: existing.zoneName,
-      lastReadingAt: new Date().toISOString(),
-    });
-    await auditService.log({
-      actorId,
-      action: 'edit',
-      resource: 'meter',
-      resourceId: response.data.id,
-      status: 'success',
-    });
-    return response.data;
+    return mapMeterDto(updated);
   },
 
   async setStatus(
-    sessionZoneId: string,
-    actorId: string,
+    _sessionZoneId: string,
+    _actorId: string,
     meterId: string,
     status: MeterActivationStatus,
   ): Promise<Meter> {
-    const zoneId = requireZoneId(sessionZoneId);
-    if (!actorId.trim()) throw new Error('A signed-in actor is required to change meter status.');
-
-    const currentResponse = await http.get<Meter>(`/meters/${encodeURIComponent(meterId)}`, {
-      params: { zoneId },
+    const updated = await setMeterStatus(meterId, {
+      status: TO_API_STATUS[status],
     });
-    if (currentResponse.data.zoneId !== zoneId) {
-      throw new Error('You can only change meters in your zone.');
-    }
-
-    const response = await http.patch<Meter>(
-      `/meters/${encodeURIComponent(meterId)}`,
-      { status },
-      { params: { zoneId } },
-    );
-    await auditService.log({
-      actorId,
-      action: status === 'active' ? 'activate' : 'deactivate',
-      resource: 'meter',
-      resourceId: response.data.id,
-      status: 'success',
-    });
-    return response.data;
+    return mapMeterDto(updated);
   },
 };
 

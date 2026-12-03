@@ -36,7 +36,7 @@
     const sidebarToggle = document.getElementById("sidebarToggle");
     const backdrop = document.getElementById("sidebarBackdrop");
     const sidebarCollapsedKey = "mdms-sidebar-collapsed";
-    const isMobileNavigation = () => window.matchMedia("(max-width: 767.98px)").matches;
+    const isMobileNavigation = () => window.matchMedia("(max-width: 1023.98px)").matches;
 
     const setDesktopSidebarCollapsed = (isCollapsed, persist = true) => {
         if (!sidebar || !sidebarToggle) return;
@@ -53,11 +53,17 @@
 
     const setSidebarOpen = (isOpen) => {
         if (!sidebar || !sidebarToggle || !backdrop) return;
+        const wasOpen = sidebar.classList.contains("is-open");
         sidebar.classList.toggle("is-open", isOpen);
         sidebarToggle.setAttribute("aria-expanded", String(isOpen));
         sidebarToggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
         backdrop.hidden = !isOpen;
         document.body.classList.toggle("sidebar-open", isOpen);
+        if (isOpen && !wasOpen) {
+            sidebar.querySelector("a")?.focus();
+        } else if (!isOpen && wasOpen) {
+            sidebarToggle.focus();
+        }
     };
 
     sidebarToggle?.addEventListener("click", () => {
@@ -177,6 +183,29 @@
             document.dispatchEvent(new CustomEvent(button.dataset.modalConfirm || "mdms:modal-confirmed", {
                 detail: { id: button.dataset.modalId }
             }));
+        });
+    });
+
+    document.addEventListener("submit", (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || event.defaultPrevented) return;
+        if (form.dataset.mdmsSubmitting === "true") {
+            event.preventDefault();
+            return;
+        }
+        form.dataset.mdmsSubmitting = "true";
+        const submitter = event.submitter instanceof HTMLElement
+            ? event.submitter
+            : form.querySelector('button[type="submit"], input[type="submit"]');
+        submitter?.classList.add("is-submitting");
+    });
+
+    window.addEventListener("pageshow", () => {
+        document.querySelectorAll('form[data-mdms-submitting="true"]').forEach((form) => {
+            delete form.dataset.mdmsSubmitting;
+        });
+        document.querySelectorAll(".is-submitting").forEach((element) => {
+            element.classList.remove("is-submitting");
         });
     });
 

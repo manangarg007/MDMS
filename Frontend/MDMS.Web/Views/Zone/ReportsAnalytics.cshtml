@@ -1,4 +1,4 @@
-﻿@model ZoneReportsPageViewModel
+@model ZoneReportsPageViewModel
 @{
     ViewData["Title"] = "Reports & Analytics";
 }
@@ -25,7 +25,7 @@ else
 {
     <section class="component-card mb-4" aria-labelledby="report-filters-title">
         <h2 id="report-filters-title" class="h5">Report filters</h2>
-        <p class="component-note">Dates and meter selections are sent to the Backend readings API.</p>
+        <p class="section-note">Dates and meter selections are sent to the Backend readings API.</p>
         <form method="get" action="/zone/reports" class="row g-3 align-items-end">
             <input type="hidden" name="page" value="1" />
             <input type="hidden" name="pageSize" value="@(Model.SummaryTable?.Pagination.PageSize ?? 10)" />
@@ -68,7 +68,7 @@ else
 
     <section class="component-card mt-4" aria-labelledby="report-summary-title">
         <h2 id="report-summary-title" class="h5">Meter summary</h2>
-        <p class="component-note">Consumption totals reflect the selected date range. Hourly snapshots are excluded when daily summaries exist.</p>
+        <p class="section-note">Consumption totals reflect the selected date range. Hourly snapshots are excluded when daily summaries exist.</p>
         @if (Model.SummaryTable is not null)
         {
             @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.SummaryTable)

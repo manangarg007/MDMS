@@ -126,11 +126,11 @@
                         <tr class="@row.CssClass">
                             @if (Model.EnableSelection)
                             {
-                                <td><input class="form-check-input" type="checkbox" name="selectedIds" value="@row.Key" data-row-select aria-label="Select row @row.Key" /></td>
+                                <td class="selection-cell"><input class="form-check-input" type="checkbox" name="selectedIds" value="@row.Key" data-row-select aria-label="Select row @row.Key" /></td>
                             }
                             @foreach (var column in Model.Columns)
                             {
-                                <td class="@column.CssClass">
+                                <td class="@column.CssClass" data-label="@column.Label">
                                     @if (row.Badges is not null && row.Badges.TryGetValue(column.Key, out var badge))
                                     {
                                         @await Html.PartialAsync("~/Views/Shared/Partials/_StatusBadge.cshtml", badge)
@@ -143,7 +143,7 @@
                             }
                             @if (Model.Rows.Any(item => item.Actions is { Count: > 0 }))
                             {
-                                <td class="component-row-actions">
+                                <td class="component-row-actions" data-label="Actions">
                                     @foreach (var action in row.Actions ?? Array.Empty<DataTableActionViewModel>())
                                     {
                                         @if (action.ConfirmDialog is not null)

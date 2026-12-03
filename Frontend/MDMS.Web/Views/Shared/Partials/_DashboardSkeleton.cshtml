@@ -1,0 +1,30 @@
+@model int
+@{
+    var cardCount = Model > 0 ? Model : 4;
+    var gridClass = cardCount == 3 ? "component-stat-grid component-stat-grid-3" : "component-stat-grid";
+}
+
+<div class="dashboard-skeleton" role="status" aria-live="polite" aria-label="Loading dashboard">
+    <span class="visually-hidden">Loading dashboard...</span>
+    <div class="@gridClass">
+        @for (var i = 0; i < cardCount; i++)
+        {
+            <div class="component-stat-card skeleton-card" aria-hidden="true">
+                <div class="component-stat-top">
+                    <div class="component-stat-main">
+                        <span class="skeleton-line skeleton-line-sm"></span>
+                        <span class="skeleton-line skeleton-line-lg"></span>
+                    </div>
+                    <span class="skeleton-chip"></span>
+                </div>
+                <span class="skeleton-line skeleton-line-md"></span>
+            </div>
+        }
+    </div>
+
+    <div class="component-chart-card skeleton-chart-card" aria-hidden="true">
+        <span class="skeleton-line skeleton-line-md"></span>
+        <span class="skeleton-line skeleton-line-sm"></span>
+        <div class="skeleton-chart-area"></div>
+    </div>
+</div>

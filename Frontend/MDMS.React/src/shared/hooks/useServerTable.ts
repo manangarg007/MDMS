@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FilterParams, FilterValue, SortOrder } from '../types';
-import { fetchJsonServerPage, type JsonServerQueryValue } from '../../services/tableQuery';
+import { fetchBackendTablePage, type JsonServerQueryValue } from '../../services/tableQuery';
 
 export interface ServerTableOptions {
   pageSize?: number;
@@ -116,7 +116,7 @@ export function useServerTable<T>(resource: string, options: ServerTableOptions 
   const error = loadError?.requestKey === requestKey ? loadError.message : null;
   useEffect(() => {
     const controller = new AbortController();
-    void fetchJsonServerPage<T>(resource, query, controller.signal, { scope })
+    void fetchBackendTablePage<T>(resource, query, controller.signal, { scope })
       .then((result) => {
         setData(result.data);
         setTotal(result.total);

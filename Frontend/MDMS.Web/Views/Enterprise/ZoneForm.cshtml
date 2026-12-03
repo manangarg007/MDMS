@@ -1,4 +1,4 @@
-﻿@model ZoneFormPageViewModel
+@model ZoneFormPageViewModel
 @{
     ViewData["Title"] = Model.Title;
 }
@@ -63,7 +63,7 @@ else
                 <span asp-validation-for="Form.Description" class="field-validation-error"></span>
             </div>
         </div>
-        <p class="component-note mt-3">Validation only: adding or editing a zone is not saved in Phase 1.</p>
+        <p class="section-note mt-3">Validation only: adding or editing a zone is not saved in Phase 1.</p>
         <button class="btn btn-primary" type="submit">Validate details</button>
     </form>
 }
