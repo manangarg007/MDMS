@@ -1,2 +1,53 @@
-@{ ViewData["Title"] = "User & Role Management"; }
-<h1 class="page-title">User &amp; Role Management</h1>
+﻿@model EnterpriseUsersPageViewModel
+@{
+    ViewData["Title"] = "User & Role Management";
+    var currentRole = Model.SelectedRole;
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "User & Role Management", "Review administrators and consumers, with status totals for the selected year."))
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading users", SkeletonRows: 5))
+</div>
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else
+{
+    <div class="component-card mb-4">
+        @await Html.PartialAsync("~/Views/Shared/Partials/_Tabs.cshtml", new TabsViewModel(
+            [new("Admins", $"/enterprise/user-role-management?role=ZoneAdmin&year={Model.SelectedYear}", currentRole == "ZoneAdmin"),
+             new("Consumers", $"/enterprise/user-role-management?role=EndUser&year={Model.SelectedYear}", currentRole == "EndUser")],
+            "User roles"))
+        <form method="get" action="/enterprise/user-role-management" class="row g-2 align-items-end mt-3">
+            <input type="hidden" name="role" value="@currentRole" />
+            <div class="col-auto">
+                <label for="user-status-year" class="form-label">Year for status chart</label>
+                <select id="user-status-year" name="year" class="form-select">
+                    @foreach (var year in Model.AvailableYears ?? [Model.SelectedYear])
+                    {
+                        <option value="@year" selected="@(year == Model.SelectedYear)">@year</option>
+                    }
+                </select>
+            </div>
+            <div class="col-auto"><button class="btn btn-outline-primary" type="submit">Load year</button></div>
+        </form>
+    </div>
+
+    @if (Model.UserStatusChart is not null)
+    {
+        @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", Model.UserStatusChart)
+    }
+
+    @if (Model.Table is not null)
+    {
+        @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
+    }
+    else
+    {
+        @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+            "No users", "No users are available for the selected role."))
+    }
+}

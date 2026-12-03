@@ -1,6 +1,7 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.UseCases.Alerts;
 using MDMS.Application.UseCases.AuditLogs;
+using MDMS.Application.UseCases.Auth;
 using MDMS.Application.UseCases.Bills;
 using MDMS.Application.UseCases.Customers;
 using MDMS.Application.UseCases.Dashboards;
@@ -16,6 +17,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
+        services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IZoneReadService, ZoneReadService>();
         services.AddScoped<ICustomerReadService, CustomerReadService>();
         services.AddScoped<ICustomerWriteService, CustomerWriteService>();

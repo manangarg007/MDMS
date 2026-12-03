@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
+using MDMS.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -9,6 +10,7 @@ namespace MDMS.Infrastructure.Persistence.Seed;
 
 internal static class MdmsSeedData
 {
+    private const string DemoPassword = "MdmsDemo123!";
     // Anchor seed timestamps deterministically so re-runs produce identical relational data.
     private static readonly DateOnly AnchorMonthStart = new(2026, 12, 1);
     private static readonly DateTimeOffset AnchorUtc = new(2026, 12, 2, 10, 0, 0, TimeSpan.Zero);
@@ -45,12 +47,14 @@ internal static class MdmsSeedData
         await SeedEnterpriseSettingsAsync(context, logger, cancellationToken);
 
         var (zones, customers) = await EnsureZonesAndUsersAsync(context, logger, cancellationToken);
+        await EnsurePasswordHashesAsync(context, logger, cancellationToken);
         var meters = await EnsureMetersAsync(context, zones, customers, logger, cancellationToken);
         await EnsureMeterReadingsAsync(context, meters, logger, cancellationToken);
         await EnsureBillsAsync(context, customers, meters, logger, cancellationToken);
         await EnsureAlertsAsync(context, zones, meters, logger, cancellationToken);
         await EnsureNotificationsAsync(context, customers, logger, cancellationToken);
         await EnsureAuditLogsAsync(context, zones, customers, logger, cancellationToken);
+        await EnsureMailMessagesAsync(context, customers, logger, cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
     }
@@ -140,6 +144,7 @@ internal static class MdmsSeedData
                 Code = code,
                 Name = name,
                 Email = email,
+                PasswordHash = HashDemoPassword(code),
                 Phone = phone,
                 Role = UserRole.EnterpriseAdmin,
                 Status = UserStatus.Active,
@@ -168,6 +173,7 @@ internal static class MdmsSeedData
                 Code = adminCode,
                 Name = adminName,
                 Email = $"zone.{zone.Code.ToLowerInvariant()}@mdms.in",
+                PasswordHash = HashDemoPassword(adminCode),
                 Phone = $"+91-98451-{20000 + zi:D5}",
                 Role = UserRole.ZoneAdmin,
                 Status = UserStatus.Active,
@@ -211,6 +217,7 @@ internal static class MdmsSeedData
                     Code = customerCode,
                     Name = fullName,
                     Email = $"{customerCode.ToLowerInvariant()}@customers.mdms.in",
+                    PasswordHash = HashDemoPassword(customerCode),
                     Phone = $"+91-9900{zi:D1}-{10000 + customerCounter:D5}",
                     Role = UserRole.EndUser,
                     Status = isDeactivated ? UserStatus.Deactivated : UserStatus.Active,
@@ -694,6 +701,60 @@ internal static class MdmsSeedData
         await context.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Seeded {AuditLogCount} audit log entries.", logs.Count);
     }
+
+    private static async Task EnsurePasswordHashesAsync(
+        ApplicationDbContext context,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        var usersWithoutHash = await context.Users
+            .Where(u => u.PasswordHash == string.Empty)
+            .ToListAsync(cancellationToken);
+
+        if (usersWithoutHash.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var user in usersWithoutHash)
+        {
+            user.PasswordHash = HashDemoPassword(user.Code);
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Backfilled password hashes for {UserCount} existing users.", usersWithoutHash.Count);
+    }
+
+    private static async Task EnsureMailMessagesAsync(
+        ApplicationDbContext context,
+        List<User> customers,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        if (await context.MailMessages.AnyAsync(cancellationToken) || customers.Count == 0)
+        {
+            return;
+        }
+
+        var sampleCustomer = customers[0];
+        var welcomeMail = new MailMessage(DeterministicGuid("mail:M001"), AnchorUtc.AddDays(-5))
+        {
+            ToEmail = sampleCustomer.Email,
+            Subject = "Welcome to MDMS - Your Login Credentials",
+            Body = $"Hello {sampleCustomer.Name},\n\nYour MDMS account is ready.\nEmail: {sampleCustomer.Email}\nTemporary Password: {DemoPassword}\n\nPlease sign in and update your password from your Profile page.",
+            Type = "credentials",
+            ResetUrl = null,
+            SentAtUtc = AnchorUtc.AddDays(-5),
+            IsRead = false
+        };
+
+        await context.MailMessages.AddAsync(welcomeMail, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Seeded initial mail preview message.");
+    }
+
+    private static string HashDemoPassword(string userCode) =>
+        Pbkdf2PasswordHasher.HashPasswordWithSalt(DemoPassword, $"seed-{userCode}");
 
     private static Guid DeterministicGuid(string key)
     {

@@ -1,9 +1,15 @@
-@model ZonesPageViewModel
+﻿@model ZonesPageViewModel
 @{
     ViewData["Title"] = "Zones";
 }
 
-@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel("Zones", "Enterprise zone directory."))
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Zone Management", "Manage the enterprise zone directory.",
+    [new("Add Zone", "/enterprise/zones/add", "btn-primary")]))
+
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zones", SkeletonRows: 5))
+</div>
 
 @switch (Model.State)
 {

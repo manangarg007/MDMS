@@ -1,5 +1,4 @@
 import { backendHttp } from '../../../services/http';
-import type { User } from '../../../shared/types';
 
 export type AuthErrorCode = 'unknown-email' | 'wrong-password' | 'deactivated';
 export type ResetTokenFailureReason = 'not-found' | 'used' | 'expired';
@@ -46,18 +45,55 @@ export interface LoginRequest {
 }
 
 export interface LoginResponse {
-  user: User;
-  token?: string;
+  accessToken: string;
+  expiresAt: string;
+  user: {
+    id: string;
+    email: string;
+    role: string;
+    zoneId: string;
+  };
 }
 
-export async function authenticate(email: string, password: string): Promise<User> {
-  const response = await backendHttp.post<{ user: User }>('/api/auth/login', { email, password });
-  const user = response.data.user;
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ForgotPasswordResponse {
+  emailExists: boolean;
+}
+
+export interface ValidateResetTokenResponse {
+  valid: boolean;
+  reason?: ResetTokenFailureReason;
+}
+
+export interface ResetPasswordRequest {
+  newPassword: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  role: string;
+  zoneName?: string;
+}
+
+export async function authenticate(email: string, password: string): Promise<AuthUser> {
+  const response = await backendHttp.post<{ accessToken: string; user: AuthUser }>('/api/auth/login', { email, password });
+  const { accessToken, user } = response.data;
   if (!user) {
     throw new AuthError('unknown-email');
   }
-  // In a real app you would also verify password here; the minimal endpoint
-  // above checks a hard‑coded demo account.
+  // Store the token for subsequent authenticated requests
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('mdms_auth_token', accessToken);
+  }
   return user;
 }
 

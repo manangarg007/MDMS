@@ -32,6 +32,12 @@ public sealed class ZonesController : ApiControllerBase
         [FromQuery] string sortDirection = "asc",
         CancellationToken cancellationToken = default)
     {
+        var roleError = RequireRole(UserRole.EnterpriseAdmin);
+        if (roleError is not null)
+        {
+            return roleError;
+        }
+
         var validationError = ValidatePaginationAndSorting(
             page,
             pageSize,
@@ -71,9 +77,20 @@ public sealed class ZonesController : ApiControllerBase
         Guid id,
         CancellationToken cancellationToken = default)
     {
+        var roleError = RequireRole(UserRole.EnterpriseAdmin, UserRole.ZoneAdmin);
+        if (roleError is not null)
+        {
+            return roleError;
+        }
+
         if (id == Guid.Empty)
         {
             return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        }
+
+        if (IsAuthenticated && CurrentUserRole == UserRole.ZoneAdmin && CurrentUserZoneId != id)
+        {
+            return ForbiddenProblem("Zone administrators can only access their assigned zone.");
         }
 
         var zone = await _zoneReadService.GetZoneByIdAsync(id, cancellationToken);

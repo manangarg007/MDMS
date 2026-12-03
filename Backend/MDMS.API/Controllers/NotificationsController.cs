@@ -21,12 +21,24 @@ public sealed class NotificationsController : ApiControllerBase
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
+        var authError = EnsureReadAuthorized();
+        if (authError is not null) return authError;
+
+        var effectiveUserId = userId;
+        if (IsAuthenticated)
+        {
+            if (!CurrentUserId.HasValue) return UnauthorizedProblem();
+            if (userId.HasValue && userId.Value != CurrentUserId.Value)
+                return ForbiddenProblem("You can only view your own notifications.");
+            effectiveUserId = CurrentUserId.Value;
+        }
+
         if (page < 1) return BadRequestProblem("Query parameter 'page' must be greater than or equal to 1.");
         if (pageSize < 1 || pageSize > PaginationBounds.MaxPageSize)
             return BadRequestProblem($"Query parameter 'pageSize' must be between 1 and {PaginationBounds.MaxPageSize}.");
         if (userId == Guid.Empty) return BadRequestProblem("Query parameter 'userId' cannot be an empty GUID.");
 
         return Ok(await _service.GetNotificationsAsync(
-            new NotificationQueryParams(userId, unreadOnly, page, pageSize), cancellationToken));
+            new NotificationQueryParams(effectiveUserId, unreadOnly, page, pageSize), cancellationToken));
     }
 }

@@ -26,17 +26,17 @@ public static class RoleMenuConfiguration
                 new("Dashboard", "Zone", "Dashboard", "/zone/dashboard"),
                 new("Meter Management", "Zone", "Meters", "/zone/meters"),
                 new("User Management", "Zone", "Users", "/zone/users"),
-                new("Reports & Analytics", "Zone", "ReportsAnalytics", "/zone/reports-analytics"),
-                new("Alerts", "Zone", "Alerts", "/zone/alerts"),
-                new("Settings", "Zone", "Settings", "/zone/settings")
+                new("Reports & Analytics", "ZoneOperations", "Reports", "/zone/reports"),
+                new("Alerts", "ZoneOperations", "Alerts", "/zone/alerts"),
+                new("Settings", "ZoneOperations", "Settings", "/zone/settings")
             ],
             [DevelopmentRole.EnterpriseAdmin] =
             [
                 new("Dashboard", "Enterprise", "Dashboard", "/enterprise/dashboard"),
                 new("Zone Management", "Enterprise", "Zones", "/enterprise/zones"),
-                new("Meter Management", "Enterprise", "MeterManagement", "/enterprise/meter-management"),
+                new("Meter Management", "Enterprise", "MeterManagement", "/enterprise/meters"),
                 new("User & Role Management", "Enterprise", "UserRoleManagement", "/enterprise/user-role-management"),
-                new("Reports & Analytics", "Enterprise", "ReportsAnalytics", "/enterprise/reports-analytics"),
+                new("Reports & Analytics", "Enterprise", "ReportsAnalytics", "/enterprise/reports"),
                 new("Alerts", "Enterprise", "Alerts", "/enterprise/alerts"),
                 new("Audit Logs", "Enterprise", "AuditLogs", "/enterprise/audit-logs"),
                 new("Settings", "Enterprise", "Settings", "/enterprise/settings")

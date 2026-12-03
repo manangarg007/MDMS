@@ -14,14 +14,14 @@
             document.documentElement.setAttribute("data-bs-theme", theme);
         })();
     </script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/vendor/bootstrap/5.3.9/bootstrap.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
+<body class="app-body">
     <header class="app-header">
         <div class="header-left">
-            <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Open navigation" aria-controls="appSidebar" aria-expanded="false">
+            <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Collapse navigation" aria-controls="appSidebar" aria-expanded="true">
                 <span class="toggle-lines" aria-hidden="true"><i></i><i></i><i></i></span>
             </button>
             <a class="brand" href="/" aria-label="MDMS home">
@@ -60,7 +60,12 @@
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><a class="dropdown-item" href="/profile">Profile &amp; Settings</a></li>
                     <li><hr class="dropdown-divider" /></li>
-                    <li><button class="dropdown-item" type="button" disabled title="Placeholder action">Logout</button></li>
+                    <li>
+                        <form action="/logout" method="post" class="m-0">
+                            @Html.AntiForgeryToken()
+                            <button class="dropdown-item" type="submit">Logout</button>
+                        </form>
+                    </li>
                 </ul>
             </div>
         </div>
@@ -80,7 +85,6 @@
                         <option value="ZoneAdmin" selected="@(DevContext.CurrentRole == DevelopmentRole.ZoneAdmin)">Zone Admin</option>
                         <option value="EnterpriseAdmin" selected="@(DevContext.CurrentRole == DevelopmentRole.EnterpriseAdmin)">Enterprise Admin</option>
                     </select>
-                    <button class="btn btn-sm btn-outline-primary" type="submit">Switch role</button>
                 </form>
             </div>
             <div class="sidebar-footer">MDMS <span>Phase 1 prototype</span></div>
@@ -93,7 +97,7 @@
         </main>
     </div>
 
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/vendor/bootstrap/5.3.9/bootstrap.bundle.min.js" asp-append-version="true"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
     <script src="~/js/mdms-charts.js" asp-append-version="true" defer></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

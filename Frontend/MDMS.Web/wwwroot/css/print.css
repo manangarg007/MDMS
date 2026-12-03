@@ -14,11 +14,15 @@
   .page-content {
     display: block !important;
     width: 100% !important;
+    height: auto !important;
     max-width: none !important;
     min-height: 0 !important;
     margin: 0 !important;
+    overflow: visible !important;
     padding: 0 !important;
   }
+
+  .app-body { height: auto !important; overflow: visible !important; }
 
   .bill-summary-card,
   .component-data-table {

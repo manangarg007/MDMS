@@ -1,2 +1,68 @@
-@{ ViewData["Title"] = "Settings"; }
-<h1 class="page-title">Settings</h1>
+﻿@model EnterpriseSettingsPageViewModel
+@{
+    ViewData["Title"] = "Enterprise Settings";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Settings & Configuration", "Review enterprise policies and default notification settings."))
+
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading enterprise settings", SkeletonRows: 4))
+</div>
+
+@if (Model.IsLoading)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading enterprise settings", SkeletonRows: 4))
+}
+else if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.Settings is null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "No enterprise settings", "The Backend has no enterprise configuration to display."))
+}
+else
+{
+    <div class="alert alert-info" role="status">Settings are read-only in Phase 1. Changes are not saved.</div>
+    <section class="component-form-grid" aria-label="Read-only enterprise settings">
+        <h2 class="profile-form-title h5 m-0">Retention and session policies</h2>
+        <div class="component-form-field">
+            <label class="form-label" for="data-retention-days">Data retention period (days)</label>
+            <input class="form-control" id="data-retention-days" value="@Model.Settings.DataRetentionDays" readonly />
+        </div>
+        <div class="component-form-field">
+            <label class="form-label" for="audit-retention-days">Audit log retention (days)</label>
+            <input class="form-control" id="audit-retention-days" value="@Model.Settings.AuditLogRetentionDays" readonly />
+        </div>
+        <div class="component-form-field">
+            <label class="form-label" for="auto-logout-minutes">Auto logout after (minutes)</label>
+            <input class="form-control" id="auto-logout-minutes" value="@Model.Settings.AutoLogoutMinutes" readonly />
+        </div>
+        <div class="component-form-field">
+            <label class="form-label" for="enterprise-timezone">Time zone</label>
+            <input class="form-control" id="enterprise-timezone" value="@Model.Settings.Timezone" readonly />
+        </div>
+        <div class="component-form-field">
+            <label class="form-label" for="default-language">Default language</label>
+            <input class="form-control" id="default-language" value="@Model.Settings.DefaultLanguage" readonly />
+        </div>
+        <div class="component-form-field">
+            <label class="form-label" for="default-currency">Currency</label>
+            <input class="form-control" id="default-currency" value="@Model.Settings.Currency" readonly />
+        </div>
+
+        <h2 class="profile-form-title h5 m-0">Default notifications</h2>
+        <div class="profile-toggle-list">
+            <div class="form-check">
+                <input class="form-check-input" id="default-email-notifications" type="checkbox" checked="@Model.Settings.DefaultEmailNotifications" disabled />
+                <label class="form-check-label" for="default-email-notifications">Email notifications enabled by default</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" id="default-sms-notifications" type="checkbox" checked="@Model.Settings.DefaultSmsNotifications" disabled />
+                <label class="form-check-label" for="default-sms-notifications">SMS notifications enabled by default</label>
+            </div>
+        </div>
+    </section>
+}

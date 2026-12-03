@@ -1,6 +1,7 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
+using MDMS.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Controllers;
@@ -20,6 +21,11 @@ public sealed class DashboardController : ApiControllerBase
         [FromQuery] ChartTimeRange range = ChartTimeRange.Month,
         CancellationToken cancellationToken = default)
     {
+        var roleError = RequireRole(UserRole.EndUser, UserRole.EnterpriseAdmin);
+        if (roleError is not null) return roleError;
+        if (IsAuthenticated && CurrentUserRole == UserRole.EndUser && CurrentUserId != userId)
+            return ForbiddenProblem("End users can only view their own dashboard.");
+
         if (userId == Guid.Empty) return BadRequestProblem("Query parameter 'userId' must be a non-empty GUID.");
         if (!Enum.IsDefined(range)) return BadRequestProblem("Query parameter 'range' is invalid.");
         var dashboard = await _service.GetEndUserDashboardAsync(userId, range, cancellationToken);
@@ -34,6 +40,11 @@ public sealed class DashboardController : ApiControllerBase
         [FromQuery] ChartTimeRange range = ChartTimeRange.Month,
         CancellationToken cancellationToken = default)
     {
+        var roleError = RequireRole(UserRole.ZoneAdmin, UserRole.EnterpriseAdmin);
+        if (roleError is not null) return roleError;
+        if (IsAuthenticated && CurrentUserRole == UserRole.ZoneAdmin && CurrentUserZoneId != zoneId)
+            return ForbiddenProblem("Zone administrators can only view their assigned zone dashboard.");
+
         if (zoneId == Guid.Empty) return BadRequestProblem("Route parameter 'zoneId' must be a non-empty GUID.");
         if (!Enum.IsDefined(range)) return BadRequestProblem("Query parameter 'range' is invalid.");
         var dashboard = await _service.GetZoneDashboardAsync(zoneId, range, cancellationToken);
@@ -46,6 +57,9 @@ public sealed class DashboardController : ApiControllerBase
         [FromQuery] int? year = null,
         CancellationToken cancellationToken = default)
     {
+        var roleError = RequireRole(UserRole.EnterpriseAdmin);
+        if (roleError is not null) return roleError;
+
         if (year is < 2000 or > 2200) return BadRequestProblem("Query parameter 'year' must be between 2000 and 2200.");
         return Ok(await _service.GetEnterpriseDashboardAsync(year, cancellationToken));
     }

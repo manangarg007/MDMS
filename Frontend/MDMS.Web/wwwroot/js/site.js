@@ -35,6 +35,21 @@
     const sidebar = document.getElementById("appSidebar");
     const sidebarToggle = document.getElementById("sidebarToggle");
     const backdrop = document.getElementById("sidebarBackdrop");
+    const sidebarCollapsedKey = "mdms-sidebar-collapsed";
+    const isMobileNavigation = () => window.matchMedia("(max-width: 767.98px)").matches;
+
+    const setDesktopSidebarCollapsed = (isCollapsed, persist = true) => {
+        if (!sidebar || !sidebarToggle) return;
+        document.body.classList.toggle("sidebar-collapsed", isCollapsed);
+        sidebarToggle.setAttribute("aria-expanded", String(!isCollapsed));
+        sidebarToggle.setAttribute("aria-label", isCollapsed ? "Expand navigation" : "Collapse navigation");
+        sidebarToggle.title = isCollapsed ? "Expand navigation" : "Collapse navigation";
+        if (persist) {
+            try {
+                localStorage.setItem(sidebarCollapsedKey, String(isCollapsed));
+            } catch { }
+        }
+    };
 
     const setSidebarOpen = (isOpen) => {
         if (!sidebar || !sidebarToggle || !backdrop) return;
@@ -46,18 +61,68 @@
     };
 
     sidebarToggle?.addEventListener("click", () => {
-        setSidebarOpen(sidebarToggle.getAttribute("aria-expanded") !== "true");
+        if (isMobileNavigation()) {
+            setSidebarOpen(sidebarToggle.getAttribute("aria-expanded") !== "true");
+            return;
+        }
+
+        setDesktopSidebarCollapsed(!document.body.classList.contains("sidebar-collapsed"));
     });
     backdrop?.addEventListener("click", () => setSidebarOpen(false));
     sidebar?.querySelectorAll("a").forEach((link) => {
-        link.addEventListener("click", () => setSidebarOpen(false));
+        link.addEventListener("click", () => {
+            if (isMobileNavigation()) setSidebarOpen(false);
+        });
     });
     document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") setSidebarOpen(false);
+        if (event.key === "Escape" && isMobileNavigation()) setSidebarOpen(false);
     });
     window.addEventListener("resize", () => {
-        if (window.innerWidth >= 768) setSidebarOpen(false);
+        if (isMobileNavigation()) {
+            setSidebarOpen(false);
+        } else {
+            setSidebarOpen(false);
+            setDesktopSidebarCollapsed(document.body.classList.contains("sidebar-collapsed"), false);
+        }
     });
+
+    if (sidebar && sidebarToggle) {
+        let initiallyCollapsed = false;
+        try {
+            initiallyCollapsed = localStorage.getItem(sidebarCollapsedKey) === "true";
+        } catch { }
+
+        if (isMobileNavigation()) {
+            setSidebarOpen(false);
+        } else {
+            setDesktopSidebarCollapsed(initiallyCollapsed, false);
+        }
+    }
+
+    const pageLoading = document.querySelector("[data-page-loading]");
+    if (pageLoading instanceof HTMLElement) {
+        const showPageLoading = () => {
+            pageLoading.hidden = false;
+            document.documentElement.setAttribute("aria-busy", "true");
+        };
+
+        document.addEventListener("submit", (event) => {
+            if (event.target instanceof HTMLFormElement) showPageLoading();
+        });
+
+        document.addEventListener("click", (event) => {
+            if (!(event.target instanceof Element)) return;
+            const link = event.target.closest("a[href]");
+            if (!(link instanceof HTMLAnchorElement)) return;
+
+            const destination = new URL(link.href, window.location.href);
+            const current = new URL(window.location.href);
+            if (destination.origin === current.origin &&
+                (destination.pathname !== current.pathname || destination.search !== current.search)) {
+                showPageLoading();
+            }
+        });
+    }
 
     document.querySelectorAll("[data-time-range-toggle]").forEach((toggle) => {
         toggle.addEventListener("click", (event) => {
@@ -113,5 +178,188 @@
                 detail: { id: button.dataset.modalId }
             }));
         });
+    });
+
+    document.addEventListener("change", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLSelectElement)) return;
+        const form = target.form;
+        if (!(form instanceof HTMLFormElement)) return;
+
+        const isGetForm = (form.getAttribute("method") || "").trim().toLowerCase() === "get";
+        const isRoleSwitchForm = form.classList.contains("dev-switch-form");
+        if (!isGetForm && !isRoleSwitchForm) return;
+
+        const pageInput = form.querySelector('input[name="page"]');
+        if (pageInput instanceof HTMLInputElement) {
+            pageInput.value = "1";
+        }
+
+        if (typeof form.requestSubmit === "function") {
+            form.requestSubmit();
+        } else {
+            form.submit();
+        }
+    });
+
+    const languageSelect = document.getElementById("languageSelect");
+    if (languageSelect instanceof HTMLSelectElement) {
+        const languageKey = "mdms-language";
+        try {
+            const savedLanguage = localStorage.getItem(languageKey);
+            if (savedLanguage && Array.from(languageSelect.options).some((opt) => opt.value === savedLanguage)) {
+                languageSelect.value = savedLanguage;
+            }
+        } catch { }
+
+        languageSelect.addEventListener("change", () => {
+            try {
+                localStorage.setItem(languageKey, languageSelect.value);
+            } catch { }
+        });
+    }
+
+    const closeAllCustomSelects = (exceptWrapper = null) => {
+        document.querySelectorAll(".mdms-select.is-open").forEach((wrapper) => {
+            if (wrapper === exceptWrapper) return;
+            wrapper.classList.remove("is-open");
+            const trigger = wrapper.querySelector(".mdms-select-trigger");
+            const menu = wrapper.querySelector(".mdms-select-menu");
+            if (trigger) trigger.setAttribute("aria-expanded", "false");
+            if (menu instanceof HTMLElement) menu.hidden = true;
+        });
+    };
+
+    const enhanceSelect = (select) => {
+        if (!(select instanceof HTMLSelectElement) || select.dataset.mdmsEnhanced === "true") return;
+        select.dataset.mdmsEnhanced = "true";
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "mdms-select";
+        if (select.classList.contains("form-select-sm")) {
+            wrapper.classList.add("is-sm");
+        }
+
+        const trigger = document.createElement("button");
+        trigger.type = "button";
+        trigger.className = "mdms-select-trigger";
+        trigger.setAttribute("aria-haspopup", "listbox");
+        trigger.setAttribute("aria-expanded", "false");
+        if (select.disabled) trigger.disabled = true;
+
+        const ariaLabel = select.getAttribute("aria-label");
+        if (ariaLabel) trigger.setAttribute("aria-label", ariaLabel);
+
+        const valueSpan = document.createElement("span");
+        valueSpan.className = "mdms-select-value";
+
+        const chevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        chevron.setAttribute("class", "mdms-select-chevron");
+        chevron.setAttribute("viewBox", "0 0 20 20");
+        chevron.setAttribute("fill", "none");
+        chevron.setAttribute("stroke", "currentColor");
+        chevron.setAttribute("stroke-width", "1.75");
+        chevron.setAttribute("aria-hidden", "true");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", "M6 8l4 4 4-4");
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("stroke-linejoin", "round");
+        chevron.appendChild(path);
+
+        trigger.appendChild(valueSpan);
+        trigger.appendChild(chevron);
+
+        const menu = document.createElement("ul");
+        menu.className = "mdms-select-menu";
+        menu.setAttribute("role", "listbox");
+        menu.hidden = true;
+
+        const syncFromSelect = () => {
+            const selectedOption = select.options[select.selectedIndex] || select.options[0];
+            valueSpan.textContent = selectedOption ? selectedOption.textContent : "";
+            menu.querySelectorAll(".mdms-select-option").forEach((optBtn) => {
+                const isSelected = optBtn.dataset.value === select.value;
+                optBtn.classList.toggle("is-selected", isSelected);
+                optBtn.setAttribute("aria-selected", String(isSelected));
+            });
+        };
+
+        Array.from(select.options).forEach((opt) => {
+            const li = document.createElement("li");
+            li.setAttribute("role", "none");
+            const optBtn = document.createElement("button");
+            optBtn.type = "button";
+            optBtn.className = "mdms-select-option";
+            optBtn.setAttribute("role", "option");
+            optBtn.dataset.value = opt.value;
+            optBtn.textContent = opt.textContent;
+            if (opt.disabled) optBtn.disabled = true;
+
+            optBtn.addEventListener("click", () => {
+                const changed = select.value !== opt.value;
+                select.value = opt.value;
+                syncFromSelect();
+                closeAllCustomSelects();
+                trigger.focus();
+                if (changed) {
+                    select.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+            });
+
+            li.appendChild(optBtn);
+            menu.appendChild(li);
+        });
+
+        trigger.addEventListener("click", () => {
+            const willOpen = !wrapper.classList.contains("is-open");
+            closeAllCustomSelects(willOpen ? wrapper : null);
+            wrapper.classList.toggle("is-open", willOpen);
+            trigger.setAttribute("aria-expanded", String(willOpen));
+            menu.hidden = !willOpen;
+            if (willOpen) {
+                const selected = menu.querySelector(".mdms-select-option.is-selected");
+                if (selected instanceof HTMLElement) selected.scrollIntoView({ block: "nearest" });
+            }
+        });
+
+        wrapper.addEventListener("keydown", (event) => {
+            const options = Array.from(menu.querySelectorAll(".mdms-select-option:not(:disabled)"));
+            if (event.key === "Escape") {
+                closeAllCustomSelects();
+                trigger.focus();
+                return;
+            }
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                if (!wrapper.classList.contains("is-open")) {
+                    trigger.click();
+                    return;
+                }
+                const currentIndex = options.indexOf(document.activeElement);
+                const nextIndex = event.key === "ArrowDown"
+                    ? (currentIndex + 1) % options.length
+                    : (currentIndex - 1 + options.length) % options.length;
+                options[nextIndex]?.focus();
+            }
+        });
+
+        select.addEventListener("focus", () => trigger.focus());
+        select.addEventListener("change", syncFromSelect);
+
+        syncFromSelect();
+        select.parentNode?.insertBefore(wrapper, select);
+        select.classList.add("mdms-select-native");
+        select.tabIndex = -1;
+        wrapper.appendChild(select);
+        wrapper.appendChild(trigger);
+        wrapper.appendChild(menu);
+    };
+
+    document.querySelectorAll("select").forEach(enhanceSelect);
+
+    document.addEventListener("click", (event) => {
+        if (!(event.target instanceof Node)) return;
+        const inside = event.target instanceof Element ? event.target.closest(".mdms-select") : null;
+        if (!inside) closeAllCustomSelects();
     });
 })();

@@ -37,6 +37,12 @@ public sealed class CustomersController : ApiControllerBase
         [FromQuery] string sortDirection = "asc",
         CancellationToken cancellationToken = default)
     {
+        var scopeError = ScopeZoneAccess(zoneId, out var effectiveZoneId);
+        if (scopeError is not null)
+        {
+            return scopeError;
+        }
+
         var validationError = ValidatePaginationAndSorting(
             page,
             pageSize,
@@ -62,7 +68,7 @@ public sealed class CustomersController : ApiControllerBase
         _logger.LogDebug("Fetching customers page {Page} (size {PageSize})", page, pageSize);
 
         var result = await _customerReadService.GetCustomersAsync(
-            new CustomerQueryParams(zoneId, page, pageSize, search, status, UserRole.EndUser, sortBy, sortDirection),
+            new CustomerQueryParams(effectiveZoneId, page, pageSize, search, status, UserRole.EndUser, sortBy, sortDirection),
             cancellationToken);
 
         return Ok(result);
@@ -76,15 +82,31 @@ public sealed class CustomersController : ApiControllerBase
         Guid id,
         CancellationToken cancellationToken = default)
     {
+        var authError = EnsureReadAuthorized();
+        if (authError is not null)
+        {
+            return authError;
+        }
+
         if (id == Guid.Empty)
         {
             return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        }
+
+        if (IsAuthenticated && CurrentUserRole == UserRole.EndUser && CurrentUserId != id)
+        {
+            return ForbiddenProblem("You can only view your own customer profile.");
         }
 
         var customer = await _customerReadService.GetCustomerByIdAsync(id, cancellationToken);
         if (customer is null)
         {
             return NotFoundProblem($"Customer '{id}' was not found.");
+        }
+
+        if (IsAuthenticated && CurrentUserRole == UserRole.ZoneAdmin && customer.ZoneId != CurrentUserZoneId)
+        {
+            return ForbiddenProblem("Zone administrators can only view customers within their assigned zone.");
         }
 
         return Ok(customer);

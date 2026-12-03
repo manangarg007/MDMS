@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FilterParams, FilterValue, SortOrder } from '../types';
+import { fetchBackendTablePage, type JsonServerQueryValue } from '../../services/tableQuery';
 import type { PagedResultDto } from '../../services/api/contracts';
 import { backendHttp } from '../../services/http';
-import { fetchJsonServerPage, type JsonServerQueryValue } from '../../services/tableQuery';
+import { fetchJsonServerPage } from '../../services/tableQuery';
 
 export interface ServerTableOptions {
   pageSize?: number;
@@ -110,7 +111,7 @@ export function useServerTable<T>(resource: string, options: ServerTableOptions 
   const [state, setState] = useState<ServerTableState>(() => readState(options));
   const [debouncedSearch, setDebouncedSearch] = useState(state.search);
   const [data, setData] = useState<T[]>([]);
-  const [total, setTotal] = useState(0);
+  const [total, setTotal] = state(0);
   const scopeKey = JSON.stringify(options.scope ?? {});
   const scope = useMemo(() => JSON.parse(scopeKey) as Record<string, JsonServerQueryValue>, [scopeKey]);
 
@@ -126,7 +127,7 @@ export function useServerTable<T>(resource: string, options: ServerTableOptions 
   }, [options]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(state.search), options.debounceMs ?? 300);
+    const timer = window.setTimeout(() => setDebouncedSearch(state.search), options.debounceMs);
     return () => window.clearTimeout(timer);
   }, [state.search, options.debounceMs]);
 
@@ -145,6 +146,7 @@ export function useServerTable<T>(resource: string, options: ServerTableOptions 
   const error = loadError?.requestKey === requestKey ? loadError.message : null;
   useEffect(() => {
     const controller = new AbortController();
+    void fetchBackendTablePage<T>(resource, query, controller.signal, { scope });
     let promise: Promise<{ data: T[]; total: number }>;
 
     if (options.apiMode) {

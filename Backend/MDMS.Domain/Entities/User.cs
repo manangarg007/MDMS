@@ -37,6 +37,7 @@ public sealed class User : BaseEntity
     public ICollection<Bill> Bills { get; set; } = new List<Bill>();
     public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
     public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
+    public ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
 
     public void UpdateProfileDetails(string name, string email, string? phone, DateTimeOffset utcNow)
     {

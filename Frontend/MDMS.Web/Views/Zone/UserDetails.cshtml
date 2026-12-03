@@ -1,4 +1,4 @@
-@model ZoneUserDetailsPageViewModel
+﻿@model ZoneUserDetailsPageViewModel
 @{
     ViewData["Title"] = "Customer Details";
 }
@@ -7,6 +7,10 @@
     "Customer Details",
     Model.Customer is null ? "Customer profile and associated meters." : $"{Model.Customer.Name} ({Model.Customer.Code})",
     [new("Back to users", "/zone/users", "btn-outline-primary")]))
+
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading customer details", SkeletonRows: 3))
+</div>
 
 @if (Model.Error is not null)
 {
@@ -46,11 +50,21 @@ else if (Model.Customer is not null)
         </dl>
     </section>
 
-    @if (Model.MetersTable is not null)
-    {
-        <section class="meter-readings-table" aria-labelledby="customer-meters-title">
-            <h2 class="gallery-section-title" id="customer-meters-title">Associated meters</h2>
+    <section class="meter-readings-table" aria-labelledby="customer-meters-title">
+        <h2 class="gallery-section-title" id="customer-meters-title">Associated meters</h2>
+        @if (Model.MetersTable is not null)
+        {
             @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.MetersTable)
-        </section>
-    }
+        }
+        else
+        {
+            @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+                "No associated meters", "No meters are assigned to this customer."))
+        }
+    </section>
+}
+else
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "Customer not found", "No customer details are available for this request.", "Back to users", "/zone/users"))
 }

@@ -178,7 +178,8 @@ public sealed class ZoneController : Controller
                         new("Deactivated", "Deactivated")
                     ])
                 ],
-                EmptyMessage: "No meters in this zone match the current search or filter.");
+                EmptyMessage: "No meters in this zone match the current search or filter.",
+                ShowApplyButton: false);
 
             return View("~/Views/Zone/MeterManagement.cshtml", new ZoneMetersPageViewModel(Table: table));
         }
@@ -489,13 +490,7 @@ public sealed class ZoneController : Controller
     }
 
     [HttpGet("reports-analytics")]
-    public IActionResult ReportsAnalytics() => View("~/Views/Zone/ReportsAnalytics.cshtml");
-
-    [HttpGet("alerts")]
-    public IActionResult Alerts() => View("~/Views/Zone/Alerts.cshtml");
-
-    [HttpGet("settings")]
-    public IActionResult Settings() => View("~/Views/Zone/Settings.cshtml");
+    public IActionResult ReportsAnalytics() => Redirect("/zone/reports");
 
     private bool TryGetZoneId(out Guid zoneId)
     {

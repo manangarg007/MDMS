@@ -80,35 +80,28 @@ public sealed class DashboardReadServiceTests
         public IQueryable<EnterpriseSettings> EnterpriseSettings => Empty<EnterpriseSettings>();
         public IQueryable<UserNotificationPreference> UserNotificationPreferences =>
             Empty<UserNotificationPreference>();
+        public IQueryable<PasswordResetToken> PasswordResetTokens => Empty<PasswordResetToken>();
+        public IQueryable<MailMessage> MailMessages => Empty<MailMessage>();
 
-        public void AddEntity<TEntity>(TEntity entity) where TEntity : class
-        {
-        }
+        public void AddEntity<TEntity>(TEntity entity) where TEntity : class { }
+        public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class { }
+        public void RemoveEntity<TEntity>(TEntity entity) where TEntity : class { }
 
-        public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class
-        {
-        }
-
-        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(0);
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(0);
 
         private static IQueryable<T> Empty<T>() => Array.Empty<T>().AsQueryable();
     }
 
     private sealed class InMemoryQueryableExecutor : IAsyncQueryableExecutor
     {
-        public Task<int> CountAsync<T>(IQueryable<T> query, CancellationToken cancellationToken = default) =>
-            Task.FromResult(query.Count());
+        public Task<int> CountAsync<T>(IQueryable<T> query, CancellationToken cancellationToken = default) => Task.FromResult(query.Count());
 
-        public Task<List<T>> ToListAsync<T>(IQueryable<T> query, CancellationToken cancellationToken = default) =>
-            Task.FromResult(query.ToList());
+        public Task<List<T>> ToListAsync<T>(IQueryable<T> query, CancellationToken cancellationToken = default) => Task.FromResult(query.ToList());
 
         public Task<T?> FirstOrDefaultAsync<T>(
             IQueryable<T> query,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(query.FirstOrDefault());
+            CancellationToken cancellationToken = default) => Task.FromResult(query.FirstOrDefault());
 
-        public Task<bool> AnyAsync<T>(IQueryable<T> query, CancellationToken cancellationToken = default) =>
-            Task.FromResult(query.Any());
+        public Task<bool> AnyAsync<T>(IQueryable<T> query, CancellationToken cancellationToken = default) => Task.FromResult(query.Any());
     }
 }

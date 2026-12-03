@@ -1,8 +1,34 @@
-import http from './http';
+import http, { backendHttp } from './http';
+import type { PagedResultDto } from './api/contracts';
 import type { MailMessage, MailType, UserRole } from '../shared/types';
 
 const DEFAULT_FROM = import.meta.env.VITE_MAIL_FROM || 'noreply@mdms.in';
 const DEFAULT_APP_URL = import.meta.env.VITE_APP_URL || 'http://localhost:5173';
+
+interface BackendMailMessageDto {
+  id: string;
+  toEmail: string;
+  subject: string;
+  body: string;
+  type: string;
+  resetUrl?: string | null;
+  sentAtUtc: string;
+  isRead: boolean;
+}
+
+function mapMailMessage(dto: BackendMailMessageDto): MailMessage {
+  return {
+    id: dto.id,
+    to: dto.toEmail,
+    from: DEFAULT_FROM,
+    subject: dto.subject,
+    body: dto.body,
+    type: dto.type === 'password-reset' ? 'password-reset' : 'credentials',
+    resetUrl: dto.resetUrl ?? undefined,
+    createdAt: dto.sentAtUtc,
+    read: dto.isRead,
+  };
+}
 
 export interface SendMailInput {
   to: string;
@@ -34,23 +60,22 @@ const ROLE_LABELS: Record<UserRole, string> = {
 };
 
 export async function getMailboxMessages(signal?: AbortSignal): Promise<MailMessage[]> {
-  const response = await http.get<MailMessage[]>('/mails', {
-    params: { _sort: '-createdAt' },
+  const response = await backendHttp.get<PagedResultDto<BackendMailMessageDto>>('/api/mails', {
+    params: { page: 1, pageSize: 100 },
     signal,
   });
-  return response.data;
+  return response.data.items.map(mapMailMessage);
 }
 
 export async function markMailAsRead(mailId: string): Promise<MailMessage> {
-  const response = await http.patch<MailMessage>(
-    `/mails/${encodeURIComponent(mailId)}`,
-    { read: true },
+  const response = await backendHttp.patch<BackendMailMessageDto>(
+    `/api/mails/${encodeURIComponent(mailId)}/read`,
   );
-  return response.data;
+  return mapMailMessage(response.data);
 }
 
 export async function deleteMailboxMessage(mailId: string): Promise<void> {
-  await http.delete(`/mails/${encodeURIComponent(mailId)}`);
+  await backendHttp.delete(`/api/mails/${encodeURIComponent(mailId)}`);
 }
 
 export async function sendMail(input: SendMailInput): Promise<MailMessage> {

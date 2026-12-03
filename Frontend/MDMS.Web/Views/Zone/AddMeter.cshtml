@@ -1,4 +1,4 @@
-@model AddMeterPageViewModel
+﻿@model AddMeterPageViewModel
 @{
     ViewData["Title"] = "Add Meter";
     var tariffOptions = new[] { "Residential", "Commercial", "Industrial", "Agricultural" };
@@ -10,9 +10,18 @@
     "Validate new meter details for your zone. Meters are not persisted in Phase 1.",
     [new("Back to meters", "/zone/meters", "btn-outline-primary")]))
 
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading customer options", SkeletonRows: 2))
+</div>
+
 @if (Model.Error is not null)
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.OwnerOptions.Count == 0)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "No customers available", "A meter cannot be assigned until the Backend returns customers for this zone.", "Back to meters", "/zone/meters"))
 }
 else
 {
