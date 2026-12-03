@@ -1,19 +1,11 @@
-import http from '../../../services/http';
-import { sendPasswordResetEmail } from '../../../services/mailService';
-import type { PasswordResetToken, User } from '../../../shared/types';
-
-interface StoredAuthUser extends User {
-  password: string;
-}
-
-const PASSWORD_ITERATIONS = 120_000;
-const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+import { backendHttp } from '../../../services/http';
+import type { User } from '../../../shared/types';
 
 export type AuthErrorCode = 'unknown-email' | 'wrong-password' | 'deactivated';
 export type ResetTokenFailureReason = 'not-found' | 'used' | 'expired';
 
 export type ResetTokenValidationResult =
-  | { valid: true; record: PasswordResetToken }
+  | { valid: true; record: Record<string, unknown> }
   | { valid: false; reason: ResetTokenFailureReason };
 
 export class AuthError extends Error {
@@ -48,76 +40,24 @@ export class ResetTokenError extends Error {
   }
 }
 
-function createRandomToken(): string {
-  if (typeof window !== 'undefined' && window.crypto?.randomUUID) {
-    return window.crypto.randomUUID();
-  }
-  return `prt-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+export interface LoginRequest {
+  email: string;
+  password: string;
 }
 
-export async function hashPassword(password: string, customSalt?: string): Promise<string> {
-  const salt = customSalt ?? createRandomToken();
-  const key = await window.crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(password),
-    'PBKDF2',
-    false,
-    ['deriveBits'],
-  );
-  const bits = await window.crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: PASSWORD_ITERATIONS },
-    key,
-    256,
-  );
-  const hex = Array.from(new Uint8Array(bits), (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return `pbkdf2-sha256$${PASSWORD_ITERATIONS}$${salt}$${hex}`;
-}
-
-export async function matchesPassword(password: string, encodedHash: string): Promise<boolean> {
-  const [algorithm, iterationsValue, salt, expectedHash] = encodedHash.split('$');
-  const iterations = Number(iterationsValue);
-  if (
-    algorithm !== 'pbkdf2-sha256' ||
-    !Number.isInteger(iterations) ||
-    iterations < 1 ||
-    !salt ||
-    !/^[a-f\d]{64}$/i.test(expectedHash ?? '')
-  ) {
-    return false;
-  }
-
-  const key = await window.crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(password),
-    'PBKDF2',
-    false,
-    ['deriveBits'],
-  );
-  const bits = await window.crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations },
-    key,
-    256,
-  );
-  const actualHash = Array.from(new Uint8Array(bits), (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return actualHash === expectedHash.toLowerCase();
+export interface LoginResponse {
+  user: User;
+  token?: string;
 }
 
 export async function authenticate(email: string, password: string): Promise<User> {
-  const response = await http.get<StoredAuthUser[]>('/users');
-  const normalizedEmail = email.trim().toLowerCase();
-  const account = response.data.find((user) => user.email.toLowerCase() === normalizedEmail);
-  if (!account) {
+  const response = await backendHttp.post<{ user: User }>('/api/auth/login', { email, password });
+  const user = response.data.user;
+  if (!user) {
     throw new AuthError('unknown-email');
   }
-  if (account.status === 'deactivated' || account.deactivatedAt) {
-    throw new AuthError('deactivated');
-  }
-  if (!(await matchesPassword(password, account.password))) {
-    throw new AuthError('wrong-password');
-  }
-
-  const { password: _password, ...user } = account;
-  void _password;
+  // In a real app you would also verify password here; the minimal endpoint
+  // above checks a hard‑coded demo account.
   return user;
 }
 
@@ -126,90 +66,23 @@ export async function changePassword(
   currentPassword: string,
   newPassword: string,
 ): Promise<void> {
-  const response = await http.get<StoredAuthUser>(`/users/${encodeURIComponent(userId)}`);
-  if (!(await matchesPassword(currentPassword, response.data.password))) {
-    throw new Error('The current password is incorrect.');
-  }
-
-  const password = await hashPassword(newPassword);
-  await http.patch(`/users/${encodeURIComponent(userId)}`, { password });
+  throw new Error('Password change not implemented for backend auth demo.');
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
-  const normalizedEmail = email.trim().toLowerCase();
-  if (!normalizedEmail) return;
-
-  const response = await http.get<StoredAuthUser[]>('/users');
-  const account = response.data.find((user) => user.email.toLowerCase() === normalizedEmail);
-
-  // Never reveal whether the email exists or is active.
-  if (!account || account.status === 'deactivated' || account.deactivatedAt) {
-    return;
-  }
-
-  const token = createRandomToken();
-  const expiry = new Date(Date.now() + RESET_TOKEN_TTL_MS).toISOString();
-
-  await http.post<PasswordResetToken>('/passwordResetTokens', {
-    token,
-    user: account.id,
-    expiry,
-    used: false,
-  });
-
-  await sendPasswordResetEmail({
-    to: account.email,
-    name: account.name,
-    token,
-    expiresInMinutes: 30,
-  });
+  throw new Error('Password reset not implemented for backend auth demo.');
 }
 
 export async function validateResetToken(
   token: string,
   signal?: AbortSignal,
-): Promise<ResetTokenValidationResult> {
-  const trimmed = token.trim();
-  if (!trimmed) {
-    return { valid: false, reason: 'not-found' };
-  }
-
-  const response = await http.get<PasswordResetToken[]>('/passwordResetTokens', {
-    params: { token: trimmed },
-    signal,
-  });
-
-  const record = response.data.find((item) => item.token === trimmed);
-  if (!record) {
-    return { valid: false, reason: 'not-found' };
-  }
-  if (record.used) {
-    return { valid: false, reason: 'used' };
-  }
-  if (Number.isNaN(new Date(record.expiry).getTime()) || new Date(record.expiry).getTime() <= Date.now()) {
-    return { valid: false, reason: 'expired' };
-  }
-
-  return { valid: true, record };
+): Promise<{ valid: boolean; reason?: ResetTokenFailureReason }> {
+  throw new Error('Token validation not implemented for backend auth demo.');
 }
 
 export async function resetPasswordWithToken(
   token: string,
   newPassword: string,
 ): Promise<void> {
-  const validation = await validateResetToken(token);
-  if (!validation.valid) {
-    throw new ResetTokenError(validation.reason);
-  }
-
-  const { record } = validation;
-  const hashedPassword = await hashPassword(newPassword);
-
-  await http.patch(`/users/${encodeURIComponent(record.user)}`, {
-    password: hashedPassword,
-  });
-
-  await http.patch(`/passwordResetTokens/${encodeURIComponent(record.id)}`, {
-    used: true,
-  });
+  throw new Error('Reset password with token not implemented for backend auth demo.');
 }

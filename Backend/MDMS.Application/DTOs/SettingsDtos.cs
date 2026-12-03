@@ -39,3 +39,14 @@ public sealed record UserProfileDto(
     string Role,
     string? ZoneName,
     UserNotificationPreferenceDto NotificationPreferences);
+
+public sealed record UpdateZoneSettingsDto(
+    decimal HighConsumptionThreshold,
+    decimal LowConsumptionThreshold,
+    decimal? LowVoltageThreshold,
+    decimal? HighVoltageThreshold,
+    bool TamperAlertsEnabled,
+    int AbnormalFrequencyMinutes,
+    int InactiveMeterHours,
+    bool EmailNotifications,
+    bool SmsNotifications);
