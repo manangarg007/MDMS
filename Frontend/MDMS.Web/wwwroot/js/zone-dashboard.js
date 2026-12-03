@@ -154,7 +154,7 @@
     };
 
     document.addEventListener("mdms:time-range-change", (event) => {
-        if (event.detail?.toggleId !== "zone-consumption-range" || !event.detail?.range) return;
+        if (event.detail?.id !== "zone-consumption-range" || !event.detail?.range) return;
         loadDashboard(event.detail.range, !isReady);
     });
 
