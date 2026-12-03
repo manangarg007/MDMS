@@ -16,6 +16,8 @@ public interface IApplicationDbContext
     IQueryable<ZoneSettings> ZoneSettings { get; }
     IQueryable<EnterpriseSettings> EnterpriseSettings { get; }
     IQueryable<UserNotificationPreference> UserNotificationPreferences { get; }
+    IQueryable<PasswordResetToken> PasswordResetTokens { get; }
+    IQueryable<MailMessage> MailMessages { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

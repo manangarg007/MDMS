@@ -80,6 +80,8 @@ public sealed class DashboardReadServiceTests
         public IQueryable<EnterpriseSettings> EnterpriseSettings => Empty<EnterpriseSettings>();
         public IQueryable<UserNotificationPreference> UserNotificationPreferences =>
             Empty<UserNotificationPreference>();
+        public IQueryable<PasswordResetToken> PasswordResetTokens => Empty<PasswordResetToken>();
+        public IQueryable<MailMessage> MailMessages => Empty<MailMessage>();
 
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(0);

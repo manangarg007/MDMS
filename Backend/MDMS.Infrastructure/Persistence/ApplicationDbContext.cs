@@ -23,6 +23,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<ZoneSettings> ZoneSettings => Set<ZoneSettings>();
     public DbSet<EnterpriseSettings> EnterpriseSettings => Set<EnterpriseSettings>();
     public DbSet<UserNotificationPreference> UserNotificationPreferences => Set<UserNotificationPreference>();
+    public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+    public DbSet<MailMessage> MailMessages => Set<MailMessage>();
 
     IQueryable<User> IApplicationDbContext.Users => Users.AsNoTracking();
     IQueryable<Zone> IApplicationDbContext.Zones => Zones.AsNoTracking();
@@ -37,6 +39,10 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     IQueryable<EnterpriseSettings> IApplicationDbContext.EnterpriseSettings => EnterpriseSettings.AsNoTracking();
     IQueryable<UserNotificationPreference> IApplicationDbContext.UserNotificationPreferences =>
         UserNotificationPreferences.AsNoTracking();
+    IQueryable<PasswordResetToken> IApplicationDbContext.PasswordResetTokens =>
+        PasswordResetTokens.AsNoTracking();
+    IQueryable<MailMessage> IApplicationDbContext.MailMessages =>
+        MailMessages.AsNoTracking();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
