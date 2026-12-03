@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using MDMS.Application.Common.Exceptions;
 using MDMS.Domain.Common;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,6 +31,16 @@ public sealed class ExceptionHandlingMiddleware
         {
             context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
         }
+        catch (AuthFailureException ex)
+        {
+            _logger.LogWarning("Authentication failure ({Code}) on {Method} {Path}", ex.Code, context.Request.Method, context.Request.Path);
+            await WriteProblemAsync(
+                context,
+                ex.StatusCode,
+                "Authentication error",
+                ex.Message,
+                ex.Code);
+        }
         catch (DomainException ex)
         {
             _logger.LogWarning(ex, "Domain rule violation on {Method} {Path}", context.Request.Method, context.Request.Path);
@@ -55,7 +66,8 @@ public sealed class ExceptionHandlingMiddleware
         HttpContext context,
         int statusCode,
         string title,
-        string detail)
+        string detail,
+        string? code = null)
     {
         context.Response.StatusCode = statusCode;
 
@@ -67,6 +79,10 @@ public sealed class ExceptionHandlingMiddleware
             Instance = context.Request.Path
         };
         problemDetails.Extensions["traceId"] = Activity.Current?.Id ?? context.TraceIdentifier;
+        if (!string.IsNullOrWhiteSpace(code))
+        {
+            problemDetails.Extensions["code"] = code;
+        }
 
         return _problemDetailsService.WriteAsync(new ProblemDetailsContext
         {

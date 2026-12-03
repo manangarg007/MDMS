@@ -23,6 +23,7 @@ public sealed class User : BaseEntity
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
+    public string PasswordHash { get; set; } = string.Empty;
     public string? Phone { get; set; }
     public UserRole Role { get; set; }
     public UserStatus Status { get; set; } = UserStatus.Active;
@@ -36,4 +37,5 @@ public sealed class User : BaseEntity
     public ICollection<Bill> Bills { get; set; } = new List<Bill>();
     public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
     public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
+    public ICollection<PasswordResetToken> PasswordResetTokens { get; set; } = new List<PasswordResetToken>();
 }
