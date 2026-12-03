@@ -3,7 +3,9 @@
     ViewData["Title"] = "Zones";
 }
 
-@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel("Zones", "Enterprise zone directory."))
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Zone Management", "Manage the enterprise zone directory.",
+    [new("Add Zone", "/enterprise/zones/add", "btn-primary")]))
 
 @switch (Model.State)
 {

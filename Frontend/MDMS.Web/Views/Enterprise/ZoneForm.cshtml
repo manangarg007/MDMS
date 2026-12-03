@@ -1,0 +1,69 @@
+@model ZoneFormPageViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    Model.Title,
+    "Validate zone details. The form does not persist data in Phase 1.",
+    [new("Back to zones", "/enterprise/zones", "btn-outline-primary")]))
+
+<div data-enterprise-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone administrators", SkeletonRows: 2))
+</div>
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(Model.NoticeMessage))
+    {
+        <div class="alert alert-info" role="status">@Model.NoticeMessage</div>
+    }
+
+    <form method="post" action="@Model.ActionUrl" class="component-card" novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="zone-name">Zone name</label>
+                <input asp-for="Form.Name" class="form-control" id="zone-name" required maxlength="100" />
+                <span asp-validation-for="Form.Name" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="zone-admin">Zone administrator</label>
+                <select asp-for="Form.AdminId" class="form-select" id="zone-admin" required>
+                    @foreach (var option in Model.AdminOptions)
+                    {
+                        <option value="@option.Value" selected="@(option.Value == (Model.Form.AdminId?.ToString("D") ?? string.Empty))">@option.Label</option>
+                    }
+                </select>
+                <span asp-validation-for="Form.AdminId" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="zone-location">Location</label>
+                <input asp-for="Form.Location" class="form-control" id="zone-location" required maxlength="150" />
+                <span asp-validation-for="Form.Location" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="zone-pincode">Pincode</label>
+                <input asp-for="Form.Pincode" class="form-control" id="zone-pincode" inputmode="numeric" required maxlength="10" />
+                <span asp-validation-for="Form.Pincode" class="field-validation-error"></span>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="zone-description">Description</label>
+                <textarea asp-for="Form.Description" class="form-control" id="zone-description" rows="3" maxlength="500"></textarea>
+                <span asp-validation-for="Form.Description" class="field-validation-error"></span>
+            </div>
+        </div>
+        <p class="component-note mt-3">Validation only: adding or editing a zone is not saved in Phase 1.</p>
+        <button class="btn btn-primary" type="submit">Validate details</button>
+    </form>
+}
+
+@section Scripts {
+    <partial name="~/Views/Shared/_ValidationScriptsPartial.cshtml" />
+    <script src="~/js/enterprise-operations.js" asp-append-version="true"></script>
+}

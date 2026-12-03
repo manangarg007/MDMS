@@ -1,2 +1,70 @@
-@{ ViewData["Title"] = "Dashboard"; }
-<h1 class="page-title">Dashboard</h1>
+@model EnterpriseDashboardPageViewModel
+@{
+    ViewData["Title"] = "Enterprise Dashboard";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Enterprise Dashboard", "A live overview of zones, meters, consumption, and critical alerts."))
+
+<div data-enterprise-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading enterprise dashboard", SkeletonRows: 4))
+</div>
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.Dashboard is null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel("No dashboard data", "The Backend returned no enterprise dashboard summary."))
+}
+else
+{
+    <section class="component-stat-grid" aria-label="Enterprise summary">
+        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Total zones", Model.Dashboard.TotalZones.ToString("N0"), $"{Model.Dashboard.ActiveZones:N0} active"))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Total meters", Model.Dashboard.TotalMeters.ToString("N0"), "Across all enterprise zones"))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Critical alerts", Model.Dashboard.CriticalAlerts.ToString("N0"), "Unresolved alerts", "/enterprise/alerts", "Review alerts"))
+    </section>
+
+    @if (Model.ZoneConsumptionChart is null)
+    {
+        @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel("No zone consumption data", "The Backend has no consumption totals for the zones yet."))
+    }
+    else
+    {
+        @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", Model.ZoneConsumptionChart)
+    }
+
+    <section class="component-card mt-4" aria-labelledby="recent-critical-alerts-title">
+        <h2 id="recent-critical-alerts-title" class="h5">Recent critical alerts</h2>
+        @if (Model.RecentAlerts is not { Count: > 0 })
+        {
+            @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel("No critical alerts", "There are no critical alerts to review."))
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table component-table align-middle mb-0">
+                    <thead><tr><th>Alert</th><th>Zone</th><th>Meter</th><th>Status</th><th>Created</th><th>Action</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in Model.RecentAlerts)
+                    {
+                        <tr>
+                            <td>@row.Values["title"] <span class="text-muted">(@row.Values["code"])</span></td>
+                            <td>@row.Values["zone"]</td>
+                            <td>@row.Values["meter"]</td>
+                            <td>@await Html.PartialAsync("~/Views/Shared/Partials/_StatusBadge.cshtml", row.Badges!["status"])</td>
+                            <td>@row.Values["createdAt"]</td>
+                            <td><a class="btn btn-sm btn-outline-primary" href="@row.Actions![0].Url">View alerts</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@section Scripts {
+    <script src="~/js/enterprise-operations.js" asp-append-version="true"></script>
+}

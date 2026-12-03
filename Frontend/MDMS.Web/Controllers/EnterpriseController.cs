@@ -6,17 +6,25 @@ using Microsoft.AspNetCore.Mvc;
 namespace MDMS.Web.Controllers;
 
 [Route("enterprise")]
-public sealed class EnterpriseController : Controller
+public sealed partial class EnterpriseController : Controller
 {
     private readonly IZonesApiClient _zonesApiClient;
+    private readonly IDashboardApiClient _dashboardApiClient;
+    private readonly IEnterpriseOperationsApiClient _enterpriseApiClient;
 
-    public EnterpriseController(IZonesApiClient zonesApiClient)
+    public EnterpriseController(
+        IZonesApiClient zonesApiClient,
+        IDashboardApiClient dashboardApiClient,
+        IEnterpriseOperationsApiClient enterpriseApiClient)
     {
         _zonesApiClient = zonesApiClient;
+        _dashboardApiClient = dashboardApiClient;
+        _enterpriseApiClient = enterpriseApiClient;
     }
 
     [HttpGet("dashboard")]
-    public IActionResult Dashboard() => View("~/Views/Enterprise/Dashboard.cshtml");
+    public Task<IActionResult> Dashboard(int? year = null, CancellationToken cancellationToken = default) =>
+        LoadDashboardAsync(year, cancellationToken);
 
     [HttpGet("zones")]
     public async Task<IActionResult> Zones(
@@ -97,14 +105,35 @@ public sealed class EnterpriseController : Controller
     }
 
     [HttpGet("zones/{id:guid}")]
-    public IActionResult ZoneDetails(Guid id) =>
-        View("~/Views/Enterprise/ZoneDetailsPlaceholder.cshtml");
+    public Task<IActionResult> ZoneDetails(Guid id, string? tab = null, CancellationToken cancellationToken = default) =>
+        LoadZoneDetailsAsync(id, tab, cancellationToken);
+
+    [HttpGet("zones/add")]
+    public Task<IActionResult> AddZone(CancellationToken cancellationToken = default) =>
+        LoadZoneFormAsync(new ZoneFormInput(), "Add Zone", "/enterprise/zones/add", cancellationToken);
+
+    [HttpPost("zones/add")]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> AddZone([Bind(Prefix = "Form")] ZoneFormInput form, CancellationToken cancellationToken = default) =>
+        SubmitZoneFormAsync(form, "Add Zone", "/enterprise/zones/add", cancellationToken);
+
+    [HttpGet("zones/{id:guid}/edit")]
+    public Task<IActionResult> EditZone(Guid id, CancellationToken cancellationToken = default) =>
+        LoadZoneEditFormAsync(id, cancellationToken);
+
+    [HttpPost("zones/{id:guid}/edit")]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> EditZone(Guid id, [Bind(Prefix = "Form")] ZoneFormInput form, CancellationToken cancellationToken = default) =>
+        SubmitZoneFormAsync(form, "Edit Zone", $"/enterprise/zones/{id:D}/edit", cancellationToken);
 
     [HttpGet("meter-management")]
-    public IActionResult MeterManagement() => View("~/Views/Enterprise/MeterManagement.cshtml");
+    [HttpGet("meters")]
+    public Task<IActionResult> MeterManagement(CancellationToken cancellationToken = default) =>
+        LoadEnterpriseMetersAsync(cancellationToken);
 
     [HttpGet("user-role-management")]
-    public IActionResult UserRoleManagement() => View("~/Views/Enterprise/UserRoleManagement.cshtml");
+    public Task<IActionResult> UserRoleManagement(CancellationToken cancellationToken = default) =>
+        LoadEnterpriseUsersAsync(cancellationToken);
 
     [HttpGet("reports-analytics")]
     public IActionResult ReportsAnalytics() => View("~/Views/Enterprise/ReportsAnalytics.cshtml");

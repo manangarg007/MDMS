@@ -1,0 +1,48 @@
+@model ZoneDetailsPageViewModel
+@{
+    ViewData["Title"] = Model.Zone is null ? "Zone Details" : $"{Model.Zone.Name} Details";
+    var detailsUrl = Model.Zone is null ? "/enterprise/zones" : $"/enterprise/zones/{Model.Zone.Id:D}";
+}
+
+<div data-enterprise-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone details", SkeletonRows: 5))
+</div>
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.Zone is null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel("Zone not found", "The Backend did not return this zone.", "Back to zones", "/enterprise/zones"))
+}
+else
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+        $"{Model.Zone.Name} ({Model.Zone.Code})", Model.Zone.Location,
+        [new("Back to zones", "/enterprise/zones", "btn-outline-primary")]))
+
+    <section class="component-stat-grid" aria-label="Zone summary">
+        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Meters", Model.Zone.TotalMeters.ToString("N0"), $"{Model.Zone.ActiveMeters:N0} active"))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Consumers", Model.Zone.CustomerCount.ToString("N0"), Model.Zone.AdminName ?? "No admin assigned"))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Open alerts", Model.Zone.OpenAlerts.ToString("N0"), "For this zone", $"/enterprise/alerts?filters[zoneId]={Model.Zone.Id:D}", "View alerts"))
+    </section>
+
+    <div class="component-card mt-4">
+        @await Html.PartialAsync("~/Views/Shared/Partials/_Tabs.cshtml", new TabsViewModel(
+            [new("Meters", $"{detailsUrl}?tab=meters", !Model.ShowUsers), new("Users", $"{detailsUrl}?tab=users", Model.ShowUsers)],
+            $"{Model.Zone.Name} details"))
+        @if (Model.ShowUsers)
+        {
+            @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.UsersTable!)
+        }
+        else
+        {
+            @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.MetersTable!)
+        }
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/enterprise-operations.js" asp-append-version="true"></script>
+}

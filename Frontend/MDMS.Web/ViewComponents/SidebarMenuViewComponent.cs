@@ -34,6 +34,11 @@ public sealed class SidebarMenuViewComponent : ViewComponent
     {
         if (!string.Equals(controller, "Zone", StringComparison.OrdinalIgnoreCase))
         {
+            if (string.Equals(controller, "Enterprise", StringComparison.OrdinalIgnoreCase) &&
+                action?.ToLowerInvariant() is "zonedetails" or "addzone" or "editzone")
+            {
+                return "Zones";
+            }
             return action;
         }
 

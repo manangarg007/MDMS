@@ -33,6 +33,7 @@ builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>(ConfigureMdmsApi
 builder.Services.AddHttpClient<ICustomersApiClient, CustomersApiClient>(ConfigureMdmsApiClient);
 builder.Services.AddHttpClient<IMetersApiClient, MetersApiClient>(ConfigureMdmsApiClient);
 builder.Services.AddHttpClient<IZoneOperationsApiClient, ZoneOperationsApiClient>(ConfigureMdmsApiClient);
+builder.Services.AddHttpClient<IEnterpriseOperationsApiClient, EnterpriseOperationsApiClient>(ConfigureMdmsApiClient);
 
 var app = builder.Build();
 

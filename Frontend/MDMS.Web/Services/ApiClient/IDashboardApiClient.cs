@@ -13,4 +13,8 @@ public interface IDashboardApiClient
         Guid zoneId,
         string range,
         CancellationToken cancellationToken = default);
+
+    Task<ApiResult<EnterpriseDashboardApiDto>> GetEnterpriseDashboardAsync(
+        int? year = null,
+        CancellationToken cancellationToken = default);
 }
