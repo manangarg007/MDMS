@@ -58,4 +58,19 @@ public sealed class AccountController : Controller
 
     [HttpGet("/password-updated")]
     public IActionResult PasswordUpdated() => View("~/Views/Account/PasswordUpdated.cshtml");
+
+    [HttpPost("/logout")]
+    [ValidateAntiForgeryToken]
+    public IActionResult Logout()
+    {
+        Response.Cookies.Delete(Services.DevContext.DevContext.CookieName);
+        return Redirect("/login");
+    }
+
+    [HttpGet("/logout")]
+    public IActionResult LogoutGet()
+    {
+        Response.Cookies.Delete(Services.DevContext.DevContext.CookieName);
+        return Redirect("/login");
+    }
 }

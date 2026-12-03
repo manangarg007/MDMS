@@ -60,7 +60,12 @@
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><a class="dropdown-item" href="/profile">Profile &amp; Settings</a></li>
                     <li><hr class="dropdown-divider" /></li>
-                    <li><button class="dropdown-item" type="button" disabled title="Placeholder action">Logout</button></li>
+                    <li>
+                        <form action="/logout" method="post" class="m-0">
+                            @Html.AntiForgeryToken()
+                            <button class="dropdown-item" type="submit">Logout</button>
+                        </form>
+                    </li>
                 </ul>
             </div>
         </div>
@@ -80,7 +85,6 @@
                         <option value="ZoneAdmin" selected="@(DevContext.CurrentRole == DevelopmentRole.ZoneAdmin)">Zone Admin</option>
                         <option value="EnterpriseAdmin" selected="@(DevContext.CurrentRole == DevelopmentRole.EnterpriseAdmin)">Enterprise Admin</option>
                     </select>
-                    <button class="btn btn-sm btn-outline-primary" type="submit">Switch role</button>
                 </form>
             </div>
             <div class="sidebar-footer">MDMS <span>Phase 1 prototype</span></div>

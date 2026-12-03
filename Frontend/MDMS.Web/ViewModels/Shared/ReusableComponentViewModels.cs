@@ -65,7 +65,8 @@ public sealed record DataTableViewModel(
     bool EnableSelection = false,
     bool IsLoading = false,
     string EmptyMessage = "No rows to display.",
-    bool EnableSearch = true);
+    bool EnableSearch = true,
+    bool ShowApplyButton = true);
 
 public sealed record TabItemViewModel(string Label, string Url, bool IsActive = false);
 
