@@ -70,7 +70,10 @@
             {
                 <input type="hidden" name="@($"filters[{filter.Key}]")" value="@filter.Value" />
             }
-            <button class="btn btn-sm btn-outline-primary" type="submit">Apply</button>
+            @if (Model.ShowApplyButton)
+            {
+                <button class="btn btn-sm btn-outline-primary" type="submit">Apply</button>
+            }
         </form>
     }
 

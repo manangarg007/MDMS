@@ -178,7 +178,8 @@ public sealed class ZoneController : Controller
                         new("Deactivated", "Deactivated")
                     ])
                 ],
-                EmptyMessage: "No meters in this zone match the current search or filter.");
+                EmptyMessage: "No meters in this zone match the current search or filter.",
+                ShowApplyButton: false);
 
             return View("~/Views/Zone/MeterManagement.cshtml", new ZoneMetersPageViewModel(Table: table));
         }
