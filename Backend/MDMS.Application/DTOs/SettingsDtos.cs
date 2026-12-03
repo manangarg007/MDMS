@@ -39,3 +39,33 @@ public sealed record UserProfileDto(
     string Role,
     string? ZoneName,
     UserNotificationPreferenceDto NotificationPreferences);
+
+public sealed record UpdateZoneSettingsRequest(
+    decimal HighConsumptionThreshold,
+    decimal LowConsumptionThreshold,
+    decimal? LowVoltageThreshold,
+    decimal? HighVoltageThreshold,
+    bool TamperAlertsEnabled,
+    int AbnormalFrequencyMinutes,
+    int InactiveMeterHours,
+    bool EmailNotifications,
+    bool SmsNotifications);
+
+public sealed record UpdateEnterpriseSettingsRequest(
+    int DataRetentionDays,
+    int AutoLogoutMinutes,
+    int AuditLogRetentionDays,
+    string Timezone,
+    string DefaultLanguage,
+    string Currency,
+    bool DefaultEmailNotifications,
+    bool DefaultSmsNotifications);
+
+public sealed record UpdateUserProfileRequest(
+    string Name,
+    string Email,
+    string? Phone);
+
+public sealed record UpdateNotificationPreferencesRequest(
+    bool EmailEnabled,
+    bool SmsEnabled);

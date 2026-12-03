@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<INotificationReadService, NotificationReadService>();
         services.AddScoped<IAuditLogReadService, AuditLogReadService>();
         services.AddScoped<ISettingsReadService, SettingsReadService>();
+        services.AddScoped<ISettingsService, SettingsService>();
         services.AddScoped<IDashboardReadService, DashboardReadService>();
 
         return services;

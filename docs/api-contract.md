@@ -155,6 +155,18 @@ Response shape:
   ```
   (Enterprise does not expose `POST /api/users` for adding customers.)
 
+---
+
+## Settings & Profile (`/api/settings`)
+
+- `GET /api/settings/zones/{zoneId}` -> `ZoneSettingsDto`
+- `PUT /api/settings/zones/{zoneId}` (`ZoneAdmin` own zone or `EnterpriseAdmin`) -> `200 OK` (`ZoneSettingsDto`)
+- `GET /api/settings/enterprise` -> `EnterpriseSettingsDto`
+- `PUT /api/settings/enterprise` (`EnterpriseAdmin`) -> `200 OK` (`EnterpriseSettingsDto`)
+- `GET /api/settings/users/{userId}/profile` -> `UserProfileDto`
+- `PUT /api/settings/users/{userId}/profile` (Self or `EnterpriseAdmin`) -> `200 OK` (`UserProfileDto`)
+- `PUT /api/settings/users/{userId}/notification-preferences` (Self or `EnterpriseAdmin`) -> `200 OK` (`UserNotificationPreferenceDto`)
+
 Rules enforced on the server:
 - Unique `meterNumber` (case-insensitive).
 - Target zone must exist and be `Active`.
