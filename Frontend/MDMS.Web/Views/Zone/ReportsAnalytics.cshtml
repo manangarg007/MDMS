@@ -1,4 +1,4 @@
-@model ZoneReportsPageViewModel
+﻿@model ZoneReportsPageViewModel
 @{
     ViewData["Title"] = "Reports & Analytics";
 }
@@ -8,7 +8,7 @@
     "Review daily energy consumption for your assigned zone.",
     [new("Generate Report", "/zone/reports/generate", "btn-primary")]))
 
-<div data-zone-ops-loading hidden>
+<div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading report data", SkeletonRows: 3))
 </div>
 
@@ -73,9 +73,10 @@ else
         {
             @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.SummaryTable)
         }
+        else
+        {
+            @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+                "No meter summary", "No meter summary is available for the selected period."))
+        }
     </section>
-}
-
-@section Scripts {
-    <script src="~/js/zone-operations.js" asp-append-version="true"></script>
 }

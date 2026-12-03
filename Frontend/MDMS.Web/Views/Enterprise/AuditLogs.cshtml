@@ -1,4 +1,4 @@
-@model EnterpriseAuditLogsPageViewModel
+﻿@model EnterpriseAuditLogsPageViewModel
 @{
     ViewData["Title"] = "Audit Logs";
 }
@@ -6,7 +6,7 @@
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Audit Logs", "Review enterprise activity by user, status, and date range."))
 
-<div data-enterprise-loading hidden>
+<div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading audit logs", SkeletonRows: 5))
 </div>
 
@@ -75,8 +75,4 @@ else
         @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
             "No audit logs", "The Backend did not return audit log data."))
     }
-}
-
-@section Scripts {
-    <script src="~/js/enterprise-operations.js" asp-append-version="true"></script>
 }

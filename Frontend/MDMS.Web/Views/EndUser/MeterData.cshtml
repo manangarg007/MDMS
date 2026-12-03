@@ -1,4 +1,4 @@
-@model MeterDataPageViewModel
+﻿@model MeterDataPageViewModel
 @{
     ViewData["Title"] = "Meter Data";
 }
@@ -6,6 +6,10 @@
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Meter Data",
     "Compare consumption for the selected period with the immediately preceding period of equal length."))
+
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading meter readings", SkeletonRows: 4))
+</div>
 
 <form class="meter-data-filters" method="get" action="/user/meter-data">
     <div class="component-form-field">

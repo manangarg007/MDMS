@@ -59,6 +59,31 @@
         if (window.innerWidth >= 768) setSidebarOpen(false);
     });
 
+    const pageLoading = document.querySelector("[data-page-loading]");
+    if (pageLoading instanceof HTMLElement) {
+        const showPageLoading = () => {
+            pageLoading.hidden = false;
+            document.documentElement.setAttribute("aria-busy", "true");
+        };
+
+        document.addEventListener("submit", (event) => {
+            if (event.target instanceof HTMLFormElement) showPageLoading();
+        });
+
+        document.addEventListener("click", (event) => {
+            if (!(event.target instanceof Element)) return;
+            const link = event.target.closest("a[href]");
+            if (!(link instanceof HTMLAnchorElement)) return;
+
+            const destination = new URL(link.href, window.location.href);
+            const current = new URL(window.location.href);
+            if (destination.origin === current.origin &&
+                (destination.pathname !== current.pathname || destination.search !== current.search)) {
+                showPageLoading();
+            }
+        });
+    }
+
     document.querySelectorAll("[data-time-range-toggle]").forEach((toggle) => {
         toggle.addEventListener("click", (event) => {
             const button = event.target.closest("button[data-time-range]");

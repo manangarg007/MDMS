@@ -1,4 +1,4 @@
-@model ProfilePageViewModel
+﻿@model ProfilePageViewModel
 @{
     ViewData["Title"] = "Profile & Settings";
     var tabs = new[]
@@ -12,6 +12,10 @@
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Profile & Settings",
     "Account details and preferences are shared across roles."))
+
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading profile", SkeletonRows: 3))
+</div>
 
 <nav class="component-tabs profile-tabs" aria-label="Profile and settings">
     @foreach (var tab in tabs)
@@ -118,6 +122,13 @@ else if (Model.Profile is not null)
                 <button class="btn btn-primary" type="submit">Validate preferences</button>
             </form>
         }
+    </div>
+}
+else
+{
+    <div class="profile-content">
+        @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+            "Profile unavailable", "No profile information is available for this development account."))
     </div>
 }
 

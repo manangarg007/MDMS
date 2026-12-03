@@ -1,4 +1,4 @@
-@model ZoneFormPageViewModel
+﻿@model ZoneFormPageViewModel
 @{
     ViewData["Title"] = Model.Title;
 }
@@ -8,7 +8,7 @@
     "Validate zone details. The form does not persist data in Phase 1.",
     [new("Back to zones", "/enterprise/zones", "btn-outline-primary")]))
 
-<div data-enterprise-loading hidden>
+<div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone administrators", SkeletonRows: 2))
 </div>
 
@@ -70,5 +70,4 @@ else
 
 @section Scripts {
     <partial name="~/Views/Shared/_ValidationScriptsPartial.cshtml" />
-    <script src="~/js/enterprise-operations.js" asp-append-version="true"></script>
 }

@@ -1,4 +1,4 @@
-@model BillDetailsPageViewModel
+﻿@model BillDetailsPageViewModel
 @{
     ViewData["Title"] = "Bill Details";
 }
@@ -11,6 +11,10 @@
     "Bill Details",
     Model.Bill is null ? "Bill information and daily breakdown." : $"Billing period {Model.Bill.BillingMonth}.",
     [new("Back to bills", "/user/bills", "btn-outline-primary")]))
+
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading bill details", SkeletonRows: 3))
+</div>
 
 @if (Model.Error is not null)
 {
@@ -49,6 +53,11 @@ else if (Model.Bill is not null)
             {
                 @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.DailyTable)
             }
+            else
+            {
+                @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+                    "No daily breakdown", "No daily usage rows are available for this bill."))
+            }
         </section>
     </article>
 
@@ -57,4 +66,9 @@ else if (Model.Bill is not null)
         <button class="btn btn-outline-secondary" type="button" disabled title="Available in a later phase">Download PDF</button>
         <button class="btn btn-outline-secondary" type="button" disabled title="Available in a later phase">Pay Now</button>
     </div>
+}
+else
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "Bill not found", "No bill details are available for this request.", "Back to bills", "/user/bills"))
 }

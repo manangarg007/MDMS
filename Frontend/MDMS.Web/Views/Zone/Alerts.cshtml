@@ -1,4 +1,4 @@
-@model ZoneAlertsPageViewModel
+﻿@model ZoneAlertsPageViewModel
 @{
     ViewData["Title"] = "Zone Alerts";
 }
@@ -7,7 +7,7 @@
     "Alerts",
     "Review alerts for your assigned zone. Filter by severity and status."))
 
-<div data-zone-ops-loading hidden>
+<div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone alerts", SkeletonRows: 5))
 </div>
 
@@ -24,7 +24,8 @@ else if (Model.Table is not null)
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
 }
-
-@section Scripts {
-    <script src="~/js/zone-operations.js" asp-append-version="true"></script>
+else
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "No alerts", "No alerts are available for this zone."))
 }

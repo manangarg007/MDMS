@@ -1,4 +1,4 @@
-@model ZoneMetersPageViewModel
+﻿@model ZoneMetersPageViewModel
 @{
     ViewData["Title"] = "Meter Management";
 }
@@ -8,6 +8,10 @@
     "Manage meters assigned to your zone.",
     [new("Add Meter", "/zone/meters/add", "btn-primary")]))
 
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone meters", SkeletonRows: 4))
+</div>
+
 @if (Model.Error is not null)
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
@@ -15,4 +19,9 @@
 else if (Model.Table is not null)
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
+}
+else
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "No meters", "No meters are available for this zone."))
 }

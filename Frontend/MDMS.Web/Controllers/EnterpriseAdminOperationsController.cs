@@ -11,7 +11,10 @@ public sealed partial class EnterpriseController
 {
     private async Task<IActionResult> LoadEnterpriseReportsAsync(CancellationToken cancellationToken)
     {
-        var period = NormalizeReportPeriod(Request.Query["period"].FirstOrDefault());
+        var requestedPeriod = Request.Query["period"].FirstOrDefault();
+        var period = string.IsNullOrWhiteSpace(requestedPeriod)
+            ? "Month"
+            : NormalizeReportPeriod(requestedPeriod);
         if (period is null)
         {
             return View("~/Views/Enterprise/ReportsAnalytics.cshtml", new EnterpriseReportsPageViewModel(

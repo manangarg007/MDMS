@@ -1,4 +1,4 @@
-@model EnterpriseDashboardPageViewModel
+﻿@model EnterpriseDashboardPageViewModel
 @{
     ViewData["Title"] = "Enterprise Dashboard";
 }
@@ -6,7 +6,7 @@
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Enterprise Dashboard", "A live overview of zones, meters, consumption, and critical alerts."))
 
-<div data-enterprise-loading hidden>
+<div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading enterprise dashboard", SkeletonRows: 4))
 </div>
 
@@ -63,8 +63,4 @@ else
             </div>
         }
     </section>
-}
-
-@section Scripts {
-    <script src="~/js/enterprise-operations.js" asp-append-version="true"></script>
 }

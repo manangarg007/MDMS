@@ -1,4 +1,4 @@
-@model GenerateZoneReportPageViewModel
+﻿@model GenerateZoneReportPageViewModel
 @{
     ViewData["Title"] = "Generate Report";
 }
@@ -8,13 +8,18 @@
     "Validate a report request. File generation and export are not part of Phase 1.",
     [new("Back to Reports", "/zone/reports", "btn-outline-primary")]))
 
-<div data-zone-ops-loading hidden>
+<div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading report options", SkeletonRows: 3))
 </div>
 
 @if (Model.Error is not null)
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.MeterOptions.Count == 0)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "No meters available", "A report request needs at least one meter in this zone.", "Back to Reports", "/zone/reports"))
 }
 else
 {
@@ -55,5 +60,4 @@ else
 
 @section Scripts {
     <partial name="~/Views/Shared/_ValidationScriptsPartial.cshtml" />
-    <script src="~/js/zone-operations.js" asp-append-version="true"></script>
 }

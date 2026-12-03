@@ -1,4 +1,4 @@
-@model ZoneSettingsPageViewModel
+﻿@model ZoneSettingsPageViewModel
 @{
     ViewData["Title"] = "Zone Settings";
 }
@@ -8,7 +8,7 @@
     Model.Settings is null ? "Zone thresholds and notification channels." : $"Settings for {Model.Settings.ZoneName}.",
     [new("Refresh", "/zone/settings", "btn-outline-primary")]))
 
-<div data-zone-ops-loading hidden>
+<div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone settings", SkeletonRows: 3))
 </div>
 
@@ -74,8 +74,4 @@ else
         <button class="btn btn-primary" type="button" disabled>Save settings</button>
         <span class="form-text ms-2">Saving is not available in Phase 1.</span>
     </form>
-}
-
-@section Scripts {
-    <script src="~/js/zone-operations.js" asp-append-version="true"></script>
 }

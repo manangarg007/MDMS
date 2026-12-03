@@ -32,6 +32,18 @@ public sealed class SidebarMenuViewComponent : ViewComponent
 
     private static string? NormalizeMenuAction(string? controller, string? action)
     {
+        if (string.Equals(controller, "User", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(action, "BillDetails", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Bills";
+        }
+
+        if (string.Equals(controller, "ZoneOperations", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(action, "GenerateReport", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Reports";
+        }
+
         if (!string.Equals(controller, "Zone", StringComparison.OrdinalIgnoreCase))
         {
             if (string.Equals(controller, "Enterprise", StringComparison.OrdinalIgnoreCase) &&

@@ -1,4 +1,4 @@
-@model EnterpriseSettingsPageViewModel
+﻿@model EnterpriseSettingsPageViewModel
 @{
     ViewData["Title"] = "Enterprise Settings";
 }
@@ -6,7 +6,7 @@
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Settings & Configuration", "Review enterprise policies and default notification settings."))
 
-<div data-enterprise-loading hidden>
+<div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading enterprise settings", SkeletonRows: 4))
 </div>
 
@@ -65,8 +65,4 @@ else
             </div>
         </div>
     </section>
-}
-
-@section Scripts {
-    <script src="~/js/enterprise-operations.js" asp-append-version="true"></script>
 }

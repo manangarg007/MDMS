@@ -1,10 +1,10 @@
-@model ZoneDetailsPageViewModel
+﻿@model ZoneDetailsPageViewModel
 @{
     ViewData["Title"] = Model.Zone is null ? "Zone Details" : $"{Model.Zone.Name} Details";
     var detailsUrl = Model.Zone is null ? "/enterprise/zones" : $"/enterprise/zones/{Model.Zone.Id:D}";
 }
 
-<div data-enterprise-loading hidden>
+<div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone details", SkeletonRows: 5))
 </div>
 
@@ -41,8 +41,4 @@ else
             @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.MetersTable!)
         }
     </div>
-}
-
-@section Scripts {
-    <script src="~/js/enterprise-operations.js" asp-append-version="true"></script>
 }

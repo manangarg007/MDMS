@@ -1,4 +1,4 @@
-@model EnterpriseReportsPageViewModel
+﻿@model EnterpriseReportsPageViewModel
 @{
     ViewData["Title"] = "Reports & Analytics";
 }
@@ -6,7 +6,7 @@
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Reports & Analytics", "Compare consumption across zones for the selected period."))
 
-<div data-enterprise-loading hidden>
+<div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading enterprise consumption report", SkeletonRows: 4))
 </div>
 
@@ -46,8 +46,4 @@ else
     {
         @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", Model.ConsumptionChart)
     }
-}
-
-@section Scripts {
-    <script src="~/js/enterprise-operations.js" asp-append-version="true"></script>
 }
