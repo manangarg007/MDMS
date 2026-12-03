@@ -29,4 +29,25 @@ public sealed class EnterpriseOperationsApiClient : ApiClientBase, IEnterpriseOp
             ["role"] = role, ["status"] = status, ["sortBy"] = sortBy, ["sortDirection"] = sortDirection
         }), "enterprise users", cancellationToken);
 
+    public Task<ApiResult<PagedResultDto<EnterpriseAuditLogApiDto>>> GetAuditLogsAsync(
+        Guid? userId, string? status, DateTimeOffset? fromUtc, DateTimeOffset? toUtc,
+        int page, int pageSize, string? search, string? sortBy, string sortDirection,
+        CancellationToken cancellationToken = default) =>
+        GetAsync<PagedResultDto<EnterpriseAuditLogApiDto>>(QueryHelpers.AddQueryString("api/audit-logs", new Dictionary<string, string?>
+        {
+            ["userId"] = userId?.ToString("D"),
+            ["status"] = status,
+            ["fromUtc"] = fromUtc?.ToString("O"),
+            ["toUtc"] = toUtc?.ToString("O"),
+            ["page"] = page.ToString(),
+            ["pageSize"] = pageSize.ToString(),
+            ["search"] = search,
+            ["sortBy"] = sortBy,
+            ["sortDirection"] = sortDirection
+        }), "enterprise audit logs", cancellationToken);
+
+    public Task<ApiResult<EnterpriseSettingsApiDto>> GetEnterpriseSettingsAsync(
+        CancellationToken cancellationToken = default) =>
+        GetAsync<EnterpriseSettingsApiDto>("api/settings/enterprise", "enterprise settings", cancellationToken);
+
 }

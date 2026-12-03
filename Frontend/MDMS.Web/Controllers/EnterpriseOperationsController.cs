@@ -79,8 +79,7 @@ public sealed partial class EnterpriseController
                 ["lastReading"] = meter.LastReading.ToString("N2", CultureInfo.CurrentCulture),
                 ["tariff"] = meter.TariffCategory
             },
-            [new("View", $"/zone/meters/{meter.Id:D}", "btn btn-sm btn-outline-primary")],
-            new Dictionary<string, StatusBadgeViewModel> { ["status"] = MeterBadge(meter.Status) })).ToArray();
+            Badges: new Dictionary<string, StatusBadgeViewModel> { ["status"] = MeterBadge(meter.Status) })).ToArray();
         var userRows = zone.Customers.Select(user => new DataTableRowViewModel(
             user.Id.ToString("D"),
             new Dictionary<string, string>
@@ -95,13 +94,13 @@ public sealed partial class EnterpriseController
 
         return View("~/Views/Enterprise/ZoneDetails.cshtml", new ZoneDetailsPageViewModel(
             zone,
-            BuildEmbeddedTable("Meters",
-                [new("meterNumber", "Meter ID"), new("owner", "Customer"), new("status", "Status"),
-                 new("lastReading", "Last reading"), new("tariff", "Tariff")],
+            BuildEmbeddedTable(
+                [new("meterNumber", "Meter ID", Sortable: false), new("owner", "Customer", Sortable: false), new("status", "Status", Sortable: false),
+                 new("lastReading", "Last reading", Sortable: false), new("tariff", "Tariff", Sortable: false)],
                 meterRows, "No meters are assigned to this zone."),
-            BuildEmbeddedTable("Users",
-                [new("code", "ID"), new("name", "Name"), new("email", "Email"),
-                 new("status", "Status"), new("meterCount", "Meters")],
+            BuildEmbeddedTable(
+                [new("code", "ID", Sortable: false), new("name", "Name", Sortable: false), new("email", "Email", Sortable: false),
+                 new("status", "Status", Sortable: false), new("meterCount", "Meters", Sortable: false)],
                 userRows, "No consumers are assigned to this zone."),
             selectedTab));
     }
@@ -169,7 +168,7 @@ public sealed partial class EnterpriseController
         var pageSize = Math.Clamp(ReadIntQuery("pageSize", 10), 1, EnterprisePageSizeLimit);
         var search = Request.Query["search"].FirstOrDefault();
         var zoneFilter = Request.Query["filters[zoneId]"].FirstOrDefault();
-        var status = NormalizeStatus(Request.Query["filters[status]"].FirstOrDefault());
+        var status = NormalizeMeterStatus(Request.Query["filters[status]"].FirstOrDefault());
         var zoneId = ParseOptionalId(zoneFilter);
         if (!string.IsNullOrWhiteSpace(zoneFilter) && zoneId is null ||
             !string.IsNullOrWhiteSpace(Request.Query["filters[status]"]) && status is null)
@@ -181,7 +180,7 @@ public sealed partial class EnterpriseController
         var sort = NormalizeMeterSort(Request.Query["sort"].FirstOrDefault());
         var direction = NormalizeDirection(Request.Query["dir"].FirstOrDefault());
         var meterTask = _enterpriseApiClient.GetMetersAsync(page, pageSize, search, zoneId, status, sort, direction, cancellationToken);
-        var zoneTask = _zonesApiClient.GetZonesAsync(1, EnterprisePageSizeLimit, null, null, "code", "asc", cancellationToken);
+        var zoneTask = LoadAllZonesAsync(cancellationToken);
         var dashboardTask = _dashboardApiClient.GetEnterpriseDashboardAsync(null, cancellationToken);
         await Task.WhenAll(meterTask, zoneTask, dashboardTask);
         var meterResult = await meterTask;
@@ -197,12 +196,13 @@ public sealed partial class EnterpriseController
 
         var meters = meterResult.Value;
         var zoneOptions = new List<FilterOptionViewModel> { new(string.Empty, "All zones") };
-        zoneOptions.AddRange(zoneResult.Value.Items.Select(zone => new FilterOptionViewModel(zone.Id.ToString("D"), $"{zone.Code} — {zone.Name}")));
+        zoneOptions.AddRange(zoneResult.Value.Select(zone => new FilterOptionViewModel(zone.Id.ToString("D"), $"{zone.Code} — {zone.Name}")));
         var statusOptions = new[]
         {
             new FilterOptionViewModel(string.Empty, "All statuses"),
             new FilterOptionViewModel("Active", "Active"),
-            new FilterOptionViewModel("Deactivated", "Deactivated")
+            new FilterOptionViewModel("Deactivated", "Deactivated"),
+            new FilterOptionViewModel("Maintenance", "Maintenance")
         };
         var rows = meters.Items.Select(meter => new DataTableRowViewModel(
             meter.Id.ToString("D"),
@@ -215,8 +215,7 @@ public sealed partial class EnterpriseController
                 ["lastReading"] = meter.LastReading.ToString("N2", CultureInfo.CurrentCulture),
                 ["installed"] = meter.InstalledDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             },
-            [new("View", $"/zone/meters/{meter.Id:D}", "btn btn-sm btn-outline-primary")],
-            new Dictionary<string, StatusBadgeViewModel> { ["status"] = MeterBadge(meter.Status) })).ToArray();
+            Badges: new Dictionary<string, StatusBadgeViewModel> { ["status"] = MeterBadge(meter.Status) })).ToArray();
         var filters = new Dictionary<string, string>
         {
             ["zoneId"] = zoneId?.ToString("D") ?? string.Empty,
@@ -243,10 +242,12 @@ public sealed partial class EnterpriseController
     {
         var page = Math.Max(1, ReadIntQuery("page", 1));
         var pageSize = Math.Clamp(ReadIntQuery("pageSize", 10), 1, EnterprisePageSizeLimit);
-        var selectedRole = string.Equals(Request.Query["role"], "EndUser", StringComparison.OrdinalIgnoreCase) ? "EndUser" : "ZoneAdmin";
-        var selectedYear = Math.Clamp(ReadIntQuery("year", DateTime.UtcNow.Year), 2000, 2200);
+        var requestedRole = Request.Query["filters[role]"].FirstOrDefault() ?? Request.Query["role"].FirstOrDefault();
+        var selectedRole = string.Equals(requestedRole, "EndUser", StringComparison.OrdinalIgnoreCase) ? "EndUser" : "ZoneAdmin";
+        var requestedYear = Request.Query["filters[year]"].FirstOrDefault() ?? Request.Query["year"].FirstOrDefault();
+        var selectedYear = Math.Clamp(int.TryParse(requestedYear, out var parsedYear) ? parsedYear : DateTime.UtcNow.Year, 2000, 2200);
         var search = Request.Query["search"].FirstOrDefault();
-        var status = NormalizeStatus(Request.Query["filters[status]"].FirstOrDefault());
+        var status = NormalizeUserStatus(Request.Query["filters[status]"].FirstOrDefault());
         if (!string.IsNullOrWhiteSpace(Request.Query["filters[status]"]) && status is null)
         {
             return View("~/Views/Enterprise/UserRoleManagement.cshtml", new EnterpriseUsersPageViewModel(
@@ -290,7 +291,7 @@ public sealed partial class EnterpriseController
         var filters = new Dictionary<string, string> { ["status"] = status ?? string.Empty };
         var table = new DataTableViewModel(
             "/enterprise/user-role-management",
-            [new("code", "ID"), new("name", "Name"), new("email", "Email"), new("role", "Role"), new("zone", "Zone", Sortable: false), new("status", "Status")],
+            [new("code", "ID"), new("name", "Name"), new("email", "Email"), new("role", "Role", Sortable: false), new("zone", "Zone", Sortable: false), new("status", "Status")],
             rows,
             new PaginationViewModel("/enterprise/user-role-management", pagedUsers.Page, pagedUsers.PageSize,
                 pagedUsers.TotalCount, search, sort, direction, new Dictionary<string, string>
@@ -304,7 +305,7 @@ public sealed partial class EnterpriseController
         var chart = new ChartCardViewModel(
             "enterprise-user-status-breakdown", $"User status in {breakdown.Year}", ChartKind.Donut,
             ["Active", "Deactivated"],
-            [new("Users", [breakdown.ActiveUsers, breakdown.DeactivatedUsers].Select(value => (double)value).ToArray())],
+            [new("Users", new[] { breakdown.ActiveUsers, breakdown.DeactivatedUsers }.Select(value => (double)value).ToArray())],
             "Active users were created during the selected year; deactivated users were deactivated during it.");
 
         return View("~/Views/Enterprise/UserRoleManagement.cshtml", new EnterpriseUsersPageViewModel(
@@ -332,7 +333,27 @@ public sealed partial class EnterpriseController
         return ApiResult<IReadOnlyList<EnterpriseUserApiDto>>.FromSuccess(users);
     }
 
-    private static DataTableViewModel BuildEmbeddedTable(string label, IReadOnlyList<DataTableColumnViewModel> columns,
+    private async Task<ApiResult<IReadOnlyList<ZoneDto>>> LoadAllZonesAsync(CancellationToken cancellationToken)
+    {
+        var first = await _zonesApiClient.GetZonesAsync(1, EnterprisePageSizeLimit, null, null, "code", "asc", cancellationToken);
+        if (!first.Success || first.Value is null)
+        {
+            return ApiResult<IReadOnlyList<ZoneDto>>.FromError(first.Message ?? "Zones could not be loaded.");
+        }
+        var zones = first.Value.Items.ToList();
+        for (var currentPage = 2; currentPage <= first.Value.TotalPages; currentPage++)
+        {
+            var next = await _zonesApiClient.GetZonesAsync(currentPage, EnterprisePageSizeLimit, null, null, "code", "asc", cancellationToken);
+            if (!next.Success || next.Value is null)
+            {
+                return ApiResult<IReadOnlyList<ZoneDto>>.FromError(next.Message ?? "Zones could not be loaded.");
+            }
+            zones.AddRange(next.Value.Items);
+        }
+        return ApiResult<IReadOnlyList<ZoneDto>>.FromSuccess(zones);
+    }
+
+    private static DataTableViewModel BuildEmbeddedTable(IReadOnlyList<DataTableColumnViewModel> columns,
         IReadOnlyList<DataTableRowViewModel> rows, string emptyMessage) =>
         new("#", columns, rows, new PaginationViewModel("#", 1, Math.Max(rows.Count, 1), rows.Count),
             EmptyMessage: emptyMessage, EnableSearch: false);
@@ -351,10 +372,16 @@ public sealed partial class EnterpriseController
     private static Guid? ParseOptionalId(string? value) => Guid.TryParse(value, out var id) && id != Guid.Empty ? id : null;
     private static DateOnly? ParseDate(string? value) => DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
     private static string NormalizeDirection(string? direction) => string.Equals(direction, "desc", StringComparison.OrdinalIgnoreCase) ? "desc" : "asc";
-    private static string? NormalizeStatus(string? value) => value?.Trim().ToLowerInvariant() switch { "active" => "Active", "deactivated" => "Deactivated", _ => null };
+    private static string? NormalizeMeterStatus(string? value) => value?.Trim().ToLowerInvariant() switch { "active" => "Active", "deactivated" => "Deactivated", "maintenance" => "Maintenance", _ => null };
+    private static string? NormalizeUserStatus(string? value) => value?.Trim().ToLowerInvariant() switch { "active" => "Active", "deactivated" => "Deactivated", _ => null };
     private static string NormalizeMeterSort(string? value) => value?.ToLowerInvariant() switch { "owner" or "ownername" => "ownerName", "status" => "status", "lastreading" => "lastReading", "installed" or "installeddate" => "installedDate", _ => "meterNumber" };
     private static string NormalizeUserSort(string? value) => value?.ToLowerInvariant() switch { "name" => "name", "email" => "email", "status" => "status", _ => "code" };
-    private static StatusBadgeViewModel MeterBadge(string value) => new(string.Equals(value, "Active", StringComparison.OrdinalIgnoreCase) ? StatusBadgeKind.Active : StatusBadgeKind.Deactivated, value);
+    private static StatusBadgeViewModel MeterBadge(string value) => value.Trim().ToLowerInvariant() switch
+    {
+        "active" => new(StatusBadgeKind.Active, value),
+        "maintenance" => new(StatusBadgeKind.Maintenance, value),
+        _ => new(StatusBadgeKind.Deactivated, value)
+    };
     private static StatusBadgeViewModel UserBadge(string value) => new(string.Equals(value, "Active", StringComparison.OrdinalIgnoreCase) ? StatusBadgeKind.Active : StatusBadgeKind.Deactivated, value);
     private static StatusBadgeViewModel SeverityBadge(string value) => value.ToLowerInvariant() switch { "critical" => new(StatusBadgeKind.Critical, value), "warning" => new(StatusBadgeKind.Warning, value), _ => new(StatusBadgeKind.Info, value) };
 }

@@ -12,4 +12,12 @@ public interface IEnterpriseOperationsApiClient
         int page, int pageSize, string? search, string? role, string? status,
         string? sortBy, string sortDirection, CancellationToken cancellationToken = default);
 
+    Task<ApiResult<PagedResultDto<EnterpriseAuditLogApiDto>>> GetAuditLogsAsync(
+        Guid? userId, string? status, DateTimeOffset? fromUtc, DateTimeOffset? toUtc,
+        int page, int pageSize, string? search, string? sortBy, string sortDirection,
+        CancellationToken cancellationToken = default);
+
+    Task<ApiResult<EnterpriseSettingsApiDto>> GetEnterpriseSettingsAsync(
+        CancellationToken cancellationToken = default);
+
 }

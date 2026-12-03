@@ -16,6 +16,11 @@
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
 }
+else if (Model.AdminOptions.Count <= 1)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "No zone administrators available", "The Backend did not return any zone administrators for this form."))
+}
 else
 {
     @if (!string.IsNullOrWhiteSpace(Model.NoticeMessage))

@@ -59,8 +59,35 @@ public sealed record EnterpriseMetersPageViewModel(
 public sealed record EnterpriseUsersPageViewModel(
     DataTableViewModel? Table = null,
     ChartCardViewModel? UserStatusChart = null,
-    int SelectedYear = DateTime.UtcNow.Year,
+    int SelectedYear = 0,
     IReadOnlyList<int>? AvailableYears = null,
     string SelectedRole = "ZoneAdmin",
     ErrorStateViewModel? Error = null);
+
+public sealed record EnterpriseReportsPageViewModel(
+    string SelectedPeriod = "Month",
+    ChartCardViewModel? ConsumptionChart = null,
+    ErrorStateViewModel? Error = null,
+    bool IsLoading = false);
+
+public sealed record EnterpriseAlertsPageViewModel(
+    DataTableViewModel? Table = null,
+    ErrorStateViewModel? Error = null,
+    bool IsLoading = false);
+
+public sealed record EnterpriseAuditLogsPageViewModel(
+    DataTableViewModel? Table = null,
+    IReadOnlyList<SelectOptionViewModel>? UserOptions = null,
+    DateOnly? FromDate = null,
+    DateOnly? ToDate = null,
+    Guid? SelectedUserId = null,
+    string? SelectedStatus = null,
+    string? ValidationMessage = null,
+    ErrorStateViewModel? Error = null,
+    bool IsLoading = false);
+
+public sealed record EnterpriseSettingsPageViewModel(
+    EnterpriseSettingsApiDto? Settings = null,
+    ErrorStateViewModel? Error = null,
+    bool IsLoading = false);
 

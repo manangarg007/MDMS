@@ -11,15 +11,18 @@ public sealed partial class EnterpriseController : Controller
     private readonly IZonesApiClient _zonesApiClient;
     private readonly IDashboardApiClient _dashboardApiClient;
     private readonly IEnterpriseOperationsApiClient _enterpriseApiClient;
+    private readonly IZoneOperationsApiClient _zoneOperationsApiClient;
 
     public EnterpriseController(
         IZonesApiClient zonesApiClient,
         IDashboardApiClient dashboardApiClient,
-        IEnterpriseOperationsApiClient enterpriseApiClient)
+        IEnterpriseOperationsApiClient enterpriseApiClient,
+        IZoneOperationsApiClient zoneOperationsApiClient)
     {
         _zonesApiClient = zonesApiClient;
         _dashboardApiClient = dashboardApiClient;
         _enterpriseApiClient = enterpriseApiClient;
+        _zoneOperationsApiClient = zoneOperationsApiClient;
     }
 
     [HttpGet("dashboard")]
@@ -136,14 +139,19 @@ public sealed partial class EnterpriseController : Controller
         LoadEnterpriseUsersAsync(cancellationToken);
 
     [HttpGet("reports-analytics")]
-    public IActionResult ReportsAnalytics() => View("~/Views/Enterprise/ReportsAnalytics.cshtml");
+    [HttpGet("reports")]
+    public Task<IActionResult> ReportsAnalytics(CancellationToken cancellationToken = default) =>
+        LoadEnterpriseReportsAsync(cancellationToken);
 
     [HttpGet("alerts")]
-    public IActionResult Alerts() => View("~/Views/Enterprise/Alerts.cshtml");
+    public Task<IActionResult> Alerts(CancellationToken cancellationToken = default) =>
+        LoadEnterpriseAlertsAsync(cancellationToken);
 
     [HttpGet("audit-logs")]
-    public IActionResult AuditLogs() => View("~/Views/Enterprise/AuditLogs.cshtml");
+    public Task<IActionResult> AuditLogs(CancellationToken cancellationToken = default) =>
+        LoadEnterpriseAuditLogsAsync(cancellationToken);
 
     [HttpGet("settings")]
-    public IActionResult Settings() => View("~/Views/Enterprise/Settings.cshtml");
+    public Task<IActionResult> Settings(CancellationToken cancellationToken = default) =>
+        LoadEnterpriseSettingsAsync(cancellationToken);
 }

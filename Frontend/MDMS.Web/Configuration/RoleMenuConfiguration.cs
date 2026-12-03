@@ -36,7 +36,7 @@ public static class RoleMenuConfiguration
                 new("Zone Management", "Enterprise", "Zones", "/enterprise/zones"),
                 new("Meter Management", "Enterprise", "MeterManagement", "/enterprise/meters"),
                 new("User & Role Management", "Enterprise", "UserRoleManagement", "/enterprise/user-role-management"),
-                new("Reports & Analytics", "Enterprise", "ReportsAnalytics", "/enterprise/reports-analytics"),
+                new("Reports & Analytics", "Enterprise", "ReportsAnalytics", "/enterprise/reports"),
                 new("Alerts", "Enterprise", "Alerts", "/enterprise/alerts"),
                 new("Audit Logs", "Enterprise", "AuditLogs", "/enterprise/audit-logs"),
                 new("Settings", "Enterprise", "Settings", "/enterprise/settings")

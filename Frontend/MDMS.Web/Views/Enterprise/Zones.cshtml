@@ -7,6 +7,10 @@
     "Zone Management", "Manage the enterprise zone directory.",
     [new("Add Zone", "/enterprise/zones/add", "btn-primary")]))
 
+<div data-enterprise-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zones", SkeletonRows: 5))
+</div>
+
 @switch (Model.State)
 {
     case ZonesPageState.Loading:
@@ -27,4 +31,8 @@
             @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
         }
         break;
+}
+
+@section Scripts {
+    <script src="~/js/enterprise-operations.js" asp-append-version="true"></script>
 }

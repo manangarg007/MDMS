@@ -1,2 +1,33 @@
-@{ ViewData["Title"] = "Alerts"; }
-<h1 class="page-title">Alerts</h1>
+@model EnterpriseAlertsPageViewModel
+@{
+    ViewData["Title"] = "Alerts";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Alerts", "Review alerts across all zones. Filter by zone, severity, and status."))
+
+<div data-enterprise-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading enterprise alerts", SkeletonRows: 5))
+</div>
+
+@if (Model.IsLoading)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading enterprise alerts", SkeletonRows: 5))
+}
+else if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.Table is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
+}
+else
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "No alerts", "The Backend did not return alert data."))
+}
+
+@section Scripts {
+    <script src="~/js/enterprise-operations.js" asp-append-version="true"></script>
+}
