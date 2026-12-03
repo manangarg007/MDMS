@@ -82,7 +82,13 @@ function createFormValues(zone?: Zone): ZoneFormValues {
 }
 
 const ZONE_COLUMNS: TableColumn<Zone>[] = [
-  { key: 'id', accessorKey: 'id', header: 'Zone ID', sortable: true },
+  {
+    key: 'id',
+    accessorKey: 'id',
+    header: 'Zone ID',
+    sortable: true,
+    render: (zone) => zone.code ?? zone.id,
+  },
   {
     key: 'name',
     accessorKey: 'name',

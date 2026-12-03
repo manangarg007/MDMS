@@ -84,7 +84,13 @@ function formatDateTime(isoString: string): string {
 }
 
 const ALERT_COLUMNS: TableColumn<Alert>[] = [
-  { key: 'id', accessorKey: 'id', header: 'Alert ID', sortable: true },
+  {
+    key: 'id',
+    accessorKey: 'id',
+    header: 'Alert ID',
+    sortable: true,
+    render: (alert) => alert.code ?? alert.id,
+  },
   {
     key: 'title',
     accessorKey: 'title',

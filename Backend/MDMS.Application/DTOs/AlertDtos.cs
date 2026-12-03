@@ -45,3 +45,9 @@ public sealed record NotificationQueryParams(
     bool? UnreadOnly = null,
     int Page = 1,
     int PageSize = 20);
+
+public sealed record UnreadNotificationCountDto(int UnreadCount);
+
+public sealed record MarkAllNotificationsReadResultDto(int UpdatedCount);
+
+public sealed record SetAlertStatusRequest(AlertStatus Status);

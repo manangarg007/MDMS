@@ -9,6 +9,7 @@ export type AlertStatus = 'pending' | 'acknowledged' | 'resolved';
  */
 export interface Alert {
   id: string;
+  code?: string;
   zoneId: string;
   zoneName?: string;
   meterId?: string;

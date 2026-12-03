@@ -25,10 +25,10 @@ public sealed record EndUserDashboardPageViewModel(
             dataUrl,
             "month",
             [
-                new StatCardViewModel("Current consumption", "—", "Loading"),
-                new StatCardViewModel("This month's bill", "—", "Loading"),
-                new StatCardViewModel("Outstanding balance", "—", "Loading"),
-                new StatCardViewModel("Last payment", "—", "Loading")
+                new StatCardViewModel("Current consumption", "—", "Loading", Icon: "consumption"),
+                new StatCardViewModel("This month's bill", "—", "Loading", Icon: "bills"),
+                new StatCardViewModel("Outstanding balance", "—", "Loading", Icon: "balance"),
+                new StatCardViewModel("Last payment", "—", "Loading", Icon: "payment")
             ],
             new ChartCardViewModel(
                 "end-user-consumption-chart",
@@ -73,18 +73,22 @@ public sealed record EndUserDashboardDataViewModel(
         {
             new StatCardViewModel(
                 "Current consumption",
-                $"{dashboard.CurrentConsumptionKwh.ToString("N1", DisplayCulture)} kWh"),
+                $"{dashboard.CurrentConsumptionKwh.ToString("N1", DisplayCulture)} kWh",
+                Icon: "consumption"),
             new StatCardViewModel(
                 "This month's bill",
                 FormatCurrency(dashboard.CurrentMonthBillAmount),
-                dueDate),
+                dueDate,
+                Icon: "bills"),
             new StatCardViewModel(
                 "Outstanding balance",
-                FormatCurrency(dashboard.OutstandingBalance)),
+                FormatCurrency(dashboard.OutstandingBalance),
+                Icon: "balance"),
             new StatCardViewModel(
                 "Last payment",
                 lastPaymentValue,
-                lastPaymentHint)
+                lastPaymentHint,
+                Icon: "payment")
         };
 
         var trend = dashboard.ConsumptionTrend ?? [];

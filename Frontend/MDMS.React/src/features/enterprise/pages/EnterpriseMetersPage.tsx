@@ -55,7 +55,13 @@ function getStringFilter(query: JsonServerTableQuery, key: string): string | und
 }
 
 const METER_COLUMNS: TableColumn<Meter>[] = [
-  { key: 'id', accessorKey: 'id', header: 'Meter ID', sortable: true },
+  {
+    key: 'id',
+    accessorKey: 'id',
+    header: 'Meter ID',
+    sortable: true,
+    render: (meter) => meter.meterCode ?? meter.id,
+  },
   { key: 'meterNumber', accessorKey: 'meterNumber', header: 'Meter Number', sortable: true },
   {
     key: 'ownerName',

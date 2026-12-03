@@ -37,7 +37,12 @@ public sealed record ZoneConsumptionSummaryDto(
     string ZoneName,
     decimal AverageConsumptionKwh,
     decimal TotalConsumptionKwh,
-    int MeterCount);
+    int MeterCount,
+    double? Latitude = null,
+    double? Longitude = null,
+    int UserCount = 0,
+    int CriticalAlerts = 0,
+    decimal YearConsumptionKwh = 0m);
 
 public sealed record UserStatusBreakdownDto(
     int Year,
@@ -51,4 +56,5 @@ public sealed record EnterpriseDashboardDto(
     int CriticalAlerts,
     IReadOnlyList<ZoneConsumptionSummaryDto> ZoneConsumption,
     IReadOnlyList<AlertDto> RecentCriticalAlerts,
-    UserStatusBreakdownDto UserBreakdown);
+    UserStatusBreakdownDto UserBreakdown,
+    IReadOnlyList<ChartSeriesPointDto>? ConsumptionTrend = null);

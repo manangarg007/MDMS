@@ -1,4 +1,4 @@
-﻿@model EnterpriseDashboardPageViewModel
+@model EnterpriseDashboardPageViewModel
 @{
     ViewData["Title"] = "Enterprise Dashboard";
 }
@@ -20,10 +20,10 @@ else if (Model.Dashboard is null)
 }
 else
 {
-    <section class="component-stat-grid" aria-label="Enterprise summary">
-        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Total zones", Model.Dashboard.TotalZones.ToString("N0"), $"{Model.Dashboard.ActiveZones:N0} active"))
-        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Total meters", Model.Dashboard.TotalMeters.ToString("N0"), "Across all enterprise zones"))
-        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Critical alerts", Model.Dashboard.CriticalAlerts.ToString("N0"), "Unresolved alerts", "/enterprise/alerts", "Review alerts"))
+    <section class="component-stat-grid component-stat-grid-3" aria-label="Enterprise summary">
+        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Total zones", Model.Dashboard.TotalZones.ToString("N0"), $"{Model.Dashboard.ActiveZones:N0} active", Icon: "zones"))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Total meters", Model.Dashboard.TotalMeters.ToString("N0"), "Across all enterprise zones", Icon: "meters"))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Critical alerts", Model.Dashboard.CriticalAlerts.ToString("N0"), "Unresolved alerts", "/enterprise/alerts", "Review alerts", Icon: "alerts"))
     </section>
 
     @if (Model.ZoneConsumptionChart is null)

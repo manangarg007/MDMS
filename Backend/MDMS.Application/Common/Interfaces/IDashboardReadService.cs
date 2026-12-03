@@ -18,4 +18,9 @@ public interface IDashboardReadService
     Task<EnterpriseDashboardDto> GetEnterpriseDashboardAsync(
         int? userBreakdownYear = null,
         CancellationToken cancellationToken = default);
+
+    Task<EnterpriseDashboardDto> GetEnterpriseDashboardAsync(
+        int? userBreakdownYear,
+        ChartTimeRange range,
+        CancellationToken cancellationToken = default);
 }

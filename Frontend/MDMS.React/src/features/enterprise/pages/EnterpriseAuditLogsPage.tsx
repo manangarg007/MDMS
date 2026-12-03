@@ -106,7 +106,13 @@ function writeAuditPrintDocument(
 }
 
 const AUDIT_COLUMNS: TableColumn<AuditLog>[] = [
-  { key: 'id', accessorKey: 'id', header: 'Log ID', sortable: true },
+  {
+    key: 'id',
+    accessorKey: 'id',
+    header: 'Log ID',
+    sortable: true,
+    render: (log) => log.code ?? log.id,
+  },
   {
     key: 'timestamp',
     accessorKey: 'timestamp',

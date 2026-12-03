@@ -62,18 +62,80 @@ public sealed class DashboardReadServiceTests
         Assert.Empty(result.ConsumptionTrend);
     }
 
+    [Fact]
+    public async Task GetEnterpriseDashboardAsync_ReturnsMapMetricsYearTotalsAndOrgTrend()
+    {
+        var zoneId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        var meterId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+
+        var user = new User(userId) { Name = "Customer", Role = UserRole.EndUser, Status = UserStatus.Active, ZoneId = zoneId };
+        var meter = new Meter(meterId) { OwnerId = userId, ZoneId = zoneId, MeterNumber = "MTR-1" };
+        var zone = new Zone(zoneId)
+        {
+            Code = "Z01",
+            Name = "Mangalore",
+            Latitude = 12.9141,
+            Longitude = 74.8560,
+            Status = ZoneStatus.Active,
+            Meters = [meter],
+            Users = [user]
+        };
+        var reading = new MeterReading(Guid.NewGuid())
+        {
+            MeterId = meterId,
+            Meter = meter,
+            Consumption = 42.5m,
+            ReadingTimestampUtc = now
+        };
+        var alert = new Alert(Guid.NewGuid())
+        {
+            Code = "AL-1",
+            ZoneId = zoneId,
+            Zone = zone,
+            MeterId = meterId,
+            Meter = meter,
+            Severity = AlertSeverity.Critical,
+            Status = AlertStatus.Pending
+        };
+
+        var db = new TestApplicationDbContext(
+            new[] { user }.AsQueryable(),
+            new[] { meter }.AsQueryable(),
+            new[] { reading }.AsQueryable(),
+            new[] { zone }.AsQueryable(),
+            new[] { alert }.AsQueryable());
+        var service = new DashboardReadService(db, new InMemoryQueryableExecutor());
+
+        var result = await service.GetEnterpriseDashboardAsync(now.Year, ChartTimeRange.Week);
+
+        var zoneSummary = Assert.Single(result.ZoneConsumption);
+        Assert.Equal(12.9141, zoneSummary.Latitude);
+        Assert.Equal(74.8560, zoneSummary.Longitude);
+        Assert.Equal(1, zoneSummary.UserCount);
+        Assert.Equal(1, zoneSummary.CriticalAlerts);
+        Assert.Equal(42.5m, zoneSummary.TotalConsumptionKwh);
+        Assert.Equal(42.5m, zoneSummary.YearConsumptionKwh);
+        Assert.NotNull(result.ConsumptionTrend);
+        Assert.Equal(7, result.ConsumptionTrend!.Count);
+        Assert.Equal(42.5m, result.ConsumptionTrend.Sum(p => p.Value));
+    }
+
     private sealed class TestApplicationDbContext(
         IQueryable<User> users,
         IQueryable<Meter> meters,
-        IQueryable<MeterReading> meterReadings) : IApplicationDbContext
+        IQueryable<MeterReading> meterReadings,
+        IQueryable<Zone>? zones = null,
+        IQueryable<Alert>? alerts = null) : IApplicationDbContext
     {
         public IQueryable<User> Users { get; } = users;
         public IQueryable<Meter> Meters { get; } = meters;
         public IQueryable<MeterReading> MeterReadings { get; } = meterReadings;
-        public IQueryable<Zone> Zones => Empty<Zone>();
+        public IQueryable<Zone> Zones { get; } = zones ?? Empty<Zone>();
         public IQueryable<Bill> Bills => Empty<Bill>();
         public IQueryable<BillDay> BillDays => Empty<BillDay>();
-        public IQueryable<Alert> Alerts => Empty<Alert>();
+        public IQueryable<Alert> Alerts { get; } = alerts ?? Empty<Alert>();
         public IQueryable<Notification> Notifications => Empty<Notification>();
         public IQueryable<AuditLog> AuditLogs => Empty<AuditLog>();
         public IQueryable<ZoneSettings> ZoneSettings => Empty<ZoneSettings>();

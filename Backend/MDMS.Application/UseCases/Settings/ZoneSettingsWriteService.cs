@@ -19,7 +19,7 @@ public sealed class ZoneSettingsWriteService : IZoneSettingsWriteService
         _currentUser = currentUser;
     }
 
-    public async Task<ZoneSettingsDto> UpdateAsync(Guid zoneId, UpdateZoneSettingsDto dto, CancellationToken cancellationToken = default)
+    public async Task<ZoneSettingsDto> UpdateAsync(Guid zoneId, UpdateZoneSettingsRequest dto, CancellationToken cancellationToken = default)
     {
         if (zoneId == Guid.Empty) throw new DomainValidationException("Zone ID must be a non-empty GUID.");
         if (dto.HighConsumptionThreshold <= 0) throw new DomainValidationException("High consumption threshold must be greater than zero.");

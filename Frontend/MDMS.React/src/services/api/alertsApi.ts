@@ -33,6 +33,7 @@ export interface AlertQueryParams {
 export function mapBackendAlertToAlert(dto: BackendAlertDto): Alert {
   return {
     id: dto.id,
+    code: dto.code,
     zoneId: dto.zoneId,
     zoneName: dto.zoneName,
     meterId: dto.meterId ?? undefined,

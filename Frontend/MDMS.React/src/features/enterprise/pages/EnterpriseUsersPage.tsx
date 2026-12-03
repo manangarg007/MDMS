@@ -52,7 +52,13 @@ function getStringFilter(query: JsonServerTableQuery, key: string): string | und
 }
 
 const USER_COLUMNS: TableColumn<User>[] = [
-  { key: 'id', accessorKey: 'id', header: 'User ID', sortable: true },
+  {
+    key: 'id',
+    accessorKey: 'id',
+    header: 'User ID',
+    sortable: true,
+    render: (user) => user.code ?? user.id,
+  },
   { key: 'name', accessorKey: 'name', header: 'Name', sortable: true },
   { key: 'email', accessorKey: 'email', header: 'Email', sortable: true },
   {

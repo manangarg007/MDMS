@@ -2,6 +2,7 @@ export type AuditLogStatus = 'success' | 'failed';
 
 export interface AuditLog {
   id: string;
+  code?: string;
   timestamp: string;
   userId: string;
   userName: string;

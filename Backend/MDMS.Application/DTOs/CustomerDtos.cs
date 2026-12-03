@@ -60,8 +60,17 @@ public sealed record UpdateCustomerRequest(
     string Email,
     string? Phone = null);
 
-public sealed record SetCustomerStatusRequest(
-    UserStatus Status);
+public sealed record SetCustomerStatusRequest(UserStatus Status);
+
+public sealed record BatchImportCustomersRequest(IReadOnlyList<CreateCustomerRequest> Items);
+
+public sealed record UpdateUserRequest(
+    string Name,
+    string Email,
+    string? Phone,
+    Guid? ZoneId);
+
+public sealed record SetUserStatusRequest(UserStatus Status);
 
 public sealed record CreateUserWithCredentialsRequest(
     string Name,

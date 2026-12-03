@@ -3,6 +3,7 @@ using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
 using MDMS.Application.UseCases.Meters;
 using MDMS.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Controllers;
@@ -11,11 +12,16 @@ namespace MDMS.API.Controllers;
 public sealed class MetersController : ApiControllerBase
 {
     private readonly IMeterReadService _meterReadService;
+    private readonly IMeterService _meterService;
     private readonly ILogger<MetersController> _logger;
 
-    public MetersController(IMeterReadService meterReadService, ILogger<MetersController> logger)
+    public MetersController(
+        IMeterReadService meterReadService,
+        IMeterService meterService,
+        ILogger<MetersController> logger)
     {
         _meterReadService = meterReadService;
+        _meterService = meterService;
         _logger = logger;
     }
 
@@ -175,6 +181,92 @@ public sealed class MetersController : ApiControllerBase
             cancellationToken);
 
         return Ok(readings);
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPost]
+    [ProducesResponseType(typeof(MeterDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CreateMeter(
+        [FromBody] CreateMeterRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var created = await _meterService.CreateMeterAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(GetMeterById), new { id = created.Id }, created);
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(typeof(MeterDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateMeter(
+        Guid id,
+        [FromBody] UpdateMeterRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty)
+        {
+            return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        }
+
+        var updated = await _meterService.UpdateMeterAsync(id, request, cancellationToken);
+        return Ok(updated);
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPatch("{id:guid}/status")]
+    [ProducesResponseType(typeof(MeterDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetMeterStatus(
+        Guid id,
+        [FromBody] SetMeterStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty)
+        {
+            return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        }
+
+        var updated = await _meterService.SetMeterStatusAsync(id, request, cancellationToken);
+        return Ok(updated);
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPost("bulk-deactivate")]
+    [ProducesResponseType(typeof(BulkOperationResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> BulkDeactivateMeters(
+        [FromBody] BulkDeactivateMetersRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _meterService.BulkDeactivateAsync(request, cancellationToken);
+        return Ok(result);
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPost("import")]
+    [ProducesResponseType(typeof(BatchImportResultDto<MeterDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ImportMeters(
+        [FromBody] BatchImportMetersRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _meterService.ImportMetersAsync(request, cancellationToken);
+        return Ok(result);
     }
 
     private IActionResult? CheckMeterAccess(MeterDetailsDto meter)

@@ -39,9 +39,10 @@ const USER_STATUS_FILTER_OPTIONS = [
 const USER_COLUMNS: TableColumn<CustomerDto>[] = [
   {
     key: 'id',
-    accessorKey: 'id',
+    accessorKey: 'code',
     header: 'Customer ID',
     sortable: true,
+    render: (customer) => customer.code || customer.id,
   },
   {
     key: 'name',

@@ -102,34 +102,81 @@ public sealed class DashboardReadService : IDashboardReadService
             await GetTrendAsync(meterIds, range, now, cancellationToken), recentAlerts);
     }
 
+    public Task<EnterpriseDashboardDto> GetEnterpriseDashboardAsync(
+        int? userBreakdownYear = null, CancellationToken cancellationToken = default) =>
+        GetEnterpriseDashboardAsync(userBreakdownYear, ChartTimeRange.Month, cancellationToken);
+
     public async Task<EnterpriseDashboardDto> GetEnterpriseDashboardAsync(
-        int? userBreakdownYear = null, CancellationToken cancellationToken = default)
+        int? userBreakdownYear, ChartTimeRange range, CancellationToken cancellationToken = default)
     {
         var now = DateTimeOffset.UtcNow;
         var year = userBreakdownYear ?? now.Year;
         var monthStart = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
+        var yearStart = new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero);
         var zones = await _executor.ToListAsync(_db.Zones
             .OrderBy(z => z.Code)
-            .Select(z => new { z.Id, z.Code, z.Name, z.Status, MeterCount = z.Meters.Count }), cancellationToken);
+            .Select(z => new
+            {
+                z.Id,
+                z.Code,
+                z.Name,
+                z.Status,
+                z.Latitude,
+                z.Longitude,
+                MeterCount = z.Meters.Count,
+                UserCount = z.Users.Count(u => u.Role == UserRole.EndUser)
+            }), cancellationToken);
         var zoneIds = zones.Select(z => z.Id).ToArray();
-        var zoneReadings = await _executor.ToListAsync(_db.MeterReadings
-            .Where(r => zoneIds.Contains(r.Meter.ZoneId) && r.ReadingTimestampUtc >= monthStart &&
-                        r.ReadingTimestampUtc < monthStart.AddMonths(1))
-            .Select(r => new { ZoneId = r.Meter.ZoneId, r.Consumption, r.Notes }), cancellationToken);
 
-        var consumptionByZone = zoneReadings
-            .Where(r => !IsHourlySnapshot(r.Notes))
+        var readingsRangeStart = monthStart < yearStart ? monthStart : yearStart;
+        var monthEnd = monthStart.AddMonths(1);
+        var yearEnd = yearStart.AddYears(1);
+        var readingsRangeEnd = monthEnd > yearEnd ? monthEnd : yearEnd;
+
+        var zoneReadings = await _executor.ToListAsync(_db.MeterReadings
+            .Where(r => zoneIds.Contains(r.Meter.ZoneId) &&
+                        r.ReadingTimestampUtc >= readingsRangeStart &&
+                        r.ReadingTimestampUtc < readingsRangeEnd)
+            .Select(r => new { ZoneId = r.Meter.ZoneId, r.Consumption, r.ReadingTimestampUtc, r.Notes }), cancellationToken);
+
+        var nonHourlyReadings = zoneReadings.Where(r => !IsHourlySnapshot(r.Notes)).ToArray();
+
+        var monthConsumptionByZone = nonHourlyReadings
+            .Where(r => r.ReadingTimestampUtc >= monthStart && r.ReadingTimestampUtc < monthEnd)
             .GroupBy(r => r.ZoneId)
             .ToDictionary(g => g.Key, g => g.Sum(r => r.Consumption));
+
+        var yearConsumptionByZone = nonHourlyReadings
+            .Where(r => r.ReadingTimestampUtc >= yearStart && r.ReadingTimestampUtc < yearEnd)
+            .GroupBy(r => r.ZoneId)
+            .ToDictionary(g => g.Key, g => g.Sum(r => r.Consumption));
+
+        var openCriticalAlertsByZone = await _executor.ToListAsync(_db.Alerts
+            .Where(a => a.Severity == AlertSeverity.Critical && a.Status != AlertStatus.Resolved)
+            .Select(a => a.ZoneId), cancellationToken);
+        var criticalByZone = openCriticalAlertsByZone
+            .GroupBy(id => id)
+            .ToDictionary(g => g.Key, g => g.Count());
+
         var summaries = zones.Select(z =>
         {
-            var total = consumptionByZone.GetValueOrDefault(z.Id);
+            var monthTotal = monthConsumptionByZone.GetValueOrDefault(z.Id);
+            var yearTotal = yearConsumptionByZone.GetValueOrDefault(z.Id);
             return new ZoneConsumptionSummaryDto(
-                z.Id, z.Code, z.Name, z.MeterCount == 0 ? 0m : total / z.MeterCount, total, z.MeterCount);
+                z.Id,
+                z.Code,
+                z.Name,
+                z.MeterCount == 0 ? 0m : monthTotal / z.MeterCount,
+                monthTotal,
+                z.MeterCount,
+                z.Latitude,
+                z.Longitude,
+                z.UserCount,
+                criticalByZone.GetValueOrDefault(z.Id),
+                yearTotal);
         }).ToArray();
 
-        var criticalAlerts = await _executor.CountAsync(_db.Alerts
-            .Where(a => a.Severity == AlertSeverity.Critical && a.Status != AlertStatus.Resolved), cancellationToken);
+        var criticalAlerts = openCriticalAlertsByZone.Count;
         var recentCriticalAlerts = await _executor.ToListAsync(_db.Alerts
             .Where(a => a.Severity == AlertSeverity.Critical)
             .OrderByDescending(a => a.CreatedAtUtc)
@@ -143,10 +190,18 @@ public sealed class DashboardReadService : IDashboardReadService
             .Where(u => u.Status == UserStatus.Deactivated && u.DeactivatedAtUtc.HasValue &&
                         u.DeactivatedAtUtc.Value.Year == year), cancellationToken);
 
+        var allMeterIds = await _executor.ToListAsync(_db.Meters.Select(m => m.Id), cancellationToken);
+        var consumptionTrend = await GetTrendAsync(allMeterIds, range, now, cancellationToken);
+
         return new EnterpriseDashboardDto(
-            zones.Count, zones.Count(z => z.Status == ZoneStatus.Active),
-            await _executor.CountAsync(_db.Meters, cancellationToken), criticalAlerts, summaries,
-            recentCriticalAlerts, new UserStatusBreakdownDto(year, activeUsers, deactivatedUsers));
+            zones.Count,
+            zones.Count(z => z.Status == ZoneStatus.Active),
+            allMeterIds.Count,
+            criticalAlerts,
+            summaries,
+            recentCriticalAlerts,
+            new UserStatusBreakdownDto(year, activeUsers, deactivatedUsers),
+            consumptionTrend);
     }
 
     private async Task<decimal> GetConsumptionAsync(

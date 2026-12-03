@@ -1,7 +1,7 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.DTOs;
-using MDMS.Domain.Common;
 using MDMS.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Controllers;
@@ -10,12 +10,12 @@ namespace MDMS.API.Controllers;
 public sealed class SettingsController : ApiControllerBase
 {
     private readonly ISettingsReadService _readService;
-    private readonly IZoneSettingsWriteService _writeService;
+    private readonly ISettingsService _settingsService;
 
-    public SettingsController(ISettingsReadService readService, IZoneSettingsWriteService writeService)
+    public SettingsController(ISettingsReadService readService, ISettingsService settingsService)
     {
         _readService = readService;
-        _writeService = writeService;
+        _settingsService = settingsService;
     }
 
     [HttpGet("zones/{zoneId:guid}")]
@@ -31,23 +31,6 @@ public sealed class SettingsController : ApiControllerBase
         if (zoneId == Guid.Empty) return BadRequestProblem("Route parameter 'zoneId' must be a non-empty GUID.");
         var settings = await _readService.GetZoneSettingsAsync(zoneId, cancellationToken);
         return settings is null ? NotFoundProblem($"Settings for zone '{zoneId}' were not found.") : Ok(settings);
-    }
-
-    [HttpPut("zones/{zoneId:guid}")]
-    [ProducesResponseType(typeof(ZoneSettingsDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateZoneSettings(Guid zoneId, [FromBody] UpdateZoneSettingsDto dto, CancellationToken cancellationToken = default)
-    {
-        if (zoneId == Guid.Empty) return BadRequestProblem("Route parameter 'zoneId' must be a non-empty GUID.");
-        try
-        {
-            var updated = await _writeService.UpdateAsync(zoneId, dto, cancellationToken);
-            return Ok(updated);
-        }
-        catch (DomainValidationException ex) { return BadRequestProblem(ex.Message); }
-        catch (EntityNotFoundException ex) { return NotFoundProblem(ex.Message); }
-        catch (ForbiddenDomainException) { return Forbid(); }
     }
 
     [HttpGet("enterprise")]
@@ -75,5 +58,63 @@ public sealed class SettingsController : ApiControllerBase
         if (userId == Guid.Empty) return BadRequestProblem("Route parameter 'userId' must be a non-empty GUID.");
         var profile = await _readService.GetUserProfileAsync(userId, cancellationToken);
         return profile is null ? NotFoundProblem($"User '{userId}' was not found.") : Ok(profile);
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPut("zones/{zoneId:guid}")]
+    [ProducesResponseType(typeof(ZoneSettingsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateZoneSettings(
+        Guid zoneId,
+        [FromBody] UpdateZoneSettingsRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (zoneId == Guid.Empty) return BadRequestProblem("Route parameter 'zoneId' must be a non-empty GUID.");
+        return Ok(await _settingsService.UpdateZoneSettingsAsync(zoneId, request, cancellationToken));
+    }
+
+    [Authorize(Policy = "EnterpriseOnly")]
+    [HttpPut("enterprise")]
+    [ProducesResponseType(typeof(EnterpriseSettingsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> UpdateEnterpriseSettings(
+        [FromBody] UpdateEnterpriseSettingsRequest request,
+        CancellationToken cancellationToken = default) =>
+        Ok(await _settingsService.UpdateEnterpriseSettingsAsync(request, cancellationToken));
+
+    [Authorize]
+    [HttpPut("users/{userId:guid}/profile")]
+    [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateUserProfile(
+        Guid userId,
+        [FromBody] UpdateUserProfileRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId == Guid.Empty) return BadRequestProblem("Route parameter 'userId' must be a non-empty GUID.");
+        return Ok(await _settingsService.UpdateUserProfileAsync(userId, request, cancellationToken));
+    }
+
+    [Authorize]
+    [HttpPut("users/{userId:guid}/notification-preferences")]
+    [ProducesResponseType(typeof(UserNotificationPreferenceDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateNotificationPreferences(
+        Guid userId,
+        [FromBody] UpdateNotificationPreferencesRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId == Guid.Empty) return BadRequestProblem("Route parameter 'userId' must be a non-empty GUID.");
+        return Ok(await _settingsService.UpdateNotificationPreferencesAsync(userId, request, cancellationToken));
     }
 }

@@ -50,6 +50,7 @@ function toBackendRole(role?: string): string | undefined {
 function mapUser(dto: BackendUserDto): User {
   return {
     id: dto.id,
+    code: dto.code,
     name: dto.name,
     email: dto.email,
     phone: dto.phone ?? undefined,

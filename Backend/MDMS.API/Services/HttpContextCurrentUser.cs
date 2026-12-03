@@ -46,6 +46,17 @@ public sealed class HttpContextCurrentUser : ICurrentUser
         }
     }
 
+    public string UserName
+    {
+        get
+        {
+            var user = _httpContextAccessor.HttpContext?.User;
+            return user?.FindFirstValue(ClaimTypes.Name)
+                ?? user?.FindFirstValue(ClaimTypes.Email)
+                ?? string.Empty;
+        }
+    }
+
     public UserRole? Role
     {
         get

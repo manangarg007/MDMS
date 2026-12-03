@@ -23,6 +23,7 @@ interface BackendAuditLogDto {
 function mapAuditLog(dto: BackendAuditLogDto): AuditLog {
   return {
     id: dto.id,
+    code: dto.code,
     timestamp: dto.timestampUtc,
     userId: dto.userId ?? '',
     userName: dto.userName,
