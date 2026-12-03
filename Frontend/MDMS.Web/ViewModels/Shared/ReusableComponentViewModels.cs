@@ -14,7 +14,8 @@ public enum StatusBadgeKind
     Paid,
     Overdue,
     Critical,
-    Warning
+    Warning,
+    Info
 }
 
 public sealed record StatusBadgeViewModel(StatusBadgeKind Status, string? Label = null);

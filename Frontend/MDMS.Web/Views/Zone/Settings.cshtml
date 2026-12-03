@@ -1,2 +1,81 @@
-@{ ViewData["Title"] = "Settings"; }
-<h1 class="page-title">Settings</h1>
+@model ZoneSettingsPageViewModel
+@{
+    ViewData["Title"] = "Zone Settings";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Zone Settings",
+    Model.Settings is null ? "Zone thresholds and notification channels." : $"Settings for {Model.Settings.ZoneName}.",
+    [new("Refresh", "/zone/settings", "btn-outline-primary")]))
+
+<div data-zone-ops-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone settings", SkeletonRows: 3))
+</div>
+
+@if (Model.IsLoading)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone settings", SkeletonRows: 3))
+}
+
+else if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.Settings is null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "No zone settings", "The Backend has no settings configured for this zone."))
+}
+else
+{
+    <div class="alert alert-info" role="status">Settings are read-only in Phase 1. Changes are not saved.</div>
+    <form class="component-card" aria-label="Read-only zone settings">
+        <h2 class="h5">Consumption and operations thresholds</h2>
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="high-consumption">High consumption threshold (kWh)</label>
+                <input class="form-control" id="high-consumption" value="@Model.Settings.HighConsumptionThreshold.ToString("N2")" readonly />
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="low-consumption">Low consumption threshold (kWh)</label>
+                <input class="form-control" id="low-consumption" value="@Model.Settings.LowConsumptionThreshold.ToString("N2")" readonly />
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="abnormal-frequency">Abnormal reading frequency (minutes)</label>
+                <input class="form-control" id="abnormal-frequency" value="@Model.Settings.AbnormalFrequencyMinutes" readonly />
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="inactive-duration">Inactive meter duration (hours)</label>
+                <input class="form-control" id="inactive-duration" value="@Model.Settings.InactiveMeterHours" readonly />
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="low-voltage">Low voltage threshold (V)</label>
+                <input class="form-control" id="low-voltage" value="@(Model.Settings.LowVoltageThreshold?.ToString("N2") ?? "Not configured")" readonly />
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="high-voltage">High voltage threshold (V)</label>
+                <input class="form-control" id="high-voltage" value="@(Model.Settings.HighVoltageThreshold?.ToString("N2") ?? "Not configured")" readonly />
+            </div>
+        </div>
+
+        <h2 class="h5 mt-4">Alert and notification channels</h2>
+        <div class="form-check mb-2">
+            <input class="form-check-input" id="tamper-alerts" type="checkbox" checked="@Model.Settings.TamperAlertsEnabled" disabled />
+            <label class="form-check-label" for="tamper-alerts">Tamper alerts enabled</label>
+        </div>
+        <div class="form-check mb-2">
+            <input class="form-check-input" id="email-notifications" type="checkbox" checked="@Model.Settings.EmailNotifications" disabled />
+            <label class="form-check-label" for="email-notifications">Email notifications</label>
+        </div>
+        <div class="form-check mb-3">
+            <input class="form-check-input" id="sms-notifications" type="checkbox" checked="@Model.Settings.SmsNotifications" disabled />
+            <label class="form-check-label" for="sms-notifications">SMS notifications</label>
+        </div>
+        <button class="btn btn-primary" type="button" disabled>Save settings</button>
+        <span class="form-text ms-2">Saving is not available in Phase 1.</span>
+    </form>
+}
+
+@section Scripts {
+    <script src="~/js/zone-operations.js" asp-append-version="true"></script>
+}

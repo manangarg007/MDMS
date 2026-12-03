@@ -1,2 +1,81 @@
-@{ ViewData["Title"] = "Reports & Analytics"; }
-<h1 class="page-title">Reports &amp; Analytics</h1>
+@model ZoneReportsPageViewModel
+@{
+    ViewData["Title"] = "Reports & Analytics";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Reports & Analytics",
+    "Review daily energy consumption for your assigned zone.",
+    [new("Generate Report", "/zone/reports/generate", "btn-primary")]))
+
+<div data-zone-ops-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading report data", SkeletonRows: 3))
+</div>
+
+@if (Model.IsLoading)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone report", SkeletonRows: 4))
+}
+
+else if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else
+{
+    <section class="component-card mb-4" aria-labelledby="report-filters-title">
+        <h2 id="report-filters-title" class="h5">Report filters</h2>
+        <p class="component-note">Dates and meter selections are sent to the Backend readings API.</p>
+        <form method="get" action="/zone/reports" class="row g-3 align-items-end">
+            <input type="hidden" name="page" value="1" />
+            <input type="hidden" name="pageSize" value="@(Model.SummaryTable?.Pagination.PageSize ?? 10)" />
+            <div class="col-12 col-md-3">
+                <label class="form-label" for="report-from-date">From</label>
+                <input class="form-control" id="report-from-date" type="date" name="filters[fromDate]" value="@Model.FromDate.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-12 col-md-3">
+                <label class="form-label" for="report-to-date">To</label>
+                <input class="form-control" id="report-to-date" type="date" name="filters[toDate]" value="@Model.ToDate.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="report-meter">Meter</label>
+                <select class="form-select" id="report-meter" name="filters[meterId]">
+                    @foreach (var option in Model.MeterOptions)
+                    {
+                        <option value="@option.Value" selected="@(option.Value == (Model.SelectedMeterId?.ToString("D") ?? string.Empty))">@option.Label</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-2">
+                <button class="btn btn-primary w-100" type="submit">Apply filters</button>
+            </div>
+        </form>
+        @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))
+        {
+            <p class="field-validation-error mt-2" role="alert">@Model.ValidationMessage</p>
+        }
+    </section>
+
+    @if (Model.TrendChart is null)
+    {
+        @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+            "No consumption data", "No readings were found for the selected meter and date range."))
+    }
+    else
+    {
+        @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", Model.TrendChart)
+    }
+
+    <section class="component-card mt-4" aria-labelledby="report-summary-title">
+        <h2 id="report-summary-title" class="h5">Meter summary</h2>
+        <p class="component-note">Consumption totals reflect the selected date range. Hourly snapshots are excluded when daily summaries exist.</p>
+        @if (Model.SummaryTable is not null)
+        {
+            @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.SummaryTable)
+        }
+    </section>
+}
+
+@section Scripts {
+    <script src="~/js/zone-operations.js" asp-append-version="true"></script>
+}

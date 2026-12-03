@@ -26,9 +26,9 @@ public static class RoleMenuConfiguration
                 new("Dashboard", "Zone", "Dashboard", "/zone/dashboard"),
                 new("Meter Management", "Zone", "Meters", "/zone/meters"),
                 new("User Management", "Zone", "Users", "/zone/users"),
-                new("Reports & Analytics", "Zone", "ReportsAnalytics", "/zone/reports-analytics"),
-                new("Alerts", "Zone", "Alerts", "/zone/alerts"),
-                new("Settings", "Zone", "Settings", "/zone/settings")
+                new("Reports & Analytics", "ZoneOperations", "Reports", "/zone/reports"),
+                new("Alerts", "ZoneOperations", "Alerts", "/zone/alerts"),
+                new("Settings", "ZoneOperations", "Settings", "/zone/settings")
             ],
             [DevelopmentRole.EnterpriseAdmin] =
             [

@@ -16,6 +16,7 @@
   --status-overdue: #bd3434;
   --status-critical: #bd3434;
   --status-warning: #a15c00;
+  --status-info: #2366d1;
 }
 
 html[data-bs-theme="dark"] {
@@ -36,6 +37,7 @@ html[data-bs-theme="dark"] {
   --status-overdue: #ff8585;
   --status-critical: #ff8585;
   --status-warning: #ffc66d;
+  --status-info: #83b2ff;
 }
 
 html {
@@ -297,6 +299,7 @@ button:focus-visible, a:focus-visible, select:focus-visible {
 .status-deactivated { color: var(--status-deactivated); background: color-mix(in srgb, var(--status-deactivated) 10%, var(--app-surface)); }
 .status-pending, .status-warning { color: var(--status-warning); background: color-mix(in srgb, var(--status-warning) 11%, var(--app-surface)); }
 .status-overdue, .status-critical { color: var(--status-critical); background: color-mix(in srgb, var(--status-critical) 11%, var(--app-surface)); }
+.status-info { color: var(--status-info); background: color-mix(in srgb, var(--status-info) 11%, var(--app-surface)); }
 .component-data-table { overflow: hidden; padding: 16px; }
 .gallery-table-state-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .component-table-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-bottom: 14px; }
