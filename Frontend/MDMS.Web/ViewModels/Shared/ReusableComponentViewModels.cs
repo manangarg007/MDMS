@@ -1,6 +1,33 @@
 namespace MDMS.Web.ViewModels.Shared;
 
-public sealed record StatCardViewModel(string Label, string Value, string? Hint = null, string? LinkUrl = null, string? LinkLabel = null);
+public enum StatCardTrendDirection
+{
+    Up,
+    Down,
+    Flat
+}
+
+public enum StatCardTrendTone
+{
+    Positive,
+    Negative,
+    Neutral
+}
+
+public sealed record StatCardTrendViewModel(
+    string Value,
+    StatCardTrendDirection Direction = StatCardTrendDirection.Flat,
+    StatCardTrendTone Tone = StatCardTrendTone.Neutral,
+    string? Description = null);
+
+public sealed record StatCardViewModel(
+    string Label,
+    string Value,
+    string? Hint = null,
+    string? LinkUrl = null,
+    string? LinkLabel = null,
+    string? Icon = null,
+    StatCardTrendViewModel? Trend = null);
 
 public sealed record PageHeaderActionViewModel(string Label, string Url, string CssClass = "btn-primary");
 

@@ -1,4 +1,4 @@
-﻿@model ZoneDetailsPageViewModel
+@model ZoneDetailsPageViewModel
 @{
     ViewData["Title"] = Model.Zone is null ? "Zone Details" : $"{Model.Zone.Name} Details";
     var detailsUrl = Model.Zone is null ? "/enterprise/zones" : $"/enterprise/zones/{Model.Zone.Id:D}";
@@ -22,10 +22,10 @@ else
         $"{Model.Zone.Name} ({Model.Zone.Code})", Model.Zone.Location,
         [new("Back to zones", "/enterprise/zones", "btn-outline-primary")]))
 
-    <section class="component-stat-grid" aria-label="Zone summary">
-        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Meters", Model.Zone.TotalMeters.ToString("N0"), $"{Model.Zone.ActiveMeters:N0} active"))
-        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Consumers", Model.Zone.CustomerCount.ToString("N0"), Model.Zone.AdminName ?? "No admin assigned"))
-        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Open alerts", Model.Zone.OpenAlerts.ToString("N0"), "For this zone", $"/enterprise/alerts?filters[zoneId]={Model.Zone.Id:D}", "View alerts"))
+    <section class="component-stat-grid component-stat-grid-3" aria-label="Zone summary">
+        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Meters", Model.Zone.TotalMeters.ToString("N0"), $"{Model.Zone.ActiveMeters:N0} active", Icon: "meters"))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Consumers", Model.Zone.CustomerCount.ToString("N0"), Model.Zone.AdminName ?? "No admin assigned", Icon: "users"))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Open alerts", Model.Zone.OpenAlerts.ToString("N0"), "For this zone", $"/enterprise/alerts?filters[zoneId]={Model.Zone.Id:D}", "View alerts", Icon: "alerts"))
     </section>
 
     <div class="component-card mt-4">

@@ -1,4 +1,4 @@
-﻿@model MeterDataPageViewModel
+@model MeterDataPageViewModel
 @{
     ViewData["Title"] = "Meter Data";
 }
@@ -71,7 +71,7 @@ else
     @if (Model.Table is not null)
     {
         <section class="meter-readings-table" aria-labelledby="readings-title">
-            <h2 class="gallery-section-title" id="readings-title">Selected period readings</h2>
+            <h2 class="section-title" id="readings-title">Selected period readings</h2>
             @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
         </section>
     }

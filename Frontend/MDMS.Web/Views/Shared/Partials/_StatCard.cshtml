@@ -1,13 +1,47 @@
-@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Label", "Value", "Optional hint", "/details", "View")) *@
+@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Label", "Value", "Optional hint", "/details", "View", Icon: "meters")) *@
 @model StatCardViewModel
+@{
+    var hintText = Model.Trend?.Description ?? Model.Hint;
+    var hasMeta = Model.Trend is not null || !string.IsNullOrWhiteSpace(hintText);
+    var trendToneClass = Model.Trend?.Tone switch
+    {
+        StatCardTrendTone.Positive => "trend-positive",
+        StatCardTrendTone.Negative => "trend-negative",
+        _ => "trend-neutral"
+    };
+    var trendArrow = Model.Trend?.Direction switch
+    {
+        StatCardTrendDirection.Up => "↑",
+        StatCardTrendDirection.Down => "↓",
+        _ => "→"
+    };
+}
 
 <article class="component-stat-card">
-    <div class="component-stat-label">@Model.Label</div>
-    <div class="component-stat-value">@Model.Value</div>
-    @if (!string.IsNullOrWhiteSpace(Model.Hint))
-    {
-        <p class="component-stat-hint">@Model.Hint</p>
-    }
+    <div class="component-stat-top">
+        <div class="component-stat-main">
+            <div class="component-stat-label">@Model.Label</div>
+            <div class="component-stat-value">@Model.Value</div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Icon))
+        {
+            <div class="component-stat-icon" aria-hidden="true">
+                @await Html.PartialAsync("~/Views/Shared/Partials/_NavIcon.cshtml", Model.Icon)
+            </div>
+        }
+    </div>
+
+    <div class="component-stat-meta">
+        @if (Model.Trend is not null)
+        {
+            <span class="component-stat-trend @trendToneClass">
+                <span aria-hidden="true">@trendArrow</span>
+                @Model.Trend.Value
+            </span>
+        }
+        <p class="component-stat-hint" hidden="@string.IsNullOrWhiteSpace(hintText)">@hintText</p>
+    </div>
+
     @if (!string.IsNullOrWhiteSpace(Model.LinkUrl) && !string.IsNullOrWhiteSpace(Model.LinkLabel))
     {
         <a class="component-stat-link" href="@Model.LinkUrl">@Model.LinkLabel</a>

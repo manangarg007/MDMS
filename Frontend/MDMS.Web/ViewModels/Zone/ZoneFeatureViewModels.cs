@@ -16,9 +16,9 @@ public sealed record ZoneDashboardPageViewModel(
             dataUrl,
             initialRange,
             [
-                new("Active meters", "—", "Loading active meter count..."),
-                new("Average usage", "—", "Loading monthly comparison..."),
-                new("Pending alerts", "—", LinkUrl: "/zone/alerts", LinkLabel: "View alerts")
+                new("Active meters", "—", "Loading active meter count...", Icon: "meters"),
+                new("Average usage", "—", "Loading monthly comparison...", Icon: "consumption"),
+                new("Pending alerts", "—", LinkUrl: "/zone/alerts", LinkLabel: "View alerts", Icon: "alerts")
             ],
             new("zone-consumption-range", [new("week", "Week"), new("month", "Month")], initialRange),
             new("zone-consumption-chart", "Zone consumption", ChartKind.Line, [], [], "Consumption for the development zone."));
@@ -46,9 +46,9 @@ public sealed record ZoneDashboardDataViewModel(
             dto.Location,
             DateTimeOffset.UtcNow.ToLocalTime().ToString("dddd, MMM d, yyyy"),
             [
-                new("Active meters", $"{dto.ActiveMeters:N0} / {dto.TotalMeters:N0}", $"{dto.CustomerCount:N0} customers in zone"),
-                new("Average usage", $"{dto.AverageUsageKwh:N1} kWh", comparisonHint),
-                new("Pending alerts", dto.PendingAlerts.ToString("N0"), "Requires zone admin review", "/zone/alerts", "View alerts")
+                new("Active meters", $"{dto.ActiveMeters:N0} / {dto.TotalMeters:N0}", $"{dto.CustomerCount:N0} customers in zone", Icon: "meters"),
+                new("Average usage", $"{dto.AverageUsageKwh:N1} kWh", comparisonHint, Icon: "consumption"),
+                new("Pending alerts", dto.PendingAlerts.ToString("N0"), "Requires zone admin review", "/zone/alerts", "View alerts", Icon: "alerts")
             ],
             range,
             dto.ConsumptionTrend.Select(point => point.Label).ToArray(),
