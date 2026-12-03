@@ -29,6 +29,7 @@ public sealed class AlertReadService : IAlertReadService
         var alerts = _db.Alerts;
         if (query.ZoneId.HasValue) alerts = alerts.Where(a => a.ZoneId == query.ZoneId.Value);
         if (query.MeterId.HasValue) alerts = alerts.Where(a => a.MeterId == query.MeterId.Value);
+        if (query.OwnerId.HasValue) alerts = alerts.Where(a => a.Meter != null && a.Meter.OwnerId == query.OwnerId.Value);
         if (query.Severity.HasValue) alerts = alerts.Where(a => a.Severity == query.Severity.Value);
         if (query.Status.HasValue) alerts = alerts.Where(a => a.Status == query.Status.Value);
         if (!string.IsNullOrWhiteSpace(query.Search))

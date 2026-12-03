@@ -28,6 +28,9 @@ public sealed class AuditLogsController : ApiControllerBase
         [FromQuery] string sortDirection = "desc",
         CancellationToken cancellationToken = default)
     {
+        var roleError = RequireRole(UserRole.EnterpriseAdmin);
+        if (roleError is not null) return roleError;
+
         var error = ValidatePaginationAndSorting(page, pageSize, sortDirection, sortBy, AuditLogReadService.IsAllowedSortField);
         if (error is not null) return BadRequestProblem(error);
         if (userId == Guid.Empty) return BadRequestProblem("Query parameter 'userId' cannot be an empty GUID.");

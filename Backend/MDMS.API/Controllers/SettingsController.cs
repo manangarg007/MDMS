@@ -1,5 +1,6 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.DTOs;
+using MDMS.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Controllers;
@@ -16,6 +17,11 @@ public sealed class SettingsController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetZoneSettings(Guid zoneId, CancellationToken cancellationToken = default)
     {
+        var roleError = RequireRole(UserRole.ZoneAdmin, UserRole.EnterpriseAdmin);
+        if (roleError is not null) return roleError;
+        if (IsAuthenticated && CurrentUserRole == UserRole.ZoneAdmin && CurrentUserZoneId != zoneId)
+            return ForbiddenProblem("Zone administrators can only view settings for their assigned zone.");
+
         if (zoneId == Guid.Empty) return BadRequestProblem("Route parameter 'zoneId' must be a non-empty GUID.");
         var settings = await _service.GetZoneSettingsAsync(zoneId, cancellationToken);
         return settings is null ? NotFoundProblem($"Settings for zone '{zoneId}' were not found.") : Ok(settings);
@@ -26,6 +32,9 @@ public sealed class SettingsController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetEnterpriseSettings(CancellationToken cancellationToken = default)
     {
+        var authError = EnsureReadAuthorized();
+        if (authError is not null) return authError;
+
         var settings = await _service.GetEnterpriseSettingsAsync(cancellationToken);
         return settings is null ? NotFoundProblem("Enterprise settings were not found.") : Ok(settings);
     }
@@ -35,6 +44,11 @@ public sealed class SettingsController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetUserProfile(Guid userId, CancellationToken cancellationToken = default)
     {
+        var authError = EnsureReadAuthorized();
+        if (authError is not null) return authError;
+        if (IsAuthenticated && CurrentUserRole != UserRole.EnterpriseAdmin && CurrentUserId != userId)
+            return ForbiddenProblem("You can only view your own profile.");
+
         if (userId == Guid.Empty) return BadRequestProblem("Route parameter 'userId' must be a non-empty GUID.");
         var profile = await _service.GetUserProfileAsync(userId, cancellationToken);
         return profile is null ? NotFoundProblem($"User '{userId}' was not found.") : Ok(profile);

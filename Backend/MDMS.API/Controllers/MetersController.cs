@@ -34,6 +34,28 @@ public sealed class MetersController : ApiControllerBase
         [FromQuery] string sortDirection = "asc",
         CancellationToken cancellationToken = default)
     {
+        var authError = EnsureReadAuthorized();
+        if (authError is not null) return authError;
+
+        var effectiveZoneId = zoneId;
+        var effectiveOwnerId = ownerId;
+        if (IsAuthenticated)
+        {
+            if (CurrentUserRole == UserRole.EndUser)
+            {
+                if (!CurrentUserId.HasValue || (ownerId.HasValue && ownerId.Value != CurrentUserId.Value))
+                    return ForbiddenProblem("End users can only view their own meters.");
+                if (zoneId.HasValue)
+                    return ForbiddenProblem("End users cannot query meters by zone.");
+                effectiveOwnerId = CurrentUserId.Value;
+            }
+            else if (CurrentUserRole == UserRole.ZoneAdmin)
+            {
+                var scopeError = ScopeZoneAccess(zoneId, out effectiveZoneId);
+                if (scopeError is not null) return scopeError;
+            }
+        }
+
         var validationError = ValidatePaginationAndSorting(
             page,
             pageSize,
@@ -69,7 +91,7 @@ public sealed class MetersController : ApiControllerBase
         _logger.LogDebug("Fetching meters page {Page} (size {PageSize})", page, pageSize);
 
         var result = await _meterReadService.GetMetersAsync(
-            new MeterQueryParams(zoneId, ownerId, page, pageSize, search, status, tariffCategory, sortBy, sortDirection),
+            new MeterQueryParams(effectiveZoneId, effectiveOwnerId, page, pageSize, search, status, tariffCategory, sortBy, sortDirection),
             cancellationToken);
 
         return Ok(result);
@@ -83,6 +105,9 @@ public sealed class MetersController : ApiControllerBase
         Guid id,
         CancellationToken cancellationToken = default)
     {
+        var authError = EnsureReadAuthorized();
+        if (authError is not null) return authError;
+
         if (id == Guid.Empty)
         {
             return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
@@ -93,6 +118,9 @@ public sealed class MetersController : ApiControllerBase
         {
             return NotFoundProblem($"Meter '{id}' was not found.");
         }
+
+        var accessError = CheckMeterAccess(meter);
+        if (accessError is not null) return accessError;
 
         return Ok(meter);
     }
@@ -109,6 +137,9 @@ public sealed class MetersController : ApiControllerBase
         [FromQuery] int pageSize = 50,
         CancellationToken cancellationToken = default)
     {
+        var authError = EnsureReadAuthorized();
+        if (authError is not null) return authError;
+
         if (id == Guid.Empty)
         {
             return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
@@ -129,10 +160,14 @@ public sealed class MetersController : ApiControllerBase
             return BadRequestProblem("Query parameter 'fromUtc' must be earlier than or equal to 'toUtc'.");
         }
 
-        if (!await _meterReadService.MeterExistsAsync(id, cancellationToken))
+        var meter = await _meterReadService.GetMeterByIdAsync(id, cancellationToken);
+        if (meter is null)
         {
             return NotFoundProblem($"Meter '{id}' was not found.");
         }
+
+        var accessError = CheckMeterAccess(meter);
+        if (accessError is not null) return accessError;
 
         var readings = await _meterReadService.GetMeterReadingsAsync(
             id,
@@ -140,5 +175,20 @@ public sealed class MetersController : ApiControllerBase
             cancellationToken);
 
         return Ok(readings);
+    }
+
+    private IActionResult? CheckMeterAccess(MeterDetailsDto meter)
+    {
+        if (!IsAuthenticated) return null;
+
+        return CurrentUserRole switch
+        {
+            UserRole.EnterpriseAdmin => null,
+            UserRole.ZoneAdmin when CurrentUserZoneId == meter.ZoneId => null,
+            UserRole.ZoneAdmin => ForbiddenProblem("Zone administrators can only access meters in their assigned zone."),
+            UserRole.EndUser when CurrentUserId == meter.OwnerId => null,
+            UserRole.EndUser => ForbiddenProblem("End users can only access their own meters."),
+            _ => ForbiddenProblem()
+        };
     }
 }
