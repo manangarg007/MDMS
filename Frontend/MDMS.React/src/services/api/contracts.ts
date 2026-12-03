@@ -163,6 +163,28 @@ export interface MeterReadingQueryParams {
   readonly pageSize?: number;
 }
 
+export interface CreateZoneRequest {
+  readonly code: string;
+  readonly name: string;
+  readonly description?: string;
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly adminName: string;
+  readonly adminEmail: string;
+}
+
+export interface UpdateZoneRequest {
+  readonly code: string;
+  readonly name: string;
+  readonly description?: string;
+  readonly latitude: number;
+  readonly longitude: number;
+}
+
+export interface SetZoneStatusRequest {
+  readonly status: ZoneStatus;
+}
+
 export interface CreateMeterRequest {
   readonly meterNumber: string;
   readonly ownerId: string;

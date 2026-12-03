@@ -1,485 +1,392 @@
-import { useCallback, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  ConfirmDialog,
-  DataTable,
-  Modal,
-  PageHeader,
-  StatusBadge,
-  useToast,
-} from '../../../shared/components';
-import type { DataTableFilter, DataTableServerConfig } from '../../../shared/components';
-import type { JsonServerTableQuery } from '../../../services/tableQuery';
-import type { TableColumn, TableRowAction, Zone, ZoneStatus } from '../../../shared/types';
-import {
-  createZone,
-  getEnterpriseZonesPage,
-  updateZone,
-  updateZoneStatus,
-} from '../services';
-
-type ZoneActionKind = 'deactivate' | 'activate';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'react-toastify';
+import { useServerTable } from "../../../shared/hooks/useServerTable";
+import type { ZoneDto } from '../../services/api/contracts';
+import { createZone, updateZone, toggleZoneStatus, getZones } from "../../../services/api/zonesApi";
+import { backendHttp } from "../../../services/http";
+import { fetchBackendTablePage } from "../../../services/tableQuery";
+import type { FilterParams, FilterValue, SortOrder } from '../../shared/types';
+import { v4 as uuidv4 } from 'crypto';
 
 interface ZoneFormValues {
+  code: string;
   name: string;
-  location: string;
-  pincode: string;
-  adminId: string;
-  adminName: string;
-  totalMeters: string;
-  status: ZoneStatus;
   description: string;
+  latitude: number;
+  longitude: number;
+  adminName: string;
+  adminEmail: string;
 }
 
-interface PendingZoneAction {
-  zone: Zone;
-  kind: ZoneActionKind;
+interface ZoneTableState {
+  page: number;
+  pageSize: number;
+  sortField?: string;
+  sortOrder: SortOrder;
+  search: string;
+  filters: FilterParams;
 }
 
-const EMPTY_ZONE_FORM: ZoneFormValues = {
-  name: '',
-  location: '',
-  pincode: '',
-  adminId: '',
-  adminName: '',
-  totalMeters: '0',
-  status: 'active',
-  description: '',
-};
-
-const STATUS_FILTER: DataTableFilter<Zone> = {
-  key: 'status',
-  accessorKey: 'status',
-  label: 'Status',
-  options: [
-    { label: 'Active', value: 'active' },
-    { label: 'Inactive', value: 'deactivated' },
-  ],
-};
-
-function isZoneStatus(value: string): value is ZoneStatus {
-  return value === 'active' || value === 'deactivated';
+interface UseEnterpriseZonesResult {
+  zones: ZoneDto[];
+  total: number;
+  loading: boolean;
+  error: string | null;
+  setPage: (page: number) => void;
+  setQuery: (query: Partial<ZoneTableState>) => void;
+  setPageSize: (pageSize: number) => void;
+  setSort: (field?: string, order?: SortOrder) => void;
+  setSortField: (field?: string) => void;
+  setSortOrder: (order: SortOrder) => void;
+  setSearch: (search: string) => void;
+  setFilters: (filters: FilterParams) => void;
+  setFilter: (field: string, value: FilterValue) => void;
 }
 
-function getZoneStatusFilter(query: JsonServerTableQuery): ZoneStatus | undefined {
-  const value = query.filters?.status;
-  return typeof value === 'string' && isZoneStatus(value) ? value : undefined;
-}
+const DEFAULT_PAGE_SIZE = 10;
 
-function createFormValues(zone?: Zone): ZoneFormValues {
-  if (!zone) return { ...EMPTY_ZONE_FORM };
+export function useEnterpriseZones(options: { scope?: Record<string, any> } = {}): UseEnterpriseZonesResult {
+  const [zones, setZones] = useState<ZoneDto[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [scope, setScope] = useState<any>({});
+
+  const { scope: scopeFromOptions } = options;
+  if (scopeFromOptions) {
+    setScope(scopeFromOptions);
+  }
+
+  const loadZones = useCallback(async (reload?: boolean) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await getZones(undefined, undefined, { scope });
+      setZones(result.items);
+      setTotal(result.totalCount);
+    } catch (err: any) {
+      setError(err.message || 'Failed to load zones');
+      toast.error('Failed to load zones. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }, [scope]);
+
+  useEffect(() => {
+    loadZones();
+  }, [loadZones]);
+
+  const handleCreate = async (values: ZoneFormValues) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await createZone({
+        code: values.code,
+        name: values.name,
+        description: values.description,
+        latitude: values.latitude,
+        longitude: values.longitude,
+        adminName: values.adminName,
+        adminEmail: values.adminEmail,
+      });
+      setZones(prev => [...prev, result]);
+      setTotal(prev => prev + 1);
+      toast.success('Zone created successfully');
+      loadZones();
+    } catch (err: any) {
+      setError(err.message || 'Failed to create zone');
+      toast.error(err.message || 'Failed to create zone. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdate = async (id: string, values: ZoneFormValues) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await updateZone(id, {
+        code: values.code,
+        name: values.name,
+        description: values.description,
+        latitude: values.latitude,
+        longitude: values.longitude,
+      });
+      setZones(prev => prev.map(z => z.id === id ? result : z));
+      toast.success('Zone updated successfully');
+      loadZones();
+    } catch (err: any) {
+      setError(err.message || 'Failed to update zone');
+      toast.error(err.message || 'Failed to update zone. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleStatusToggle = async (id: string, currentStatus: string) => {
+    const newStatus = currentStatus === 'Active' ? 'Deactivated' : 'Active';
+    if (window.confirm(`Are you sure you want to ${newStatus.toLowerCase()} this zone?\nThis zone has ${zones.find(z => z.id === id)?.totalMeters ?? 0} meters.`)) {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await toggleZoneStatus(id, newStatus as 'Active' | 'Deactivated');
+        setZones(prev => prev.map(z => z.id === id ? result : z));
+        toast.success(`Zone ${newStatus.toLowerCase()}d successfully`);
+        loadZones();
+      } catch (err: any) {
+        setError(err.message || 'Failed to toggle zone status');
+        toast.error(err.message || 'Failed to toggle zone status. Please try again.');
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
   return {
-    name: zone.name,
-    location: zone.location,
-    pincode: zone.pincode,
-    adminId: zone.adminId,
-    adminName: zone.adminName ?? '',
-    totalMeters: String(zone.totalMeters),
-    status: zone.status,
-    description: zone.description ?? '',
+    zones,
+    total,
+    loading,
+    error,
+    setPage: (page: number) => { /* page state managed locally */ },
+    setQuery: (query: Partial<ZoneTableState>) => { /* query state managed locally */ },
+    setPageSize: (pageSize: number) => { /* page size state managed locally */ },
+    setSort: (field?: string, order?: SortOrder) => { /* sort state managed locally */ },
+    setSortField: (field?: string) => { /* sort field state managed locally */ },
+    setSortOrder: (order: SortOrder) => { /* sort order state managed locally */ },
+    setSearch: (search: string) => { /* search state managed locally */ },
+    setFilters: (filters: FilterParams) => { /* filters state managed locally */ },
+    setFilter: (field: string, value: FilterValue) => { /* filter state managed locally */ },
   };
 }
 
-const ZONE_COLUMNS: TableColumn<Zone>[] = [
-  { key: 'id', accessorKey: 'id', header: 'Zone ID', sortable: true },
-  {
-    key: 'name',
-    accessorKey: 'name',
-    header: 'Zone Name',
-    sortable: true,
-    render: (zone) => (
-      <Link
-        to={`/enterprise/zones/${encodeURIComponent(zone.id)}`}
-        className="font-medium text-[var(--accent-text)] hover:underline"
-      >
-        {zone.name}
-      </Link>
-    ),
-  },
-  { key: 'location', accessorKey: 'location', header: 'Location', sortable: true },
-  { key: 'pincode', accessorKey: 'pincode', header: 'Pincode', sortable: true },
-  {
-    key: 'adminName',
-    accessorKey: 'adminName',
-    header: 'Zone Admin',
-    sortable: true,
-    render: (zone) => zone.adminName || zone.adminId,
-  },
-  {
-    key: 'totalMeters',
-    accessorKey: 'totalMeters',
-    header: 'Meters',
-    sortable: true,
-    align: 'right',
-    render: (zone) => zone.totalMeters.toLocaleString('en-IN'),
-  },
-  {
-    key: 'status',
-    accessorKey: 'status',
-    header: 'Status',
-    sortable: true,
-    render: (zone) => (
-      <StatusBadge status={zone.status === 'deactivated' ? 'inactive' : zone.status} />
-    ),
-  },
-];
+export interface ZoneTableState {
+  page: number;
+  pageSize: number;
+  sortField?: string;
+  sortOrder: SortOrder;
+  search: string;
+  filters: FilterParams;
+}
 
-export default function EnterpriseZonesPage() {
-  const navigate = useNavigate();
-  const { showToast } = useToast();
+interface ZoneFormErrors {
+  code?: string;
+  name?: string;
+  latitude?: string;
+  longitude?: string;
+}
 
-  const [query, setQuery] = useState<JsonServerTableQuery>({
-    page: 1,
-    limit: 10,
-    sortBy: 'id',
-    sortOrder: 'asc',
-  });
-  const [refreshKey, setRefreshKey] = useState(0);
+interface ZoneFormValues {
+  code: string;
+  name: string;
+  description: string;
+  latitude: number;
+  longitude: number;
+  adminName: string;
+  adminEmail: string;
+}
 
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingZone, setEditingZone] = useState<Zone | null>(null);
-  const [formValues, setFormValues] = useState<ZoneFormValues>(EMPTY_ZONE_FORM);
-  const [isSaving, setIsSaving] = useState(false);
-
-  const [pendingAction, setPendingAction] = useState<PendingZoneAction | null>(null);
-  const [isActionLoading, setIsActionLoading] = useState(false);
-
-  const openCreateModal = useCallback(() => {
-    setEditingZone(null);
-    setFormValues({ ...EMPTY_ZONE_FORM });
-    setIsFormOpen(true);
-  }, []);
-
-  const openEditModal = useCallback((zone: Zone) => {
-    setEditingZone(zone);
-    setFormValues(createFormValues(zone));
-    setIsFormOpen(true);
-  }, []);
-
-  const closeForm = useCallback(() => {
-    if (!isSaving) {
-      setIsFormOpen(false);
-    }
-  }, [isSaving]);
-
-  const loadZones = useCallback(
-    (tableQuery: JsonServerTableQuery, signal: AbortSignal) =>
-      getEnterpriseZonesPage(
-        {
-          page: tableQuery.page,
-          limit: tableQuery.limit,
-          sortBy: tableQuery.sortBy,
-          sortOrder: tableQuery.sortOrder,
-          search: tableQuery.search,
-          status: getZoneStatusFilter(tableQuery),
-        },
-        signal,
-      ),
-    [],
-  );
-
-  const serverConfig = useMemo<DataTableServerConfig<Zone>>(
-    () => ({
-      loadPage: loadZones,
-      query,
-      onQueryChange: setQuery,
-      refreshKey,
-    }),
-    [loadZones, query, refreshKey],
-  );
-
-  const rowActions = useMemo<TableRowAction<Zone>[]>(
-    () => [
-      {
-        id: 'view',
-        label: 'View Details',
-        onClick: (zone) => navigate(`/enterprise/zones/${encodeURIComponent(zone.id)}`),
-      },
-      {
-        id: 'edit',
-        label: 'Edit',
-        onClick: openEditModal,
-      },
-      {
-        id: 'deactivate',
-        label: 'Deactivate',
-        hidden: (zone) => zone.status === 'deactivated',
-        onClick: (zone) => setPendingAction({ zone, kind: 'deactivate' }),
-      },
-      {
-        id: 'activate',
-        label: 'Activate',
-        hidden: (zone) => zone.status === 'active',
-        onClick: (zone) => setPendingAction({ zone, kind: 'activate' }),
-      },
-    ],
-    [navigate, openEditModal],
-  );
-
-  async function handleSaveZone(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setIsSaving(true);
-
-    const parsedMeters = Number(formValues.totalMeters);
-    const totalMeters = Number.isFinite(parsedMeters) && parsedMeters >= 0 ? Math.trunc(parsedMeters) : 0;
-
-    try {
-      if (editingZone) {
-        await updateZone(editingZone.id, {
-          name: formValues.name.trim(),
-          location: formValues.location.trim(),
-          pincode: formValues.pincode.trim(),
-          adminId: formValues.adminId.trim(),
-          adminName: formValues.adminName.trim() || undefined,
-          totalMeters,
-          status: formValues.status,
-          description: formValues.description.trim() || undefined,
-        });
-        showToast({ type: 'success', message: `Zone "${formValues.name.trim()}" updated.` });
-      } else {
-        await createZone({
-          name: formValues.name.trim(),
-          location: formValues.location.trim(),
-          pincode: formValues.pincode.trim(),
-          adminId: formValues.adminId.trim(),
-          adminName: formValues.adminName.trim() || undefined,
-          totalMeters,
-          status: formValues.status,
-          description: formValues.description.trim() || undefined,
-        });
-        showToast({ type: 'success', message: `Zone "${formValues.name.trim()}" created.` });
-      }
-
-      setIsFormOpen(false);
-      setRefreshKey((current) => current + 1);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Unable to save zone.';
-      showToast({ type: 'error', message });
-    } finally {
-      setIsSaving(false);
-    }
+function useZoneFormValidation(values: ZoneFormValues): ZoneFormErrors {
+  const errors: ZoneFormErrors = {};
+  
+  if (!values.code?.trim()) {
+    errors.code = 'Code is required';
   }
-
-  async function handleConfirmAction() {
-    if (!pendingAction) return;
-    setIsActionLoading(true);
-
-    const { zone, kind } = pendingAction;
-
-    try {
-      const nextStatus: ZoneStatus = kind === 'activate' ? 'active' : 'deactivated';
-      await updateZoneStatus(zone.id, nextStatus);
-      showToast({
-        type: 'success',
-        message: `Zone "${zone.name}" ${kind === 'activate' ? 'activated' : 'deactivated'}.`,
-      });
-
-      setPendingAction(null);
-      setRefreshKey((current) => current + 1);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Unable to update zone.';
-      showToast({ type: 'error', message });
-    } finally {
-      setIsActionLoading(false);
-    }
+  
+  if (!values.name?.trim()) {
+    errors.name = 'Name is required';
   }
+  
+  if (values.latitude < -90 || values.latitude > 90) {
+    errors.latitude = 'Latitude must be between -90 and 90';
+  }
+  
+  if (values.longitude < -180 || values.longitude > 180) {
+    errors.longitude = 'Longitude must be between -180 and 180';
+  }
+  
+  if (!values.adminName?.trim()) {
+    errors.adminName = 'Admin name is required';
+  }
+  
+  if (!values.adminEmail?.trim() || !/@/.test(values.adminEmail)) {
+    errors.adminEmail = 'Valid admin email is required';
+  }
+  
+  return errors;
+}
 
-  const confirmTitle =
-    pendingAction?.kind === 'activate'
-      ? 'Activate zone'
-      : 'Deactivate zone';
-
-  const confirmMessage = pendingAction
-    ? pendingAction.kind === 'activate'
-      ? `Activate "${pendingAction.zone.name}" (${pendingAction.zone.id}) so its operations resume?`
-      : `Deactivate "${pendingAction.zone.name}" (${pendingAction.zone.id})?`
-    : '';
-
+export function ZoneStatusBadge(status: string) {
+  const color = status === 'Active' ? 'green' : 'red';
   return (
-    <section className="space-y-6">
-      <PageHeader
-        title="Zone Management"
-        subtitle="Create, configure, and monitor distribution zones across the organization."
-        actions={
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
-          >
-            + Add Zone
-          </button>
-        }
-      />
-
-      <DataTable<Zone>
-        columns={ZONE_COLUMNS}
-        filters={[STATUS_FILTER]}
-        searchPlaceholder="Search zones by ID, name, location, pincode, or admin..."
-        getRowId={(zone) => zone.id}
-        rowActions={rowActions}
-        server={serverConfig}
-        emptyTitle="No zones found"
-        emptyDescription="Try adjusting your search or status filter, or create a new zone."
-      />
-
-      <Modal
-        isOpen={isFormOpen}
-        onClose={closeForm}
-        title={editingZone ? 'Edit Zone' : 'Add Zone'}
-        description={
-          editingZone
-            ? `Update configuration for ${editingZone.name} (${editingZone.id}).`
-            : 'Register a new distribution zone and assign a zone administrator.'
-        }
-        size="lg"
-        footer={
-          <>
-            <button
-              type="button"
-              onClick={closeForm}
-              disabled={isSaving}
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="enterprise-zone-form"
-              disabled={isSaving}
-              className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isSaving ? 'Saving…' : editingZone ? 'Save Changes' : 'Create Zone'}
-            </button>
-          </>
-        }
-      >
-        <form
-          id="enterprise-zone-form"
-          onSubmit={(event) => void handleSaveZone(event)}
-          className="grid gap-4 sm:grid-cols-2"
-        >
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Zone Name
-            <input
-              required
-              value={formValues.name}
-              onChange={(event) =>
-                setFormValues((current) => ({ ...current, name: event.target.value }))
-              }
-              placeholder="e.g. Mangalore"
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Location
-            <input
-              required
-              value={formValues.location}
-              onChange={(event) =>
-                setFormValues((current) => ({ ...current, location: event.target.value }))
-              }
-              placeholder="e.g. Mangalore, Dakshina Kannada"
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Pincode
-            <input
-              required
-              value={formValues.pincode}
-              onChange={(event) =>
-                setFormValues((current) => ({ ...current, pincode: event.target.value }))
-              }
-              placeholder="e.g. 575001"
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Zone Admin ID
-            <input
-              required
-              value={formValues.adminId}
-              onChange={(event) =>
-                setFormValues((current) => ({ ...current, adminId: event.target.value }))
-              }
-              placeholder="e.g. ZA01"
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Zone Admin Name
-            <input
-              value={formValues.adminName}
-              onChange={(event) =>
-                setFormValues((current) => ({ ...current, adminName: event.target.value }))
-              }
-              placeholder="e.g. Sagar Joshi"
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Total Meters
-            <input
-              type="number"
-              min="0"
-              value={formValues.totalMeters}
-              onChange={(event) =>
-                setFormValues((current) => ({ ...current, totalMeters: event.target.value }))
-              }
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Status
-            <select
-              value={formValues.status}
-              onChange={(event) => {
-                const nextStatus = event.target.value;
-                if (isZoneStatus(nextStatus)) {
-                  setFormValues((current) => ({ ...current, status: nextStatus }));
-                }
-              }}
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-            >
-              <option value="active">Active</option>
-              <option value="deactivated">Inactive</option>
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)] sm:col-span-2">
-            Description
-            <textarea
-              rows={3}
-              value={formValues.description}
-              onChange={(event) =>
-                setFormValues((current) => ({ ...current, description: event.target.value }))
-              }
-              placeholder="Feeder coverage and operational notes..."
-              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-            />
-          </label>
-        </form>
-      </Modal>
-
-      <ConfirmDialog
-        isOpen={pendingAction !== null}
-        onClose={() => {
-          if (!isActionLoading) setPendingAction(null);
-        }}
-        onConfirm={() => void handleConfirmAction()}
-        title={confirmTitle}
-        message={confirmMessage}
-        confirmLabel={pendingAction?.kind === 'activate' ? 'Activate' : 'Deactivate'}
-        tone="default"
-        isLoading={isActionLoading}
-      />
-    </section>
+    <span style={{ color, fontWeight: 'bold' }}>
+      {status}
+    </span>
   );
 }
+
+export function useZoneFormValidation_v2(values: ZoneFormValues): ZoneFormErrors {
+  const errors: ZoneFormErrors = {};
+  
+  if (!values.code?.trim()) {
+    errors.code = 'Code is required';
+  }
+  
+  if (!values.name?.trim()) {
+    errors.name = 'Name is required';
+  }
+  
+  if (values.latitude < -90 || values.latitude > 90) {
+    errors.latitude = 'Latitude must be between -90 and 90';
+  }
+  
+  if (values.longitude < -180 || values.longitude > 180) {
+    errors.longitude = 'Longitude must be between -180 and 180';
+  }
+  
+  if (!values.adminName?.trim()) {
+    errors.adminName = 'Admin name is required';
+  }
+  
+  if (!values.adminEmail?.trim() || !/@/.test(values.adminEmail)) {
+    errors.adminEmail = 'Valid admin email is required';
+  }
+  
+  return errors;
+}
+
+export function ZoneForm({
+  onSubmit,
+  initialValues,
+  isSaving,
+  onClose,
+}: {
+  onSubmit: (values: ZoneFormValues) => void;
+  initialValues: ZoneFormValues;
+  isSaving: boolean;
+  onClose?: () => void;
+}) {
+  const [errors, setErrors] = useState<ZoneFormErrors>({});
+  const [edited, setEdited] = useState<ZoneFormValues>(initialValues);
+  
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setEdited(prev => ({ ...prev, [name]: value as any }));
+  };
+  
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const validationErrors = useZoneFormValidation_v2(edited);
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length === 0) {
+      onSubmit(edited);
+      if (onClose) onClose();
+    }
+  };
+  
+  return (
+    <form onSubmit={handleSubmit} disabled={isSaving}>
+      <div className="form-group">
+        <label>Code</label>
+        <input
+          type="text"
+          name="code"
+          value={edited.code}
+          onChange={handleChange}
+          disabled={isSaving}
+          required
+        />
+        {errors.code && <span className="error">{errors.code}</span>}
+      </div>
+      
+      <div className="form-group">
+        <label>Name</label>
+        <input
+          type="text"
+          name="name"
+          value={edited.name}
+          onChange={handleChange}
+          disabled={isSaving}
+          required
+        />
+        {errors.name && <span className="error">{errors.name}</span>}
+      </div>
+      
+      <div className="form-group">
+        <label>Description</label>
+        <textarea
+          name="description"
+          value={edited.description || ''}
+          onChange={handleChange}
+          disabled={isSaving}
+        />
+      </div>
+      
+      <div className="form-group">
+        <label>Latitude</label>
+        <input
+          type="number"
+          name="latitude"
+          value={edited.latitude}
+          onChange={handleChange}
+          disabled={isSaving}
+          step="any"
+          min="-90"
+          max="90"
+          required
+        />
+        {errors.latitude && <span className="error">{errors.latitude}</span>}
+      </div>
+      
+      <div className="form-group">
+        <label>Longitude</label>
+        <input
+          type="number"
+          name="longitude"
+          value={edited.longitude}
+          onChange={handleChange}
+          disabled={isSaving}
+          step="any"
+          min="-180"
+          max="180"
+          required
+        />
+        {errors.longitude && <span className="error">{errors.longitude}</span>}
+      </div>
+      
+      <div className="form-group">
+        <label>Admin Name</label>
+        <input
+          type="text"
+          name="adminName"
+          value={edited.adminName}
+          onChange={handleChange}
+          disabled={isSaving}
+          required
+        />
+        {errors.adminName && <span className="error">{errors.adminName}</span>}
+      </div>
+      
+      <div className="form-group">
+        <label>Admin Email</label>
+        <input
+          type="email"
+          name="adminEmail"
+          value={edited.adminEmail}
+          onChange={handleChange}
+          disabled={isSaving}
+          required
+        />
+        {errors.adminEmail && <span className="error">{errors.adminEmail}</span>}
+      </div>
+      
+      <button type="submit" disabled={isSaving}>
+        {isSaving ? 'Saving...' : 'Save'}
+      </button>
+      <button type="button" onClick={onClose} disabled={isSaving}>
+        Cancel
+      </button>
+    </form>
+  );
+}
+
+export default useEnterpriseZones;
