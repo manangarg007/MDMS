@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FilterParams, FilterValue, SortOrder } from '../types';
+import type { PagedResultDto } from '../../services/api/contracts';
+import { backendHttp } from '../../services/http';
 import { fetchJsonServerPage, type JsonServerQueryValue } from '../../services/tableQuery';
 
 export interface ServerTableOptions {
@@ -12,6 +14,8 @@ export interface ServerTableOptions {
   scope?: Record<string, JsonServerQueryValue>;
   searchFields?: string[];
   debounceMs?: number;
+  /** Use the ASP.NET Core Backend API (backendHttp) instead of json-server. */
+  apiMode?: boolean;
 }
 
 export interface ServerTableState {
@@ -37,6 +41,31 @@ export interface UseServerTableResult<T> extends ServerTableState {
   setSearch: (search: string) => void;
   setFilters: (filters: FilterParams) => void;
   setFilter: (field: string, value: FilterValue) => void;
+}
+
+async function fetchApiPage<T>(
+  url: string,
+  query: ServerTableState,
+  signal: AbortSignal,
+): Promise<{ data: T[]; total: number }> {
+  const params: Record<string, string | number | boolean | undefined> = {
+    page: query.page,
+    pageSize: query.pageSize,
+    search: query.search || undefined,
+    sortBy: query.sortField || undefined,
+    sortDirection: query.sortOrder,
+    ...query.filters,
+  };
+
+  const response = await backendHttp.get<PagedResultDto<T>>(url, {
+    params,
+    signal,
+  });
+
+  return {
+    data: response.data.items,
+    total: response.data.totalCount,
+  };
 }
 
 function parsePositiveInteger(value: string | null, fallback: number): number {
@@ -116,7 +145,17 @@ export function useServerTable<T>(resource: string, options: ServerTableOptions 
   const error = loadError?.requestKey === requestKey ? loadError.message : null;
   useEffect(() => {
     const controller = new AbortController();
-    void fetchJsonServerPage<T>(resource, query, controller.signal, { scope })
+    let promise: Promise<{ data: T[]; total: number }>;
+
+    if (options.apiMode) {
+      promise = fetchApiPage<T>(resource, query, controller.signal);
+    } else {
+      promise = fetchJsonServerPage<T>(resource, query, controller.signal, {
+        scope,
+      });
+    }
+
+    void promise
       .then((result) => {
         setData(result.data);
         setTotal(result.total);
@@ -135,7 +174,7 @@ export function useServerTable<T>(resource: string, options: ServerTableOptions 
         if (!controller.signal.aborted) setSettledRequestKey(requestKey);
       });
     return () => controller.abort();
-  }, [query, requestKey, resource, scope]);
+  }, [query, requestKey, resource, scope, options.apiMode]);
 
   const setQuery = useCallback((next: Partial<ServerTableState>) => commit({ ...state, ...next }), [commit, state]);
   const setPage = useCallback((page: number) => commit({ ...state, page: parsePositiveInteger(String(page), 1) }), [commit, state]);

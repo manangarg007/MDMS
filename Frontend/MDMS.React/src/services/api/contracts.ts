@@ -162,3 +162,19 @@ export interface MeterReadingQueryParams {
   readonly page?: number;
   readonly pageSize?: number;
 }
+
+export interface CreateCustomerRequest {
+  readonly name: string;
+  readonly email: string;
+  readonly phone?: string;
+}
+
+export interface UpdateCustomerRequest {
+  readonly name: string;
+  readonly email: string;
+  readonly phone?: string;
+}
+
+export interface SetCustomerStatusRequest {
+  readonly status: UserStatus;
+}

@@ -10,45 +10,35 @@ import {
   StatusBadge,
   useToast,
 } from '../../../shared/components';
-import type {
-  DataTableFilter,
-  DataTableServerConfig,
-} from '../../../shared/components';
+import type { DataTableServerConfig } from '../../../shared/components';
+import type { TableColumn, TableRowAction } from '../../../shared/types';
 import type { JsonServerTableQuery } from '../../../services/tableQuery';
-import type {
-  Meter,
-  TableColumn,
-  TableRowAction,
-  User,
-  UserStatus,
-} from '../../../shared/types';
+import type { UserStatus } from '../../../shared/types';
 import { useAuth } from '../../auth/AuthContext';
+import { useServerTable } from '../../../shared/hooks/useServerTable';
+import { useFormSubmit } from '../../../shared/hooks/useFormSubmit';
 import {
-  createZoneCustomer,
-  getZoneUserDetails,
-  getZoneUsersPage,
-  updateZoneUserStatus,
-} from '../services';
-import type { ZoneUserDetails, ZoneUsersQuery } from '../types';
+  createCustomer,
+  setCustomerStatus,
+  updateCustomer,
+} from '../../../services/api/customersApi';
+import type { CreateCustomerRequest, CustomerDto, UpdateCustomerRequest } from '../../../services/api/contracts';
+import { required, isEmail } from '../../../shared/utils/validators';
 
-type UserStatusFilter = UserStatus | '';
+type CustomerStatus = 'Active' | 'Deactivated';
 
 interface PendingStatusChange {
-  user: User;
-  nextStatus: UserStatus;
+  user: CustomerDto;
+  nextStatus: CustomerStatus;
 }
 
-const USER_STATUS_FILTER: DataTableFilter<User> = {
-  key: 'status',
-  accessorKey: 'status',
-  label: 'Status',
-  options: [
-    { label: 'Active', value: 'active' },
-    { label: 'Inactive', value: 'deactivated' },
-  ],
-};
+const USER_STATUS_FILTER_OPTIONS = [
+  { label: 'All', value: '' },
+  { label: 'Active', value: 'Active' },
+  { label: 'Inactive', value: 'Deactivated' },
+];
 
-const USER_COLUMNS: TableColumn<User>[] = [
+const USER_COLUMNS: TableColumn<CustomerDto>[] = [
   {
     key: 'id',
     accessorKey: 'id',
@@ -72,33 +62,28 @@ const USER_COLUMNS: TableColumn<User>[] = [
     accessorKey: 'phone',
     header: 'Phone',
     sortable: true,
-    render: (user) => user.phone || '—',
+    render: (customer) => customer.phone || '—',
   },
   {
     key: 'meterCount',
     header: 'Meters',
     sortable: true,
     align: 'right',
-    sortValue: (user) => user.meterCount ?? user.assignedMeterIds?.length ?? 0,
-    render: (user) => user.meterCount ?? user.assignedMeterIds?.length ?? 0,
+    sortValue: (customer) => customer.meterCount,
+    render: (customer) => customer.meterCount,
   },
   {
     key: 'status',
     accessorKey: 'status',
     header: 'Status',
     sortable: true,
-    render: (user) => (
+    render: (customer) => (
       <StatusBadge
-        status={user.status === 'deactivated' ? 'inactive' : user.status}
+        status={customer.status === 'Deactivated' ? 'inactive' : 'active'}
       />
     ),
   },
 ];
-
-function getStatusFilter(query: JsonServerTableQuery): UserStatusFilter {
-  const value = query.filters?.status;
-  return value === 'active' || value === 'deactivated' ? value : '';
-}
 
 function formatCreatedAt(value?: string): string {
   if (!value) return 'Not available';
@@ -106,77 +91,177 @@ function formatCreatedAt(value?: string): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
 }
 
+function toApiStatus(status: 'active' | 'deactivated'): CustomerStatus {
+  return status === 'deactivated' ? 'Deactivated' : 'Active';
+}
+
 export default function ZoneUsersPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
   const zoneId = user?.zoneId ?? '';
+
+  // --- Form state ---
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newEmail, setNewEmail] = useState('');
-  const [newPhone, setNewPhone] = useState('');
-  const [isCreating, setIsCreating] = useState(false);
-  const [query, setQuery] = useState<JsonServerTableQuery>({
-    page: 1,
-    limit: 10,
-    sortBy: 'name',
-    sortOrder: 'asc',
-    search: '',
-    filters: { zoneId, role: 'end-user' },
-  });
-  const [tableRevision, setTableRevision] = useState(0);
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  const [userDetails, setUserDetails] = useState<ZoneUserDetails | null>(null);
-  const [detailsLoading, setDetailsLoading] = useState(false);
-  const [detailsError, setDetailsError] = useState<string | null>(null);
+  const [addName, setAddName] = useState('');
+  const [addEmail, setAddEmail] = useState('');
+  const [addPhone, setAddPhone] = useState('');
+  const [addNameError, setAddNameError] = useState<string | undefined>();
+  const [addEmailError, setAddEmailError] = useState<string | undefined>();
+
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editCustomer, setEditCustomer] = useState<CustomerDto | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editNameError, setEditNameError] = useState<string | undefined>();
+  const [editEmailError, setEditEmailError] = useState<string | undefined>();
+
+  // --- Status change state ---
   const [pendingStatusChange, setPendingStatusChange] =
     useState<PendingStatusChange | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
-  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
-  const controlledQuery = useMemo<JsonServerTableQuery>(
-    () => ({
-      ...query,
-      filters: { ...query.filters, zoneId, role: 'end-user' },
-    }),
-    [query, zoneId],
-  );
+  // --- Details view state (meters still from json-server; out of scope) ---
+  const [selectedUser, setSelectedUser] = useState<CustomerDto | null>(null);
+  const [userDetails, setUserDetails] = useState<{ meters: import('../../../shared/types').Meter[] } | null>(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState<string | null>(null);
+
+  // --- Customer list via shared table hook (ASP.NET API) ---
+  const table = useServerTable<CustomerDto>('/api/customers', {
+    apiMode: true,
+    pageSize: 10,
+    sortField: 'name',
+    sortOrder: 'asc',
+    filters: { zoneId, role: 'end-user' },
+  });
+
+  const query = useMemo<JsonServerTableQuery>(() => ({
+    page: table.page,
+    limit: table.pageSize,
+    sortBy: table.sortField,
+    sortOrder: table.sortOrder,
+    search: table.search,
+    filters: table.filters,
+  }), [table]);
 
   const handleQueryChange = useCallback((nextQuery: JsonServerTableQuery) => {
-    setQuery({
-      ...nextQuery,
-      filters: { ...nextQuery.filters, zoneId, role: 'end-user' },
+    table.setQuery({
+      page: nextQuery.page,
+      pageSize: nextQuery.limit,
+      sortField: nextQuery.sortBy,
+      sortOrder: nextQuery.sortOrder,
+      search: nextQuery.search,
+      filters: nextQuery.filters,
     });
-  }, [zoneId]);
+  }, [table]);
 
-  const loadUsersPage = useCallback((
-    tableQuery: JsonServerTableQuery,
-    signal: AbortSignal,
-  ) => {
-    const request: ZoneUsersQuery = {
-      zoneId,
-      role: 'end-user',
-      page: tableQuery.page,
-      limit: tableQuery.limit,
-      sortBy: tableQuery.sortBy,
-      sortOrder: tableQuery.sortOrder,
-      search: tableQuery.search,
-      status: getStatusFilter(tableQuery) || undefined,
-    };
-    return getZoneUsersPage(request, signal);
-  }, [zoneId]);
+  const serverConfig = useMemo<DataTableServerConfig<CustomerDto>>(() => ({
+    query,
+    onQueryChange: handleQueryChange,
+    result: {
+      data: table.data,
+      total: table.total,
+      loading: table.loading,
+      error: table.error,
+    },
+  }), [query, handleQueryChange, table.data, table.total, table.loading, table.error]);
 
-  const serverConfig = useMemo<DataTableServerConfig<User>>(
-    () => ({
-      loadPage: loadUsersPage,
-      query: controlledQuery,
-      onQueryChange: handleQueryChange,
-      refreshKey: tableRevision,
-    }),
-    [controlledQuery, handleQueryChange, loadUsersPage, tableRevision],
+  const refreshTable = useCallback(() => {
+    table.setPage(table.page);
+  }, [table]);
+
+  // --- Add customer form submit ---
+  const { isSaving: isCreating, submit: submitAdd } = useFormSubmit(
+    async () => {
+      const request: CreateCustomerRequest = {
+        name: addName.trim(),
+        email: addEmail.trim(),
+        phone: addPhone.trim() || undefined,
+      };
+      await createCustomer(request);
+    },
+    {
+      successMessage: 'Customer added and credentials email sent.',
+      errorMessage: 'Unable to add customer.',
+    },
   );
 
-  const openDetails = useCallback((user: User) => {
-    setSelectedUser(user);
+  function handleAddSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nameError = required(addName, 'Full name');
+    const emailError = required(addEmail, 'Email address') ?? isEmail(addEmail);
+    setAddNameError(nameError);
+    setAddEmailError(emailError);
+    if (nameError || emailError) return;
+    void submitAdd();
+  }
+
+  // --- Edit customer form submit ---
+  const { isSaving: isUpdating, submit: submitUpdate } = useFormSubmit(
+    async () => {
+      if (!editCustomer) return;
+      const request: UpdateCustomerRequest = {
+        name: editName.trim(),
+        email: editEmail.trim(),
+        phone: editPhone.trim() || undefined,
+      };
+      await updateCustomer(editCustomer.id, request);
+      setIsEditOpen(false);
+      setEditCustomer(null);
+      refreshTable();
+    },
+    {
+      successMessage: 'Customer updated.',
+      errorMessage: 'Unable to update customer.',
+    },
+  );
+
+  function openEdit(customer: CustomerDto) {
+    setEditCustomer(customer);
+    setEditName(customer.name);
+    setEditEmail(customer.email);
+    setEditPhone(customer.phone ?? '');
+    setEditNameError(undefined);
+    setEditEmailError(undefined);
+    setIsEditOpen(true);
+  }
+
+  function handleUpdateSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nameError = required(editName, 'Full name');
+    const emailError = required(editEmail, 'Email address') ?? isEmail(editEmail);
+    setEditNameError(nameError);
+    setEditEmailError(emailError);
+    if (nameError || emailError) return;
+    void submitUpdate();
+  }
+
+  // --- Status change submit ---
+  const { isSaving: isStatusSaving, submit: submitStatusChange } = useFormSubmit(
+    async () => {
+      if (!pendingStatusChange) return;
+      await setCustomerStatus(
+        pendingStatusChange.user.id,
+        toApiStatus(pendingStatusChange.nextStatus === 'Deactivated' ? 'active' : 'deactivated'),
+      );
+      setPendingStatusChange(null);
+      refreshTable();
+    },
+    {
+      successMessage: 'Customer status updated.',
+      errorMessage: 'Unable to update customer status.',
+    },
+  );
+
+  async function handleConfirmStatusChange() {
+    if (!pendingStatusChange) return;
+    setStatusError(null);
+    void submitStatusChange();
+  }
+
+  const openDetails = useCallback((customer: CustomerDto) => {
+    setSelectedUser(customer);
     setUserDetails(null);
     setDetailsError(null);
     setStatusError(null);
@@ -188,20 +273,25 @@ export default function ZoneUsersPage() {
     setDetailsError(null);
   }, []);
 
-  const rowActions = useMemo<TableRowAction<User>[]>(() => [
+  const rowActions = useMemo<TableRowAction<CustomerDto>[]>(() => [
     {
       id: 'details',
       label: 'View details',
       onClick: openDetails,
     },
     {
+      id: 'edit',
+      label: 'Edit customer',
+      onClick: openEdit,
+    },
+    {
       id: 'toggle-status',
       label: 'Change status',
-      onClick: (user) => {
+      onClick: (customer) => {
         setStatusError(null);
         setPendingStatusChange({
-          user,
-          nextStatus: user.status === 'active' ? 'deactivated' : 'active',
+          user: customer,
+          nextStatus: customer.status === 'Active' ? 'Deactivated' : 'Active',
         });
       },
     },
@@ -220,8 +310,9 @@ export default function ZoneUsersPage() {
       setDetailsLoading(true);
       setDetailsError(null);
       try {
+        const { getZoneUserDetails } = await import('../services');
         const result = await getZoneUserDetails(userId, controller.signal);
-        if (!cancelled) setUserDetails(result);
+        if (!cancelled) setUserDetails({ meters: result.meters });
       } catch (error: unknown) {
         if (cancelled || controller.signal.aborted) return;
         setDetailsError(
@@ -240,66 +331,11 @@ export default function ZoneUsersPage() {
     };
   }, [selectedUserId]);
 
-  async function handleConfirmStatusChange() {
-    if (!pendingStatusChange) return;
-    setIsUpdatingStatus(true);
-    setStatusError(null);
-
-    try {
-      const updatedUser = await updateZoneUserStatus(
-        pendingStatusChange.user.id,
-        pendingStatusChange.nextStatus,
-      );
-      setSelectedUser((current) => current?.id === updatedUser.id ? updatedUser : current);
-      setUserDetails((current) => current?.user.id === updatedUser.id
-        ? { ...current, user: updatedUser }
-        : current);
-      setPendingStatusChange(null);
-      setTableRevision((revision) => revision + 1);
-    } catch (error: unknown) {
-      setStatusError(
-        error instanceof Error ? error.message : 'Unable to update customer status.',
-      );
-    } finally {
-      setIsUpdatingStatus(false);
-    }
-  }
-
-  const pendingStatusLabel = pendingStatusChange?.nextStatus === 'active'
+  const pendingStatusLabel = pendingStatusChange?.nextStatus === 'Active'
     ? 'activate'
     : 'deactivate';
-  const meters: Meter[] = userDetails?.meters ?? [];
 
-  async function handleAddCustomer(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!newName.trim() || !newEmail.trim()) return;
-    setIsCreating(true);
-    try {
-      await createZoneCustomer({
-        name: newName,
-        email: newEmail,
-        phone: newPhone,
-        zoneId,
-        zoneName: user?.zoneName,
-      });
-      showToast({
-        type: 'success',
-        message: 'Customer added and credentials email sent.',
-      });
-      setNewName('');
-      setNewEmail('');
-      setNewPhone('');
-      setIsAddOpen(false);
-      setTableRevision((revision) => revision + 1);
-    } catch (error: unknown) {
-      showToast({
-        type: 'error',
-        message: error instanceof Error ? error.message : 'Unable to add customer.',
-      });
-    } finally {
-      setIsCreating(false);
-    }
-  }
+  const meters = userDetails?.meters ?? [];
 
   return (
     <section className="space-y-6">
@@ -328,8 +364,16 @@ export default function ZoneUsersPage() {
 
       <DataTable
         columns={USER_COLUMNS}
-        filters={[USER_STATUS_FILTER]}
-        getRowId={(user) => user.id}
+        filters={[
+          {
+            key: 'status',
+            accessorKey: 'status',
+            label: 'Status',
+            placeholder: 'All statuses',
+            options: USER_STATUS_FILTER_OPTIONS,
+          } as never,
+        ]}
+        getRowId={(customer) => customer.id}
         searchPlaceholder="Search customer ID, name, email, or phone..."
         initialPageSize={10}
         rowActions={rowActions}
@@ -353,16 +397,23 @@ export default function ZoneUsersPage() {
             </button>
             <button
               type="button"
+              onClick={() => openEdit(selectedUser)}
+              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              Edit customer
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setStatusError(null);
                 setPendingStatusChange({
                   user: selectedUser,
-                  nextStatus: selectedUser.status === 'active' ? 'deactivated' : 'active',
+                  nextStatus: selectedUser.status === 'Active' ? 'Deactivated' : 'Active',
                 });
               }}
               className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]"
             >
-              {selectedUser.status === 'active' ? 'Deactivate customer' : 'Activate customer'}
+              {selectedUser.status === 'Active' ? 'Deactivate customer' : 'Activate customer'}
             </button>
           </>
         ) : undefined}
@@ -408,12 +459,12 @@ export default function ZoneUsersPage() {
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Status</dt>
                 <dd className="mt-1">
-                  <StatusBadge status={selectedUser.status === 'deactivated' ? 'inactive' : selectedUser.status} />
+                  <StatusBadge status={selectedUser.status === 'Deactivated' ? 'inactive' : 'active'} />
                 </dd>
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Customer since</dt>
-                <dd className="mt-1 text-sm text-[var(--text-primary)]">{formatCreatedAt(selectedUser.createdAt)}</dd>
+                <dd className="mt-1 text-sm text-[var(--text-primary)]">{formatCreatedAt(selectedUser.createdAtUtc)}</dd>
               </div>
             </dl>
 
@@ -453,7 +504,7 @@ export default function ZoneUsersPage() {
       <ConfirmDialog
         isOpen={pendingStatusChange !== null}
         onClose={() => {
-          if (!isUpdatingStatus) {
+          if (!isStatusSaving) {
             setPendingStatusChange(null);
             setStatusError(null);
           }
@@ -467,7 +518,7 @@ export default function ZoneUsersPage() {
           : ''}
         confirmLabel={pendingStatusLabel === 'activate' ? 'Activate' : 'Deactivate'}
         tone={pendingStatusLabel === 'deactivate' ? 'danger' : 'default'}
-        isLoading={isUpdatingStatus}
+        isLoading={isStatusSaving}
       />
 
       <Modal
@@ -501,25 +552,25 @@ export default function ZoneUsersPage() {
       >
         <form
           id="zone-add-customer-form"
-          onSubmit={(event) => void handleAddCustomer(event)}
+          onSubmit={handleAddSubmit}
           className="space-y-4"
         >
-          <FormField id="zone-customer-name" label="Full name" required>
+          <FormField id="zone-customer-name" label="Full name" required error={addNameError}>
             <Input
               id="zone-customer-name"
               required
-              value={newName}
-              onChange={(event) => setNewName(event.target.value)}
+              value={addName}
+              onChange={(event) => setAddName(event.target.value)}
               placeholder="e.g. Ananya Shetty"
             />
           </FormField>
-          <FormField id="zone-customer-email" label="Email address" required>
+          <FormField id="zone-customer-email" label="Email address" required error={addEmailError}>
             <Input
               id="zone-customer-email"
               type="email"
               required
-              value={newEmail}
-              onChange={(event) => setNewEmail(event.target.value)}
+              value={addEmail}
+              onChange={(event) => setAddEmail(event.target.value)}
               placeholder="e.g. ananya@mdms.in"
             />
           </FormField>
@@ -527,8 +578,73 @@ export default function ZoneUsersPage() {
             <Input
               id="zone-customer-phone"
               type="tel"
-              value={newPhone}
-              onChange={(event) => setNewPhone(event.target.value)}
+              value={addPhone}
+              onChange={(event) => setAddPhone(event.target.value)}
+              placeholder="+919845010001"
+            />
+          </FormField>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={isEditOpen}
+        onClose={() => {
+          if (!isUpdating) setIsEditOpen(false);
+        }}
+        title="Edit Customer"
+        description={`Edit customer details for zone ${zoneId}.`}
+        size="md"
+        footer={(
+          <>
+            <button
+              type="button"
+              onClick={() => setIsEditOpen(false)}
+              disabled={isUpdating}
+              className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="zone-edit-customer-form"
+              disabled={isUpdating}
+              className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+            >
+              {isUpdating ? 'Saving…' : 'Save Changes'}
+            </button>
+          </>
+        )}
+      >
+        <form
+          id="zone-edit-customer-form"
+          onSubmit={handleUpdateSubmit}
+          className="space-y-4"
+        >
+          <FormField id="zone-edit-customer-name" label="Full name" required error={editNameError}>
+            <Input
+              id="zone-edit-customer-name"
+              required
+              value={editName}
+              onChange={(event) => setEditName(event.target.value)}
+              placeholder="e.g. Ananya Shetty"
+            />
+          </FormField>
+          <FormField id="zone-edit-customer-email" label="Email address" required error={editEmailError}>
+            <Input
+              id="zone-edit-customer-email"
+              type="email"
+              required
+              value={editEmail}
+              onChange={(event) => setEditEmail(event.target.value)}
+              placeholder="e.g. ananya@mdms.in"
+            />
+          </FormField>
+          <FormField id="zone-edit-customer-phone" label="Phone number">
+            <Input
+              id="zone-edit-customer-phone"
+              type="tel"
+              value={editPhone}
+              onChange={(event) => setEditPhone(event.target.value)}
               placeholder="+919845010001"
             />
           </FormField>
