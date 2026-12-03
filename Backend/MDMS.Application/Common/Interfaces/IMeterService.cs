@@ -17,4 +17,12 @@ public interface IMeterService
         Guid id,
         SetMeterStatusRequest request,
         CancellationToken cancellationToken = default);
+
+    Task<BulkOperationResultDto> BulkDeactivateAsync(
+        BulkDeactivateMetersRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<BatchImportResultDto<MeterDto>> ImportMetersAsync(
+        BatchImportMetersRequest request,
+        CancellationToken cancellationToken = default);
 }

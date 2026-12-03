@@ -3,6 +3,7 @@ using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
 using MDMS.Application.UseCases.Customers;
 using MDMS.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Controllers;
@@ -11,13 +12,16 @@ namespace MDMS.API.Controllers;
 public sealed class CustomersController : ApiControllerBase
 {
     private readonly ICustomerReadService _customerReadService;
+    private readonly ICustomerService _customerService;
     private readonly ILogger<CustomersController> _logger;
 
     public CustomersController(
         ICustomerReadService customerReadService,
+        ICustomerService customerService,
         ILogger<CustomersController> logger)
     {
         _customerReadService = customerReadService;
+        _customerService = customerService;
         _logger = logger;
     }
 
@@ -107,5 +111,75 @@ public sealed class CustomersController : ApiControllerBase
         }
 
         return Ok(customer);
+    }
+
+    [Authorize(Roles = nameof(UserRole.ZoneAdmin))]
+    [HttpPost]
+    [ProducesResponseType(typeof(CustomerDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> CreateCustomer(
+        [FromBody] CreateCustomerRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var created = await _customerService.CreateCustomerAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(GetCustomerById), new { id = created.Id }, created);
+    }
+
+    [Authorize(Roles = nameof(UserRole.ZoneAdmin))]
+    [HttpPost("import")]
+    [ProducesResponseType(typeof(BatchImportResultDto<CustomerDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ImportCustomers(
+        [FromBody] BatchImportCustomersRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _customerService.ImportCustomersAsync(request, cancellationToken);
+        return Ok(result);
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(typeof(CustomerDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateCustomer(
+        Guid id,
+        [FromBody] UpdateCustomerRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty)
+        {
+            return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        }
+
+        var updated = await _customerService.UpdateCustomerAsync(id, request, cancellationToken);
+        return Ok(updated);
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPatch("{id:guid}/status")]
+    [ProducesResponseType(typeof(CustomerDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetCustomerStatus(
+        Guid id,
+        [FromBody] SetCustomerStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty)
+        {
+            return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        }
+
+        var updated = await _customerService.SetCustomerStatusAsync(id, request, cancellationToken);
+        return Ok(updated);
     }
 }

@@ -49,3 +49,17 @@ public sealed record CustomerQueryParams(
     UserRole? Role = null,
     string? SortBy = null,
     string SortDirection = "asc");
+
+public sealed record CreateCustomerRequest(
+    string Name,
+    string Email,
+    string? Phone);
+
+public sealed record UpdateCustomerRequest(
+    string Name,
+    string Email,
+    string? Phone);
+
+public sealed record SetCustomerStatusRequest(UserStatus Status);
+
+public sealed record BatchImportCustomersRequest(IReadOnlyList<CreateCustomerRequest> Items);

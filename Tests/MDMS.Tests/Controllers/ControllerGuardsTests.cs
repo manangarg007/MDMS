@@ -194,5 +194,11 @@ public sealed class ControllerGuardsTests
 
         public Task<MeterDto> SetMeterStatusAsync(Guid id, SetMeterStatusRequest request, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
+
+        public Task<BulkOperationResultDto> BulkDeactivateAsync(BulkDeactivateMetersRequest request, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public Task<BatchImportResultDto<MeterDto>> ImportMetersAsync(BatchImportMetersRequest request, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }

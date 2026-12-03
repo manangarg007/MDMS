@@ -97,6 +97,36 @@ Response shape:
   { "status": "Active" }
   ```
   (`status`: `Active` | `Deactivated` | `Maintenance`)
+- `POST /api/meters/bulk-deactivate` -> `200 OK` (`{ "updatedCount": 2, "updatedIds": ["guid", ...] }`)
+  ```json
+  { "meterIds": ["guid1", "guid2"] }
+  ```
+- `POST /api/meters/import` -> `200 OK` (`{ "importedCount": 2, "items": [MeterDto, ...] }`)
+  ```json
+  { "items": [CreateMeterRequest, ...] }
+  ```
+  Validates all rows before saving; returns `400 ValidationProblemDetails` with `items[i].field` keys if any row fails.
+
+---
+
+## Customers (`/api/customers`)
+
+- `GET /api/customers?zoneId=&page=1&pageSize=10&search=&status=&sortBy=&sortDirection=asc` (`ZoneAdmin` scoped to own zone)
+- `GET /api/customers/{id}` -> `CustomerDetailsDto`
+- `POST /api/customers` (`ZoneAdmin` only — Enterprise cannot add customers) -> `201 Created` (`CustomerDto`)
+  ```json
+  { "name": "Aarav Sharma", "email": "aarav@example.com", "phone": "+91-98450-11111" }
+  ```
+  Automatically assigns the ZoneAdmin's zone, creates a hashed temporary password, and sends a credentials email.
+- `POST /api/customers/import` (`ZoneAdmin` only) -> `200 OK` (`{ "importedCount": 2, "items": [CustomerDto, ...] }`)
+  ```json
+  { "items": [{ "name": "...", "email": "...", "phone": "..." }] }
+  ```
+- `PUT /api/customers/{id}` (`ZoneAdmin` or `EnterpriseAdmin`) -> `200 OK` (`CustomerDto`)
+- `PATCH /api/customers/{id}/status` (`ZoneAdmin` or `EnterpriseAdmin`) -> `200 OK` (`CustomerDto`)
+  ```json
+  { "status": "Deactivated" }
+  ```
 
 Rules enforced on the server:
 - Unique `meterNumber` (case-insensitive).

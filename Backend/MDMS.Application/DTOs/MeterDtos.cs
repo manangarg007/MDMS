@@ -80,3 +80,11 @@ public sealed record UpdateMeterRequest(
     decimal LastReading);
 
 public sealed record SetMeterStatusRequest(MeterStatus Status);
+
+public sealed record BulkDeactivateMetersRequest(IReadOnlyList<Guid> MeterIds);
+
+public sealed record BulkOperationResultDto(int UpdatedCount, IReadOnlyList<Guid> UpdatedIds);
+
+public sealed record BatchImportMetersRequest(IReadOnlyList<CreateMeterRequest> Items);
+
+public sealed record BatchImportResultDto<T>(int ImportedCount, IReadOnlyList<T> Items);
