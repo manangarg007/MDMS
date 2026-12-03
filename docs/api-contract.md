@@ -97,6 +97,63 @@ Response shape:
   { "status": "Active" }
   ```
   (`status`: `Active` | `Deactivated` | `Maintenance`)
+- `POST /api/meters/bulk-deactivate` -> `200 OK` (`{ "updatedCount": 2, "updatedIds": ["guid", ...] }`)
+  ```json
+  { "meterIds": ["guid1", "guid2"] }
+  ```
+- `POST /api/meters/import` -> `200 OK` (`{ "importedCount": 2, "items": [MeterDto, ...] }`)
+  ```json
+  { "items": [CreateMeterRequest, ...] }
+  ```
+  Validates all rows before saving; returns `400 ValidationProblemDetails` with `items[i].field` keys if any row fails.
+
+---
+
+## Customers (`/api/customers`)
+
+- `GET /api/customers?zoneId=&page=1&pageSize=10&search=&status=&sortBy=&sortDirection=asc` (`ZoneAdmin` scoped to own zone)
+- `GET /api/customers/{id}` -> `CustomerDetailsDto`
+- `POST /api/customers` (`ZoneAdmin` only — Enterprise cannot add customers) -> `201 Created` (`CustomerDto`)
+  ```json
+  { "name": "Aarav Sharma", "email": "aarav@example.com", "phone": "+91-98450-11111" }
+  ```
+  Automatically assigns the ZoneAdmin's zone, creates a hashed temporary password, and sends a credentials email.
+- `POST /api/customers/import` (`ZoneAdmin` only) -> `200 OK` (`{ "importedCount": 2, "items": [CustomerDto, ...] }`)
+  ```json
+  { "items": [{ "name": "...", "email": "...", "phone": "..." }] }
+  ```
+- `PUT /api/customers/{id}` (`ZoneAdmin` or `EnterpriseAdmin`) -> `200 OK` (`CustomerDto`)
+- `PATCH /api/customers/{id}/status` (`ZoneAdmin` or `EnterpriseAdmin`) -> `200 OK` (`CustomerDto`)
+  ```json
+  { "status": "Deactivated" }
+  ```
+
+---
+
+## Zones (`/api/zones`, EnterpriseAdmin only for mutations)
+
+- `GET /api/zones` -> `PagedResult<ZoneDto>` (`EnterpriseAdmin`)
+- `GET /api/zones/{id}` -> `ZoneDetailsDto` (`EnterpriseAdmin` or own `ZoneAdmin`)
+- `GET /api/zones/{id}/deactivation-impact` (`EnterpriseAdmin`) -> `{ "zoneId", "zoneName", "totalMeters", "activeMeters", "customerCount" }`
+- `POST /api/zones` (`EnterpriseAdmin`) -> `201 Created` (`ZoneDto`)
+  - Assign existing `adminId` OR supply `adminName` + `adminEmail` (+ optional `adminPhone`) to create a new `ZoneAdmin` and send credentials email.
+- `PUT /api/zones/{id}` (`EnterpriseAdmin`) -> `200 OK` (`ZoneDto`)
+- `PATCH /api/zones/{id}/status` (`EnterpriseAdmin`) -> `200 OK` (`ZoneDto`)
+  ```json
+  { "status": "Deactivated" }
+  ```
+
+---
+
+## Users (`/api/users`, EnterpriseAdmin only for mutations)
+
+- `GET /api/users` -> `PagedResult<UserDto>` (`EnterpriseAdmin` all; `ZoneAdmin` scoped to customers in own zone)
+- `PUT /api/users/{id}` (`EnterpriseAdmin`) -> `200 OK` (`UserDto`)
+- `PATCH /api/users/{id}/status` (`EnterpriseAdmin`) -> `200 OK` (`UserDto`)
+  ```json
+  { "status": "Deactivated" }
+  ```
+  (Enterprise does not expose `POST /api/users` for adding customers.)
 
 Rules enforced on the server:
 - Unique `meterNumber` (case-insensitive).

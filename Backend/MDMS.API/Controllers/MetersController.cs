@@ -240,6 +240,35 @@ public sealed class MetersController : ApiControllerBase
         return Ok(updated);
     }
 
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPost("bulk-deactivate")]
+    [ProducesResponseType(typeof(BulkOperationResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> BulkDeactivateMeters(
+        [FromBody] BulkDeactivateMetersRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _meterService.BulkDeactivateAsync(request, cancellationToken);
+        return Ok(result);
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPost("import")]
+    [ProducesResponseType(typeof(BatchImportResultDto<MeterDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ImportMeters(
+        [FromBody] BatchImportMetersRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _meterService.ImportMetersAsync(request, cancellationToken);
+        return Ok(result);
+    }
+
     private IActionResult? CheckMeterAccess(MeterDetailsDto meter)
     {
         if (!IsAuthenticated) return null;

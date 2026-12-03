@@ -121,6 +121,62 @@ public sealed class MeterServiceTests
         Assert.Equal("DeactivateMeter", audit.Action);
     }
 
+    [Fact]
+    public async Task BulkDeactivateAsync_DeactivatesZoneMetersAndBlocksCrossZone()
+    {
+        var zoneA = Guid.NewGuid();
+        var zoneB = Guid.NewGuid();
+        var m1 = new Meter(Guid.NewGuid()) { Code = "M1", MeterNumber = "MTR-1", ZoneId = zoneA, Status = MeterStatus.Active };
+        var m2 = new Meter(Guid.NewGuid()) { Code = "M2", MeterNumber = "MTR-2", ZoneId = zoneA, Status = MeterStatus.Active };
+        var mOther = new Meter(Guid.NewGuid()) { Code = "M3", MeterNumber = "MTR-3", ZoneId = zoneB, Status = MeterStatus.Active };
+        var db = new InMemoryMeterDbContext([], [], [m1, m2, mOther]);
+        var service = new MeterService(
+            db,
+            new InMemoryExecutor(),
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneA));
+
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
+            service.BulkDeactivateAsync(new BulkDeactivateMetersRequest([m1.Id, mOther.Id])));
+
+        var result = await service.BulkDeactivateAsync(new BulkDeactivateMetersRequest([m1.Id, m2.Id]));
+        Assert.Equal(2, result.UpdatedCount);
+        Assert.Equal(MeterStatus.Deactivated, m1.Status);
+        Assert.Equal(MeterStatus.Deactivated, m2.Status);
+    }
+
+    [Fact]
+    public async Task ImportMetersAsync_ValidatesAllRowsBeforeSaving()
+    {
+        var zoneId = Guid.NewGuid();
+        var ownerId = Guid.NewGuid();
+        var db = new InMemoryMeterDbContext(
+            [new Zone(zoneId) { Code = "Z01", Name = "Zone A", Status = ZoneStatus.Active }],
+            [new User(ownerId) { Name = "Customer", Role = UserRole.EndUser, Status = UserStatus.Active, ZoneId = zoneId }],
+            []);
+        var service = new MeterService(
+            db,
+            new InMemoryExecutor(),
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId));
+
+        var invalidBatch = new BatchImportMetersRequest([
+            new CreateMeterRequest("MTR-OK", ownerId, zoneId, "Addr 1", new DateOnly(2026, 12, 1)),
+            new CreateMeterRequest("MTR-OK", ownerId, zoneId, "Addr 2", new DateOnly(2026, 12, 1))
+        ]);
+
+        var ex = await Assert.ThrowsAsync<DomainValidationException>(() => service.ImportMetersAsync(invalidBatch));
+        Assert.True(ex.Errors.ContainsKey("items[1].meterNumber"));
+        Assert.Empty(db.MeterStore);
+
+        var validBatch = new BatchImportMetersRequest([
+            new CreateMeterRequest("MTR-A", ownerId, zoneId, "Addr 1", new DateOnly(2026, 12, 1)),
+            new CreateMeterRequest("MTR-B", ownerId, zoneId, "Addr 2", new DateOnly(2026, 12, 1))
+        ]);
+
+        var imported = await service.ImportMetersAsync(validBatch);
+        Assert.Equal(2, imported.ImportedCount);
+        Assert.Equal(2, db.MeterStore.Count);
+    }
+
     private sealed record TestCurrentUser(
         bool IsAuthenticated,
         Guid? UserId,

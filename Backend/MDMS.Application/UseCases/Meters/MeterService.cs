@@ -197,6 +197,195 @@ public sealed class MeterService : IMeterService
         return MapToDto(existing, ownerName, zoneName);
     }
 
+    public async Task<BulkOperationResultDto> BulkDeactivateAsync(
+        BulkDeactivateMetersRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureCanManageMeters();
+
+        var ids = (request.MeterIds ?? [])
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToList();
+
+        if (ids.Count == 0)
+        {
+            throw new DomainValidationException(
+                "At least one meter ID is required.",
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["meterIds"] = ["Select at least one meter to deactivate."]
+                });
+        }
+
+        var meters = await _executor.ToListAsync(
+            _db.Meters.Where(m => ids.Contains(m.Id)),
+            cancellationToken);
+
+        if (meters.Count != ids.Count)
+        {
+            var foundIds = meters.Select(m => m.Id).ToHashSet();
+            var missing = ids.First(id => !foundIds.Contains(id));
+            throw new ResourceNotFoundException($"Meter '{missing}' was not found.");
+        }
+
+        foreach (var meter in meters)
+        {
+            EnsureZoneAccessForExistingMeter(meter);
+        }
+
+        var updatedIds = new List<Guid>();
+        foreach (var meter in meters)
+        {
+            if (meter.Status != MeterStatus.Deactivated)
+            {
+                meter.Status = MeterStatus.Deactivated;
+                _db.UpdateEntity(meter);
+                updatedIds.Add(meter.Id);
+            }
+        }
+
+        var auditLog = AuditLogFactory.Create(
+            _currentUser,
+            "BulkDeactivateMeters",
+            "Meter",
+            updatedIds.Count.ToString(),
+            $"Bulk deactivated {updatedIds.Count} meter(s) (requested {ids.Count}).");
+
+        _db.AddEntity(auditLog);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return new BulkOperationResultDto(updatedIds.Count, updatedIds);
+    }
+
+    public async Task<BatchImportResultDto<MeterDto>> ImportMetersAsync(
+        BatchImportMetersRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureCanManageMeters();
+
+        var items = request.Items ?? [];
+        if (items.Count == 0)
+        {
+            throw new DomainValidationException(
+                "At least one meter row is required for import.",
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["items"] = ["Import batch cannot be empty."]
+                });
+        }
+
+        var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        var seenMeterNumbers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var prepared = new List<(CreateMeterRequest Item, Zone Zone, User Owner)>(items.Count);
+
+        for (var i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            var prefix = $"items[{i}]";
+
+            Guid targetZoneId;
+            try
+            {
+                targetZoneId = ResolveTargetZoneId(item.ZoneId);
+            }
+            catch (DomainValidationException)
+            {
+                errors[$"{prefix}.zoneId"] = ["Zone is required."];
+                continue;
+            }
+
+            try
+            {
+                ValidateMeterFields(
+                    item.MeterNumber,
+                    item.OwnerId,
+                    item.Address,
+                    item.InstalledDate,
+                    item.TariffCategory,
+                    item.LastReading,
+                    item.Status);
+            }
+            catch (DomainValidationException ex)
+            {
+                foreach (var kvp in ex.Errors)
+                {
+                    errors[$"{prefix}.{kvp.Key}"] = kvp.Value;
+                }
+                continue;
+            }
+
+            var normalizedNumber = item.MeterNumber.Trim();
+            if (!seenMeterNumbers.Add(normalizedNumber))
+            {
+                errors[$"{prefix}.meterNumber"] = [$"Duplicate meter number '{normalizedNumber}' in import batch."];
+                continue;
+            }
+
+            try
+            {
+                var (zone, owner) = await ValidateZoneOwnerAndUniquenessAsync(
+                    normalizedNumber,
+                    item.OwnerId,
+                    targetZoneId,
+                    excludeMeterId: null,
+                    cancellationToken);
+
+                prepared.Add((item, zone, owner));
+            }
+            catch (ResourceNotFoundException ex)
+            {
+                errors[prefix] = [ex.Message];
+            }
+            catch (DomainValidationException ex)
+            {
+                foreach (var kvp in ex.Errors)
+                {
+                    errors[$"{prefix}.{kvp.Key}"] = kvp.Value;
+                }
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new DomainValidationException("One or more meter import rows failed validation.", errors);
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var results = new List<MeterDto>(prepared.Count);
+        foreach (var (item, zone, owner) in prepared)
+        {
+            var meter = new Meter(Guid.NewGuid())
+            {
+                Code = $"MTR-{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}",
+                MeterNumber = item.MeterNumber.Trim(),
+                OwnerId = owner.Id,
+                ZoneId = zone.Id,
+                Address = item.Address.Trim(),
+                Status = item.Status,
+                LastReading = item.LastReading,
+                LastReadingAtUtc = item.LastReading > 0 ? now : null,
+                InstalledDate = item.InstalledDate,
+                TariffCategory = item.TariffCategory
+            };
+
+            _db.AddEntity(meter);
+            results.Add(MapToDto(meter, owner.Name, zone.Name));
+        }
+
+        var auditLog = AuditLogFactory.Create(
+            _currentUser,
+            "ImportMeters",
+            "Meter",
+            results.Count.ToString(),
+            $"Imported {results.Count} meter(s) via batch import.");
+
+        _db.AddEntity(auditLog);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return new BatchImportResultDto<MeterDto>(results.Count, results);
+    }
+
     private void EnsureCanManageMeters()
     {
         if (!_currentUser.IsAuthenticated ||

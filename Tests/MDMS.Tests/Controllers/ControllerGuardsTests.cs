@@ -29,7 +29,10 @@ public sealed class ControllerGuardsTests
     [Fact]
     public async Task GetZones_WhenUnauthenticatedAndRequireAuthForReads_ReturnsUnauthorized()
     {
-        var controller = new ZonesController(new StubZoneReadService(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ZonesController>.Instance);
+        var controller = new ZonesController(
+            new StubZoneReadService(),
+            new StubZoneService(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<ZonesController>.Instance);
         AttachAnonymous(controller, requireAuthForReads: true);
 
         var result = await controller.GetZones();
@@ -41,7 +44,10 @@ public sealed class ControllerGuardsTests
     [Fact]
     public async Task GetZones_WhenUnauthenticatedAndReadsOpen_AllowsPhase1Compat()
     {
-        var controller = new ZonesController(new StubZoneReadService(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ZonesController>.Instance);
+        var controller = new ZonesController(
+            new StubZoneReadService(),
+            new StubZoneService(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<ZonesController>.Instance);
         AttachAnonymous(controller, requireAuthForReads: false);
 
         var result = await controller.GetZones();
@@ -193,6 +199,27 @@ public sealed class ControllerGuardsTests
             throw new NotImplementedException();
 
         public Task<MeterDto> SetMeterStatusAsync(Guid id, SetMeterStatusRequest request, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public Task<BulkOperationResultDto> BulkDeactivateAsync(BulkDeactivateMetersRequest request, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public Task<BatchImportResultDto<MeterDto>> ImportMetersAsync(BatchImportMetersRequest request, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+    }
+
+    private sealed class StubZoneService : IZoneService
+    {
+        public Task<ZoneDto> CreateZoneAsync(CreateZoneRequest request, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public Task<ZoneDto> UpdateZoneAsync(Guid id, UpdateZoneRequest request, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public Task<ZoneDto> SetZoneStatusAsync(Guid id, SetZoneStatusRequest request, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public Task<ZoneImpactDto> GetDeactivationImpactAsync(Guid id, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
     }
 }
