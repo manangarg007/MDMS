@@ -128,6 +128,33 @@ Response shape:
   { "status": "Deactivated" }
   ```
 
+---
+
+## Zones (`/api/zones`, EnterpriseAdmin only for mutations)
+
+- `GET /api/zones` -> `PagedResult<ZoneDto>` (`EnterpriseAdmin`)
+- `GET /api/zones/{id}` -> `ZoneDetailsDto` (`EnterpriseAdmin` or own `ZoneAdmin`)
+- `GET /api/zones/{id}/deactivation-impact` (`EnterpriseAdmin`) -> `{ "zoneId", "zoneName", "totalMeters", "activeMeters", "customerCount" }`
+- `POST /api/zones` (`EnterpriseAdmin`) -> `201 Created` (`ZoneDto`)
+  - Assign existing `adminId` OR supply `adminName` + `adminEmail` (+ optional `adminPhone`) to create a new `ZoneAdmin` and send credentials email.
+- `PUT /api/zones/{id}` (`EnterpriseAdmin`) -> `200 OK` (`ZoneDto`)
+- `PATCH /api/zones/{id}/status` (`EnterpriseAdmin`) -> `200 OK` (`ZoneDto`)
+  ```json
+  { "status": "Deactivated" }
+  ```
+
+---
+
+## Users (`/api/users`, EnterpriseAdmin only for mutations)
+
+- `GET /api/users` -> `PagedResult<UserDto>` (`EnterpriseAdmin` all; `ZoneAdmin` scoped to customers in own zone)
+- `PUT /api/users/{id}` (`EnterpriseAdmin`) -> `200 OK` (`UserDto`)
+- `PATCH /api/users/{id}/status` (`EnterpriseAdmin`) -> `200 OK` (`UserDto`)
+  ```json
+  { "status": "Deactivated" }
+  ```
+  (Enterprise does not expose `POST /api/users` for adding customers.)
+
 Rules enforced on the server:
 - Unique `meterNumber` (case-insensitive).
 - Target zone must exist and be `Active`.

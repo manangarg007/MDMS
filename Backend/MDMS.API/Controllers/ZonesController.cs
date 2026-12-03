@@ -3,6 +3,7 @@ using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
 using MDMS.Application.UseCases.Zones;
 using MDMS.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Controllers;
@@ -11,11 +12,16 @@ namespace MDMS.API.Controllers;
 public sealed class ZonesController : ApiControllerBase
 {
     private readonly IZoneReadService _zoneReadService;
+    private readonly IZoneService _zoneService;
     private readonly ILogger<ZonesController> _logger;
 
-    public ZonesController(IZoneReadService zoneReadService, ILogger<ZonesController> logger)
+    public ZonesController(
+        IZoneReadService zoneReadService,
+        IZoneService zoneService,
+        ILogger<ZonesController> logger)
     {
         _zoneReadService = zoneReadService;
+        _zoneService = zoneService;
         _logger = logger;
     }
 
@@ -100,5 +106,75 @@ public sealed class ZonesController : ApiControllerBase
         }
 
         return Ok(zone);
+    }
+
+    [Authorize(Policy = "EnterpriseOnly")]
+    [HttpGet("{id:guid}/deactivation-impact")]
+    [ProducesResponseType(typeof(ZoneImpactDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetDeactivationImpact(Guid id, CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty)
+        {
+            return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        }
+
+        return Ok(await _zoneService.GetDeactivationImpactAsync(id, cancellationToken));
+    }
+
+    [Authorize(Policy = "EnterpriseOnly")]
+    [HttpPost]
+    [ProducesResponseType(typeof(ZoneDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> CreateZone(
+        [FromBody] CreateZoneRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var created = await _zoneService.CreateZoneAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(GetZoneById), new { id = created.Id }, created);
+    }
+
+    [Authorize(Policy = "EnterpriseOnly")]
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(typeof(ZoneDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateZone(
+        Guid id,
+        [FromBody] UpdateZoneRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty)
+        {
+            return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        }
+
+        return Ok(await _zoneService.UpdateZoneAsync(id, request, cancellationToken));
+    }
+
+    [Authorize(Policy = "EnterpriseOnly")]
+    [HttpPatch("{id:guid}/status")]
+    [ProducesResponseType(typeof(ZoneDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetZoneStatus(
+        Guid id,
+        [FromBody] SetZoneStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty)
+        {
+            return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        }
+
+        return Ok(await _zoneService.SetZoneStatusAsync(id, request, cancellationToken));
     }
 }

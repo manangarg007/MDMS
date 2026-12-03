@@ -44,3 +44,33 @@ public sealed record ZoneQueryParams(
     Guid? AdminId = null,
     string? SortBy = null,
     string SortDirection = "asc");
+
+public sealed record CreateZoneRequest(
+    string Name,
+    string Location,
+    string Pincode,
+    string? Description,
+    double? Latitude,
+    double? Longitude,
+    Guid? AdminId,
+    string? AdminName,
+    string? AdminEmail,
+    string? AdminPhone);
+
+public sealed record UpdateZoneRequest(
+    string Name,
+    string Location,
+    string Pincode,
+    string? Description,
+    double? Latitude,
+    double? Longitude,
+    Guid? AdminId);
+
+public sealed record SetZoneStatusRequest(ZoneStatus Status);
+
+public sealed record ZoneImpactDto(
+    Guid ZoneId,
+    string ZoneName,
+    int TotalMeters,
+    int ActiveMeters,
+    int CustomerCount);
