@@ -96168,8 +96168,9 @@
       "title": "High Consumption Spike",
       "message": "Hourly consumption exceeded 2.5x rolling 7-day average. (Meter KA-Z04-1060)",
       "severity": "warning",
-      "status": "pending",
-      "createdAt": "2026-11-25T19:15:00.000Z"
+      "status": "acknowledged",
+      "createdAt": "2026-11-25T19:15:00.000Z",
+      "acknowledgedAt": "2026-12-03T06:19:07.406Z"
     },
     {
       "id": "A005",
@@ -96618,7 +96619,7 @@
       "title": "Enterprise alert summary",
       "message": "Review the latest operational alerts across all zones.",
       "createdAt": "2026-11-26T09:00:00.000Z",
-      "read": false
+      "read": true
     },
     {
       "id": "N026",
@@ -97094,7 +97095,6 @@
       "defaultSmsNotifications": false
     }
   ],
-
   "passwordResetTokens": [
     {
       "id": "PRT001",
