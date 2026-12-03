@@ -1,4 +1,4 @@
-﻿@model GenerateZoneReportPageViewModel
+@model GenerateZoneReportPageViewModel
 @{
     ViewData["Title"] = "Generate Report";
 }
@@ -53,7 +53,7 @@ else
                 <span asp-validation-for="Form.MeterId" class="field-validation-error"></span>
             </div>
         </div>
-        <p class="component-note mt-3">This Phase 1 flow validates the selections only. It does not create, download, or save a report.</p>
+        <p class="section-note mt-3">This Phase 1 flow validates the selections only. It does not create, download, or save a report.</p>
         <button class="btn btn-primary" type="submit">Validate report request</button>
     </form>
 }

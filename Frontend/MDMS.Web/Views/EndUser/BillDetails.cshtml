@@ -1,4 +1,4 @@
-﻿@model BillDetailsPageViewModel
+@model BillDetailsPageViewModel
 @{
     ViewData["Title"] = "Bill Details";
 }
@@ -48,7 +48,7 @@ else if (Model.Bill is not null)
         </section>
 
         <section class="bill-breakdown-section" aria-labelledby="bill-breakdown-title">
-            <h2 class="gallery-section-title" id="bill-breakdown-title">Daily breakdown</h2>
+            <h2 class="section-title" id="bill-breakdown-title">Daily breakdown</h2>
             @if (Model.DailyTable is not null)
             {
                 @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.DailyTable)

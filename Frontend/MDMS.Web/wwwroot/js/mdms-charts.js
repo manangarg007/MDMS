@@ -33,6 +33,12 @@
         if (chart.options.plugins?.legend?.labels) {
             chart.options.plugins.legend.labels.color = muted;
         }
+        if (chart.options.plugins?.tooltip) {
+            chart.options.plugins.tooltip.backgroundColor = cssColor("--bg-elevated", surface);
+            chart.options.plugins.tooltip.titleColor = text;
+            chart.options.plugins.tooltip.bodyColor = muted;
+            chart.options.plugins.tooltip.borderColor = border;
+        }
         if (chart.options.scales) {
             for (const scale of Object.values(chart.options.scales)) {
                 if (scale.ticks) scale.ticks.color = muted;
@@ -58,23 +64,49 @@
         const text = cssColor("--app-text", "#182230");
         const muted = cssColor("--app-muted", "#667085");
         const border = cssColor("--app-border", "#e5eaf1");
+        const elevated = cssColor("--bg-elevated", "#ffffff");
         const isDonut = kind === "donut";
+        const isBar = kind === "bar" || kind === "groupedbar";
+        const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        const maxTicks = window.innerWidth < 640 ? 5 : 8;
 
         return {
             responsive: true,
             maintainAspectRatio: false,
+            animation: reducedMotion ? false : undefined,
             color: text,
             interaction: { mode: "index", intersect: false },
+            elements: isBar ? { bar: { borderRadius: 6, borderSkipped: false } } : undefined,
             plugins: {
                 legend: {
                     display: true,
                     position: isDonut ? "bottom" : "top",
                     labels: { color: muted, usePointStyle: true, boxWidth: 8, padding: 16 }
+                },
+                tooltip: {
+                    backgroundColor: elevated,
+                    titleColor: text,
+                    bodyColor: muted,
+                    borderColor: border,
+                    borderWidth: 1,
+                    padding: 10,
+                    cornerRadius: 8
                 }
             },
             scales: isDonut ? {} : {
-                x: { stacked: false, ticks: { color: muted }, grid: { display: false, color: border } },
-                y: { stacked: false, beginAtZero: true, ticks: { color: muted }, grid: { color: border } }
+                x: {
+                    stacked: false,
+                    border: { display: false },
+                    ticks: { color: muted, maxRotation: 0, autoSkip: true, maxTicksLimit: maxTicks },
+                    grid: { display: false, color: border }
+                },
+                y: {
+                    stacked: false,
+                    beginAtZero: true,
+                    border: { display: false, dash: [4, 4] },
+                    ticks: { color: muted },
+                    grid: { color: border }
+                }
             }
         };
     };

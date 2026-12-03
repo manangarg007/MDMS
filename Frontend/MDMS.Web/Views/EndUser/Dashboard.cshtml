@@ -7,7 +7,7 @@
 
 <div data-end-user-dashboard data-data-url="@Model.DataUrl" data-initial-range="@Model.InitialRange">
     <div id="dashboard-loading">
-        @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading your dashboard", SkeletonRows: 4))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_DashboardSkeleton.cshtml", 4)
     </div>
 
     <section id="dashboard-load-error" class="component-state component-error-state" role="alert" hidden>
@@ -44,7 +44,15 @@
             <div id="dashboard-stat-cards" class="component-stat-grid">
                 @foreach (var card in Model.StatCards)
                 {
-                    @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", card)
+                    var icon = card.Label switch
+                    {
+                        "Current consumption" => "consumption",
+                        "This month's bill" => "bills",
+                        "Outstanding balance" => "balance",
+                        "Last payment" => "payment",
+                        _ => card.Icon
+                    };
+                    @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", card with { Icon = icon })
                 }
             </div>
         </section>
@@ -62,8 +70,8 @@
         <section class="dashboard-consumption" aria-labelledby="dashboard-consumption-title">
             <div class="component-chart-toolbar">
                 <div>
-                    <h2 class="gallery-section-title" id="dashboard-consumption-title">Consumption overview</h2>
-                    <p class="component-note">Consumption values are provided by the Backend for the selected range.</p>
+                    <h2 class="section-title" id="dashboard-consumption-title">Consumption overview</h2>
+                    <p class="section-note">Consumption values are provided by the Backend for the selected range.</p>
                 </div>
                 @await Html.PartialAsync("~/Views/Shared/Partials/_TimeRangeToggle.cshtml", Model.RangeToggle)
             </div>

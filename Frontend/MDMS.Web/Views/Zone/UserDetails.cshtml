@@ -1,4 +1,4 @@
-﻿@model ZoneUserDetailsPageViewModel
+@model ZoneUserDetailsPageViewModel
 @{
     ViewData["Title"] = "Customer Details";
 }
@@ -51,7 +51,7 @@ else if (Model.Customer is not null)
     </section>
 
     <section class="meter-readings-table" aria-labelledby="customer-meters-title">
-        <h2 class="gallery-section-title" id="customer-meters-title">Associated meters</h2>
+        <h2 class="section-title" id="customer-meters-title">Associated meters</h2>
         @if (Model.MetersTable is not null)
         {
             @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.MetersTable)
