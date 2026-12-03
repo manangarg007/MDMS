@@ -167,6 +167,20 @@ Response shape:
 - `PUT /api/settings/users/{userId}/profile` (Self or `EnterpriseAdmin`) -> `200 OK` (`UserProfileDto`)
 - `PUT /api/settings/users/{userId}/notification-preferences` (Self or `EnterpriseAdmin`) -> `200 OK` (`UserNotificationPreferenceDto`)
 
+---
+
+## Notifications & Alerts (`/api/notifications`, `/api/alerts`)
+
+- `GET /api/notifications?userId=&unreadOnly=&page=1&pageSize=20` -> `PagedResult<NotificationDto>`
+- `GET /api/notifications/unread-count?userId=` -> `{ "unreadCount": 3 }`
+- `PATCH /api/notifications/{id}/read` (Authenticated owner) -> `200 OK` (`NotificationDto`)
+- `PATCH /api/notifications/read-all` (Authenticated user) -> `200 OK` (`{ "updatedCount": 3 }`)
+- `GET /api/alerts?zoneId=&meterId=&severity=&status=&search=&page=1&pageSize=10&sortBy=&sortDirection=desc` -> `PagedResult<AlertDto>`
+- `PATCH /api/alerts/{id}/status` (`ZoneAdmin` own zone or `EnterpriseAdmin`) -> `200 OK` (`AlertDto`)
+  ```json
+  { "status": "Acknowledged" }
+  ```
+
 Rules enforced on the server:
 - Unique `meterNumber` (case-insensitive).
 - Target zone must exist and be `Active`.
