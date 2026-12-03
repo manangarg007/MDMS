@@ -1,5 +1,7 @@
 using MDMS.Application.Common.Interfaces;
+using MDMS.Infrastructure.Email;
 using MDMS.Infrastructure.Persistence;
+using MDMS.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +27,8 @@ public static class DependencyInjection
         services.AddScoped<IApplicationDbContext>(sp =>
             sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<IAsyncQueryableExecutor, EfAsyncQueryableExecutor>();
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddScoped<IEmailSender, LoggingEmailSender>();
 
         return services;
     }

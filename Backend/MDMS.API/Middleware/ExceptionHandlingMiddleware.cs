@@ -30,6 +30,33 @@ public sealed class ExceptionHandlingMiddleware
         {
             context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
         }
+        catch (DuplicateEmailException ex)
+        {
+            _logger.LogWarning(ex, "Conflict on {Method} {Path}", context.Request.Method, context.Request.Path);
+            await WriteProblemAsync(
+                context,
+                StatusCodes.Status409Conflict,
+                "Resource conflict",
+                ex.Message);
+        }
+        catch (ForbiddenDomainException ex)
+        {
+            _logger.LogWarning(ex, "Forbidden operation on {Method} {Path}", context.Request.Method, context.Request.Path);
+            await WriteProblemAsync(
+                context,
+                StatusCodes.Status403Forbidden,
+                "Forbidden",
+                ex.Message);
+        }
+        catch (EntityNotFoundException ex)
+        {
+            _logger.LogWarning(ex, "Resource not found on {Method} {Path}", context.Request.Method, context.Request.Path);
+            await WriteProblemAsync(
+                context,
+                StatusCodes.Status404NotFound,
+                "Resource not found",
+                ex.Message);
+        }
         catch (DomainException ex)
         {
             _logger.LogWarning(ex, "Domain rule violation on {Method} {Path}", context.Request.Method, context.Request.Path);

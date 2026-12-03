@@ -38,6 +38,17 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     IQueryable<UserNotificationPreference> IApplicationDbContext.UserNotificationPreferences =>
         UserNotificationPreferences.AsNoTracking();
 
+    public void AddEntity<TEntity>(TEntity entity) where TEntity : class =>
+        Set<TEntity>().Add(entity);
+
+    public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class
+    {
+        if (Entry(entity).State == EntityState.Detached)
+        {
+            Set<TEntity>().Update(entity);
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

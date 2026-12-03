@@ -17,5 +17,7 @@ public interface IApplicationDbContext
     IQueryable<EnterpriseSettings> EnterpriseSettings { get; }
     IQueryable<UserNotificationPreference> UserNotificationPreferences { get; }
 
+    void AddEntity<TEntity>(TEntity entity) where TEntity : class;
+    void UpdateEntity<TEntity>(TEntity entity) where TEntity : class;
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

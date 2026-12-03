@@ -11,13 +11,16 @@ namespace MDMS.API.Controllers;
 public sealed class CustomersController : ApiControllerBase
 {
     private readonly ICustomerReadService _customerReadService;
+    private readonly ICustomerWriteService _customerWriteService;
     private readonly ILogger<CustomersController> _logger;
 
     public CustomersController(
         ICustomerReadService customerReadService,
+        ICustomerWriteService customerWriteService,
         ILogger<CustomersController> logger)
     {
         _customerReadService = customerReadService;
+        _customerWriteService = customerWriteService;
         _logger = logger;
     }
 
@@ -85,5 +88,57 @@ public sealed class CustomersController : ApiControllerBase
         }
 
         return Ok(customer);
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(CustomerDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateCustomer(
+        [FromBody] CreateCustomerRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var created = await _customerWriteService.CreateCustomerAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(GetCustomerById), new { id = created.Id }, created);
+    }
+
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(typeof(CustomerDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateCustomer(
+        Guid id,
+        [FromBody] UpdateCustomerRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty)
+        {
+            return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        }
+
+        var updated = await _customerWriteService.UpdateCustomerAsync(id, request, cancellationToken);
+        return Ok(updated);
+    }
+
+    [HttpPatch("{id:guid}/status")]
+    [ProducesResponseType(typeof(CustomerDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetCustomerStatus(
+        Guid id,
+        [FromBody] SetCustomerStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty)
+        {
+            return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        }
+
+        var updated = await _customerWriteService.SetCustomerStatusAsync(id, request, cancellationToken);
+        return Ok(updated);
     }
 }

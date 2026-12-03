@@ -18,6 +18,7 @@ public static class DependencyInjection
     {
         services.AddScoped<IZoneReadService, ZoneReadService>();
         services.AddScoped<ICustomerReadService, CustomerReadService>();
+        services.AddScoped<ICustomerWriteService, CustomerWriteService>();
         services.AddScoped<IMeterReadService, MeterReadService>();
         services.AddScoped<IBillReadService, BillReadService>();
         services.AddScoped<IAlertReadService, AlertReadService>();

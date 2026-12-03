@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Text.Json.Serialization;
 using MDMS.API.Middleware;
+using MDMS.API.Services;
 using MDMS.Application;
+using MDMS.Application.Common.Interfaces;
 using MDMS.Infrastructure;
 using MDMS.Infrastructure.Persistence.Seed;
 
@@ -9,6 +11,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
 
 builder.Services.AddProblemDetails(options =>
 {
