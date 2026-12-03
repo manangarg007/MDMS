@@ -19,5 +19,9 @@ public interface IApplicationDbContext
     IQueryable<PasswordResetToken> PasswordResetTokens { get; }
     IQueryable<MailMessage> MailMessages { get; }
 
+    void AddEntity<TEntity>(TEntity entity) where TEntity : class;
+    void UpdateEntity<TEntity>(TEntity entity) where TEntity : class;
+    void RemoveEntity<TEntity>(TEntity entity) where TEntity : class;
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

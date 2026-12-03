@@ -83,6 +83,10 @@ public sealed class DashboardReadServiceTests
         public IQueryable<PasswordResetToken> PasswordResetTokens => Empty<PasswordResetToken>();
         public IQueryable<MailMessage> MailMessages => Empty<MailMessage>();
 
+        public void AddEntity<TEntity>(TEntity entity) where TEntity : class { }
+        public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class { }
+        public void RemoveEntity<TEntity>(TEntity entity) where TEntity : class { }
+
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(0);
 

@@ -44,6 +44,26 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     IQueryable<MailMessage> IApplicationDbContext.MailMessages =>
         MailMessages.AsNoTracking();
 
+    public void AddEntity<TEntity>(TEntity entity) where TEntity : class =>
+        Set<TEntity>().Add(entity);
+
+    public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class
+    {
+        if (Entry(entity).State == EntityState.Detached)
+        {
+            Set<TEntity>().Update(entity);
+        }
+    }
+
+    public void RemoveEntity<TEntity>(TEntity entity) where TEntity : class
+    {
+        if (Entry(entity).State == EntityState.Detached)
+        {
+            Set<TEntity>().Attach(entity);
+        }
+        Set<TEntity>().Remove(entity);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
