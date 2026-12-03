@@ -68,7 +68,10 @@ public sealed class ControllerGuardsTests
     {
         var ownZoneId = Guid.NewGuid();
         var meterService = new CapturingMeterReadService();
-        var controller = new MetersController(meterService, Microsoft.Extensions.Logging.Abstractions.NullLogger<MetersController>.Instance);
+        var controller = new MetersController(
+            meterService,
+            new StubMeterService(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<MetersController>.Instance);
         AttachPrincipal(controller, Guid.NewGuid(), UserRole.ZoneAdmin, ownZoneId, requireAuthForReads: true);
 
         var result = await controller.GetMeters(zoneId: null);
@@ -179,5 +182,17 @@ public sealed class ControllerGuardsTests
     {
         public Task<PagedResult<AuditLogDto>> GetAuditLogsAsync(AuditLogQueryParams query, CancellationToken cancellationToken = default) =>
             Task.FromResult(new PagedResult<AuditLogDto>([], 0, query.Page, query.PageSize));
+    }
+
+    private sealed class StubMeterService : IMeterService
+    {
+        public Task<MeterDto> CreateMeterAsync(CreateMeterRequest request, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public Task<MeterDto> UpdateMeterAsync(Guid id, UpdateMeterRequest request, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public Task<MeterDto> SetMeterStatusAsync(Guid id, SetMeterStatusRequest request, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }
