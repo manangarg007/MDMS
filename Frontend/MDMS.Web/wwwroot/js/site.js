@@ -35,6 +35,21 @@
     const sidebar = document.getElementById("appSidebar");
     const sidebarToggle = document.getElementById("sidebarToggle");
     const backdrop = document.getElementById("sidebarBackdrop");
+    const sidebarCollapsedKey = "mdms-sidebar-collapsed";
+    const isMobileNavigation = () => window.matchMedia("(max-width: 767.98px)").matches;
+
+    const setDesktopSidebarCollapsed = (isCollapsed, persist = true) => {
+        if (!sidebar || !sidebarToggle) return;
+        document.body.classList.toggle("sidebar-collapsed", isCollapsed);
+        sidebarToggle.setAttribute("aria-expanded", String(!isCollapsed));
+        sidebarToggle.setAttribute("aria-label", isCollapsed ? "Expand navigation" : "Collapse navigation");
+        sidebarToggle.title = isCollapsed ? "Expand navigation" : "Collapse navigation";
+        if (persist) {
+            try {
+                localStorage.setItem(sidebarCollapsedKey, String(isCollapsed));
+            } catch { }
+        }
+    };
 
     const setSidebarOpen = (isOpen) => {
         if (!sidebar || !sidebarToggle || !backdrop) return;
@@ -46,18 +61,43 @@
     };
 
     sidebarToggle?.addEventListener("click", () => {
-        setSidebarOpen(sidebarToggle.getAttribute("aria-expanded") !== "true");
+        if (isMobileNavigation()) {
+            setSidebarOpen(sidebarToggle.getAttribute("aria-expanded") !== "true");
+            return;
+        }
+
+        setDesktopSidebarCollapsed(!document.body.classList.contains("sidebar-collapsed"));
     });
     backdrop?.addEventListener("click", () => setSidebarOpen(false));
     sidebar?.querySelectorAll("a").forEach((link) => {
-        link.addEventListener("click", () => setSidebarOpen(false));
+        link.addEventListener("click", () => {
+            if (isMobileNavigation()) setSidebarOpen(false);
+        });
     });
     document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") setSidebarOpen(false);
+        if (event.key === "Escape" && isMobileNavigation()) setSidebarOpen(false);
     });
     window.addEventListener("resize", () => {
-        if (window.innerWidth >= 768) setSidebarOpen(false);
+        if (isMobileNavigation()) {
+            setSidebarOpen(false);
+        } else {
+            setSidebarOpen(false);
+            setDesktopSidebarCollapsed(document.body.classList.contains("sidebar-collapsed"), false);
+        }
     });
+
+    if (sidebar && sidebarToggle) {
+        let initiallyCollapsed = false;
+        try {
+            initiallyCollapsed = localStorage.getItem(sidebarCollapsedKey) === "true";
+        } catch { }
+
+        if (isMobileNavigation()) {
+            setSidebarOpen(false);
+        } else {
+            setDesktopSidebarCollapsed(initiallyCollapsed, false);
+        }
+    }
 
     const pageLoading = document.querySelector("[data-page-loading]");
     if (pageLoading instanceof HTMLElement) {
