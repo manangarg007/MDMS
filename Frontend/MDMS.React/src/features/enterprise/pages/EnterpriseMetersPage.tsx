@@ -167,7 +167,7 @@ export default function EnterpriseMetersPage() {
       label: 'Zone',
       placeholder: 'All zones',
       options: zones.map((zone) => ({
-        label: `${zone.name} (${zone.id})`,
+        label: zone.name,
         value: zone.id,
       })),
     }),

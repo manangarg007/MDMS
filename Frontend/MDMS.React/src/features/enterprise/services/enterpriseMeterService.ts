@@ -1,34 +1,37 @@
 import http from '../../../services/http';
+import {
+  getMeterById as fetchBackendMeterById,
+  getMeters as fetchBackendMeters,
+  mapBackendMeterToMeter,
+  toBackendMeterStatus,
+  toBackendTariffCategory,
+} from '../../../services/api/metersApi';
 import type { JsonServerPage } from '../../../services/tableQuery';
-import { fetchJsonServerPage } from '../../../services/tableQuery';
-import type { Alert, Meter } from '../../../shared/types';
-import type { EnterpriseMetersQuery, UpdateEnterpriseMeterInput } from '../types';
+import type { Meter } from '../../../shared/types';
+import type {
+  EnterpriseMetersQuery,
+  UpdateEnterpriseMeterInput,
+} from '../types';
+import { getEnterpriseAlertsPage } from './enterpriseAlertService';
 
-const METER_SEARCH_FIELDS = ['id', 'meterNumber', 'ownerName', 'zoneName', 'address'];
 const TAMPER_ALERT_SEARCH = 'tamper';
-const MAX_TAMPER_ROWS = 1000;
+const MAX_ENTERPRISE_TAMPER_ROWS = 100;
 
-async function getTamperedEnterpriseMetersPage(
+async function getTamperedMetersPage(
   query: EnterpriseMetersQuery,
   signal?: AbortSignal,
 ): Promise<JsonServerPage<Meter>> {
   const [metersPage, alertsPage] = await Promise.all([
-    getEnterpriseMetersPage({ ...query, page: 1, limit: MAX_TAMPER_ROWS, status: undefined }, signal),
-    fetchJsonServerPage<Alert>(
-      '/alerts',
-      {
-        page: 1,
-        limit: MAX_TAMPER_ROWS,
-        search: TAMPER_ALERT_SEARCH,
-        filters: { zoneId: query.zoneId },
-      },
-      signal,
-      { searchFields: ['title', 'message'] },
-    ),
+    getEnterpriseMetersPage({ ...query, page: 1, limit: MAX_ENTERPRISE_TAMPER_ROWS, status: undefined }, signal),
+    getEnterpriseAlertsPage({
+      zoneId: query.zoneId,
+      page: 1,
+      limit: MAX_ENTERPRISE_TAMPER_ROWS,
+      search: TAMPER_ALERT_SEARCH,
+    }, signal),
   ]);
-
   const tamperedMeterIds = new Set(
-    alertsPage.data.flatMap((alert) => (alert.meterId ? [alert.meterId] : [])),
+    alertsPage.data.flatMap((alert) => alert.meterId ? [alert.meterId] : []),
   );
   const matches = metersPage.data.filter((meter) => tamperedMeterIds.has(meter.id));
   const page = Math.max(1, Math.trunc(query.page ?? 1));
@@ -42,44 +45,42 @@ async function getTamperedEnterpriseMetersPage(
 }
 
 export async function getEnterpriseMetersPage(
-  query: EnterpriseMetersQuery = {},
+  query: EnterpriseMetersQuery,
   signal?: AbortSignal,
 ): Promise<JsonServerPage<Meter>> {
   if (query.status === 'tampered') {
-    return getTamperedEnterpriseMetersPage(query, signal);
+    return getTamperedMetersPage(query, signal);
   }
 
-  const status = query.status === 'inactive' ? 'deactivated' : query.status;
-
-  return fetchJsonServerPage<Meter>(
-    '/meters',
+  const result = await fetchBackendMeters(
     {
+      zoneId: query.zoneId,
       page: query.page ?? 1,
-      limit: query.limit ?? 10,
+      pageSize: query.limit ?? 10,
       sortBy: query.sortBy,
-      sortOrder: query.sortOrder,
+      sortDirection: query.sortOrder,
       search: query.search,
-      filters: {
-        zoneId: query.zoneId,
-        status,
-        tariffCategory: query.tariffCategory,
-      },
+      status: toBackendMeterStatus(query.status),
+      tariffCategory: toBackendTariffCategory(query.tariffCategory),
     },
     signal,
-    {
-      searchFields: METER_SEARCH_FIELDS,
-    },
   );
+
+  return {
+    data: result.items.map(mapBackendMeterToMeter),
+    total: result.totalCount,
+  };
 }
 
 export async function getEnterpriseMeterById(
   meterId: string,
   signal?: AbortSignal,
 ): Promise<Meter> {
-  const response = await http.get<Meter>(`/meters/${encodeURIComponent(meterId)}`, {
-    signal,
-  });
-  return response.data;
+  const dto = await fetchBackendMeterById(meterId, signal);
+  if (!dto) {
+    throw new Error(`Meter '${meterId}' was not found.`);
+  }
+  return mapBackendMeterToMeter(dto);
 }
 
 export async function updateEnterpriseMeter(

@@ -7,6 +7,7 @@ export type ZoneStatus = 'active' | 'deactivated';
  */
 export interface Zone {
   id: string;
+  code?: string;
   name: string;
   location: string;
   latitude?: number;

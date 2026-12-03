@@ -41,31 +41,6 @@ export interface UseServerTableResult<T> extends ServerTableState {
   setFilter: (field: string, value: FilterValue) => void;
 }
 
-async function fetchApiPage<T>(
-  url: string,
-  query: ServerTableState,
-  signal: AbortSignal,
-): Promise<{ data: T[]; total: number }> {
-  const params: Record<string, string | number | boolean | undefined> = {
-    page: query.page,
-    pageSize: query.pageSize,
-    search: query.search || undefined,
-    sortBy: query.sortField || undefined,
-    sortDirection: query.sortOrder,
-    ...query.filters,
-  };
-
-  const response = await backendHttp.get<PagedResultDto<T>>(url, {
-    params,
-    signal,
-  });
-
-  return {
-    data: response.data.items,
-    total: response.data.totalCount,
-  };
-}
-
 function parsePositiveInteger(value: string | null, fallback: number): number {
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
@@ -108,7 +83,7 @@ export function useServerTable<T>(resource: string, options: ServerTableOptions 
   const [state, setState] = useState<ServerTableState>(() => readState(options));
   const [debouncedSearch, setDebouncedSearch] = useState(state.search);
   const [data, setData] = useState<T[]>([]);
-  const [total, setTotal] = state(0);
+  const [total, setTotal] = useState(0);
   const scopeKey = JSON.stringify(options.scope ?? {});
   const scope = useMemo(() => JSON.parse(scopeKey) as Record<string, JsonServerQueryValue>, [scopeKey]);
 

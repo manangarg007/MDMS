@@ -316,7 +316,7 @@ export default function ZoneDashboardPage() {
       <section className="space-y-6">
         <PageHeader
           title="Zone Dashboard"
-          subtitle={`Zone ${zoneId} operations overview`}
+          subtitle={`${user?.zoneName ?? 'Zone'} operations overview`}
           actions={
             <button
               type="button"
@@ -354,12 +354,12 @@ export default function ZoneDashboardPage() {
       {/* ── header ── */}
       <PageHeader
         title={`${zone.name} Zone Dashboard`}
-        subtitle={`${zone.location} (${zone.pincode}) · Admin: ${zone.adminName ?? zone.adminId}`}
+        subtitle={`${zone.location} (${zone.pincode})${zone.adminName ? ` · Admin: ${zone.adminName}` : ''}`}
         className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]"
         metadataBadge={
           <div className="flex items-center gap-2">
             <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--text-secondary)]">
-              {zone.id}
+              {zone.code ?? zone.name}
             </span>
             <StatusBadge status={zone.status} />
           </div>

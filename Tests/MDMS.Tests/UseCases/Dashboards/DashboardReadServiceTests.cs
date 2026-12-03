@@ -87,10 +87,6 @@ public sealed class DashboardReadServiceTests
         public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class { }
         public void RemoveEntity<TEntity>(TEntity entity) where TEntity : class { }
 
-        public void AddEntity<TEntity>(TEntity entity) where TEntity : class { }
-        public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class { }
-        public void RemoveEntity<TEntity>(TEntity entity) where TEntity : class { }
-
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(0);
 
         private static IQueryable<T> Empty<T>() => Array.Empty<T>().AsQueryable();

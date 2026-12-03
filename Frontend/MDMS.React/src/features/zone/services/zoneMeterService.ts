@@ -1,6 +1,14 @@
 import http from '../../../services/http';
+import {
+  getMeterById as fetchBackendMeterById,
+  getMeterReadings as fetchBackendMeterReadings,
+  getMeters as fetchBackendMeters,
+  mapBackendMeterReadingToMeterReading,
+  mapBackendMeterToMeter,
+  toBackendMeterStatus,
+  toBackendTariffCategory,
+} from '../../../services/api/metersApi';
 import type { JsonServerPage } from '../../../services/tableQuery';
-import { fetchJsonServerPage } from '../../../services/tableQuery';
 import type { Meter, MeterReading, MeterStatus } from '../../../shared/types';
 import type {
   CreateZoneMeterInput,
@@ -9,9 +17,8 @@ import type {
 } from '../types';
 import { getZoneAlertsPage } from './zoneAlertService';
 
-const METER_SEARCH_FIELDS = ['id', 'meterNumber', 'ownerName', 'address'];
 const TAMPER_ALERT_SEARCH = 'tamper';
-const MAX_ZONE_TAMPER_ROWS = 1000;
+const MAX_ZONE_TAMPER_ROWS = 100;
 
 async function getTamperedMetersPage(
   query: ZoneMetersQuery,
@@ -48,37 +55,35 @@ export async function getZoneMetersPage(
     return getTamperedMetersPage(query, signal);
   }
 
-  const status = query.status === 'inactive' ? 'deactivated' : query.status;
-
-  return fetchJsonServerPage<Meter>(
-    '/meters',
+  const result = await fetchBackendMeters(
     {
+      zoneId: query.zoneId,
       page: query.page ?? 1,
-      limit: query.limit ?? 10,
+      pageSize: query.limit ?? 10,
       sortBy: query.sortBy,
-      sortOrder: query.sortOrder,
+      sortDirection: query.sortOrder,
       search: query.search,
-      filters: {
-        zoneId: query.zoneId,
-        status,
-        tariffCategory: query.tariffCategory,
-      },
+      status: toBackendMeterStatus(query.status),
+      tariffCategory: toBackendTariffCategory(query.tariffCategory),
     },
     signal,
-    {
-      searchFields: METER_SEARCH_FIELDS,
-    },
   );
+
+  return {
+    data: result.items.map(mapBackendMeterToMeter),
+    total: result.totalCount,
+  };
 }
 
 export async function getZoneMeterById(
   meterId: string,
   signal?: AbortSignal,
 ): Promise<Meter> {
-  const response = await http.get<Meter>(`/meters/${encodeURIComponent(meterId)}`, {
-    signal,
-  });
-  return response.data;
+  const dto = await fetchBackendMeterById(meterId, signal);
+  if (!dto) {
+    throw new Error(`Meter '${meterId}' was not found.`);
+  }
+  return mapBackendMeterToMeter(dto);
 }
 
 export async function getZoneMeterReadings(
@@ -86,24 +91,17 @@ export async function getZoneMeterReadings(
   limit = 20,
   signal?: AbortSignal,
 ): Promise<MeterReading[]> {
-  const result = await fetchJsonServerPage<MeterReading>(
-    '/readings',
-    {
-      page: 1,
-      limit,
-      sortBy: 'timestamp',
-      sortOrder: 'desc',
-      filters: { meterId },
-    },
+  const result = await fetchBackendMeterReadings(
+    meterId,
+    { page: 1, pageSize: limit },
     signal,
   );
-  return result.data;
+  return result.items.map(mapBackendMeterReadingToMeterReading);
 }
 
 export async function createMeter(payload: CreateZoneMeterInput): Promise<Meter> {
   const sequence = await http.get<{ value: number }>('/meterIdCounter');
   const existingMeters = await http.get<Array<Pick<Meter, 'id' | 'meterCode' | 'meterNumber'>>>('/meters', {
-    // JSON Server v1 treats unsupported `_select` as a filter, which returns no records.
     params: {},
   });
   const highestVisibleMeterNumber = existingMeters.data.reduce((highest, meter) => {

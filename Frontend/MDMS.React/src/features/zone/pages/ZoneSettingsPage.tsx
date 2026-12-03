@@ -197,7 +197,7 @@ export default function ZoneSettingsPage() {
     <section className="space-y-6">
       <PageHeader
         title="Zone Settings & Configuration"
-        subtitle={`Configure alert thresholds and notification channels for zone ${zoneId}.`}
+        subtitle={`Configure alert thresholds and notification channels for ${user?.zoneName ?? `zone ${zoneId}`}.`}
         actions={(
           <>
             <button

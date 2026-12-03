@@ -97,7 +97,7 @@ function createInfoContent(zone: ZoneComparisonItem): HTMLElement {
   content.className = 'space-y-1 p-1 text-sm';
 
   const heading = document.createElement('strong');
-  heading.textContent = `${zone.zoneName} (${zone.zoneId})`;
+  heading.textContent = zone.zoneName;
   content.append(heading);
 
   for (const detail of [

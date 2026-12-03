@@ -292,8 +292,8 @@ export default function EnterpriseZonesPage() {
 
   const confirmMessage = pendingAction
     ? pendingAction.kind === 'activate'
-      ? `Activate "${pendingAction.zone.name}" (${pendingAction.zone.id}) so its operations resume?`
-      : `Deactivate "${pendingAction.zone.name}" (${pendingAction.zone.id})?`
+      ? `Activate "${pendingAction.zone.name}" so its operations resume?`
+      : `Deactivate "${pendingAction.zone.name}"?`
     : '';
 
   return (
@@ -329,7 +329,7 @@ export default function EnterpriseZonesPage() {
         title={editingZone ? 'Edit Zone' : 'Add Zone'}
         description={
           editingZone
-            ? `Update configuration for ${editingZone.name} (${editingZone.id}).`
+            ? `Update configuration for ${editingZone.name}.`
             : 'Register a new distribution zone and assign a zone administrator.'
         }
         size="lg"

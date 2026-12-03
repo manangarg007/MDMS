@@ -1,6 +1,10 @@
-import http from '../../../services/http';
+import { backendHttp } from '../../../services/http';
+import { getAlerts as fetchBackendAlerts, mapBackendAlertToAlert } from '../../../services/api/alertsApi';
+import type { PagedResultDto } from '../../../services/api/contracts';
+import { getMeters as fetchBackendMeters, mapBackendMeterToMeter } from '../../../services/api/metersApi';
+import { getZones as fetchBackendZones } from '../../../services/api/zonesApi';
 import { buildReadingChartPoints, getMeterReadings } from '../../../services/readingAnalytics';
-import type { Alert, Bill, ChartSeriesPoint, Meter, Zone } from '../../../shared/types';
+import type { Alert, Bill, ChartSeriesPoint, Meter, Zone, ZoneStatus } from '../../../shared/types';
 import type {
   EnterpriseBillingMonthPoint,
   EnterpriseReportOverview,
@@ -8,6 +12,65 @@ import type {
   EnterpriseZoneReportRow,
 } from '../types';
 import { getEnterpriseConsumptionTrend } from './enterpriseDashboardService';
+
+interface BackendReportBillDto {
+  readonly id: string;
+  readonly userId: string;
+  readonly meterId: string;
+  readonly billingMonth: string;
+  readonly units: number;
+  readonly amount: number;
+  readonly generatedDate: string;
+  readonly dueDate: string;
+  readonly paidDate?: string | null;
+  readonly status: string;
+}
+
+async function fetchBackendReportZones(signal?: AbortSignal): Promise<Zone[]> {
+  const page = await fetchBackendZones({ page: 1, pageSize: 100 }, signal);
+  return page.items.map((dto) => ({
+    id: dto.id,
+    name: dto.name,
+    location: dto.location,
+    pincode: dto.pincode,
+    description: dto.description,
+    latitude: dto.latitude ?? 0,
+    longitude: dto.longitude ?? 0,
+    adminId: dto.adminId ?? '',
+    adminName: dto.adminName ?? undefined,
+    totalMeters: dto.totalMeters,
+    status: dto.status.toLowerCase() as ZoneStatus,
+  }));
+}
+
+async function fetchBackendReportMeters(zoneId?: string, signal?: AbortSignal): Promise<Meter[]> {
+  const page = await fetchBackendMeters({ zoneId, page: 1, pageSize: 100 }, signal);
+  return page.items.map(mapBackendMeterToMeter);
+}
+
+async function fetchBackendReportBills(signal?: AbortSignal): Promise<Bill[]> {
+  const res = await backendHttp.get<PagedResultDto<BackendReportBillDto>>('/api/bills', {
+    params: { page: 1, pageSize: 100 },
+    signal,
+  });
+  return res.data.items.map((dto) => ({
+    id: dto.id,
+    userId: dto.userId,
+    meterId: dto.meterId,
+    month: dto.billingMonth,
+    units: dto.units,
+    amount: dto.amount,
+    generatedDate: dto.generatedDate,
+    dueDate: dto.dueDate,
+    paidDate: dto.paidDate ?? undefined,
+    status: dto.status.toLowerCase() as Bill['status'],
+  }));
+}
+
+async function fetchBackendReportAlerts(zoneId?: string, signal?: AbortSignal): Promise<Alert[]> {
+  const page = await fetchBackendAlerts({ zoneId, page: 1, pageSize: 100 }, signal);
+  return page.items.map(mapBackendAlertToAlert);
+}
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -21,12 +84,9 @@ export async function getEnterpriseConsumptionReportTrend(
   const selectedZoneId = query.zoneId && query.zoneId !== 'all' ? query.zoneId : undefined;
 
   if (selectedZoneId) {
-    const metersResponse = await http.get<Meter[]>('/meters', {
-      params: { zoneId: selectedZoneId },
-      signal,
-    });
+    const meters = await fetchBackendReportMeters(selectedZoneId, signal);
     const readings = await getMeterReadings(
-      metersResponse.data.map((meter) => meter.id),
+      meters.map((meter) => meter.id),
       signal,
     );
     return buildReadingChartPoints(readings, range);
@@ -87,20 +147,14 @@ export async function getEnterpriseZoneComparisonReport(
   const range = query.range ?? 'month';
   const selectedZoneId = query.zoneId && query.zoneId !== 'all' ? query.zoneId : undefined;
 
-  const [zonesRes, metersRes, billsRes, alertsRes] = await Promise.all([
-    http.get<Zone[]>('/zones', { signal }),
-    http.get<Meter[]>('/meters', {
-      params: selectedZoneId ? { zoneId: selectedZoneId } : undefined,
-      signal,
-    }),
-    http.get<Bill[]>('/bills', { signal }),
-    http.get<Alert[]>('/alerts', {
-      params: selectedZoneId ? { zoneId: selectedZoneId } : undefined,
-      signal,
-    }),
+  const [zonesList, metersList, billsList, alertsList] = await Promise.all([
+    fetchBackendReportZones(signal),
+    fetchBackendReportMeters(selectedZoneId, signal),
+    fetchBackendReportBills(signal),
+    fetchBackendReportAlerts(selectedZoneId, signal),
   ]);
-  const readings = await getMeterReadings(metersRes.data.map((meter) => meter.id), signal);
-  const meterZone = new Map(metersRes.data.map((meter) => [meter.id, meter.zoneId]));
+  const readings = await getMeterReadings(metersList.map((meter) => meter.id), signal);
+  const meterZone = new Map(metersList.map((meter) => [meter.id, meter.zoneId]));
   const readingsByZone = new Map<string, typeof readings>();
   for (const reading of readings) {
     const zoneId = meterZone.get(reading.meterId);
@@ -111,7 +165,7 @@ export async function getEnterpriseZoneComparisonReport(
   }
 
   const meterToZone = new Map<string, string>();
-  for (const meter of metersRes.data) {
+  for (const meter of metersList) {
     meterToZone.set(meter.id, meter.zoneId);
   }
 
@@ -119,7 +173,7 @@ export async function getEnterpriseZoneComparisonReport(
     string,
     { billed: number; paid: number; outstanding: number }
   >();
-  for (const bill of billsRes.data) {
+  for (const bill of billsList) {
     if (query.month && bill.month !== query.month) continue;
     const zoneId = meterToZone.get(bill.meterId);
     if (!zoneId) continue;
@@ -135,13 +189,13 @@ export async function getEnterpriseZoneComparisonReport(
   }
 
   const zones = selectedZoneId
-    ? zonesRes.data.filter((zone) => zone.id === selectedZoneId)
-    : zonesRes.data;
+    ? zonesList.filter((zone) => zone.id === selectedZoneId)
+    : zonesList;
 
   return zones.map((zone) => {
-    const zoneMeters = metersRes.data.filter((meter) => meter.zoneId === zone.id);
+    const zoneMeters = metersList.filter((meter) => meter.zoneId === zone.id);
     const activeMeters = zoneMeters.filter((meter) => meter.status === 'active').length;
-    const openAlerts = alertsRes.data.filter(
+    const openAlerts = alertsList.filter(
       (alert) => alert.zoneId === zone.id && alert.status !== 'resolved',
     ).length;
     const billing = billingByZone.get(zone.id) ?? { billed: 0, paid: 0, outstanding: 0 };
@@ -168,18 +222,18 @@ export async function getEnterpriseBillingReport(
 ): Promise<EnterpriseBillingMonthPoint[]> {
   const selectedZoneId = query.zoneId && query.zoneId !== 'all' ? query.zoneId : undefined;
 
-  const [billsRes, metersRes] = await Promise.all([
-    http.get<Bill[]>('/bills', { signal }),
+  const [billsList, metersList] = await Promise.all([
+    fetchBackendReportBills(signal),
     selectedZoneId
-      ? http.get<Meter[]>('/meters', { params: { zoneId: selectedZoneId }, signal })
+      ? fetchBackendReportMeters(selectedZoneId, signal)
       : Promise.resolve(null),
   ]);
 
-  const targetMeterIds = metersRes
-    ? new Set(metersRes.data.map((meter) => meter.id))
+  const targetMeterIds = metersList
+    ? new Set(metersList.map((meter) => meter.id))
     : undefined;
 
-  return buildBillingMonthPoints(billsRes.data, targetMeterIds, query.month);
+  return buildBillingMonthPoints(billsList, targetMeterIds, query.month);
 }
 
 export async function getEnterpriseReportOverview(

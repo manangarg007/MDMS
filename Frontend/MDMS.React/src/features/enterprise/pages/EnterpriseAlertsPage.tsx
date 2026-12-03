@@ -183,7 +183,7 @@ export default function EnterpriseAlertsPage() {
       label: 'Zone',
       placeholder: 'All zones',
       options: zones.map((zone) => ({
-        label: `${zone.name} (${zone.id})`,
+        label: zone.name,
         value: zone.id,
       })),
     }),

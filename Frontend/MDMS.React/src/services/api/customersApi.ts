@@ -5,7 +5,6 @@ import type {
   CustomerDto,
   CustomerQueryParams,
   PagedResultDto,
-  SetCustomerStatusRequest,
   UpdateCustomerRequest,
   UserStatus,
 } from "./contracts";

@@ -1,6 +1,8 @@
-import http from '../../../services/http';
-import { buildReadingChartPoints } from '../../../services/readingAnalytics';
-import type { Bill, ChartSeriesPoint, Meter, MeterReading } from '../../../shared/types';
+import { backendHttp } from '../../../services/http';
+import type { PagedResultDto } from '../../../services/api/contracts';
+import { getMeters as fetchBackendMeters, mapBackendMeterToMeter } from '../../../services/api/metersApi';
+import { buildReadingChartPoints, getMeterReadings as fetchAllMeterReadings } from '../../../services/readingAnalytics';
+import type { ChartSeriesPoint, Meter, MeterReading } from '../../../shared/types';
 import type {
   ZoneBillingPoint,
   ZoneBillingSummary,
@@ -86,27 +88,18 @@ async function getZoneMeterReadings(
   meterIds: readonly string[],
   signal?: AbortSignal,
 ): Promise<MeterReading[]> {
-  const uniqueMeterIds = [...new Set(meterIds)];
-  const responses = await Promise.all(
-    uniqueMeterIds.map((meterId) =>
-      http.get<MeterReading[]>('/readings', {
-        params: { meterId, _sort: 'timestamp' },
-        signal,
-      }),
-    ),
-  );
-  return responses.flatMap((response) => response.data);
+  return fetchAllMeterReadings(meterIds, signal);
 }
 
 export async function getZoneMeterOptions(
   zoneId: string,
   signal?: AbortSignal,
 ): Promise<Meter[]> {
-  const response = await http.get<Meter[]>('/meters', {
-    params: { zoneId, _sort: 'meterNumber' },
+  const page = await fetchBackendMeters(
+    { zoneId, pageSize: 100, sortBy: 'meterNumber', sortDirection: 'asc' },
     signal,
-  });
-  return response.data;
+  );
+  return page.items.map(mapBackendMeterToMeter);
 }
 
 export async function getZoneUsageTrend(
@@ -177,6 +170,14 @@ export async function getZoneReportSummary(
   };
 }
 
+interface BackendReportBillDto {
+  readonly id: string;
+  readonly meterId: string;
+  readonly billingMonth: string;
+  readonly amount: number;
+  readonly status: string;
+}
+
 export async function getZoneBillingSummary(
   query: ZoneReportQuery,
   signal?: AbortSignal,
@@ -188,8 +189,8 @@ export async function getZoneBillingSummary(
     : meters;
   const billsByMeter = await Promise.all(
     targetMeters.map((meter) =>
-      http.get<Bill[]>('/bills', {
-        params: { meterId: meter.id },
+      backendHttp.get<PagedResultDto<BackendReportBillDto>>('/api/bills', {
+        params: { meterId: meter.id, pageSize: 100 },
         signal,
       }),
     ),
@@ -203,12 +204,13 @@ export async function getZoneBillingSummary(
   let outstandingAmount = 0;
 
   for (const response of billsByMeter) {
-    for (const bill of response.data) {
-      if (fromMonth && bill.month < fromMonth) continue;
-      if (toMonth && bill.month > toMonth) continue;
+    for (const bill of response.data.items) {
+      const month = bill.billingMonth;
+      if (fromMonth && month < fromMonth) continue;
+      if (toMonth && month > toMonth) continue;
 
-      const point = monthly.get(bill.month) ?? {
-        label: new Date(`${bill.month}-01T00:00:00.000Z`).toLocaleDateString('en-IN', {
+      const point = monthly.get(month) ?? {
+        label: new Date(`${month}-01T00:00:00.000Z`).toLocaleDateString('en-IN', {
           month: 'short',
           year: '2-digit',
           timeZone: 'UTC',
@@ -217,14 +219,15 @@ export async function getZoneBillingSummary(
         paidAmount: 0,
         outstandingAmount: 0,
       };
+      const isPaid = bill.status.toLowerCase() === 'paid';
       point.billedAmount += bill.amount;
-      if (bill.status === 'paid') point.paidAmount += bill.amount;
+      if (isPaid) point.paidAmount += bill.amount;
       else point.outstandingAmount += bill.amount;
-      monthly.set(bill.month, point);
+      monthly.set(month, point);
 
       billCount += 1;
       billedAmount += bill.amount;
-      if (bill.status === 'paid') paidAmount += bill.amount;
+      if (isPaid) paidAmount += bill.amount;
       else outstandingAmount += bill.amount;
     }
   }

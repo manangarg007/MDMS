@@ -1,35 +1,136 @@
-import http from '../../../services/http';
+import http, { backendHttp } from '../../../services/http';
+import type { PagedResultDto } from '../../../services/api/contracts';
 import type { JsonServerPage } from '../../../services/tableQuery';
-import { fetchJsonServerPage } from '../../../services/tableQuery';
-import type { User } from '../../../shared/types';
+import type { User, UserRole, UserStatus } from '../../../shared/types';
 import type { EnterpriseUsersQuery, UpdateEnterpriseUserInput } from '../types';
 
-const USER_SEARCH_FIELDS = ['id', 'name', 'email', 'phone', 'zoneName'];
+interface BackendUserDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly email: string;
+  readonly phone: string | null;
+  readonly role: string;
+  readonly status: string;
+  readonly zoneId: string | null;
+  readonly zoneName: string | null;
+  readonly meterCount: number;
+  readonly createdAtUtc: string;
+  readonly deactivatedAtUtc: string | null;
+}
+
+interface BackendEnterpriseDashboardDto {
+  readonly userBreakdown: {
+    readonly year: number;
+    readonly activeUsers: number;
+    readonly deactivatedUsers: number;
+  };
+}
+
+function mapRole(role: string): UserRole {
+  switch (role.toLowerCase()) {
+    case 'zoneadmin': return 'zone';
+    case 'enterpriseadmin': return 'enterprise';
+    default: return 'end-user';
+  }
+}
+
+function toBackendRole(role?: string): string | undefined {
+  if (!role) return undefined;
+  switch (role.toLowerCase()) {
+    case 'end-user': return 'EndUser';
+    case 'zone-admin':
+    case 'zone': return 'ZoneAdmin';
+    case 'enterprise-admin':
+    case 'enterprise': return 'EnterpriseAdmin';
+    default: return role;
+  }
+}
+
+function mapUser(dto: BackendUserDto): User {
+  return {
+    id: dto.id,
+    name: dto.name,
+    email: dto.email,
+    phone: dto.phone ?? undefined,
+    role: mapRole(dto.role),
+    zoneId: dto.zoneId ?? undefined,
+    zoneName: dto.zoneName ?? undefined,
+    meterCount: dto.meterCount,
+    status: dto.status.toLowerCase() as UserStatus,
+    createdAt: dto.createdAtUtc,
+    deactivatedAt: dto.deactivatedAtUtc,
+  };
+}
 
 export async function getEnterpriseUsersPage(
   query: EnterpriseUsersQuery = {},
   signal?: AbortSignal,
 ): Promise<JsonServerPage<User>> {
-  return fetchJsonServerPage<User>(
-    '/users',
-    {
+  const status = query.status
+    ? (query.status.toLowerCase() === 'deactivated' ? 'Deactivated' : 'Active')
+    : undefined;
+
+  if (query.roleGroup === 'admins') {
+    const [zoneAdmins, enterpriseAdmins] = await Promise.all([
+      backendHttp.get<PagedResultDto<BackendUserDto>>('/api/users', {
+        params: {
+          role: 'ZoneAdmin',
+          zoneId: query.zoneId || undefined,
+          status,
+          search: query.search || undefined,
+          page: 1,
+          pageSize: 100,
+          sortBy: query.sortBy,
+          sortDirection: query.sortOrder,
+        },
+        signal,
+      }),
+      backendHttp.get<PagedResultDto<BackendUserDto>>('/api/users', {
+        params: {
+          role: 'EnterpriseAdmin',
+          zoneId: query.zoneId || undefined,
+          status,
+          search: query.search || undefined,
+          page: 1,
+          pageSize: 100,
+          sortBy: query.sortBy,
+          sortDirection: query.sortOrder,
+        },
+        signal,
+      }),
+    ]);
+
+    const combined = [
+      ...zoneAdmins.data.items.map(mapUser),
+      ...enterpriseAdmins.data.items.map(mapUser),
+    ];
+    const page = Math.max(1, Math.trunc(query.page ?? 1));
+    const limit = Math.max(1, Math.trunc(query.limit ?? 10));
+    return {
+      data: combined.slice((page - 1) * limit, page * limit),
+      total: zoneAdmins.data.totalCount + enterpriseAdmins.data.totalCount,
+    };
+  }
+
+  const response = await backendHttp.get<PagedResultDto<BackendUserDto>>('/api/users', {
+    params: {
+      role: query.roleGroup === 'consumers' ? 'EndUser' : toBackendRole(query.role),
+      zoneId: query.zoneId || undefined,
+      status,
+      search: query.search || undefined,
       page: query.page ?? 1,
-      limit: query.limit ?? 10,
+      pageSize: query.limit ?? 10,
       sortBy: query.sortBy,
-      sortOrder: query.sortOrder,
-      search: query.search,
-      filters: {
-        role: query.roleGroup === 'consumers' ? 'end-user' : query.roleGroup === 'admins' ? undefined : query.role,
-        zoneId: query.zoneId,
-        status: query.status,
-      },
+      sortDirection: query.sortOrder,
     },
     signal,
-    {
-      searchFields: USER_SEARCH_FIELDS,
-      where: query.roleGroup === 'admins' ? { role: { ne: 'end-user' } } : undefined,
-    },
-  );
+  });
+
+  return {
+    data: response.data.items.map(mapUser),
+    total: response.data.totalCount,
+  };
 }
 
 export interface EnterpriseUserStatusCounts {
@@ -41,20 +142,14 @@ export async function getEnterpriseUserStatusCounts(
   year: number,
   signal?: AbortSignal,
 ): Promise<EnterpriseUserStatusCounts> {
-  const response = await http.get<User[]>('/users', {
+  const response = await backendHttp.get<BackendEnterpriseDashboardDto>('/api/dashboard/enterprise', {
+    params: { year },
     signal,
   });
-  const counts: EnterpriseUserStatusCounts = { active: 0, deactivated: 0 };
-  for (const user of response.data) {
-    const createdYear = user.createdAt ? new Date(user.createdAt).getUTCFullYear() : undefined;
-    const deactivatedYear = user.deactivatedAt
-      ? new Date(user.deactivatedAt).getUTCFullYear()
-      : createdYear;
-
-    if (user.status === 'active' && createdYear === year) counts.active += 1;
-    if (user.status === 'deactivated' && deactivatedYear === year) counts.deactivated += 1;
-  }
-  return counts;
+  return {
+    active: response.data.userBreakdown.activeUsers,
+    deactivated: response.data.userBreakdown.deactivatedUsers,
+  };
 }
 
 export async function getEnterpriseUserById(

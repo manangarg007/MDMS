@@ -446,7 +446,7 @@ export default function EnterpriseReportsPage() {
             <option value="all">All zones</option>
             {zones.map((zone) => (
               <option key={zone.id} value={zone.id}>
-                {zone.name} ({zone.id})
+                {zone.name}
               </option>
             ))}
           </select>
@@ -528,7 +528,7 @@ export default function EnterpriseReportsPage() {
                   {overview.zoneRows.map((row) => (
                     <tr key={row.zoneId}>
                       <td className="py-3 pr-4 font-medium text-[var(--text-primary)]">
-                        {row.zoneName} ({row.zoneId})
+                        {row.zoneName}
                       </td>
                       <td className="py-3 pr-4">
                         <StatusBadge
@@ -648,7 +648,7 @@ export default function EnterpriseReportsPage() {
                   {overview.zoneRows.map((row) => (
                     <tr key={row.zoneId}>
                       <td className="py-3 pr-4 font-medium text-[var(--text-primary)]">
-                        {row.zoneName} ({row.zoneId})
+                        {row.zoneName}
                       </td>
                       <td className="py-3 pr-4">
                         <StatusBadge

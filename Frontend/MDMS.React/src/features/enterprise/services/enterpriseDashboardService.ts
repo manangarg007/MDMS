@@ -1,6 +1,9 @@
-import http from '../../../services/http';
+import { backendHttp } from '../../../services/http';
+import { getAlerts as fetchBackendAlerts, mapBackendAlertToAlert } from '../../../services/api/alertsApi';
+import type { PagedResultDto } from '../../../services/api/contracts';
+import { getMeters as fetchBackendMeters, mapBackendMeterToMeter } from '../../../services/api/metersApi';
+import { getZones as fetchBackendZones } from '../../../services/api/zonesApi';
 import { buildReadingChartPoints, getMeterReadings } from '../../../services/readingAnalytics';
-import { fetchJsonServerPage } from '../../../services/tableQuery';
 import { REFERENCE_DATE } from '../../../shared/config/demo';
 import { sumReadingsByZone } from '../../../shared/utils/chartGrouping';
 import type {
@@ -10,8 +13,11 @@ import type {
   Meter,
   TimeRange,
   User,
+  UserRole,
+  UserStatus,
   Zone,
-} from "../../../shared/types";
+  ZoneStatus,
+} from '../../../shared/types';
 import type {
   ZoneConsumptionPeriod,
   ZoneConsumptionTotal,
@@ -20,7 +26,34 @@ import type {
   EnterpriseDashboardOverview,
   EnterpriseKpiSummary,
   ZoneComparisonItem,
-} from "../types";
+} from '../types';
+
+interface BackendUserDto {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+  readonly phone: string | null;
+  readonly role: string;
+  readonly status: string;
+  readonly zoneId: string | null;
+  readonly zoneName: string | null;
+  readonly meterCount: number;
+  readonly createdAtUtc: string;
+  readonly deactivatedAtUtc: string | null;
+}
+
+interface BackendBillDto {
+  readonly id: string;
+  readonly userId: string;
+  readonly meterId: string;
+  readonly billingMonth: string;
+  readonly units: number;
+  readonly amount: number;
+  readonly generatedDate: string;
+  readonly dueDate: string;
+  readonly paidDate?: string | null;
+  readonly status: string;
+}
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -28,7 +61,81 @@ function round2(value: number): number {
 
 function isTamperAlert(alert: Alert): boolean {
   const haystack = `${alert.title} ${alert.message}`.toLowerCase();
-  return haystack.includes("tamper");
+  return haystack.includes('tamper');
+}
+
+function mapRole(role: string): UserRole {
+  switch (role.toLowerCase()) {
+    case 'zoneadmin': return 'zone';
+    case 'enterpriseadmin': return 'enterprise';
+    default: return 'end-user';
+  }
+}
+
+async function fetchAllBackendZones(signal?: AbortSignal): Promise<Zone[]> {
+  const page = await fetchBackendZones({ page: 1, pageSize: 100 }, signal);
+  return page.items.map((dto) => ({
+    id: dto.id,
+    name: dto.name,
+    location: dto.location,
+    pincode: dto.pincode,
+    description: dto.description,
+    latitude: dto.latitude ?? 0,
+    longitude: dto.longitude ?? 0,
+    adminId: dto.adminId ?? '',
+    adminName: dto.adminName ?? undefined,
+    totalMeters: dto.totalMeters,
+    status: dto.status.toLowerCase() as ZoneStatus,
+  }));
+}
+
+async function fetchAllBackendMeters(signal?: AbortSignal): Promise<Meter[]> {
+  const page = await fetchBackendMeters({ page: 1, pageSize: 100 }, signal);
+  return page.items.map(mapBackendMeterToMeter);
+}
+
+async function fetchAllBackendUsers(signal?: AbortSignal): Promise<User[]> {
+  const res = await backendHttp.get<PagedResultDto<BackendUserDto>>('/api/users', {
+    params: { page: 1, pageSize: 100 },
+    signal,
+  });
+  return res.data.items.map((dto) => ({
+    id: dto.id,
+    name: dto.name,
+    email: dto.email,
+    phone: dto.phone ?? undefined,
+    role: mapRole(dto.role),
+    zoneId: dto.zoneId ?? undefined,
+    zoneName: dto.zoneName ?? undefined,
+    meterCount: dto.meterCount,
+    status: dto.status.toLowerCase() as UserStatus,
+    createdAt: dto.createdAtUtc,
+    deactivatedAt: dto.deactivatedAtUtc,
+  }));
+}
+
+async function fetchAllBackendAlerts(signal?: AbortSignal): Promise<Alert[]> {
+  const page = await fetchBackendAlerts({ page: 1, pageSize: 100 }, signal);
+  return page.items.map(mapBackendAlertToAlert);
+}
+
+async function fetchAllBackendBills(signal?: AbortSignal): Promise<Bill[]> {
+  const res = await backendHttp.get<PagedResultDto<BackendBillDto>>('/api/bills', {
+    params: { page: 1, pageSize: 100 },
+    signal,
+  });
+  return res.data.items.map((dto) => ({
+    id: dto.id,
+    userId: dto.userId,
+    meterId: dto.meterId,
+    month: dto.billingMonth,
+    units: dto.units,
+    amount: dto.amount,
+    generatedDate: dto.generatedDate,
+    dueDate: dto.dueDate,
+    paidDate: dto.paidDate ?? undefined,
+    status: dto.status.toLowerCase() as Bill['status'],
+  }));
 }
 
 function computeMonthlyRevenue(bills: Bill[]): {
@@ -54,7 +161,7 @@ function computeMonthlyRevenue(bills: Bill[]): {
   for (const bill of bills) {
     if (bill.month !== latestMonth) continue;
     monthlyRevenue += bill.amount;
-    if (bill.status === "paid") {
+    if (bill.status === 'paid') {
       paidRevenue += bill.amount;
     } else {
       outstandingRevenue += bill.amount;
@@ -69,12 +176,12 @@ function computeMonthlyRevenue(bills: Bill[]): {
 }
 
 export async function getEnterpriseConsumptionTrend(
-  range: TimeRange = "month",
+  range: TimeRange = 'month',
   signal?: AbortSignal,
 ): Promise<ChartSeriesPoint[]> {
-  const metersResponse = await http.get<Meter[]>('/meters', { signal });
+  const meters = await fetchAllBackendMeters(signal);
   const readings = await getMeterReadings(
-    metersResponse.data.map((meter) => meter.id),
+    meters.map((meter) => meter.id),
     signal,
   );
   return buildReadingChartPoints(readings, range);
@@ -83,39 +190,33 @@ export async function getEnterpriseConsumptionTrend(
 export async function getEnterpriseKpiSummary(
   signal?: AbortSignal,
 ): Promise<EnterpriseKpiSummary> {
-  const [zonesRes, metersRes, usersRes, alertsRes, billsRes, monthTrend] =
+  const [zones, meters, users, alerts, bills, monthTrend] =
     await Promise.all([
-      http.get<Zone[]>("/zones", { signal }),
-      http.get<Meter[]>("/meters", { signal }),
-      http.get<User[]>("/users", { signal }),
-      http.get<Alert[]>("/alerts", { signal }),
-      http.get<Bill[]>("/bills", { signal }),
-      getEnterpriseConsumptionTrend("month", signal),
+      fetchAllBackendZones(signal),
+      fetchAllBackendMeters(signal),
+      fetchAllBackendUsers(signal),
+      fetchAllBackendAlerts(signal),
+      fetchAllBackendBills(signal),
+      getEnterpriseConsumptionTrend('month', signal),
     ]);
-
-  const zones = zonesRes.data;
-  const meters = metersRes.data;
-  const users = usersRes.data;
-  const alerts = alertsRes.data;
-  const bills = billsRes.data;
 
   let activeZones = 0;
   for (const zone of zones) {
-    if (zone.status === "active") activeZones += 1;
+    if (zone.status === 'active') activeZones += 1;
   }
 
   let activeMeters = 0;
   let inactiveMeters = 0;
   let maintenanceMeters = 0;
   for (const meter of meters) {
-    if (meter.status === "active") activeMeters += 1;
-    else if (meter.status === "deactivated") inactiveMeters += 1;
-    else if (meter.status === "maintenance") maintenanceMeters += 1;
+    if (meter.status === 'active') activeMeters += 1;
+    else if (meter.status === 'deactivated') inactiveMeters += 1;
+    else if (meter.status === 'maintenance') maintenanceMeters += 1;
   }
 
   let activeUsers = 0;
   for (const user of users) {
-    if (user.status === "active") activeUsers += 1;
+    if (user.status === 'active') activeUsers += 1;
   }
 
   const tamperedMeterIds = new Set<string>();
@@ -124,16 +225,16 @@ export async function getEnterpriseKpiSummary(
   let pendingAlerts = 0;
 
   for (const alert of alerts) {
-    if (alert.status !== "resolved") {
+    if (alert.status !== 'resolved') {
       openAlerts += 1;
-      if (alert.severity === "critical") {
+      if (alert.severity === 'critical') {
         criticalAlerts += 1;
       }
       if (alert.meterId && isTamperAlert(alert)) {
         tamperedMeterIds.add(alert.meterId);
       }
     }
-    if (alert.status === "pending") {
+    if (alert.status === 'pending') {
       pendingAlerts += 1;
     }
   }
@@ -170,17 +271,17 @@ export async function getEnterpriseKpiSummary(
 }
 
 export async function getEnterpriseZoneComparison(
-  range: TimeRange = "month",
+  range: TimeRange = 'month',
   signal?: AbortSignal,
 ): Promise<ZoneComparisonItem[]> {
-  const [zonesRes, metersRes, usersRes, alertsRes] = await Promise.all([
-    http.get<Zone[]>("/zones", { signal }),
-    http.get<Meter[]>("/meters", { signal }),
-    http.get<User[]>("/users", { signal }),
-    http.get<Alert[]>("/alerts", { signal }),
+  const [zones, meters, users, alerts] = await Promise.all([
+    fetchAllBackendZones(signal),
+    fetchAllBackendMeters(signal),
+    fetchAllBackendUsers(signal),
+    fetchAllBackendAlerts(signal),
   ]);
-  const readings = await getMeterReadings(metersRes.data.map((meter) => meter.id), signal);
-  const meterZone = new Map(metersRes.data.map((meter) => [meter.id, meter.zoneId]));
+  const readings = await getMeterReadings(meters.map((meter) => meter.id), signal);
+  const meterZone = new Map(meters.map((meter) => [meter.id, meter.zoneId]));
   const readingsByZone = new Map<string, typeof readings>();
   for (const reading of readings) {
     const zoneId = meterZone.get(reading.meterId);
@@ -190,16 +291,16 @@ export async function getEnterpriseZoneComparison(
     readingsByZone.set(zoneId, zoneReadings);
   }
 
-  return zonesRes.data.map((zone) => {
-    const zoneMeters = metersRes.data.filter(
+  return zones.map((zone) => {
+    const zoneMeters = meters.filter(
       (meter) => meter.zoneId === zone.id,
     );
     const activeMeters = zoneMeters.filter(
-      (meter) => meter.status === "active",
+      (meter) => meter.status === 'active',
     ).length;
-    const zoneUsers = usersRes.data.filter((user) => user.zoneId === zone.id);
-    const zoneAlerts = alertsRes.data.filter(
-      (alert) => alert.zoneId === zone.id && alert.status !== "resolved",
+    const zoneUsers = users.filter((user) => user.zoneId === zone.id);
+    const zoneAlerts = alerts.filter(
+      (alert) => alert.zoneId === zone.id && alert.status !== 'resolved',
     );
     const tamperedMeterIds = new Set(
       zoneAlerts
@@ -231,26 +332,26 @@ export async function getEnterpriseZoneComparison(
 export async function getEnterpriseZoneConsumptionHeatmap(
   signal?: AbortSignal,
 ): Promise<Record<ZoneConsumptionPeriod, ZoneConsumptionTotal[]>> {
-  const [zonesResponse, metersResponse] = await Promise.all([
-    http.get<Zone[]>('/zones', { signal }),
-    http.get<Meter[]>('/meters', { signal }),
+  const [zones, meters] = await Promise.all([
+    fetchAllBackendZones(signal),
+    fetchAllBackendMeters(signal),
   ]);
   const readings = await getMeterReadings(
-    metersResponse.data.map((meter) => meter.id),
+    meters.map((meter) => meter.id),
     signal,
   );
 
   return {
     month: sumReadingsByZone(
-      zonesResponse.data,
-      metersResponse.data,
+      zones,
+      meters,
       readings,
       'month',
       REFERENCE_DATE,
     ),
     year: sumReadingsByZone(
-      zonesResponse.data,
-      metersResponse.data,
+      zones,
+      meters,
       readings,
       'year',
       REFERENCE_DATE,
@@ -259,7 +360,7 @@ export async function getEnterpriseZoneConsumptionHeatmap(
 }
 
 export async function getEnterpriseDashboardOverview(
-  range: TimeRange = "month",
+  range: TimeRange = 'month',
   signal?: AbortSignal,
 ): Promise<EnterpriseDashboardOverview> {
   const [kpis, consumptionTrend, zoneComparison, criticalAlertsPage] =
@@ -267,14 +368,13 @@ export async function getEnterpriseDashboardOverview(
       getEnterpriseKpiSummary(signal),
       getEnterpriseConsumptionTrend(range, signal),
       getEnterpriseZoneComparison(range, signal),
-      fetchJsonServerPage<Alert>(
-        "/alerts",
+      fetchBackendAlerts(
         {
           page: 1,
-          limit: 5,
-          sortBy: "createdAt",
-          sortOrder: "desc",
-          filters: { severity: "critical" },
+          pageSize: 5,
+          sortBy: 'createdAtUtc',
+          sortDirection: 'desc',
+          severity: 'Critical',
         },
         signal,
       ),
@@ -284,6 +384,6 @@ export async function getEnterpriseDashboardOverview(
     kpis,
     consumptionTrend,
     zoneComparison,
-    recentCriticalAlerts: criticalAlertsPage.data,
+    recentCriticalAlerts: criticalAlertsPage.items.map(mapBackendAlertToAlert),
   };
 }

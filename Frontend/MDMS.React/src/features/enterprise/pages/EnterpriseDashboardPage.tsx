@@ -334,7 +334,7 @@ function ZoneConsumptionHeatMap({
                 role="tooltip"
                 className="pointer-events-none absolute bottom-[calc(100%+0.5rem)] left-1/2 z-10 w-max max-w-56 -translate-x-1/2 rounded-md bg-[var(--text-primary)] px-3 py-2 text-xs font-medium text-[var(--bg-surface)] opacity-0 shadow-[var(--shadow-md)] transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
               >
-                {zone.zoneName} ({zone.zoneId}):{" "}
+                {zone.zoneName}:{" "}
                 {formatExactKwh(zone.consumptionKwh)}
               </div>
             </div>

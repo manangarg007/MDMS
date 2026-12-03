@@ -1,5 +1,6 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.DTOs;
+using MDMS.Domain.Common;
 using MDMS.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
@@ -57,7 +58,7 @@ public sealed class SettingsController : ApiControllerBase
         var authError = EnsureReadAuthorized();
         if (authError is not null) return authError;
 
-        var settings = await _service.GetEnterpriseSettingsAsync(cancellationToken);
+        var settings = await _readService.GetEnterpriseSettingsAsync(cancellationToken);
         return settings is null ? NotFoundProblem("Enterprise settings were not found.") : Ok(settings);
     }
 

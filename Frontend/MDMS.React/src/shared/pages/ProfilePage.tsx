@@ -314,7 +314,7 @@ function SecurityFormSection({ userId }: { userId: string }) {
   );
 }
 
-function ZoneNotificationsFormSection({ zoneId }: { zoneId: string }) {
+function ZoneNotificationsFormSection({ zoneId, zoneName }: { zoneId: string; zoneName?: string }) {
   const { showToast } = useToast();
   const [settings, setSettings] = useState<ZoneSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -376,7 +376,7 @@ function ZoneNotificationsFormSection({ zoneId }: { zoneId: string }) {
     <section className="max-w-xl space-y-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
       <div>
         <h2 className="text-base font-semibold text-[var(--text-primary)]">Zone notification preferences</h2>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">These channels follow the zone settings for {zoneId}.</p>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">These channels follow the zone settings for {zoneName ?? zoneId}.</p>
       </div>
       <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div>
@@ -616,7 +616,7 @@ export default function ProfilePage() {
         user ? <SecurityFormSection userId={user.id} /> : <p role="status">Loading profile…</p>
       ) : role === 'zone' ? (
         user ? (
-          <ZoneNotificationsFormSection zoneId={user.zoneId ?? DEMO_ZONE_ID} />
+          <ZoneNotificationsFormSection zoneId={user.zoneId ?? DEMO_ZONE_ID} zoneName={user.zoneName} />
         ) : loading ? (
           <p role="status" className="text-sm text-slate-500 dark:text-slate-400">Loading zone profile…</p>
         ) : (

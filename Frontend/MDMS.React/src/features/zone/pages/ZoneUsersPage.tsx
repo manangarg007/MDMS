@@ -8,12 +8,10 @@ import {
   Modal,
   PageHeader,
   StatusBadge,
-  useToast,
 } from '../../../shared/components';
 import type { DataTableServerConfig } from '../../../shared/components';
 import type { TableColumn, TableRowAction } from '../../../shared/types';
 import type { JsonServerTableQuery } from '../../../services/tableQuery';
-import type { UserStatus } from '../../../shared/types';
 import { useAuth } from '../../auth/AuthContext';
 import { useServerTable } from '../../../shared/hooks/useServerTable';
 import { useFormSubmit } from '../../../shared/hooks/useFormSubmit';
@@ -97,7 +95,6 @@ function toApiStatus(status: 'active' | 'deactivated'): CustomerStatus {
 
 export default function ZoneUsersPage() {
   const { user } = useAuth();
-  const { showToast } = useToast();
   const zoneId = user?.zoneId ?? '';
 
   // --- Form state ---
@@ -341,7 +338,7 @@ export default function ZoneUsersPage() {
     <section className="space-y-6">
       <PageHeader
         title="Zone User Management"
-        subtitle={`Manage customers assigned to zone ${zoneId}.`}
+        subtitle={`Manage customers assigned to ${user?.zoneName ?? `zone ${zoneId}`}.`}
         actions={
           <button
             type="button"
@@ -527,7 +524,7 @@ export default function ZoneUsersPage() {
           if (!isCreating) setIsAddOpen(false);
         }}
         title="Add Customer"
-        description={`Create a new customer in zone ${zoneId} and send their login credentials email.`}
+        description={`Create a new customer in ${user?.zoneName ?? `zone ${zoneId}`} and send their login credentials email.`}
         size="md"
         footer={(
           <>
@@ -592,7 +589,7 @@ export default function ZoneUsersPage() {
           if (!isUpdating) setIsEditOpen(false);
         }}
         title="Edit Customer"
-        description={`Edit customer details for zone ${zoneId}.`}
+        description={`Edit customer details for ${user?.zoneName ?? `zone ${zoneId}`}.`}
         size="md"
         footer={(
           <>

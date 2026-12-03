@@ -1,6 +1,6 @@
-import http from '../../../services/http';
+import { getMeters } from '../../../services/api/metersApi';
 import { getMeterConsumptionChart } from '../../../services/readingAnalytics';
-import type { Meter, TimeRange } from '../../../shared/types';
+import type { TimeRange } from '../../../shared/types';
 import type { ConsumptionScope, ConsumptionSeries } from '../types/consumption';
 
 export async function getConsumptionSeries(
@@ -9,11 +9,14 @@ export async function getConsumptionSeries(
   range: TimeRange,
   signal?: AbortSignal,
 ): Promise<ConsumptionSeries> {
-  const meterResponse = await http.get<Meter[]>('/meters', {
-    params: scope === 'user' ? { ownerId: scopeId } : scope === 'zone' ? { zoneId: scopeId } : undefined,
+  const meterPage = await getMeters(
+    {
+      ...(scope === 'user' ? { ownerId: scopeId } : scope === 'zone' ? { zoneId: scopeId } : {}),
+      pageSize: 100,
+    },
     signal,
-  });
-  const meterIds = meterResponse.data.map((meter) => meter.id);
+  );
+  const meterIds = meterPage.items.map((meter) => meter.id);
 
   return {
     id: `${scope}-${scopeId}-${range}`,

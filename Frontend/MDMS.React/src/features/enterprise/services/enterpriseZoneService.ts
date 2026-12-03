@@ -1,50 +1,84 @@
-import http from '../../../services/http';
+import http, { backendHttp } from '../../../services/http';
+import { getZoneById as fetchBackendZoneById, getZones as fetchBackendZones } from '../../../services/api/zonesApi';
 import { sendCredentialsEmail } from '../../../services/mailService';
 import type { JsonServerPage } from '../../../services/tableQuery';
-import { fetchJsonServerPage } from '../../../services/tableQuery';
-import type { Alert, Meter, TimeRange, User, Zone, ZoneStatus } from '../../../shared/types';
+import type { ChartSeriesPoint, TimeRange, User, Zone, ZoneStatus } from '../../../shared/types';
 import type {
   CreateEnterpriseZoneInput,
-  EnterpriseConsumptionSeries,
   EnterpriseZoneDetails,
   EnterpriseZonesQuery,
   UpdateEnterpriseZoneInput,
 } from '../types';
 
-const ZONE_SEARCH_FIELDS = ['id', 'name', 'location', 'pincode', 'adminName'];
-
 export async function getEnterpriseZonesPage(
   query: EnterpriseZonesQuery = {},
   signal?: AbortSignal,
 ): Promise<JsonServerPage<Zone>> {
-  return fetchJsonServerPage<Zone>(
-    '/zones',
+  const result = await fetchBackendZones(
     {
       page: query.page ?? 1,
-      limit: query.limit ?? 10,
+      pageSize: query.limit ?? 10,
       sortBy: query.sortBy,
-      sortOrder: query.sortOrder,
+      sortDirection: query.sortOrder,
       search: query.search,
-      filters: {
-        status: query.status,
-        adminId: query.adminId,
-      },
+      status: query.status
+        ? (query.status.toLowerCase() === 'deactivated' ? 'Deactivated' : 'Active')
+        : undefined,
+      adminId: query.adminId,
     },
     signal,
-    {
-      searchFields: ZONE_SEARCH_FIELDS,
-    },
   );
+
+  return {
+    data: result.items.map((dto) => ({
+      id: dto.id,
+      code: dto.code,
+      name: dto.name,
+      location: dto.location,
+      pincode: dto.pincode,
+      description: dto.description,
+      latitude: dto.latitude ?? 0,
+      longitude: dto.longitude ?? 0,
+      adminId: dto.adminId ?? '',
+      adminName: dto.adminName ?? undefined,
+      totalMeters: dto.totalMeters,
+      status: dto.status.toLowerCase() as ZoneStatus,
+    })),
+    total: result.totalCount,
+  };
 }
 
 export async function getEnterpriseZoneById(
   zoneId: string,
   signal?: AbortSignal,
 ): Promise<Zone> {
-  const response = await http.get<Zone>(`/zones/${encodeURIComponent(zoneId)}`, {
-    signal,
-  });
-  return response.data;
+  const dto = await fetchBackendZoneById(zoneId, signal);
+  if (!dto) {
+    throw new Error(`Zone '${zoneId}' was not found.`);
+  }
+  return {
+    id: dto.id,
+    code: dto.code,
+    name: dto.name,
+    location: dto.location,
+    pincode: dto.pincode,
+    description: dto.description,
+    latitude: dto.latitude ?? 0,
+    longitude: dto.longitude ?? 0,
+    adminId: dto.adminId ?? '',
+    adminName: dto.adminName ?? undefined,
+    totalMeters: dto.totalMeters,
+    status: dto.status.toLowerCase() as ZoneStatus,
+  };
+}
+
+function toBackendRange(range: TimeRange): string {
+  switch (range) {
+    case 'day': return 'Day';
+    case 'week': return 'Week';
+    case 'month': return 'Month';
+    case 'year': return 'Year';
+  }
 }
 
 export async function getEnterpriseZoneDetails(
@@ -52,29 +86,52 @@ export async function getEnterpriseZoneDetails(
   range: TimeRange = 'month',
   signal?: AbortSignal,
 ): Promise<EnterpriseZoneDetails> {
-  const [zone, metersRes, usersRes, alertsRes, trendRes] = await Promise.all([
-    getEnterpriseZoneById(zoneId, signal),
-    http.get<Meter[]>('/meters', { params: { zoneId }, signal }),
-    http.get<User[]>('/users', { params: { zoneId }, signal }),
-    http.get<Alert[]>('/alerts', { params: { zoneId }, signal }),
-    http.get<EnterpriseConsumptionSeries[]>('/consumptionSeries', {
-      params: { scope: 'zone', scopeId: zoneId, range },
-      signal,
-    }),
+  const [dto, dashboardRes] = await Promise.all([
+    fetchBackendZoneById(zoneId, signal),
+    backendHttp.get<{ consumptionTrend: readonly ChartSeriesPoint[] }>(
+      `/api/dashboard/zone/${encodeURIComponent(zoneId)}`,
+      { params: { range: toBackendRange(range) }, signal },
+    ),
   ]);
+  if (!dto) {
+    throw new Error(`Zone '${zoneId}' was not found.`);
+  }
 
-  const admin = zone.adminId
-    ? usersRes.data.find((user) => user.id === zone.adminId)
-    : undefined;
+  const zone: Zone = {
+    id: dto.id,
+    code: dto.code,
+    name: dto.name,
+    location: dto.location,
+    pincode: dto.pincode,
+    description: dto.description,
+    latitude: dto.latitude ?? 0,
+    longitude: dto.longitude ?? 0,
+    adminId: dto.adminId ?? '',
+    adminName: dto.adminName ?? undefined,
+    totalMeters: dto.totalMeters,
+    status: dto.status.toLowerCase() as ZoneStatus,
+  };
 
   return {
     zone,
-    metersCount: metersRes.data.length,
-    activeMetersCount: metersRes.data.filter((meter) => meter.status === 'active').length,
-    usersCount: usersRes.data.length,
-    openAlertsCount: alertsRes.data.filter((alert) => alert.status !== 'resolved').length,
-    admin,
-    consumptionTrend: trendRes.data[0]?.points ?? [],
+    metersCount: dto.totalMeters,
+    activeMetersCount: dto.activeMeters,
+    usersCount: dto.customerCount,
+    openAlertsCount: dto.openAlerts,
+    admin: dto.adminId
+      ? {
+          id: dto.adminId,
+          name: dto.adminName ?? 'Zone Admin',
+          email: '',
+          role: 'zone',
+          zoneId: dto.id,
+          zoneName: dto.name,
+          meterCount: 0,
+          status: 'active',
+          createdAt: '',
+        }
+      : undefined,
+    consumptionTrend: [...dashboardRes.data.consumptionTrend],
   };
 }
 

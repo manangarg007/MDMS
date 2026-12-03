@@ -1,10 +1,28 @@
-import http from '../../../services/http';
+import { backendHttp } from '../../../services/http';
+import { getAlerts, mapBackendAlertToAlert } from '../../../services/api/alertsApi';
+import { getMeters } from '../../../services/api/metersApi';
+import { getZoneById as fetchBackendZoneById } from '../../../services/api/zonesApi';
 import { buildReadingChartPoints, getMeterReadings } from '../../../services/readingAnalytics';
-import type { Alert, ChartSeriesPoint, Meter, TimeRange, User, Zone } from '../../../shared/types';
+import type { Alert, ChartSeriesPoint, TimeRange, Zone } from '../../../shared/types';
 import type {
   ZoneDashboardOverview,
   ZoneKpiSummary,
 } from '../types';
+
+interface BackendZoneDashboardDto {
+  readonly zoneId: string;
+  readonly zoneCode: string;
+  readonly zoneName: string;
+  readonly location: string;
+  readonly activeMeters: number;
+  readonly totalMeters: number;
+  readonly customerCount: number;
+  readonly averageUsageKwh: number;
+  readonly currentMonthConsumptionKwh: number;
+  readonly previousMonthConsumptionKwh: number;
+  readonly pendingAlerts: number;
+  readonly consumptionTrend: readonly ChartSeriesPoint[];
+}
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -15,11 +33,34 @@ function isTamperAlert(alert: Alert): boolean {
   return haystack.includes('tamper');
 }
 
+function toBackendRange(range: TimeRange): string {
+  switch (range) {
+    case 'day': return 'Day';
+    case 'week': return 'Week';
+    case 'month': return 'Month';
+    case 'year': return 'Year';
+  }
+}
+
 export async function getZoneById(zoneId: string, signal?: AbortSignal): Promise<Zone> {
-  const response = await http.get<Zone>(`/zones/${encodeURIComponent(zoneId)}`, {
-    signal,
-  });
-  return response.data;
+  const dto = await fetchBackendZoneById(zoneId, signal);
+  if (!dto) {
+    throw new Error(`Zone '${zoneId}' was not found.`);
+  }
+  return {
+    id: dto.id,
+    code: dto.code,
+    name: dto.name,
+    location: dto.location,
+    pincode: dto.pincode,
+    description: dto.description,
+    latitude: dto.latitude ?? 0,
+    longitude: dto.longitude ?? 0,
+    adminId: dto.adminId ?? '',
+    adminName: dto.adminName ?? undefined,
+    totalMeters: dto.totalMeters,
+    status: dto.status.toLowerCase() as Zone['status'],
+  };
 }
 
 export async function getZoneConsumptionTrend(
@@ -27,12 +68,21 @@ export async function getZoneConsumptionTrend(
   range: TimeRange = 'month',
   signal?: AbortSignal,
 ): Promise<ChartSeriesPoint[]> {
-  const meterResponse = await http.get<Meter[]>('/meters', {
-    params: { zoneId },
-    signal,
-  });
+  try {
+    const response = await backendHttp.get<BackendZoneDashboardDto>(
+      `/api/dashboard/zone/${encodeURIComponent(zoneId)}`,
+      { params: { range: toBackendRange(range) }, signal },
+    );
+    if (response.data.consumptionTrend.length > 0) {
+      return [...response.data.consumptionTrend];
+    }
+  } catch {
+    // Fall back to meter readings aggregation if dashboard endpoint returns empty/errors
+  }
+
+  const meterPage = await getMeters({ zoneId, pageSize: 100 }, signal);
   const readings = await getMeterReadings(
-    meterResponse.data.map((meter) => meter.id),
+    meterPage.items.map((meter) => meter.id),
     signal,
   );
   return buildReadingChartPoints(readings, range);
@@ -42,35 +92,28 @@ export async function getZoneKpiSummary(
   zoneId: string,
   signal?: AbortSignal,
 ): Promise<ZoneKpiSummary> {
-  const [metersRes, usersRes, alertsRes, monthTrend, yearTrend] = await Promise.all([
-    http.get<Meter[]>('/meters', {
-      params: { zoneId },
-      signal,
-    }),
-    http.get<User[]>('/users', {
-      params: { zoneId, role: 'end-user' },
-      signal,
-    }),
-    http.get<Alert[]>('/alerts', {
-      params: { zoneId },
-      signal,
-    }),
-    getZoneConsumptionTrend(zoneId, 'month', signal),
-    getZoneConsumptionTrend(zoneId, 'year', signal),
+  const [dashboardRes, metersPage, alertsPage] = await Promise.all([
+    backendHttp.get<BackendZoneDashboardDto>(
+      `/api/dashboard/zone/${encodeURIComponent(zoneId)}`,
+      { params: { range: 'Month' }, signal },
+    ),
+    getMeters({ zoneId, pageSize: 100 }, signal),
+    getAlerts({ zoneId, pageSize: 100 }, signal),
   ]);
 
-  const meters = metersRes.data;
-  const users = usersRes.data;
-  const alerts = alertsRes.data;
+  const dashboard = dashboardRes.data;
+  const meters = metersPage.items;
+  const alerts = alertsPage.items.map(mapBackendAlertToAlert);
 
   let activeMeters = 0;
   let inactiveMeters = 0;
   let maintenanceMeters = 0;
 
   for (const meter of meters) {
-    if (meter.status === 'active') activeMeters += 1;
-    else if (meter.status === 'deactivated') inactiveMeters += 1;
-    else if (meter.status === 'maintenance') maintenanceMeters += 1;
+    const status = meter.status.toLowerCase();
+    if (status === 'active') activeMeters += 1;
+    else if (status === 'deactivated') inactiveMeters += 1;
+    else if (status === 'maintenance') maintenanceMeters += 1;
   }
 
   const tamperedMeterIds = new Set<string>();
@@ -89,28 +132,18 @@ export async function getZoneKpiSummary(
     }
   }
 
-  let monthlyConsumptionKwh = 0;
-  let previousMonthlyConsumptionKwh = 0;
-  for (const point of monthTrend) {
-    monthlyConsumptionKwh += point.value;
-    previousMonthlyConsumptionKwh += point.previousValue ?? 0;
-  }
-  const averageUsageKwh = yearTrend.length
-    ? yearTrend.reduce((sum, point) => sum + point.value, 0) / yearTrend.length
-    : 0;
-
   return {
-    totalMeters: meters.length,
-    activeMeters,
+    totalMeters: dashboard.totalMeters,
+    activeMeters: activeMeters || dashboard.activeMeters,
     inactiveMeters,
     maintenanceMeters,
     tamperedMeters: tamperedMeterIds.size,
-    totalUsers: users.length,
-    monthlyConsumptionKwh: round2(monthlyConsumptionKwh),
-    averageUsageKwh: round2(averageUsageKwh),
-    previousMonthlyConsumptionKwh: round2(previousMonthlyConsumptionKwh),
+    totalUsers: dashboard.customerCount,
+    monthlyConsumptionKwh: round2(dashboard.currentMonthConsumptionKwh),
+    averageUsageKwh: round2(dashboard.averageUsageKwh),
+    previousMonthlyConsumptionKwh: round2(dashboard.previousMonthConsumptionKwh),
     openAlerts,
-    pendingAlerts,
+    pendingAlerts: pendingAlerts || dashboard.pendingAlerts,
   };
 }
 

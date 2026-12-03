@@ -1,13 +1,36 @@
-import http from '../../../services/http';
+import http, { backendHttp } from '../../../services/http';
+import type { PagedResultDto } from '../../../services/api/contracts';
 import type { JsonServerPage } from '../../../services/tableQuery';
-import { fetchJsonServerPage } from '../../../services/tableQuery';
-import type { AuditLog } from '../../../shared/types';
+import type { AuditLog, AuditLogStatus } from '../../../shared/types';
 import type {
   CreateEnterpriseAuditLogInput,
   EnterpriseAuditLogsQuery,
 } from '../types';
 
-const AUDIT_SEARCH_FIELDS = ['id', 'userId', 'userName', 'action', 'resource'];
+interface BackendAuditLogDto {
+  readonly id: string;
+  readonly code: string;
+  readonly timestampUtc: string;
+  readonly userId: string | null;
+  readonly userName: string;
+  readonly action: string;
+  readonly resource: string;
+  readonly resourceId: string | null;
+  readonly status: string;
+  readonly details: string | null;
+}
+
+function mapAuditLog(dto: BackendAuditLogDto): AuditLog {
+  return {
+    id: dto.id,
+    timestamp: dto.timestampUtc,
+    userId: dto.userId ?? '',
+    userName: dto.userName,
+    action: dto.action,
+    resource: dto.resource,
+    status: dto.status.toLowerCase() as AuditLogStatus,
+  };
+}
 
 function toDayStartIso(date?: string): string | undefined {
   const trimmed = date?.trim();
@@ -25,52 +48,28 @@ export async function getEnterpriseAuditLogsPage(
   query: EnterpriseAuditLogsQuery = {},
   signal?: AbortSignal,
 ): Promise<JsonServerPage<AuditLog>> {
-  const fromIso = toDayStartIso(query.from);
-  const toIso = toDayEndIso(query.to);
+  const fromUtc = toDayStartIso(query.from);
+  const toUtc = toDayEndIso(query.to);
 
-  if (fromIso || toIso) {
-    return fetchJsonServerPage<AuditLog>(
-      '/auditLogs',
-      {
-        page: query.page ?? 1,
-        limit: query.limit ?? 10,
-        sortBy: query.sortBy ?? 'timestamp',
-        sortOrder: query.sortOrder ?? 'desc',
-        search: query.search,
-        filters: {
-          userId: query.userId,
-          status: query.status,
-        },
-      },
-      signal,
-      {
-        searchFields: AUDIT_SEARCH_FIELDS,
-        where: {
-          ...(fromIso ? { timestamp: { gte: fromIso } } : {}),
-          ...(toIso ? { timestamp: { ...(fromIso ? { gte: fromIso } : {}), lte: toIso } } : {}),
-        },
-      },
-    );
-  }
-
-  return fetchJsonServerPage<AuditLog>(
-    '/auditLogs',
-    {
+  const response = await backendHttp.get<PagedResultDto<BackendAuditLogDto>>('/api/audit-logs', {
+    params: {
+      userId: query.userId || undefined,
+      status: query.status ? (query.status.toLowerCase() === 'failed' ? 'Failed' : 'Success') : undefined,
+      fromUtc,
+      toUtc,
+      search: query.search || undefined,
       page: query.page ?? 1,
-      limit: query.limit ?? 10,
-      sortBy: query.sortBy ?? 'timestamp',
-      sortOrder: query.sortOrder ?? 'desc',
-      search: query.search,
-      filters: {
-        userId: query.userId,
-        status: query.status,
-      },
+      pageSize: query.limit ?? 10,
+      sortBy: query.sortBy ?? 'timestampUtc',
+      sortDirection: query.sortOrder ?? 'desc',
     },
     signal,
-    {
-      searchFields: AUDIT_SEARCH_FIELDS,
-    },
-  );
+  });
+
+  return {
+    data: response.data.items.map(mapAuditLog),
+    total: response.data.totalCount,
+  };
 }
 
 export async function getEnterpriseAuditLogById(

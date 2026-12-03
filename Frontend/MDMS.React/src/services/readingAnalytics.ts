@@ -1,4 +1,7 @@
-import http from './http';
+import {
+  getMeterReadings as fetchBackendMeterReadings,
+  mapBackendMeterReadingToMeterReading,
+} from './api/metersApi';
 import type { ChartSeriesPoint, MeterReading, TimeRange } from '../shared/types';
 import {
   sumReadingsByDay,
@@ -67,20 +70,23 @@ export function buildReadingChartPoints(
   }));
 }
 
-/** Fetches chart readings for one or more meters using the shared Axios client. */
+/** Fetches chart readings for one or more meters using the .NET Backend API. */
 export async function getMeterReadings(
   meterIds: readonly string[],
   signal?: AbortSignal,
 ): Promise<MeterReading[]> {
-  const uniqueMeterIds = [...new Set(meterIds)];
+  const uniqueMeterIds = [...new Set(meterIds.filter(Boolean))];
   if (uniqueMeterIds.length === 0) return [];
 
-  const response = await http.get<MeterReading[]>('/readings', {
-    params: uniqueMeterIds.length === 1 ? { meterId: uniqueMeterIds[0] } : undefined,
-    signal,
-  });
-  const meterIdSet = new Set(uniqueMeterIds);
-  return response.data.filter((reading) => meterIdSet.has(reading.meterId));
+  const pages = await Promise.all(
+    uniqueMeterIds.map((meterId) =>
+      fetchBackendMeterReadings(meterId, { pageSize: 100 }, signal),
+    ),
+  );
+
+  return pages.flatMap((page) =>
+    page.items.map(mapBackendMeterReadingToMeterReading),
+  );
 }
 
 export async function getMeterConsumptionChart(

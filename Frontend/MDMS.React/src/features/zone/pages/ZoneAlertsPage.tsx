@@ -208,7 +208,7 @@ export default function ZoneAlertsPage() {
     <section className="space-y-6">
       <PageHeader
         title="Zone Alerts & Notifications"
-        subtitle={`Review and update operational alerts for zone ${zoneId}.`}
+        subtitle={`Review and update operational alerts for ${user?.zoneName ?? zoneId}.`}
       />
 
       {actionError && !pendingAction ? (
