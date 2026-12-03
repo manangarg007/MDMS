@@ -5,6 +5,7 @@ import { authenticate } from './services/authService';
 import { AuthContext } from './AuthContext';
 
 const SESSION_STORAGE_KEY = 'mdms_auth_session';
+const TOKEN_STORAGE_KEY = 'mdms_auth_token';
 
 function readSession(): User | null {
   if (typeof window === 'undefined') return null;
@@ -47,11 +48,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string, rememberMe: boolean) => {
-    const authenticatedUser = await authenticate(email, password);
+    const { user: authenticatedUser, accessToken } = await authenticate(email, password);
     const storage = rememberMe ? window.localStorage : window.sessionStorage;
     window.localStorage.removeItem(SESSION_STORAGE_KEY);
     window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
     storage.setItem(SESSION_STORAGE_KEY, JSON.stringify(authenticatedUser));
+    storage.setItem(TOKEN_STORAGE_KEY, accessToken);
     setStoredRole(authenticatedUser.role);
     setUser(authenticatedUser);
     return authenticatedUser;
@@ -60,6 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     window.localStorage.removeItem(SESSION_STORAGE_KEY);
     window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
     setUser(null);
   }, []);
 
