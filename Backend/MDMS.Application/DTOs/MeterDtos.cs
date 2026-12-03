@@ -59,3 +59,32 @@ public sealed record MeterReadingQueryParams(
     DateTimeOffset? ToUtc = null,
     int Page = 1,
     int PageSize = 50);
+
+public sealed record CreateMeterRequest(
+    string MeterNumber,
+    Guid OwnerId,
+    Guid? ZoneId,
+    string Address,
+    DateOnly InstalledDate,
+    TariffCategory TariffCategory = TariffCategory.Residential,
+    decimal LastReading = 0m,
+    MeterStatus Status = MeterStatus.Active);
+
+public sealed record UpdateMeterRequest(
+    string MeterNumber,
+    Guid OwnerId,
+    Guid? ZoneId,
+    string Address,
+    DateOnly InstalledDate,
+    TariffCategory TariffCategory,
+    decimal LastReading);
+
+public sealed record SetMeterStatusRequest(MeterStatus Status);
+
+public sealed record BulkDeactivateMetersRequest(IReadOnlyList<Guid> MeterIds);
+
+public sealed record BulkOperationResultDto(int UpdatedCount, IReadOnlyList<Guid> UpdatedIds);
+
+public sealed record BatchImportMetersRequest(IReadOnlyList<CreateMeterRequest> Items);
+
+public sealed record BatchImportResultDto<T>(int ImportedCount, IReadOnlyList<T> Items);

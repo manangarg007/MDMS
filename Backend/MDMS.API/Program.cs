@@ -5,7 +5,9 @@ using System.Text;
 using System.Text.Json.Serialization;
 using MDMS.API.Middleware;
 using MDMS.API.Security;
+using MDMS.API.Services;
 using MDMS.Application;
+using MDMS.Application.Common.Interfaces;
 using MDMS.Domain.Enums;
 using MDMS.Infrastructure;
 using MDMS.Infrastructure.Persistence.Seed;
@@ -19,6 +21,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
 
 var securityOptions = new SecurityOptions();
 builder.Configuration.GetSection(SecurityOptions.SectionName).Bind(securityOptions);

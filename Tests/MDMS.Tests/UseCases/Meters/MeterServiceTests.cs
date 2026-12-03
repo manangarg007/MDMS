@@ -1,0 +1,238 @@
+using MDMS.Application.Common.Exceptions;
+using MDMS.Application.Common.Interfaces;
+using MDMS.Application.DTOs;
+using MDMS.Application.UseCases.Meters;
+using MDMS.Domain.Common;
+using MDMS.Domain.Entities;
+using MDMS.Domain.Enums;
+
+namespace MDMS.Tests.UseCases.Meters;
+
+public sealed class MeterServiceTests
+{
+    [Fact]
+    public async Task CreateMeterAsync_WhenZoneAdmin_AssignsCallerZoneAndWritesAuditLog()
+    {
+        var zoneId = Guid.NewGuid();
+        var ownerId = Guid.NewGuid();
+        var adminId = Guid.NewGuid();
+        var db = new InMemoryMeterDbContext(
+            [new Zone(zoneId) { Code = "Z01", Name = "Koramangala", Status = ZoneStatus.Active }],
+            [new User(ownerId) { Name = "Aarav", Role = UserRole.EndUser, Status = UserStatus.Active, ZoneId = zoneId }],
+            []);
+
+        var service = new MeterService(
+            db,
+            new InMemoryExecutor(),
+            new TestCurrentUser(true, adminId, "Zone Admin", UserRole.ZoneAdmin, zoneId));
+
+        var created = await service.CreateMeterAsync(new CreateMeterRequest(
+            "MTR-1001",
+            ownerId,
+            ZoneId: null,
+            "12 MG Road",
+            new DateOnly(2026, 12, 1),
+            TariffCategory.Residential,
+            10.5m));
+
+        Assert.Equal("MTR-1001", created.MeterNumber);
+        Assert.Equal(zoneId, created.ZoneId);
+        Assert.Single(db.MeterStore);
+        var audit = Assert.Single(db.AuditLogStore);
+        Assert.Equal("CreateMeter", audit.Action);
+        Assert.Equal(adminId, audit.UserId);
+    }
+
+    [Fact]
+    public async Task CreateMeterAsync_WhenZoneAdminRequestsDifferentZone_ThrowsForbidden()
+    {
+        var ownZoneId = Guid.NewGuid();
+        var otherZoneId = Guid.NewGuid();
+        var db = new InMemoryMeterDbContext([], [], []);
+        var service = new MeterService(
+            db,
+            new InMemoryExecutor(),
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, ownZoneId));
+
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => service.CreateMeterAsync(
+            new CreateMeterRequest("MTR-1002", Guid.NewGuid(), otherZoneId, "Address", new DateOnly(2026, 12, 1))));
+    }
+
+    [Fact]
+    public async Task CreateMeterAsync_WhenOwnerInDifferentZone_ThrowsFieldValidationError()
+    {
+        var zoneA = Guid.NewGuid();
+        var zoneB = Guid.NewGuid();
+        var ownerId = Guid.NewGuid();
+        var db = new InMemoryMeterDbContext(
+            [new Zone(zoneA) { Code = "Z01", Name = "Zone A", Status = ZoneStatus.Active }],
+            [new User(ownerId) { Name = "Customer", Role = UserRole.EndUser, Status = UserStatus.Active, ZoneId = zoneB }],
+            []);
+        var service = new MeterService(
+            db,
+            new InMemoryExecutor(),
+            new TestCurrentUser(true, Guid.NewGuid(), "Enterprise", UserRole.EnterpriseAdmin, null));
+
+        var ex = await Assert.ThrowsAsync<DomainValidationException>(() => service.CreateMeterAsync(
+            new CreateMeterRequest("MTR-1003", ownerId, zoneA, "Address", new DateOnly(2026, 12, 1))));
+
+        Assert.True(ex.Errors.ContainsKey("ownerId"));
+    }
+
+    [Fact]
+    public async Task CreateMeterAsync_WhenDuplicateMeterNumber_ThrowsFieldValidationError()
+    {
+        var zoneId = Guid.NewGuid();
+        var ownerId = Guid.NewGuid();
+        var db = new InMemoryMeterDbContext(
+            [new Zone(zoneId) { Code = "Z01", Name = "Zone A", Status = ZoneStatus.Active }],
+            [new User(ownerId) { Name = "Customer", Role = UserRole.EndUser, Status = UserStatus.Active, ZoneId = zoneId }],
+            [new Meter(Guid.NewGuid()) { Code = "M1", MeterNumber = "MTR-DUP", OwnerId = ownerId, ZoneId = zoneId }]);
+        var service = new MeterService(
+            db,
+            new InMemoryExecutor(),
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId));
+
+        var ex = await Assert.ThrowsAsync<DomainValidationException>(() => service.CreateMeterAsync(
+            new CreateMeterRequest("mtr-dup", ownerId, zoneId, "Address", new DateOnly(2026, 12, 1))));
+
+        Assert.True(ex.Errors.ContainsKey("meterNumber"));
+    }
+
+    [Fact]
+    public async Task SetMeterStatusAsync_UpdatesStatusAndWritesAuditLog()
+    {
+        var zoneId = Guid.NewGuid();
+        var ownerId = Guid.NewGuid();
+        var meterId = Guid.NewGuid();
+        var db = new InMemoryMeterDbContext(
+            [new Zone(zoneId) { Code = "Z01", Name = "Zone A", Status = ZoneStatus.Active }],
+            [new User(ownerId) { Name = "Customer", Role = UserRole.EndUser, Status = UserStatus.Active, ZoneId = zoneId }],
+            [new Meter(meterId) { Code = "M1", MeterNumber = "MTR-200", OwnerId = ownerId, ZoneId = zoneId, Status = MeterStatus.Active }]);
+        var service = new MeterService(
+            db,
+            new InMemoryExecutor(),
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId));
+
+        var updated = await service.SetMeterStatusAsync(meterId, new SetMeterStatusRequest(MeterStatus.Deactivated));
+
+        Assert.Equal(MeterStatus.Deactivated, updated.Status);
+        var audit = Assert.Single(db.AuditLogStore);
+        Assert.Equal("DeactivateMeter", audit.Action);
+    }
+
+    [Fact]
+    public async Task BulkDeactivateAsync_DeactivatesZoneMetersAndBlocksCrossZone()
+    {
+        var zoneA = Guid.NewGuid();
+        var zoneB = Guid.NewGuid();
+        var m1 = new Meter(Guid.NewGuid()) { Code = "M1", MeterNumber = "MTR-1", ZoneId = zoneA, Status = MeterStatus.Active };
+        var m2 = new Meter(Guid.NewGuid()) { Code = "M2", MeterNumber = "MTR-2", ZoneId = zoneA, Status = MeterStatus.Active };
+        var mOther = new Meter(Guid.NewGuid()) { Code = "M3", MeterNumber = "MTR-3", ZoneId = zoneB, Status = MeterStatus.Active };
+        var db = new InMemoryMeterDbContext([], [], [m1, m2, mOther]);
+        var service = new MeterService(
+            db,
+            new InMemoryExecutor(),
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneA));
+
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
+            service.BulkDeactivateAsync(new BulkDeactivateMetersRequest([m1.Id, mOther.Id])));
+
+        var result = await service.BulkDeactivateAsync(new BulkDeactivateMetersRequest([m1.Id, m2.Id]));
+        Assert.Equal(2, result.UpdatedCount);
+        Assert.Equal(MeterStatus.Deactivated, m1.Status);
+        Assert.Equal(MeterStatus.Deactivated, m2.Status);
+    }
+
+    [Fact]
+    public async Task ImportMetersAsync_ValidatesAllRowsBeforeSaving()
+    {
+        var zoneId = Guid.NewGuid();
+        var ownerId = Guid.NewGuid();
+        var db = new InMemoryMeterDbContext(
+            [new Zone(zoneId) { Code = "Z01", Name = "Zone A", Status = ZoneStatus.Active }],
+            [new User(ownerId) { Name = "Customer", Role = UserRole.EndUser, Status = UserStatus.Active, ZoneId = zoneId }],
+            []);
+        var service = new MeterService(
+            db,
+            new InMemoryExecutor(),
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId));
+
+        var invalidBatch = new BatchImportMetersRequest([
+            new CreateMeterRequest("MTR-OK", ownerId, zoneId, "Addr 1", new DateOnly(2026, 12, 1)),
+            new CreateMeterRequest("MTR-OK", ownerId, zoneId, "Addr 2", new DateOnly(2026, 12, 1))
+        ]);
+
+        var ex = await Assert.ThrowsAsync<DomainValidationException>(() => service.ImportMetersAsync(invalidBatch));
+        Assert.True(ex.Errors.ContainsKey("items[1].meterNumber"));
+        Assert.Empty(db.MeterStore);
+
+        var validBatch = new BatchImportMetersRequest([
+            new CreateMeterRequest("MTR-A", ownerId, zoneId, "Addr 1", new DateOnly(2026, 12, 1)),
+            new CreateMeterRequest("MTR-B", ownerId, zoneId, "Addr 2", new DateOnly(2026, 12, 1))
+        ]);
+
+        var imported = await service.ImportMetersAsync(validBatch);
+        Assert.Equal(2, imported.ImportedCount);
+        Assert.Equal(2, db.MeterStore.Count);
+    }
+
+    private sealed record TestCurrentUser(
+        bool IsAuthenticated,
+        Guid? UserId,
+        string UserName,
+        UserRole? Role,
+        Guid? ZoneId) : ICurrentUser;
+
+    private sealed class InMemoryMeterDbContext(
+        List<Zone> zones,
+        List<User> users,
+        List<Meter> meters) : IApplicationDbContext
+    {
+        public List<Zone> ZoneStore { get; } = zones;
+        public List<User> UserStore { get; } = users;
+        public List<Meter> MeterStore { get; } = meters;
+        public List<AuditLog> AuditLogStore { get; } = [];
+
+        public IQueryable<User> Users => UserStore.AsQueryable();
+        public IQueryable<Zone> Zones => ZoneStore.AsQueryable();
+        public IQueryable<Meter> Meters => MeterStore.AsQueryable();
+        public IQueryable<MeterReading> MeterReadings => Array.Empty<MeterReading>().AsQueryable();
+        public IQueryable<Bill> Bills => Array.Empty<Bill>().AsQueryable();
+        public IQueryable<BillDay> BillDays => Array.Empty<BillDay>().AsQueryable();
+        public IQueryable<Alert> Alerts => Array.Empty<Alert>().AsQueryable();
+        public IQueryable<Notification> Notifications => Array.Empty<Notification>().AsQueryable();
+        public IQueryable<AuditLog> AuditLogs => AuditLogStore.AsQueryable();
+        public IQueryable<ZoneSettings> ZoneSettings => Array.Empty<ZoneSettings>().AsQueryable();
+        public IQueryable<EnterpriseSettings> EnterpriseSettings => Array.Empty<EnterpriseSettings>().AsQueryable();
+        public IQueryable<UserNotificationPreference> UserNotificationPreferences =>
+            Array.Empty<UserNotificationPreference>().AsQueryable();
+        public IQueryable<PasswordResetToken> PasswordResetTokens => Array.Empty<PasswordResetToken>().AsQueryable();
+        public IQueryable<MailMessage> MailMessages => Array.Empty<MailMessage>().AsQueryable();
+
+        public void AddEntity<TEntity>(TEntity entity) where TEntity : class
+        {
+            if (entity is Meter meter) MeterStore.Add(meter);
+            else if (entity is AuditLog log) AuditLogStore.Add(log);
+        }
+
+        public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class { }
+        public void RemoveEntity<TEntity>(TEntity entity) where TEntity : class { }
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(1);
+    }
+
+    private sealed class InMemoryExecutor : IAsyncQueryableExecutor
+    {
+        public Task<int> CountAsync<T>(IQueryable<T> query, CancellationToken cancellationToken = default) =>
+            Task.FromResult(query.Count());
+
+        public Task<List<T>> ToListAsync<T>(IQueryable<T> query, CancellationToken cancellationToken = default) =>
+            Task.FromResult(query.ToList());
+
+        public Task<T?> FirstOrDefaultAsync<T>(IQueryable<T> query, CancellationToken cancellationToken = default) =>
+            Task.FromResult(query.FirstOrDefault());
+
+        public Task<bool> AnyAsync<T>(IQueryable<T> query, CancellationToken cancellationToken = default) =>
+            Task.FromResult(query.Any());
+    }
+}
