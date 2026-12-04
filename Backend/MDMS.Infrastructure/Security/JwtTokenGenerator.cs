@@ -25,7 +25,7 @@ public sealed class JwtTokenGenerator : IJwtTokenGenerator
                 "Jwt:SecretKey must be configured and at least 32 bytes long.");
         }
 
-        var expiryMinutes = _options.ExpiryMinutes > 0 ? _options.ExpiryMinutes : 480;
+        var expiryMinutes = _options.ExpiryMinutes > 0 ? _options.ExpiryMinutes : JwtOptions.DefaultExpiryMinutes;
         var now = DateTimeOffset.UtcNow;
         var expiresAtUtc = now.AddMinutes(expiryMinutes);
 

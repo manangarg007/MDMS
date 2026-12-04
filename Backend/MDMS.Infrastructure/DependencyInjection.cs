@@ -38,7 +38,7 @@ public static class DependencyInjection
             SecretKey = jwtSection[nameof(JwtOptions.SecretKey)] ?? string.Empty,
             Issuer = jwtSection[nameof(JwtOptions.Issuer)] ?? "MDMS.API",
             Audience = jwtSection[nameof(JwtOptions.Audience)] ?? "MDMS.Client",
-            ExpiryMinutes = int.TryParse(jwtSection[nameof(JwtOptions.ExpiryMinutes)], out var exp) ? exp : 480
+            ExpiryMinutes = int.TryParse(jwtSection[nameof(JwtOptions.ExpiryMinutes)], out var exp) ? exp : JwtOptions.DefaultExpiryMinutes
         };
         services.AddSingleton(Options.Create(jwtOptions));
 
