@@ -84,3 +84,15 @@ export function setMeterStatus(
     { signal },
   );
 }
+
+interface BulkDeactivateMetersResult {
+  readonly deactivatedCount: number;
+  readonly skippedCount: number;
+}
+
+export function bulkDeactivateMeters(meterIds: readonly string[]): Promise<BulkDeactivateMetersResult> {
+  return postJson<BulkDeactivateMetersResult, { meterIds: readonly string[] }>(
+    "/api/meters/bulk-deactivate",
+    { meterIds },
+  );
+}

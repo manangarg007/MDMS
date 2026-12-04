@@ -291,13 +291,12 @@ public sealed class MetersController : ApiControllerBase
         return Ok(updated);
     }
 
-    [Authorize(Policy = "ZoneOrEnterprise")]
+    [Authorize(Roles = nameof(UserRole.ZoneAdmin))]
     [HttpPost("bulk-deactivate")]
     [ProducesResponseType(typeof(BulkOperationResultDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> BulkDeactivateMeters(
         [FromBody] BulkDeactivateMetersRequest request,
         CancellationToken cancellationToken = default)

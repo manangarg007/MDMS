@@ -201,61 +201,52 @@ public sealed class MeterService : IMeterService
         BulkDeactivateMetersRequest request,
         CancellationToken cancellationToken = default)
     {
-        EnsureCanManageMeters();
+        if (!_currentUser.IsAuthenticated || _currentUser.Role != UserRole.ZoneAdmin ||
+            _currentUser.ZoneId is not Guid zoneId || zoneId == Guid.Empty)
+        {
+            throw new ForbiddenAccessException("A zone administrator assigned to a zone is required.");
+        }
 
-        var ids = (request.MeterIds ?? [])
-            .Where(id => id != Guid.Empty)
-            .Distinct()
-            .ToList();
-
-        if (ids.Count == 0)
+        var ids = (request.MeterIds ?? []).Distinct().ToArray();
+        if (ids.Length == 0 || ids.Contains(Guid.Empty))
         {
             throw new DomainValidationException(
-                "At least one meter ID is required.",
+                "Invalid meter IDs.",
                 new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
                 {
-                    ["meterIds"] = ["Select at least one meter to deactivate."]
+                    ["meterIds"] = ["Provide at least one meter ID. IDs must be non-empty GUIDs."]
                 });
         }
 
         var meters = await _executor.ToListAsync(
-            _db.Meters.Where(m => ids.Contains(m.Id)),
+            _db.Meters.Where(m => m.ZoneId == zoneId && ids.Contains(m.Id)),
             cancellationToken);
 
-        if (meters.Count != ids.Count)
+        if (meters.Count != ids.Length)
         {
-            var foundIds = meters.Select(m => m.Id).ToHashSet();
-            var missing = ids.First(id => !foundIds.Contains(id));
-            throw new ResourceNotFoundException($"Meter '{missing}' was not found.");
-        }
-
-        foreach (var meter in meters)
-        {
-            EnsureZoneAccessForExistingMeter(meter);
+            throw new ForbiddenAccessException("Every meter must exist in your assigned zone.");
         }
 
         var updatedIds = new List<Guid>();
-        foreach (var meter in meters)
+        foreach (var meter in meters.Where(m => m.Status != MeterStatus.Deactivated))
         {
-            if (meter.Status != MeterStatus.Deactivated)
-            {
-                meter.Status = MeterStatus.Deactivated;
-                _db.UpdateEntity(meter);
-                updatedIds.Add(meter.Id);
-            }
+            meter.Status = MeterStatus.Deactivated;
+            _db.UpdateEntity(meter);
+            updatedIds.Add(meter.Id);
+            _db.AddEntity(AuditLogFactory.Create(
+                _currentUser,
+                "DeactivateMeter",
+                "Meter",
+                meter.Code,
+                $"Changed meter {meter.MeterNumber} status to Deactivated through bulk deactivation."));
         }
 
-        var auditLog = AuditLogFactory.Create(
-            _currentUser,
-            "BulkDeactivateMeters",
-            "Meter",
-            updatedIds.Count.ToString(),
-            $"Bulk deactivated {updatedIds.Count} meter(s) (requested {ids.Count}).");
+        if (updatedIds.Count > 0)
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
 
-        _db.AddEntity(auditLog);
-        await _db.SaveChangesAsync(cancellationToken);
-
-        return new BulkOperationResultDto(updatedIds.Count, updatedIds);
+        return new BulkOperationResultDto(updatedIds.Count, updatedIds, meters.Count - updatedIds.Count);
     }
 
     public async Task<BatchImportResultDto<MeterDto>> ImportMetersAsync(

@@ -128,8 +128,9 @@ public sealed class MeterServiceTests
         var zoneB = Guid.NewGuid();
         var m1 = new Meter(Guid.NewGuid()) { Code = "M1", MeterNumber = "MTR-1", ZoneId = zoneA, Status = MeterStatus.Active };
         var m2 = new Meter(Guid.NewGuid()) { Code = "M2", MeterNumber = "MTR-2", ZoneId = zoneA, Status = MeterStatus.Active };
+        var inactive = new Meter(Guid.NewGuid()) { Code = "M4", MeterNumber = "MTR-4", ZoneId = zoneA, Status = MeterStatus.Deactivated };
         var mOther = new Meter(Guid.NewGuid()) { Code = "M3", MeterNumber = "MTR-3", ZoneId = zoneB, Status = MeterStatus.Active };
-        var db = new InMemoryMeterDbContext([], [], [m1, m2, mOther]);
+        var db = new InMemoryMeterDbContext([], [], [m1, m2, mOther, inactive]);
         var service = new MeterService(
             db,
             new InMemoryExecutor(),
@@ -138,10 +139,24 @@ public sealed class MeterServiceTests
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
             service.BulkDeactivateAsync(new BulkDeactivateMetersRequest([m1.Id, mOther.Id])));
 
-        var result = await service.BulkDeactivateAsync(new BulkDeactivateMetersRequest([m1.Id, m2.Id]));
+        Assert.Equal(MeterStatus.Active, m1.Status);
+        Assert.Empty(db.AuditLogs);
+
+        var request = new BulkDeactivateMetersRequest([m1.Id, m2.Id, inactive.Id, m1.Id]);
+        var result = await service.BulkDeactivateAsync(request);
         Assert.Equal(2, result.UpdatedCount);
+        Assert.Equal(2, result.DeactivatedCount);
+        Assert.Equal(1, result.SkippedCount);
         Assert.Equal(MeterStatus.Deactivated, m1.Status);
         Assert.Equal(MeterStatus.Deactivated, m2.Status);
+        Assert.Equal(MeterStatus.Active, mOther.Status);
+        Assert.Equal(new[] { "M1", "M2" }, db.AuditLogs.OrderBy(log => log.ResourceId).Select(log => log.ResourceId));
+        Assert.All(db.AuditLogs, log => Assert.Equal("DeactivateMeter", log.Action));
+
+        var retry = await service.BulkDeactivateAsync(request);
+        Assert.Equal(0, retry.DeactivatedCount);
+        Assert.Equal(3, retry.SkippedCount);
+        Assert.Equal(2, db.AuditLogs.Count());
     }
 
     [Fact]
