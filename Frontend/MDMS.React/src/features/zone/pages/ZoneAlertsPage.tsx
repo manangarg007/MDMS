@@ -10,6 +10,7 @@ import type {
   DataTableFilter,
 } from '../../../shared/components';
 import { useAuth } from '../../auth/AuthContext';
+import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
 import { loadZoneAlertsPage, setAlertStatus, type AlertTableRow } from '../../../services/api/alertsApi';
 import { useServerTable } from '../../../shared/hooks/useServerTable';
 import type {
@@ -85,7 +86,7 @@ const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
 export default function ZoneAlertsPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
-  const zoneId = user?.zoneId ?? '';
+  const zoneName = useZoneDisplayName(user?.zoneId, user?.zoneName);
   const table = useServerTable(loadZoneAlertsPage, { sortField: 'createdAtUtc', sortOrder: 'desc' });
   const [pendingAction, setPendingAction] = useState<PendingAlertAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -136,7 +137,7 @@ export default function ZoneAlertsPage() {
     <section className="space-y-6">
       <PageHeader
         title="Zone Alerts & Notifications"
-        subtitle={`Review and update operational alerts for zone ${zoneId}.`}
+        subtitle={`Review and update operational alerts for ${zoneName ?? 'your zone'}.`}
       />
 
       {actionError && !pendingAction ? (
