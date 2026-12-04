@@ -23,4 +23,5 @@ public sealed record AuditLogQueryParams(
     int PageSize = 15,
     string? Search = null,
     string? SortBy = null,
-    string SortDirection = "desc");
+    string SortDirection = "desc",
+    string? Resource = null);

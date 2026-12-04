@@ -26,6 +26,7 @@ import { useToast } from '../../../shared/components/toast/useToast';
 import { numberRange, required } from '../../../shared/utils/validators';
 import { ApiClientError } from '../../../services/http';
 import { useAuth } from '../../auth/AuthContext';
+import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
 import {
   meterService,
 } from '../services';
@@ -123,6 +124,7 @@ export default function ZoneMetersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user: sessionUser } = useAuth();
+  const zoneName = useZoneDisplayName(sessionUser?.zoneId, sessionUser?.zoneName);
   const sessionReady = sessionUser?.role === 'zone' && Boolean(sessionUser.zoneId);
   const zoneId = sessionUser?.role === 'zone' && sessionUser.zoneId
     ? sessionUser.zoneId
@@ -380,7 +382,7 @@ export default function ZoneMetersPage() {
     <section className="space-y-6">
       <PageHeader
         title="Zone Meter Management"
-        subtitle={`Manage meters assigned to ${sessionUser?.zoneName ?? zoneId}.`}
+        subtitle={`Manage meters assigned to ${zoneName ?? 'your zone'}.`}
         actions={(
           <button
             type="button"
@@ -420,7 +422,7 @@ export default function ZoneMetersPage() {
         isOpen={isFormOpen || autoOpenAdd}
         onClose={closeForm}
         title={editingMeter ? 'Edit meter' : 'Add meter'}
-        description={`Meter will be assigned to your zone (${sessionUser?.zoneName ?? zoneId}).`}
+        description={`Meter will be assigned to ${zoneName ?? 'your zone'}.`}
         size="lg"
         footer={(
           <>

@@ -10,6 +10,7 @@ import {
 } from '../../../shared/components';
 import type { ZoneSettings } from '../../../shared/types';
 import { useAuth } from '../../auth/AuthContext';
+import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
 import { getZoneSettings, updateZoneSettings } from '../services';
 import type { UpdateZoneSettingsInput } from '../types';
 
@@ -103,6 +104,7 @@ function numberOrUndefined(value: string): number | undefined {
 export default function ZoneSettingsPage() {
   const { user } = useAuth();
   const zoneId = user?.zoneId ?? '';
+  const zoneName = useZoneDisplayName(zoneId, user?.zoneName);
   const [settings, setSettings] = useState<ZoneSettings | null>(null);
   const [values, setValues] = useState<ZoneSettingsFormValues | null>(null);
   const [errors, setErrors] = useState<ZoneSettingsErrors>({});
@@ -197,7 +199,7 @@ export default function ZoneSettingsPage() {
     <section className="space-y-6">
       <PageHeader
         title="Zone Settings & Configuration"
-        subtitle={`Configure alert thresholds and notification channels for zone ${user?.zoneName ?? zoneId}.`}
+        subtitle={`Configure alert thresholds and notification channels for ${zoneName ?? 'your zone'}.`}
         actions={(
           <>
             <button

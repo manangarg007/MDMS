@@ -1,5 +1,4 @@
-import axios from 'axios';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ConfirmDialog,
@@ -8,32 +7,21 @@ import {
   StatusBadge,
   useToast,
 } from '../../../shared/components';
-import type { DataTableFilter, DataTableServerConfig } from '../../../shared/components';
-import type { JsonServerTableQuery } from '../../../services/tableQuery';
-import type {
-  Alert,
-  AlertSeverity,
-  AlertStatus,
-  TableColumn,
-  TableRowAction,
-  Zone,
-} from '../../../shared/types';
-import {
-  acknowledgeEnterpriseAlert,
-  getEnterpriseAlertsPage,
-  getEnterpriseZonesPage,
-  resolveEnterpriseAlert,
-} from '../services';
+import type { DataTableFilter } from '../../../shared/components';
+import { loadEnterpriseAlertsPage, setAlertStatus, type AlertTableRow } from '../../../services/api/alertsApi';
+import { getZones } from '../../../services/api/zonesApi';
+import type { ZoneDto } from '../../../services/api/contracts';
+import { useServerTable } from '../../../shared/hooks/useServerTable';
+import type { TableColumn, TableRowAction } from '../../../shared/types';
 
-type AlertStatusFilter = AlertStatus | 'open';
 type AlertActionKind = 'acknowledge' | 'resolve';
 
 interface PendingAlertAction {
-  alert: Alert;
+  alert: AlertTableRow;
   kind: AlertActionKind;
 }
 
-const SEVERITY_FILTER: DataTableFilter<Alert> = {
+const SEVERITY_FILTER: DataTableFilter<AlertTableRow> = {
   key: 'severity',
   accessorKey: 'severity',
   label: 'Severity',
@@ -44,35 +32,16 @@ const SEVERITY_FILTER: DataTableFilter<Alert> = {
   ],
 };
 
-const STATUS_FILTER: DataTableFilter<Alert> = {
+const STATUS_FILTER: DataTableFilter<AlertTableRow> = {
   key: 'status',
   accessorKey: 'status',
   label: 'Status',
   options: [
-    { label: 'Open (Pending & Ack)', value: 'open' },
     { label: 'Pending', value: 'pending' },
     { label: 'Acknowledged', value: 'acknowledged' },
     { label: 'Resolved', value: 'resolved' },
   ],
 };
-
-function isAlertSeverity(value: string): value is AlertSeverity {
-  return value === 'critical' || value === 'warning' || value === 'info';
-}
-
-function isAlertStatusFilter(value: string): value is AlertStatusFilter {
-  return (
-    value === 'open' ||
-    value === 'pending' ||
-    value === 'acknowledged' ||
-    value === 'resolved'
-  );
-}
-
-function getStringFilter(query: JsonServerTableQuery, key: string): string | undefined {
-  const value = query.filters?.[key];
-  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
-}
 
 function formatDateTime(isoString: string): string {
   const parsed = new Date(isoString);
@@ -83,8 +52,8 @@ function formatDateTime(isoString: string): string {
   });
 }
 
-const ALERT_COLUMNS: TableColumn<Alert>[] = [
-  { key: 'id', accessorKey: 'id', header: 'Alert ID', sortable: true },
+const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
+  { key: 'code', accessorKey: 'code', header: 'Alert ID', sortable: true },
   {
     key: 'title',
     accessorKey: 'title',
@@ -101,7 +70,6 @@ const ALERT_COLUMNS: TableColumn<Alert>[] = [
     key: 'meterNumber',
     accessorKey: 'meterNumber',
     header: 'Meter',
-    sortable: true,
     render: (alert) => alert.meterNumber ?? alert.meterId ?? '—',
   },
   {
@@ -119,7 +87,7 @@ const ALERT_COLUMNS: TableColumn<Alert>[] = [
     render: (alert) => <StatusBadge status={alert.status} size="sm" />,
   },
   {
-    key: 'createdAt',
+    key: 'createdAtUtc',
     accessorKey: 'createdAt',
     header: 'Created',
     sortable: true,
@@ -127,7 +95,7 @@ const ALERT_COLUMNS: TableColumn<Alert>[] = [
   },
 ];
 
-const ZONE_COLUMN: TableColumn<Alert> = {
+const ZONE_COLUMN: TableColumn<AlertTableRow> = {
   key: 'zoneName',
   accessorKey: 'zoneName',
   header: 'Zone',
@@ -138,45 +106,36 @@ const ZONE_COLUMN: TableColumn<Alert> = {
 export default function EnterpriseAlertsPage() {
   const { showToast } = useToast();
 
-  const [zones, setZones] = useState<Zone[]>([]);
-  const [query, setQuery] = useState<JsonServerTableQuery>({
-    page: 1,
-    limit: 10,
-    sortBy: 'createdAt',
-    sortOrder: 'desc',
-  });
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [zones, setZones] = useState<ZoneDto[]>([]);
+  const table = useServerTable(loadEnterpriseAlertsPage, { sortField: 'createdAtUtc', sortOrder: 'desc' });
 
   const [pendingAction, setPendingAction] = useState<PendingAlertAction | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    let cancelled = false;
-
     async function loadZones() {
       try {
-        const result = await getEnterpriseZonesPage(
-          { page: 1, limit: 100, sortBy: 'name', sortOrder: 'asc' },
-          controller.signal,
-        );
-        if (!cancelled) {
-          setZones(result.data);
+        const items: ZoneDto[] = [];
+        let page = 1;
+        while (true) {
+          const result = await getZones({ page, pageSize: 100, sortBy: 'name' }, controller.signal);
+          items.push(...result.items);
+          if (page >= result.totalPages || result.items.length === 0) break;
+          page += 1;
         }
-      } catch (err: unknown) {
-        if (cancelled || axios.isCancel(err) || controller.signal.aborted) return;
+        if (!controller.signal.aborted) setZones(items);
+      } catch (error: unknown) {
+        if (controller.signal.aborted) return;
+        showToast({ type: 'error', message: error instanceof Error ? error.message : 'Unable to load zones.' });
       }
     }
 
     void loadZones();
+    return () => controller.abort();
+  }, [showToast]);
 
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, []);
-
-  const zoneFilter = useMemo<DataTableFilter<Alert>>(
+  const zoneFilter = useMemo<DataTableFilter<AlertTableRow>>(
     () => ({
       key: 'zoneId',
       accessorKey: 'zoneId',
@@ -190,39 +149,7 @@ export default function EnterpriseAlertsPage() {
     [zones],
   );
 
-  const loadAlerts = useCallback(
-    (tableQuery: JsonServerTableQuery, signal: AbortSignal) => {
-      const rawSeverity = getStringFilter(tableQuery, 'severity');
-      const rawStatus = getStringFilter(tableQuery, 'status');
-
-      return getEnterpriseAlertsPage(
-        {
-          page: tableQuery.page,
-          limit: tableQuery.limit,
-          sortBy: tableQuery.sortBy,
-          sortOrder: tableQuery.sortOrder,
-          search: tableQuery.search,
-          zoneId: getStringFilter(tableQuery, 'zoneId'),
-          severity: rawSeverity && isAlertSeverity(rawSeverity) ? rawSeverity : undefined,
-          status: rawStatus && isAlertStatusFilter(rawStatus) ? rawStatus : undefined,
-        },
-        signal,
-      );
-    },
-    [],
-  );
-
-  const serverConfig = useMemo<DataTableServerConfig<Alert>>(
-    () => ({
-      loadPage: loadAlerts,
-      query,
-      onQueryChange: setQuery,
-      refreshKey,
-    }),
-    [loadAlerts, query, refreshKey],
-  );
-
-  const rowActions = useMemo<TableRowAction<Alert>[]>(
+  const rowActions = useMemo<TableRowAction<AlertTableRow>[]>(
     () => [
       {
         id: 'acknowledge',
@@ -248,14 +175,14 @@ export default function EnterpriseAlertsPage() {
 
     try {
       if (kind === 'acknowledge') {
-        await acknowledgeEnterpriseAlert(alert.id);
+        await setAlertStatus(alert.id, 'acknowledged');
         showToast({ type: 'success', message: `Alert ${alert.id} acknowledged.` });
       } else {
-        await resolveEnterpriseAlert(alert.id);
+        await setAlertStatus(alert.id, 'resolved');
         showToast({ type: 'success', message: `Alert ${alert.id} resolved.` });
       }
       setPendingAction(null);
-      setRefreshKey((current) => current + 1);
+      table.reload();
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : 'Unable to update alert status.';
@@ -280,15 +207,15 @@ export default function EnterpriseAlertsPage() {
         }
       />
 
-      <DataTable<Alert>
+      <DataTable<AlertTableRow>
         columns={ALERT_COLUMNS}
         zoneColumn={ZONE_COLUMN}
         zoneFilter={zoneFilter}
         filters={[SEVERITY_FILTER, STATUS_FILTER]}
-        searchPlaceholder="Search alerts by ID, title, message, zone, or meter..."
+        searchPlaceholder="Search by alert code, title, message, zone, or meter"
         getRowId={(alert) => alert.id}
         rowActions={rowActions}
-        server={serverConfig}
+        server={table.server}
         emptyTitle="No alerts found"
         emptyDescription="Try adjusting your zone, severity, status filter, or search query."
       />

@@ -32,6 +32,11 @@ public sealed class AuditLogReadService : IAuditLogReadService
         if (query.Status.HasValue) logs = logs.Where(l => l.Status == query.Status.Value);
         if (query.FromUtc.HasValue) logs = logs.Where(l => l.TimestampUtc >= query.FromUtc.Value);
         if (query.ToUtc.HasValue) logs = logs.Where(l => l.TimestampUtc <= query.ToUtc.Value);
+        if (!string.IsNullOrWhiteSpace(query.Resource))
+        {
+            var resource = query.Resource.Trim().ToLowerInvariant();
+            logs = logs.Where(l => l.Resource.ToLower() == resource);
+        }
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var term = query.Search.Trim().ToLowerInvariant();

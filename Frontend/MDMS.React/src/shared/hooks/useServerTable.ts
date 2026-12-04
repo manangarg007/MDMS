@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FilterParams, FilterValue, SortOrder } from '../types';
-import { fetchBackendTablePage, type JsonServerQueryValue } from '../../services/tableQuery';
+import {
+  fetchBackendTablePage,
+  type JsonServerPage,
+  type JsonServerQueryValue,
+  type JsonServerTableQuery,
+} from '../../services/tableQuery';
+import type { DataTableServerConfig } from '../components/DataTable';
+
+type TablePageLoader<T> = (query: JsonServerTableQuery, signal?: AbortSignal) => Promise<JsonServerPage<T>>;
 
 export interface ServerTableOptions {
   pageSize?: number;
@@ -23,7 +31,9 @@ export interface ServerTableState {
   filters: FilterParams;
 }
 
-export interface UseServerTableResult<T> extends ServerTableState {
+export interface UseServerTableResult<T extends object> extends ServerTableState {
+  server: DataTableServerConfig<T>;
+  reload: () => void;
   data: T[];
   total: number;
   loading: boolean;
@@ -77,7 +87,9 @@ function writeState(state: ServerTableState): void {
 }
 
 /** Server-backed table state persisted in the current page's query string. */
-export function useServerTable<T>(resource: string, options: ServerTableOptions = {}): UseServerTableResult<T> {
+export function useServerTable<T extends object>(resource: string | TablePageLoader<T>, options: ServerTableOptions = {}): UseServerTableResult<T> {
+  const [revision, setRevision] = useState(0);
+  const reload = useCallback(() => setRevision((current) => current + 1), []);
   const [state, setState] = useState<ServerTableState>(() => readState(options));
   const [debouncedSearch, setDebouncedSearch] = useState(state.search);
   const [data, setData] = useState<T[]>([]);
@@ -101,23 +113,35 @@ export function useServerTable<T>(resource: string, options: ServerTableOptions 
     return () => window.clearTimeout(timer);
   }, [state.search, options.debounceMs]);
 
-  const query = useMemo(() => ({
-    page: state.page,
-    limit: state.pageSize,
-    sortBy: state.sortField,
-    sortOrder: state.sortOrder,
+  const { page, pageSize, sortField, sortOrder, search, filters } = state;
+  const query = useMemo<JsonServerTableQuery>(() => ({
+    page,
+    limit: pageSize,
+    sortBy: sortField,
+    sortOrder,
     search: debouncedSearch,
-    filters: state.filters,
-  }), [debouncedSearch, state]);
-  const requestKey = JSON.stringify([resource, query, scope]);
+    filters,
+  }), [debouncedSearch, filters, page, pageSize, sortField, sortOrder]);
+  const requestKey = JSON.stringify([resource, query, scope, revision]);
   const [settledRequestKey, setSettledRequestKey] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<{ requestKey: string; message: string } | null>(null);
-  const loading = settledRequestKey !== requestKey;
+  const waitingForSearch = typeof resource !== 'string' && search !== debouncedSearch;
+  const loading = waitingForSearch || settledRequestKey !== requestKey;
   const error = loadError?.requestKey === requestKey ? loadError.message : null;
   useEffect(() => {
     const controller = new AbortController();
-    void fetchBackendTablePage<T>(resource, query, controller.signal, { scope })
+    if (waitingForSearch) return;
+    const request = typeof resource === 'string'
+      ? fetchBackendTablePage<T>(resource, query, controller.signal, { scope })
+      : resource(query, controller.signal);
+    void request
       .then((result) => {
+        if (controller.signal.aborted) return;
+        const lastPage = Math.max(1, Math.ceil(result.total / query.limit));
+        if (typeof resource !== 'string' && query.page > lastPage) {
+          commit({ page: lastPage, pageSize, sortField, sortOrder, search, filters });
+          return;
+        }
         setData(result.data);
         setTotal(result.total);
         setLoadError(null);
@@ -135,7 +159,7 @@ export function useServerTable<T>(resource: string, options: ServerTableOptions 
         if (!controller.signal.aborted) setSettledRequestKey(requestKey);
       });
     return () => controller.abort();
-  }, [query, requestKey, resource, scope]);
+  }, [commit, filters, pageSize, query, requestKey, resource, scope, search, sortField, sortOrder, waitingForSearch]);
 
   const setQuery = useCallback((next: Partial<ServerTableState>) => commit({ ...state, ...next }), [commit, state]);
   const setPage = useCallback((page: number) => commit({ ...state, page: parsePositiveInteger(String(page), 1) }), [commit, state]);
@@ -152,5 +176,17 @@ export function useServerTable<T>(resource: string, options: ServerTableOptions 
     commit({ ...state, page: 1, filters });
   }, [commit, state]);
 
-  return { ...state, data, total, loading, error, setPage, setQuery, setPageSize, setSort, setSortField, setSortOrder, setSearch, setFilters, setFilter };
+  const server: DataTableServerConfig<T> = {
+    query: { ...query, search },
+    onQueryChange: (next) => setQuery({
+      page: next.page,
+      pageSize: next.limit,
+      sortField: next.sortBy,
+      sortOrder: next.sortOrder ?? sortOrder,
+      search: next.search ?? '',
+      filters: next.filters ?? {},
+    }),
+    result: { data, total, loading, error },
+  };
+  return { ...state, server, reload, data, total, loading, error, setPage, setQuery, setPageSize, setSort, setSortField, setSortOrder, setSearch, setFilters, setFilter };
 }

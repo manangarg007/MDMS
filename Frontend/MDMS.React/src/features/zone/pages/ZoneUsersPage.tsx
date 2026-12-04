@@ -23,6 +23,7 @@ import type {
   UserStatus,
 } from '../../../shared/types';
 import { useAuth } from '../../auth/AuthContext';
+import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
 import {
   createZoneCustomer,
   getZoneUserDetails,
@@ -110,6 +111,7 @@ export default function ZoneUsersPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
   const zoneId = user?.zoneId ?? '';
+  const zoneName = useZoneDisplayName(zoneId, user?.zoneName);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
@@ -305,7 +307,7 @@ export default function ZoneUsersPage() {
     <section className="space-y-6">
       <PageHeader
         title="Zone User Management"
-        subtitle={`Manage customers assigned to zone ${user?.zoneName ?? zoneId}.`}
+        subtitle={`Manage customers assigned to ${zoneName ?? 'your zone'}.`}
         actions={
           <button
             type="button"
@@ -403,7 +405,7 @@ export default function ZoneUsersPage() {
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Zone</dt>
-                <dd className="mt-1 text-sm text-[var(--text-primary)]">{selectedUser.zoneName ?? selectedUser.zoneId ?? zoneId}</dd>
+                <dd className="mt-1 text-sm text-[var(--text-primary)]">{selectedUser.zoneName?.trim() || zoneName || 'Your zone'}</dd>
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Status</dt>
@@ -476,7 +478,7 @@ export default function ZoneUsersPage() {
           if (!isCreating) setIsAddOpen(false);
         }}
         title="Add Customer"
-        description={`Create a new customer in zone ${user?.zoneName ?? zoneId} and send their login credentials email.`}
+        description={`Create a new customer in ${zoneName ?? 'your zone'} and send their login credentials email.`}
         size="md"
         footer={(
           <>

@@ -20,6 +20,7 @@ import {
 } from '../../../shared/components';
 import type { Meter, MeterReading, TableColumn } from '../../../shared/types';
 import { useAuth } from '../../auth/AuthContext';
+import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
 import { getZoneMeterById, getZoneMeterReadings } from '../services';
 
 const EMPTY_READINGS: MeterReading[] = [];
@@ -133,12 +134,13 @@ export default function ZoneMeterDetailsPage() {
   ), [currentReadings]);
 
   const meter = currentMeter;
+  const zoneName = useZoneDisplayName(zoneId, meter?.zoneName?.trim() || user?.zoneName);
 
   return (
     <section className="space-y-6">
       <PageHeader
         title={meter ? meter.meterNumber : 'Meter details'}
-        subtitle={meter ? `Meter profile and recent usage for ${meter.zoneName ?? zoneId}.` : 'Meter profile, usage, and recent readings.'}
+        subtitle={meter ? `Meter profile and recent usage for ${zoneName ?? 'your zone'}.` : 'Meter profile, usage, and recent readings.'}
         breadcrumb={(
           <Link className="text-[var(--accent)] hover:underline" to={`/zone/meters?zoneId=${encodeURIComponent(zoneId)}`}>
             Zone meters

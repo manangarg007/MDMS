@@ -21,6 +21,7 @@ import {
 import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
 import type { ChartSeriesPoint, TimeRange } from '../../../shared/types';
 import { useAuth } from '../../auth/AuthContext';
+import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
 import {
   getZoneConsumptionTrend,
   getZoneDashboardOverview,
@@ -210,6 +211,7 @@ function ConsumptionChart({ points }: ConsumptionChartProps) {
 export default function ZoneDashboardPage() {
   const { user } = useAuth();
   const zoneId = user?.zoneId ?? '';
+  const zoneName = useZoneDisplayName(zoneId, user?.zoneName);
 
   // overview (KPI + header)
   const [overview, setOverview] = useState<ZoneDashboardOverview | null>(null);
@@ -316,7 +318,7 @@ export default function ZoneDashboardPage() {
       <section className="space-y-6">
         <PageHeader
           title="Zone Dashboard"
-          subtitle={`Zone ${user?.zoneName ?? zoneId} operations overview`}
+          subtitle={`Operations overview for ${zoneName ?? 'your zone'}`}
           actions={
             <button
               type="button"
@@ -356,14 +358,7 @@ export default function ZoneDashboardPage() {
         title={`${zone.name} Zone Dashboard`}
         subtitle={`${zone.location} (${zone.pincode}) · Admin: ${zone.adminName ?? zone.adminId}`}
         className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]"
-        metadataBadge={
-          <div className="flex items-center gap-2">
-            <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--text-secondary)]">
-              {zone.name}
-            </span>
-            <StatusBadge status={zone.status} />
-          </div>
-        }
+        metadataBadge={<StatusBadge status={zone.status} />}
         actions={
           <>
             <Link

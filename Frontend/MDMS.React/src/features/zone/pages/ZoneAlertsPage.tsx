@@ -1,37 +1,28 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ConfirmDialog,
   DataTable,
   PageHeader,
   StatusBadge,
+  useToast,
 } from '../../../shared/components';
 import type {
   DataTableFilter,
-  DataTableServerConfig,
 } from '../../../shared/components';
 import { useAuth } from '../../auth/AuthContext';
-import type { JsonServerTableQuery } from '../../../services/tableQuery';
+import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
+import { loadZoneAlertsPage, setAlertStatus, type AlertTableRow } from '../../../services/api/alertsApi';
+import { useServerTable } from '../../../shared/hooks/useServerTable';
 import type {
-  Alert,
-  AlertSeverity,
   TableColumn,
   TableRowAction,
 } from '../../../shared/types';
-import {
-  acknowledgeZoneAlert,
-  getZoneAlertsPage,
-  resolveZoneAlert,
-} from '../services';
-import type { ZoneAlertsQuery } from '../types';
-
-type AlertStatusFilter = 'open' | 'resolved' | '';
-
 interface PendingAlertAction {
-  alert: Alert;
+  alert: AlertTableRow;
   status: 'acknowledged' | 'resolved';
 }
 
-const ALERT_SEVERITY_FILTER: DataTableFilter<Alert> = {
+const ALERT_SEVERITY_FILTER: DataTableFilter<AlertTableRow> = {
   key: 'severity',
   accessorKey: 'severity',
   label: 'Severity',
@@ -42,17 +33,18 @@ const ALERT_SEVERITY_FILTER: DataTableFilter<Alert> = {
   ],
 };
 
-const ALERT_STATUS_FILTER: DataTableFilter<Alert> = {
+const ALERT_STATUS_FILTER: DataTableFilter<AlertTableRow> = {
   key: 'status',
   accessorKey: 'status',
   label: 'Status',
   options: [
-    { label: 'Open', value: 'open' },
+    { label: 'Pending', value: 'pending' },
+    { label: 'Acknowledged', value: 'acknowledged' },
     { label: 'Resolved', value: 'resolved' },
   ],
 };
 
-const ALERT_COLUMNS: TableColumn<Alert>[] = [
+const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
   {
     key: 'title',
     accessorKey: 'title',
@@ -63,7 +55,6 @@ const ALERT_COLUMNS: TableColumn<Alert>[] = [
     key: 'meterNumber',
     accessorKey: 'meterNumber',
     header: 'Meter',
-    sortable: true,
     render: (alert) => alert.meterNumber ?? alert.meterId ?? '—',
   },
   {
@@ -81,7 +72,7 @@ const ALERT_COLUMNS: TableColumn<Alert>[] = [
     render: (alert) => <StatusBadge status={alert.status} />,
   },
   {
-    key: 'createdAt',
+    key: 'createdAtUtc',
     accessorKey: 'createdAt',
     header: 'Created',
     sortable: true,
@@ -92,75 +83,16 @@ const ALERT_COLUMNS: TableColumn<Alert>[] = [
   },
 ];
 
-function getSeverityFilter(query: JsonServerTableQuery): AlertSeverity | undefined {
-  const value = query.filters?.severity;
-  return value === 'critical' || value === 'warning' || value === 'info'
-    ? value
-    : undefined;
-}
-
-function getStatusFilter(query: JsonServerTableQuery): AlertStatusFilter {
-  const value = query.filters?.status;
-  return value === 'open' || value === 'resolved' ? value : '';
-}
-
 export default function ZoneAlertsPage() {
   const { user } = useAuth();
-  const zoneId = user?.zoneId ?? '';
-  const [query, setQuery] = useState<JsonServerTableQuery>({
-    page: 1,
-    limit: 10,
-    sortBy: 'createdAt',
-    sortOrder: 'desc',
-    search: '',
-    filters: { zoneId },
-  });
-  const [tableRevision, setTableRevision] = useState(0);
+  const { showToast } = useToast();
+  const zoneName = useZoneDisplayName(user?.zoneId, user?.zoneName);
+  const table = useServerTable(loadZoneAlertsPage, { sortField: 'createdAtUtc', sortOrder: 'desc' });
   const [pendingAction, setPendingAction] = useState<PendingAlertAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const controlledQuery = useMemo<JsonServerTableQuery>(
-    () => ({ ...query, filters: { ...query.filters, zoneId } }),
-    [query, zoneId],
-  );
-
-  const handleQueryChange = useCallback((nextQuery: JsonServerTableQuery) => {
-    setQuery({
-      ...nextQuery,
-      filters: { ...nextQuery.filters, zoneId },
-    });
-  }, [zoneId]);
-
-  const loadAlertsPage = useCallback((
-    tableQuery: JsonServerTableQuery,
-    signal: AbortSignal,
-  ) => {
-    const statusValue = getStatusFilter(tableQuery);
-    const request: ZoneAlertsQuery = {
-      zoneId,
-      page: tableQuery.page,
-      limit: tableQuery.limit,
-      sortBy: tableQuery.sortBy,
-      sortOrder: tableQuery.sortOrder,
-      search: tableQuery.search,
-      severity: getSeverityFilter(tableQuery),
-      status: statusValue || undefined,
-    };
-    return getZoneAlertsPage(request, signal);
-  }, [zoneId]);
-
-  const serverConfig = useMemo<DataTableServerConfig<Alert>>(
-    () => ({
-      loadPage: loadAlertsPage,
-      query: controlledQuery,
-      onQueryChange: handleQueryChange,
-      refreshKey: tableRevision,
-    }),
-    [controlledQuery, handleQueryChange, loadAlertsPage, tableRevision],
-  );
-
-  const rowActions = useMemo<TableRowAction<Alert>[]>(() => [
+  const rowActions = useMemo<TableRowAction<AlertTableRow>[]>(() => [
     {
       id: 'acknowledge',
       label: 'Acknowledge',
@@ -186,17 +118,14 @@ export default function ZoneAlertsPage() {
     setIsSaving(true);
     setActionError(null);
     try {
-      if (pendingAction.status === 'acknowledged') {
-        await acknowledgeZoneAlert(pendingAction.alert.id);
-      } else {
-        await resolveZoneAlert(pendingAction.alert.id);
-      }
+      await setAlertStatus(pendingAction.alert.id, pendingAction.status);
+      showToast({ type: 'success', message: `Alert ${pendingAction.alert.code} ${pendingAction.status}.` });
       setPendingAction(null);
-      setTableRevision((revision) => revision + 1);
+      table.reload();
     } catch (error: unknown) {
-      setActionError(
-        error instanceof Error ? error.message : 'Unable to update this alert.',
-      );
+      const message = error instanceof Error ? error.message : 'Unable to update this alert.';
+      setActionError(message);
+      showToast({ type: 'error', message });
     } finally {
       setIsSaving(false);
     }
@@ -208,7 +137,7 @@ export default function ZoneAlertsPage() {
     <section className="space-y-6">
       <PageHeader
         title="Zone Alerts & Notifications"
-        subtitle={`Review and update operational alerts for zone ${user?.zoneName ?? zoneId}.`}
+        subtitle={`Review and update operational alerts for ${zoneName ?? 'your zone'}.`}
       />
 
       {actionError && !pendingAction ? (
@@ -224,10 +153,10 @@ export default function ZoneAlertsPage() {
         columns={ALERT_COLUMNS}
         filters={[ALERT_SEVERITY_FILTER, ALERT_STATUS_FILTER]}
         getRowId={(alert) => alert.id}
-        searchPlaceholder="Search alert title, message, meter, or ID..."
+        searchPlaceholder="Search by alert code, title, message, or meter"
         initialPageSize={10}
         rowActions={rowActions}
-        server={serverConfig}
+        server={table.server}
       />
 
       <ConfirmDialog

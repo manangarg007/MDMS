@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using MDMS.API.Controllers;
 using MDMS.API.Security;
+using MDMS.API.Services;
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
@@ -89,8 +90,10 @@ public sealed class ControllerGuardsTests
     [Fact]
     public async Task GetAuditLogs_WhenZoneAdmin_ReturnsForbidden()
     {
-        var controller = new AuditLogsController(new StubAuditLogReadService());
+        var accessor = new HttpContextAccessor();
+        var controller = new AuditLogsController(new StubAuditLogReadService(), new HttpContextCurrentUser(accessor));
         AttachPrincipal(controller, Guid.NewGuid(), UserRole.ZoneAdmin, Guid.NewGuid(), requireAuthForReads: true);
+        accessor.HttpContext = controller.HttpContext;
 
         var result = await controller.GetAuditLogs();
 

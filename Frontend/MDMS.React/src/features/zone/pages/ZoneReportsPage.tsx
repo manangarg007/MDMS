@@ -21,9 +21,11 @@ import {
   TimeRangeToggle,
   useToast,
 } from "../../../shared/components";
+import { BillsTable } from "../../../shared/components/BillsTable";
 import { DEMO_ZONE_ID, REFERENCE_DATE } from "../../../shared/config/demo";
 import type { ChartSeriesPoint, Meter, TimeRange } from "../../../shared/types";
 import { useAuth } from "../../auth/AuthContext";
+import { useZoneDisplayName } from "../hooks/useZoneDisplayName";
 import {
   getZoneBillingSummary,
   getZoneMeterOptions,
@@ -262,17 +264,17 @@ function BillingSummaryChart({ summary }: { summary: ZoneBillingSummary }) {
 }
 
 export default function ZoneReportsPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const { showToast } = useToast();
   const zoneId = user?.zoneId ?? resolveActiveZoneId(searchParams);
+  const zoneName = useZoneDisplayName(zoneId, user?.zoneId === zoneId ? user?.zoneName : undefined);
   const [range, setRange] = useState<TimeRange>("month");
   const [allMetersSelected, setAllMetersSelected] = useState(true);
   const [meterIds, setMeterIds] = useState<string[]>([]);
   const [dateRange, setDateRange] = useState<DateRange>(() =>
     getDateRange("month"),
   );
-  const [activeTabId, setActiveTabId] = useState<string>("consumption");
   const [report, setReport] = useState<ZoneReportData | null>(null);
   const [billing, setBilling] = useState<ZoneBillingSummary | null>(null);
   const [meters, setMeters] = useState<Meter[]>([]);
@@ -374,6 +376,7 @@ export default function ZoneReportsPage() {
     if (!report || !billing) return;
     const exportData = {
       zoneId,
+      zoneName,
       range,
       from: dateRange.from,
       to: dateRange.to,
@@ -390,7 +393,9 @@ export default function ZoneReportsPage() {
       meters: report.summaryRows,
       billingByMonth: billing.points,
     };
-    const filename = `zone-${zoneId}-report-${dateRange.from}-to-${dateRange.to}.${format}`;
+    const filenameZone = zoneName?.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+    const reportTitle = zoneName ? `${zoneName} report` : "Zone report";
+    const filename = `${filenameZone || "zone"}-report-${dateRange.from}-to-${dateRange.to}.${format}`;
 
     if (format === "pdf") {
       const summary = [
@@ -422,13 +427,12 @@ export default function ZoneReportsPage() {
         meterIds.length > 0
           ? `${meterIds.length} selected meter(s)`
           : "All meters";
-      const zoneDisplay = user?.zoneName ?? zoneId;
-      const body = `<h1>Zone ${escapeHtml(zoneDisplay)} report</h1>
+      const body = `<h1>${escapeHtml(reportTitle)}</h1>
         <p>${escapeHtml(dateRange.from)} to ${escapeHtml(dateRange.to)} - ${selectedMetersLabel}</p>
         <div class="summary">${summaryHtml}</div>
         <table><thead><tr><th>Meter</th><th>Owner</th><th>Consumption (kWh)</th><th>Average (kWh)</th><th>Status</th></tr></thead>
         <tbody>${rowsHtml}</tbody></table>`;
-      const printTitle = `Zone ${user?.zoneName ?? zoneId} report ${dateRange.from} to ${dateRange.to}`;
+      const printTitle = `${reportTitle} ${dateRange.from} to ${dateRange.to}`;
       if (!openPrintDocument(printTitle, body)) {
         showToast({
           type: "error",
@@ -480,13 +484,19 @@ export default function ZoneReportsPage() {
     saveDownload(filename, csv, "text/csv;charset=utf-8");
   }
 
-  const activeTab = activeTabId === "billing" ? "billing" : "consumption";
+  const activeTab = searchParams.get("reportView") === "billing" ? "billing" : "consumption";
+
+  function changeReportView(view: string) {
+    const params = new URLSearchParams(window.location.search);
+    params.set("reportView", view);
+    setSearchParams(params);
+  }
 
   return (
     <section className="space-y-6">
       <PageHeader
         title="Zone Reports & Analytics"
-        subtitle={`Consumption and billing summary for zone ${user?.zoneName ?? zoneId} (${dateRange.from} to ${dateRange.to}).`}
+        subtitle={`Consumption and billing summary for ${zoneName ?? "your zone"} (${dateRange.from} to ${dateRange.to}).`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -666,6 +676,14 @@ export default function ZoneReportsPage() {
         </div>
       </section>
 
+      <Tabs
+        id="zone-report-tabs"
+        ariaLabel="Zone report views"
+        tabs={[...REPORT_TABS]}
+        activeTabId={activeTab}
+        onChange={changeReportView}
+      />
+
       {error ? (
         <EmptyState
           title="Could not load zone reports"
@@ -699,14 +717,6 @@ export default function ZoneReportsPage() {
               value={formatCurrency(billing.outstandingAmount)}
             />
           </div>
-
-          <Tabs
-            id="zone-report-tabs"
-            ariaLabel="Zone report views"
-            tabs={[...REPORT_TABS]}
-            activeTabId={activeTab}
-            onChange={setActiveTabId}
-          />
 
           {activeTab === "consumption" ? (
             <div
@@ -817,6 +827,13 @@ export default function ZoneReportsPage() {
           )}
         </>
       )}
+
+      {activeTab === "billing" ? (
+        <section className="space-y-3" aria-labelledby="zone-bills-heading">
+          <h2 id="zone-bills-heading" className="text-lg font-semibold">Zone bills</h2>
+          <BillsTable zoneView />
+        </section>
+      ) : null}
     </section>
   );
 }
