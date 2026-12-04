@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import {
   CartesianGrid,
@@ -27,10 +28,10 @@ import { formatDateTime } from '../utils/formatters';
 const PAGE_SIZE = 10;
 
 const RANGE_OPTIONS: TimeRangeOption[] = [
-  { value: 'day', label: 'Day' },
-  { value: 'week', label: 'Week' },
-  { value: 'month', label: 'Month' },
-  { value: 'year', label: 'Year' },
+  { value: 'day', label: 'common.day' },
+  { value: 'week', label: 'common.week' },
+  { value: 'month', label: 'table.headers.month' },
+  { value: 'year', label: 'common.year' },
 ];
 
 function subtractDays(isoDate: string, days: number): string {
@@ -43,6 +44,7 @@ const DEFAULT_TO = new Date().toISOString().slice(0, 10);
 const DEFAULT_FROM = subtractDays(DEFAULT_TO, 29);
 
 export default function MeterDataPage() {
+  const { t } = useTranslation();
   const [range, setRange] = useState<TimeRange>('month');
   const [from, setFrom] = useState<string>(DEFAULT_FROM);
   const [to, setTo] = useState<string>(DEFAULT_TO);
@@ -101,7 +103,7 @@ export default function MeterDataPage() {
     () => [
       {
         key: 'timestamp',
-        header: 'Date/time',
+        header: 'columns.dateTimeShort',
         accessorKey: 'timestamp',
         render: (row) => (
           <span className="font-medium text-slate-900 dark:text-slate-100">
@@ -111,7 +113,7 @@ export default function MeterDataPage() {
       },
       {
         key: 'reading',
-        header: 'Reading',
+        header: 'columns.reading',
         accessorKey: 'reading',
         align: 'right',
         render: (row) => row.reading.toFixed(2),
@@ -125,7 +127,7 @@ export default function MeterDataPage() {
       },
       {
         key: 'notes',
-        header: 'Notes',
+        header: 'columns.notes',
         accessorKey: 'notes',
         render: (row) => row.notes ?? '—',
       },
@@ -136,7 +138,7 @@ export default function MeterDataPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Meter Data"
+        title={t('navigation.meterData')}
         subtitle={
           meter
             ? `Detailed consumption and interval readings for ${meter.meterNumber} (${meter.zoneName ?? 'your zone'}).`
@@ -159,7 +161,7 @@ export default function MeterDataPage() {
               htmlFor="meter-date-from"
               className="block text-xs font-medium text-slate-600 dark:text-slate-300"
             >
-              From date
+              {t('common.fromDate')}
             </label>
             <input
               id="meter-date-from"
@@ -176,7 +178,7 @@ export default function MeterDataPage() {
               htmlFor="meter-date-to"
               className="block text-xs font-medium text-slate-600 dark:text-slate-300"
             >
-              To date
+              {t('common.toDate')}
             </label>
             <input
               id="meter-date-to"
@@ -206,7 +208,7 @@ export default function MeterDataPage() {
 
       {/* Comparison line chart */}
       <ChartCard
-        title="Consumption Comparison (Current vs Previous)"
+        title={t('pageTitles.consumptionComparison')}
         description={`Showing ${range}ly comparison in kWh`}
       >
         {seriesLoading ? (
@@ -222,12 +224,12 @@ export default function MeterDataPage() {
               onClick={reloadSeries}
               className="shrink-0 rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700"
             >
-              Try again
+              {t('buttons.retry')}
             </button>
           </div>
         ) : points.length === 0 ? (
           <EmptyState
-            title="No chart data available"
+            title={t('messages.noChartData')}
             description="No consumption series points were found for this time range."
           />
         ) : (
@@ -285,12 +287,12 @@ export default function MeterDataPage() {
               onClick={reloadReadings}
               className="shrink-0 rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700"
             >
-              Try again
+              {t('buttons.retry')}
             </button>
           </div>
         ) : readings.length === 0 ? (
           <EmptyState
-            title="No readings in this date range"
+            title={t('messages.noReadingRange')}
             description={`No meter readings were recorded between ${from} and ${to}.`}
             action={{ label: 'Reset to last 30 days', onClick: handleResetDates }}
           />
@@ -302,7 +304,7 @@ export default function MeterDataPage() {
               initialPageSize={PAGE_SIZE}
               getRowId={(row) => row.id}
               searchKeys={['timestamp', 'notes']}
-              searchPlaceholder="Search readings..."
+              searchPlaceholder={t('common.searchReadings')}
             />
 
             <Pagination

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -115,6 +116,7 @@ function WelcomeBanner({ summary }: { summary: DashboardSummary }) {
 }
 
 function SummaryCards({ summary }: { summary: DashboardSummary }) {
+  const { t } = useTranslation();
   const latestBill = summary.latestBill;
   const latestPaidBill = summary.latestPaidBill;
   const paymentDescription = latestPaidBill?.paidDate
@@ -130,7 +132,7 @@ function SummaryCards({ summary }: { summary: DashboardSummary }) {
         className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
       >
         <StatCard
-          title="Current consumption"
+          title={t('pageTitles.currentConsumption')}
           value={formatConsumption(summary.currentConsumption)}
           description={
             summary.currentConsumptionSource === 'reading'
@@ -148,7 +150,7 @@ function SummaryCards({ summary }: { summary: DashboardSummary }) {
         className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
       >
         <StatCard
-          title="This month’s bill"
+          title={t('pageTitles.monthBill')}
           value={latestBill ? formatMoney(latestBill.amount) : 'No bill'}
           description={latestBill ? `Due ${formatDate(latestBill.dueDate)}` : 'No bill available'}
           className="h-full transition-colors hover:border-[var(--accent-border)]"
@@ -160,7 +162,7 @@ function SummaryCards({ summary }: { summary: DashboardSummary }) {
         className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
       >
         <StatCard
-          title="Outstanding balance"
+          title={t('pageTitles.outstandingBalance')}
           value={formatMoney(summary.outstandingBalance)}
           description="Pending and overdue bills"
           className="h-full transition-colors hover:border-[var(--accent-border)]"
@@ -172,7 +174,7 @@ function SummaryCards({ summary }: { summary: DashboardSummary }) {
         className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
       >
         <StatCard
-          title="Last payment"
+          title={t('pageTitles.lastPayment')}
           value={latestPaidBill ? formatMoney(latestPaidBill.amount) : 'No payment'}
           description={paymentDescription}
           className="h-full transition-colors hover:border-[var(--accent-border)]"
@@ -183,6 +185,7 @@ function SummaryCards({ summary }: { summary: DashboardSummary }) {
 }
 
 function QuickActions({ latestPendingBillId }: { latestPendingBillId?: string }) {
+  const { t } = useTranslation();
   const actions = [
     { label: 'Pay bill', to: detailPath(latestPendingBillId) },
     { label: 'View bill history', to: '/user/bills' },
@@ -192,7 +195,7 @@ function QuickActions({ latestPendingBillId }: { latestPendingBillId?: string })
 
   return (
     <section className="space-y-3">
-      <h2 className="text-base font-semibold text-[var(--text-primary)]">Quick actions</h2>
+      <h2 className="text-base font-semibold text-[var(--text-primary)]">{t('pageTitles.quickActions')}</h2>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {actions.map((action) => (
           <Link
@@ -222,9 +225,10 @@ function ConsumptionChart({
   error: string | null;
   series: ReturnType<typeof useDashboardData>['consumption']['series'];
 }) {
+  const { t } = useTranslation();
   return (
     <ChartCard
-      title="Consumption overview"
+      title={t('pageTitles.consumptionOverview')}
       description={series?.recordedPeriod && series.points.length > 0
         ? `Latest recorded period (${series.recordedPeriod})`
         : "Quick view of usage across the selected period. Detailed analysis is on Meter Data."}
@@ -297,6 +301,7 @@ function ConsumptionChart({
 }
 
 export default function Dashboard() {
+  const { t } = useTranslation();
   const [range, setRange] = useState<TimeRange>('day');
   const { summary, isSummaryLoading, summaryError, consumption } = useDashboardData(range);
 
@@ -308,7 +313,7 @@ export default function Dashboard() {
         <WelcomeSkeleton />
       ) : (
         <PageHeader
-          title="End-user Dashboard"
+          title={t('pageTitles.endUserDashboard')}
           subtitle={`${formatDate(new Date().toISOString())} · Customer overview`}
           className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]"
         />

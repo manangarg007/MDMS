@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { TimeRange } from '../types';
 
 export interface TimeRangeOption {
@@ -14,23 +15,24 @@ export interface TimeRangeToggleProps {
 }
 
 const DEFAULT_OPTIONS: TimeRangeOption[] = [
-  { value: 'day', label: 'Day' },
-  { value: 'week', label: 'Week' },
-  { value: 'month', label: 'Month' },
-  { value: 'year', label: 'Year' },
+  { value: 'day', label: 'common.day' },
+  { value: 'week', label: 'common.week' },
+  { value: 'month', label: 'table.headers.month' },
+  { value: 'year', label: 'common.year' },
 ];
 
 export function TimeRangeToggle({
   value,
   onChange,
   options = DEFAULT_OPTIONS,
-  ariaLabel = 'Select time range',
+  ariaLabel = 'common.selectTimeRange',
   className = '',
 }: TimeRangeToggleProps) {
+  const { t } = useTranslation();
   return (
     <div
       role="group"
-      aria-label={ariaLabel}
+      aria-label={t(ariaLabel, { defaultValue: ariaLabel })}
       className={`inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1 ${className}`}
     >
       {options.map((option) => {
@@ -43,7 +45,7 @@ export function TimeRangeToggle({
             onClick={() => onChange(option.value)}
             className={`rounded-md px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${isSelected ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
           >
-            {option.label}
+            {t(option.label, { defaultValue: option.label })}
           </button>
         );
       })}

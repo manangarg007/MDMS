@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import {
   DataTable,
@@ -59,31 +60,32 @@ function NotificationTypeIcon({ type }: { type: NotificationType }) {
 }
 
 function NotificationsPanel() {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<AlertTab>('all');
   const unreadOnly = activeTab === 'unread';
 
   const { notifications, unreadCount, loading, error, reload } = useNotifications(unreadOnly);
 
   const tabs: TabItem[] = [
-    { id: 'all', label: 'All' },
-    { id: 'unread', label: 'Unread', count: unreadCount },
+    { id: 'all', label: 'common.all' },
+    { id: 'unread', label: 'common.unread', count: unreadCount },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Notifications"
+        title={t('navigation.notifications')}
         subtitle="Billing updates, payment reminders, high usage notices, and maintenance alerts."
         metadataBadge={
           <span className="inline-flex items-center rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
-            {unreadCount} unread
+            {unreadCount} {t('common.unread')}
           </span>
         }
       />
 
       <Tabs
         id="end-user-alerts-tabs"
-        tabs={tabs}
+        tabs={(tabs).map((tab) => ({ ...tab, label: t(tab.label, { defaultValue: tab.label }) }))}
         activeTabId={activeTab}
         onChange={(tabId) => setActiveTab(tabId as AlertTab)}
         ariaLabel="Filter notifications"
@@ -115,12 +117,12 @@ function NotificationsPanel() {
             onClick={reload}
             className="shrink-0 rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700"
           >
-            Try again
+            {t('buttons.retry')}
           </button>
         </div>
       ) : notifications.length === 0 ? (
         <EmptyState
-          title={unreadOnly ? 'No unread notifications' : 'No notifications'}
+          title={unreadOnly ? t('messages.noUnreadNotifications') : t('messages.noNotifications')}
           description={
             unreadOnly
               ? 'You are all caught up on your alerts.'
@@ -153,7 +155,7 @@ function NotificationsPanel() {
                       {isUnread ? (
                         <span
                           className="h-2 w-2 shrink-0 rounded-full bg-indigo-600 dark:bg-indigo-400"
-                          aria-label="Unread"
+                          aria-label={t('common.unread')}
                         />
                       ) : null}
                       <h2
@@ -191,18 +193,18 @@ function NotificationsPanel() {
 const READ_FILTER: DataTableFilter<AlertTableRow> = {
   key: 'isRead',
   accessorKey: 'isRead',
-  label: 'Read status',
+  label: 'columns.readStatus',
   options: [
-    { label: 'Unread', value: 'false' },
-    { label: 'Read', value: 'true' },
+    { label: 'Unread', labelKey: 'common.unread', value: 'false' },
+    { label: 'Read', labelKey: 'common.read', value: 'true' },
   ],
 };
 
 const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
-  { key: 'code', header: 'Alert ID', accessorKey: 'code', sortable: true },
+  { key: 'code', header: 'columns.alertId', accessorKey: 'code', sortable: true },
   {
     key: 'title',
-    header: 'Alert',
+    header: 'columns.alert',
     sortable: true,
     render: (alert) => (
       <div>
@@ -211,37 +213,38 @@ const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
       </div>
     ),
   },
-  { key: 'meterNumber', header: 'Meter', accessorKey: 'meterNumber' },
+  { key: 'meterNumber', header: 'columns.meter', accessorKey: 'meterNumber' },
   {
     key: 'severity',
-    header: 'Severity',
+    header: 'table.headers.severity',
     sortable: true,
     render: (alert) => <StatusBadge status={alert.severity} />,
   },
   {
     key: 'createdAtUtc',
-    header: 'Created',
+    header: 'columns.created',
     sortable: true,
     render: (alert) => formatDateTime(alert.createdAt),
   },
   {
     key: 'isRead',
-    header: 'Read status',
+    header: 'columns.readStatus',
     render: (alert) => alert.isRead ? 'Read' : 'Unread',
   },
 ];
 
 export default function AlertsPage() {
+  const { t } = useTranslation();
   const table = useServerTable(loadEndUserAlertsPage, { sortField: 'createdAtUtc', sortOrder: 'desc' });
   return (
     <div className="space-y-8">
       <section className="space-y-6">
-        <PageHeader title="Alerts" subtitle="Operational alerts for your meters." />
+        <PageHeader title={t('navigation.alerts')} subtitle="Operational alerts for your meters." />
         <DataTable
           columns={ALERT_COLUMNS}
           filters={[READ_FILTER]}
           getRowId={(alert) => alert.id}
-          searchPlaceholder="Search by alert code, title, message, or meter"
+          searchPlaceholder={t('common.searchAlerts')}
           emptyTitle="No alerts found"
           server={table.server}
         />

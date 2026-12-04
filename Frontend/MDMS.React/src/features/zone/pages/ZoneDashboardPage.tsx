@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -94,12 +95,13 @@ interface ConsumptionChartProps {
 }
 
 function ConsumptionChart({ points }: ConsumptionChartProps) {
+  const { t } = useTranslation();
   const tooltipId = useId();
 
   if (points.length === 0) {
     return (
       <EmptyState
-        title="No consumption data"
+        title={t('messages.noConsumption')}
         description="No trend data is available for this period."
         className="min-h-40"
       />
@@ -209,6 +211,7 @@ function ConsumptionChart({ points }: ConsumptionChartProps) {
 // ─── main page ────────────────────────────────────────────────────────────────
 
 export default function ZoneDashboardPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const zoneId = user?.zoneId ?? '';
   const zoneName = useZoneDisplayName(zoneId, user?.zoneName);
@@ -317,7 +320,7 @@ export default function ZoneDashboardPage() {
     return (
       <section className="space-y-6">
         <PageHeader
-          title="Zone Dashboard"
+          title={t('pageTitles.zoneDashboard')}
           subtitle={`Operations overview for ${zoneName ?? 'your zone'}`}
           actions={
             <button
@@ -325,13 +328,13 @@ export default function ZoneDashboardPage() {
               onClick={handleRetry}
               className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
             >
-              Retry
+              {t('actions.retry')}
             </button>
           }
         />
 
         <EmptyState
-          title="Could not load zone dashboard"
+          title={t('messages.zoneDashboardFailed')}
           description={
             overviewError ?? 'No zone data was returned from the server.'
           }
@@ -365,13 +368,13 @@ export default function ZoneDashboardPage() {
               to={`/zone/meters?action=add&zoneId=${encodeURIComponent(zone.id)}`}
               className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-card-hover)]"
             >
-              Add meter
+              {t('actions.addMeter')}
             </Link>
             <Link
               to="/zone/reports"
               className="inline-flex items-center rounded-lg bg-[var(--accent)] px-3.5 py-2 text-sm font-medium text-white transition hover:opacity-90"
             >
-              Generate report
+              {t('actions.generateReport')}
             </Link>
           </>
         }
@@ -381,7 +384,7 @@ export default function ZoneDashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
         <StatCard
-          title="Active Meters"
+          title={t('columns.activeMeters')}
           value={kpis.activeMeters}
           trend={{
             value: `${activeRatio}%`,
@@ -411,7 +414,7 @@ export default function ZoneDashboardPage() {
         />
 
         <StatCard
-          title="Average Usage This Month"
+          title={t('pageTitles.averageUsageMonth')}
           value={formatKwh(kpis.averageUsageKwh)}
           trend={
             consumptionDelta !== null
@@ -445,7 +448,7 @@ export default function ZoneDashboardPage() {
         />
 
         <StatCard
-          title="Pending Alerts"
+          title={t('pageTitles.pendingAlerts')}
           value={kpis.pendingAlerts}
           trend={{
             value: `${kpis.openAlerts} open`,
@@ -476,7 +479,7 @@ export default function ZoneDashboardPage() {
 
       {/* ── consumption trend chart ── */}
       <ChartCard
-        title="Consumption Trend"
+        title={t('pageTitles.consumptionTrend')}
         description="kWh consumed over the selected period (dashed = previous period)"
         actions={
           <TimeRangeToggle value={chartRange} onChange={setChartRange} />

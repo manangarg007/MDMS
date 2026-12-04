@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { languages } from '../../i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '../components';
@@ -18,27 +20,6 @@ export interface HeaderProps {
   onOpenMobileMenu: () => void;
 }
 
-const LANGUAGES = ['EN', 'HI', 'KN'] as const;
-type LanguageCode = (typeof LANGUAGES)[number];
-
-const LANGUAGE_STORAGE_KEY = 'mdms_language';
-
-function isLanguageCode(value: string | null): value is LanguageCode {
-  return value === 'EN' || value === 'HI' || value === 'KN';
-}
-
-function readStoredLanguage(storageKey: string): LanguageCode {
-  if (typeof window === 'undefined') {
-    return 'EN';
-  }
-  try {
-    const saved = window.localStorage.getItem(storageKey);
-    return isLanguageCode(saved) ? saved : 'EN';
-  } catch {
-    return 'EN';
-  }
-}
-
 export function Header({
   role,
   collapsed,
@@ -46,8 +27,8 @@ export function Header({
   onOpenMobileMenu,
 }: HeaderProps) {
   const { user, logout } = useAuth();
-  const languageStorageKey = `${LANGUAGE_STORAGE_KEY}_${user?.id ?? 'anonymous'}`;
-  const [language, setLanguage] = useState<LanguageCode>(() => readStoredLanguage(languageStorageKey));
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? 'en';
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -76,7 +57,7 @@ export function Header({
       setNotificationsError(null);
     } catch {
       if (signal?.aborted) return;
-      setNotificationsError('Unable to load notifications.');
+      setNotificationsError('notifications.loadFailed');
     } finally {
       if (!signal?.aborted) setNotificationsLoading(false);
     }
@@ -100,14 +81,6 @@ export function Header({
       window.clearInterval(intervalId);
     };
   }, [refreshNotifications, user?.id]);
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(languageStorageKey, language);
-    } catch {
-      // Ignore storage write errors
-    }
-  }, [language, languageStorageKey]);
-
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -138,7 +111,7 @@ export function Header({
           type="button"
           onClick={onOpenMobileMenu}
           className="rounded-lg p-2 text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] lg:hidden"
-          aria-label="Open sidebar"
+          aria-label={t('navigation.openSidebar')}
         >
           <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
             <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" />
@@ -150,8 +123,8 @@ export function Header({
           onClick={onToggleCollapse}
           aria-expanded={!collapsed}
           className="hidden rounded-lg p-2 text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] lg:inline-flex"
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={collapsed ? t('navigation.expandSidebar') : t('navigation.collapseSidebar')}
+          title={collapsed ? t('navigation.expandSidebar') : t('navigation.collapseSidebar')}
         >
           <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
             <path d="M4 6h16M4 12h10M4 18h16" strokeLinecap="round" />
@@ -163,7 +136,7 @@ export function Header({
             MDMS
           </span>
           <span className="hidden rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)] sm:inline-block">
-            {meta.badgeText}
+            {t(meta.badgeText)}
           </span>
         </div>
       </div>
@@ -172,10 +145,10 @@ export function Header({
         <div className="relative" ref={notificationsRef}>
           <button
             type="button"
-            aria-label={`Notifications (${visibleUnreadCount} unread)`}
+            aria-label={t('notifications.titleWithUnread', { count: visibleUnreadCount })}
             aria-expanded={notificationsOpen}
             aria-haspopup="dialog"
-            title="View alerts & notifications"
+            title={t('notifications.viewAlerts')}
             onClick={() => {
               const nextOpen = !notificationsOpen;
               setNotificationsOpen(nextOpen);
@@ -196,13 +169,13 @@ export function Header({
           {notificationsOpen ? (
             <section
               role="dialog"
-              aria-label="Recent notifications"
+              aria-label={t('notifications.recent')}
               className="absolute right-0 z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-[var(--shadow-md)]"
             >
               <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">Notifications</h2>
-                  <p className="text-xs text-[var(--text-muted)]">{visibleUnreadCount} unread</p>
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">{t('navigation.notifications')}</h2>
+                  <p className="text-xs text-[var(--text-muted)]">{t('notifications.unreadCount', { count: visibleUnreadCount })}</p>
                 </div>
                 <button
                   type="button"
@@ -214,22 +187,22 @@ export function Header({
                       await markAllNotificationsRead(user.id);
                       await refreshNotifications();
                     } catch {
-                      setNotificationsError('Unable to update notifications.');
+                      setNotificationsError('notifications.updateAllFailed');
                     } finally {
                       setUpdatingNotifications(false);
                     }
                   }}
                   className="text-xs font-medium text-[var(--accent-text)] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Mark all as read
+                  {t('buttons.markAllAsRead')}
                 </button>
               </div>
               {visibleNotificationsLoading ? (
-                <p role="status" className="px-4 py-6 text-center text-sm text-[var(--text-secondary)]">Loading notifications…</p>
+                <p role="status" className="px-4 py-6 text-center text-sm text-[var(--text-secondary)]">{t('notifications.loading')}</p>
               ) : visibleNotificationsError ? (
-                <p role="alert" className="px-4 py-6 text-center text-sm text-[var(--status-danger-text)]">{visibleNotificationsError}</p>
+                <p role="alert" className="px-4 py-6 text-center text-sm text-[var(--status-danger-text)]">{t(visibleNotificationsError)}</p>
               ) : visibleNotifications.length === 0 ? (
-                <p className="px-4 py-6 text-center text-sm text-[var(--text-secondary)]">You’re all caught up.</p>
+                <p className="px-4 py-6 text-center text-sm text-[var(--text-secondary)]">{t('notifications.caughtUp')}</p>
               ) : (
                 <ul className="max-h-80 divide-y divide-[var(--border-subtle)] overflow-y-auto">
                   {visibleNotifications.map((item) => (
@@ -249,14 +222,14 @@ export function Header({
                                   await markNotificationRead(item.id);
                                   await refreshNotifications();
                                 } catch {
-                                  setNotificationsError('Unable to update notification.');
+                                  setNotificationsError('notifications.updateFailed');
                                 } finally {
                                   setUpdatingNotifications(false);
                                 }
                               }}
                               className="mt-2 text-xs font-medium text-[var(--accent-text)] hover:underline disabled:opacity-50"
                             >
-                              Mark as read
+                              {t('notifications.readOne')}
                             </button>
                           ) : null}
                         </div>
@@ -270,7 +243,7 @@ export function Header({
                 onClick={() => setNotificationsOpen(false)}
                 className="block border-t border-[var(--border-subtle)] px-4 py-3 text-center text-xs font-semibold text-[var(--accent-text)] hover:bg-[var(--bg-subtle)]"
               >
-                View all alerts and notifications
+                {t('notifications.viewAll')}
               </Link>
             </section>
           ) : null}
@@ -279,23 +252,18 @@ export function Header({
         <ThemeToggle />
 
         <label className="sr-only" htmlFor="mdms-language-select">
-          Select language
+          {t('navigation.language')}
         </label>
         <select
           id="mdms-language-select"
           value={language}
-          onChange={(event) => {
-            const next = event.target.value;
-            if (isLanguageCode(next)) {
-              setLanguage(next);
-            }
-          }}
+          onChange={(event) => void i18n.changeLanguage(event.target.value)}
           className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-sm)] outline-none transition hover:bg-[var(--bg-subtle)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-          title="Language selector (UI preview)"
+          title={t('navigation.language')}
         >
-          {LANGUAGES.map((lang) => (
-            <option key={lang} value={lang}>
-              {lang}
+          {languages.map(({ code, label }) => (
+            <option key={code} value={code} lang={code}>
+              {label}
             </option>
           ))}
         </select>
@@ -309,9 +277,9 @@ export function Header({
             className="flex items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-[11px] font-semibold text-white">
-              {meta.label.charAt(0)}
+              {t(meta.label).charAt(0)}
             </span>
-            <span className="hidden md:inline">{meta.label}</span>
+            <span className="hidden md:inline">{t(meta.label)}</span>
             <svg className="h-3.5 w-3.5 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
               <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -324,10 +292,10 @@ export function Header({
             >
               <div className="border-b border-[var(--border-subtle)] px-3 py-2">
                 <p className="text-xs font-semibold text-[var(--text-primary)]">
-                  {meta.label}
+                  {t(meta.label)}
                 </p>
                 <p className="text-[11px] text-[var(--text-muted)]">
-                  {meta.badgeText}
+                  {t(meta.badgeText)}
                 </p>
               </div>
               <Link
@@ -336,7 +304,7 @@ export function Header({
                 onClick={() => setProfileMenuOpen(false)}
                 className="mt-1 block rounded-lg px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
               >
-                Profile and Settings
+                {t('navigation.profileAndSettings')}
               </Link>
               <div className="my-1 border-t border-[var(--border-subtle)]" />
               <div className="my-1 border-t border-[var(--border-subtle)]" />
@@ -350,7 +318,7 @@ export function Header({
                 }}
                 className="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-[var(--status-danger-text)] transition hover:bg-[var(--status-danger-soft)]"
               >
-                Logout
+                {t('navigation.logout')}
               </button>
             </div>
           ) : null}

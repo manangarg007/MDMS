@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -81,12 +82,13 @@ interface ZoneConsumptionChartProps {
 }
 
 function ZoneConsumptionChart({ points }: ZoneConsumptionChartProps) {
+  const { t } = useTranslation();
   const gradientId = useId();
 
   if (points.length === 0) {
     return (
       <EmptyState
-        title="No consumption data"
+        title={t('messages.noConsumption')}
         description="No trend data is available for this zone and time range."
         className="min-h-44"
       />
@@ -158,6 +160,7 @@ function ZoneConsumptionChart({ points }: ZoneConsumptionChartProps) {
 }
 
 export default function EnterpriseZoneDetailsPage() {
+  const { t } = useTranslation();
   const { zoneId = '' } = useParams<{ zoneId: string }>();
 
   const [details, setDetails] = useState<EnterpriseZoneDetails | null>(null);
@@ -229,7 +232,7 @@ export default function EnterpriseZoneDetailsPage() {
     return (
       <section className="space-y-6">
         <PageHeader
-          title="Zone Details"
+          title={t('pageTitles.zoneDetails')}
           breadcrumb={
             <Link to="/enterprise/zones" className="text-[var(--accent-text)] hover:underline">
               ← Back to Zone Management
@@ -237,7 +240,7 @@ export default function EnterpriseZoneDetailsPage() {
           }
         />
         <EmptyState
-          title="Missing zone ID"
+          title={t('messages.missingZoneId')}
           description="No zone ID was provided in the route."
         />
       </section>
@@ -252,7 +255,7 @@ export default function EnterpriseZoneDetailsPage() {
     return (
       <section className="space-y-6">
         <PageHeader
-          title="Zone Details"
+          title={t('pageTitles.zoneDetails')}
           breadcrumb={
             <Link to="/enterprise/zones" className="text-[var(--accent-text)] hover:underline">
               ← Back to Zone Management
@@ -264,13 +267,13 @@ export default function EnterpriseZoneDetailsPage() {
               onClick={handleRetry}
               className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
             >
-              Retry
+              {t('actions.retry')}
             </button>
           }
         />
 
         <EmptyState
-          title="Could not load zone details"
+          title={t('messages.zoneDetailsFailed')}
           description={error ?? `No details found for zone ${zoneId}.`}
           action={{ label: 'Try Again', onClick: handleRetry }}
         />
@@ -313,13 +316,13 @@ export default function EnterpriseZoneDetailsPage() {
               to="/enterprise/meters"
               className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-card-hover)]"
             >
-              All Meters
+              {t('common.allMeters')}
             </Link>
             <Link
               to="/enterprise/users"
               className="inline-flex items-center rounded-lg bg-[var(--accent)] px-3.5 py-2 text-sm font-medium text-white transition hover:opacity-90"
             >
-              All Users
+              {t('common.allUsers')}
             </Link>
           </>
         }
@@ -327,7 +330,7 @@ export default function EnterpriseZoneDetailsPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          title="Meters in Zone"
+          title={t('pageTitles.metersInZone')}
           value={details.metersCount}
           trend={{
             value: `${activeRatio}% active`,
@@ -338,26 +341,26 @@ export default function EnterpriseZoneDetailsPage() {
         />
 
         <StatCard
-          title="Zone Users"
+          title={t('pageTitles.zoneUsers')}
           value={details.usersCount}
           description={`Admin: ${details.admin?.name ?? zone.adminName ?? zone.adminId}`}
         />
 
         <StatCard
-          title="Open Alerts"
+          title={t('columns.openAlerts')}
           value={details.openAlertsCount}
           description="Pending & acknowledged alerts"
         />
 
         <StatCard
-          title="Consumption"
+          title={t('columns.consumption')}
           value={formatKwh(periodConsumptionKwh)}
           description={`Selected range: ${chartRange}`}
         />
       </div>
 
       <ChartCard
-        title="Zone Consumption Trend"
+        title={t('pageTitles.zoneConsumptionTrend')}
         description={`Energy usage profile for ${zone.name} (${zone.id}).`}
         actions={
           <TimeRangeToggle
@@ -376,10 +379,10 @@ export default function EnterpriseZoneDetailsPage() {
           ariaLabel="Zone meters and users"
           activeTabId={activeZoneTab}
           onChange={(tabId) => setActiveZoneTab(tabId as 'meters' | 'users')}
-          tabs={[
+          tabs={([
             { id: 'meters', label: 'Meters', count: details.metersCount, panelId: 'enterprise-zone-meters-panel' },
             { id: 'users', label: 'Users', count: details.usersCount, panelId: 'enterprise-zone-users-panel' },
-          ]}
+          ]).map((tab) => ({ ...tab, label: t(tab.label, { defaultValue: tab.label }) }))}
         />
 
         {activeZoneTab === 'meters' ? (
@@ -402,13 +405,13 @@ export default function EnterpriseZoneDetailsPage() {
               to="/enterprise/meters"
               className="text-sm font-medium text-[var(--accent-text)] hover:underline"
             >
-              View all
+              {t('actions.viewAll')}
             </Link>
           </div>
 
           {scopedMeters.length === 0 ? (
             <EmptyState
-              title="No meters in zone"
+              title={t('messages.noMeters')}
               description="No smart meters are currently assigned to this zone."
               className="min-h-36"
             />
@@ -461,13 +464,13 @@ export default function EnterpriseZoneDetailsPage() {
               to="/enterprise/users"
               className="text-sm font-medium text-[var(--accent-text)] hover:underline"
             >
-              View all
+              {t('actions.viewAll')}
             </Link>
           </div>
 
           {scopedUsers.length === 0 ? (
             <EmptyState
-              title="No users in zone"
+              title={t('messages.noUsers')}
               description="No users are currently assigned to this zone."
               className="min-h-36"
             />

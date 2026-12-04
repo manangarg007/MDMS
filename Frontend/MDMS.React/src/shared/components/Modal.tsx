@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 
@@ -35,8 +36,9 @@ export function Modal({
   children,
   footer,
   size = 'md',
-  closeLabel = 'Close dialog',
+  closeLabel = 'common.closeDialog',
 }: ModalProps) {
+  const { t } = useTranslation();
   const titleId = useId();
   const descriptionId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -114,7 +116,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label={closeLabel}
+            aria-label={t(closeLabel, { defaultValue: closeLabel })}
             className="-mr-1 -mt-1 rounded-md p-2 text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
             <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">

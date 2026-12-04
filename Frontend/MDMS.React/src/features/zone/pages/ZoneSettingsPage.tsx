@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -102,6 +103,7 @@ function numberOrUndefined(value: string): number | undefined {
 }
 
 export default function ZoneSettingsPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const zoneId = user?.zoneId ?? '';
   const zoneName = useZoneDisplayName(zoneId, user?.zoneName);
@@ -198,7 +200,7 @@ export default function ZoneSettingsPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Zone Settings & Configuration"
+        title={t('pageTitles.zoneSettings')}
         subtitle={`Configure alert thresholds and notification channels for ${zoneName ?? 'your zone'}.`}
         actions={(
           <>
@@ -208,7 +210,7 @@ export default function ZoneSettingsPage() {
               disabled={loading || saving || !settings}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Reset defaults
+              {t('actions.resetDefaults')}
             </button>
             <button
               type="submit"
@@ -216,7 +218,7 @@ export default function ZoneSettingsPage() {
               disabled={loading || saving || !settings}
               className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {saving ? 'Saving…' : 'Save settings'}
+              {saving ? t('buttons.saving') : t('actions.saveSettings')}
             </button>
           </>
         )}
@@ -224,7 +226,7 @@ export default function ZoneSettingsPage() {
 
       {loadError ? (
         <EmptyState
-          title="Could not load zone settings"
+          title={t('messages.zoneSettingsFailed')}
           description={loadError}
           action={{ label: 'Retry', onClick: () => setReloadCount((count) => count + 1) }}
         />
@@ -355,13 +357,13 @@ export default function ZoneSettingsPage() {
           </section>
 
           <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
-            <h2 className="text-base font-semibold text-[var(--text-primary)]">Notifications</h2>
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">{t('navigation.notifications')}</h2>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">Choose which channels receive zone alerts.</p>
             <div className="mt-5 divide-y divide-[var(--border-subtle)]">
               <Toggle
                 checked={values.emailNotifications}
                 onChange={(checked) => updateField('emailNotifications', checked)}
-                label="Email notifications"
+                label={t('forms.emailNotifications')}
                 description="Send alert and threshold notifications to the zone administrator by email."
                 disabled={saving}
                 className="py-4 first:pt-0"
@@ -369,7 +371,7 @@ export default function ZoneSettingsPage() {
               <Toggle
                 checked={values.smsNotifications}
                 onChange={(checked) => updateField('smsNotifications', checked)}
-                label="SMS notifications"
+                label={t('forms.smsNotifications')}
                 description="Send urgent zone notifications by text message."
                 disabled={saving}
                 className="py-4 last:pb-0"
@@ -395,9 +397,9 @@ export default function ZoneSettingsPage() {
         isOpen={confirmReset}
         onClose={() => setConfirmReset(false)}
         onConfirm={resetFormToDefaults}
-        title="Reset zone settings?"
+        title={t('actions.resetZone')}
         message="Restore the default values in this form? You will still need to save to apply them to the zone."
-        confirmLabel="Reset defaults"
+        confirmLabel={t('actions.resetDefaults')}
       />
     </section>
   );

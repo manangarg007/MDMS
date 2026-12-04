@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -24,22 +25,22 @@ interface PendingAlertAction {
 const SEVERITY_FILTER: DataTableFilter<AlertTableRow> = {
   key: 'severity',
   accessorKey: 'severity',
-  label: 'Severity',
+  label: 'table.headers.severity',
   options: [
-    { label: 'Critical', value: 'critical' },
-    { label: 'Warning', value: 'warning' },
-    { label: 'Info', value: 'info' },
+    { label: 'Critical', labelKey: 'common.critical', value: 'critical' },
+    { label: 'Warning', labelKey: 'common.warning', value: 'warning' },
+    { label: 'Info', labelKey: 'common.info', value: 'info' },
   ],
 };
 
 const STATUS_FILTER: DataTableFilter<AlertTableRow> = {
   key: 'status',
   accessorKey: 'status',
-  label: 'Status',
+  label: 'table.headers.status',
   options: [
-    { label: 'Pending', value: 'pending' },
-    { label: 'Acknowledged', value: 'acknowledged' },
-    { label: 'Resolved', value: 'resolved' },
+    { label: 'Pending', labelKey: 'common.pending', value: 'pending' },
+    { label: 'Acknowledged', labelKey: 'common.acknowledged', value: 'acknowledged' },
+    { label: 'Resolved', labelKey: 'common.resolved', value: 'resolved' },
   ],
 };
 
@@ -53,11 +54,11 @@ function formatDateTime(isoString: string): string {
 }
 
 const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
-  { key: 'code', accessorKey: 'code', header: 'Alert ID', sortable: true },
+  { key: 'code', accessorKey: 'code', header: 'columns.alertId', sortable: true },
   {
     key: 'title',
     accessorKey: 'title',
-    header: 'Alert',
+    header: 'columns.alert',
     sortable: true,
     render: (alert) => (
       <div className="max-w-md">
@@ -69,27 +70,27 @@ const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
   {
     key: 'meterNumber',
     accessorKey: 'meterNumber',
-    header: 'Meter',
+    header: 'columns.meter',
     render: (alert) => alert.meterNumber ?? alert.meterId ?? '—',
   },
   {
     key: 'severity',
     accessorKey: 'severity',
-    header: 'Severity',
+    header: 'table.headers.severity',
     sortable: true,
     render: (alert) => <StatusBadge status={alert.severity} size="sm" />,
   },
   {
     key: 'status',
     accessorKey: 'status',
-    header: 'Status',
+    header: 'table.headers.status',
     sortable: true,
     render: (alert) => <StatusBadge status={alert.status} size="sm" />,
   },
   {
     key: 'createdAtUtc',
     accessorKey: 'createdAt',
-    header: 'Created',
+    header: 'columns.created',
     sortable: true,
     render: (alert) => formatDateTime(alert.createdAt),
   },
@@ -98,12 +99,13 @@ const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
 const ZONE_COLUMN: TableColumn<AlertTableRow> = {
   key: 'zoneName',
   accessorKey: 'zoneName',
-  header: 'Zone',
+  header: 'table.headers.zone',
   sortable: true,
   render: (alert) => alert.zoneName ?? alert.zoneId,
 };
 
 export default function EnterpriseAlertsPage() {
+  const { t } = useTranslation();
   const { showToast } = useToast();
 
   const [zones, setZones] = useState<ZoneDto[]>([]);
@@ -139,8 +141,8 @@ export default function EnterpriseAlertsPage() {
     () => ({
       key: 'zoneId',
       accessorKey: 'zoneId',
-      label: 'Zone',
-      placeholder: 'All zones',
+      label: 'table.headers.zone',
+      placeholder: 'common.allZones',
       options: zones.map((zone) => ({
         label: `${zone.name} (${zone.id})`,
         value: zone.id,
@@ -153,13 +155,13 @@ export default function EnterpriseAlertsPage() {
     () => [
       {
         id: 'acknowledge',
-        label: 'Acknowledge',
+        label: 'buttons.acknowledge',
         hidden: (alert) => alert.status !== 'pending',
         onClick: (alert) => setPendingAction({ alert, kind: 'acknowledge' }),
       },
       {
         id: 'resolve',
-        label: 'Resolve',
+        label: 'buttons.resolve',
         hidden: (alert) => alert.status === 'resolved',
         onClick: (alert) => setPendingAction({ alert, kind: 'resolve' }),
       },
@@ -195,14 +197,14 @@ export default function EnterpriseAlertsPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Enterprise Alerts"
+        title={t('pageTitles.enterpriseAlerts')}
         subtitle="Cross-zone operational alerts, severity triage, and resolution workflow."
         actions={
           <Link
             to="/enterprise/dashboard"
             className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-card-hover)]"
           >
-            Back to Dashboard
+            {t('actions.backToDashboard')}
           </Link>
         }
       />
@@ -212,7 +214,7 @@ export default function EnterpriseAlertsPage() {
         zoneColumn={ZONE_COLUMN}
         zoneFilter={zoneFilter}
         filters={[SEVERITY_FILTER, STATUS_FILTER]}
-        searchPlaceholder="Search by alert code, title, message, zone, or meter"
+        searchPlaceholder={t('common.searchEnterpriseAlerts')}
         getRowId={(alert) => alert.id}
         rowActions={rowActions}
         server={table.server}
@@ -234,7 +236,7 @@ export default function EnterpriseAlertsPage() {
               : `Mark "${pendingAction.alert.title}" (${pendingAction.alert.id}) as resolved?`
             : ''
         }
-        confirmLabel={pendingAction?.kind === 'acknowledge' ? 'Acknowledge' : 'Resolve'}
+        confirmLabel={pendingAction?.kind === 'acknowledge' ? t('buttons.acknowledge') : t('buttons.resolve')}
         isLoading={isUpdating}
       />
     </section>

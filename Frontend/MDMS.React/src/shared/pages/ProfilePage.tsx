@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -58,6 +59,7 @@ interface ProfileFormSectionProps {
 }
 
 function ProfileFormSection({ user, onSave }: ProfileFormSectionProps) {
+  const { t } = useTranslation();
   const { showToast } = useToast();
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
@@ -173,7 +175,7 @@ function ProfileFormSection({ user, onSave }: ProfileFormSectionProps) {
           disabled={saving}
           className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-slate-900"
         >
-          {saving ? 'Saving…' : 'Save changes'}
+          {saving ? t('buttons.saving') : t('actions.saveChanges')}
         </button>
       </div>
     </form>
@@ -181,6 +183,7 @@ function ProfileFormSection({ user, onSave }: ProfileFormSectionProps) {
 }
 
 function SecurityFormSection({ userId }: { userId: string }) {
+  const { t } = useTranslation();
   const { showToast } = useToast();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -234,7 +237,7 @@ function SecurityFormSection({ userId }: { userId: string }) {
     >
       <FormField
         id="security-current"
-        label="Current password"
+        label={t('forms.currentPassword')}
         required
         error={currentError}
       >
@@ -253,7 +256,7 @@ function SecurityFormSection({ userId }: { userId: string }) {
         />
       </FormField>
 
-      <FormField id="security-new" label="New password" required>
+      <FormField id="security-new" label={t('forms.newPassword')} required>
         <PasswordField
           id="security-new"
           autoComplete="new-password"
@@ -314,6 +317,7 @@ function SecurityFormSection({ userId }: { userId: string }) {
 }
 
 function ZoneNotificationsFormSection({ zoneId }: { zoneId: string }) {
+  const { t } = useTranslation();
   const { showToast } = useToast();
   const [settings, setSettings] = useState<ZoneSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -355,7 +359,7 @@ function ZoneNotificationsFormSection({ zoneId }: { zoneId: string }) {
         : { smsNotifications: checked };
       const updated = await updateZoneSettings(settings.zoneId, payload);
       setSettings(updated);
-      showToast({ type: 'success', message: 'Notification preference saved.' });
+      showToast({ type: 'success', message: t('messages.preferenceSaved') });
     } catch (saveError: unknown) {
       setError(saveError instanceof Error ? saveError.message : 'Unable to save notification preference.');
     } finally {
@@ -374,12 +378,12 @@ function ZoneNotificationsFormSection({ zoneId }: { zoneId: string }) {
   return (
     <section className="max-w-xl space-y-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
       <div>
-        <h2 className="text-base font-semibold text-[var(--text-primary)]">Zone notification preferences</h2>
+        <h2 className="text-base font-semibold text-[var(--text-primary)]">{t('pageTitles.zoneNotificationPreferences')}</h2>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">These channels follow the zone settings for {zoneId}.</p>
       </div>
       <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div>
-          <h3 className="text-sm font-medium text-[var(--text-primary)]">Appearance</h3>
+          <h3 className="text-sm font-medium text-[var(--text-primary)]">{t('common.appearance')}</h3>
           <p className="text-xs text-[var(--text-secondary)]">Theme preference is saved in this browser.</p>
         </div>
         <ThemeToggle />
@@ -387,7 +391,7 @@ function ZoneNotificationsFormSection({ zoneId }: { zoneId: string }) {
       <Toggle
         checked={settings.emailNotifications}
         onChange={(checked) => void updateNotification('emailNotifications', checked)}
-        label="Email notifications"
+        label={t('forms.emailNotifications')}
         description="Receive zone alert and threshold notifications by email."
         disabled={saving}
       />
@@ -395,7 +399,7 @@ function ZoneNotificationsFormSection({ zoneId }: { zoneId: string }) {
         <Toggle
           checked={settings.smsNotifications}
           onChange={(checked) => void updateNotification('smsNotifications', checked)}
-          label="SMS notifications"
+          label={t('forms.smsNotifications')}
           description="Receive urgent zone notifications by text message."
           disabled={saving}
         />
@@ -406,6 +410,7 @@ function ZoneNotificationsFormSection({ zoneId }: { zoneId: string }) {
 }
 
 function NotificationsFormSection({ user, onUserUpdated }: { user: User; onUserUpdated: (user: User) => void }) {
+  const { t } = useTranslation();
   const { showToast } = useToast();
   const [emailEnabled, setEmailEnabled] = useState(user.emailNotifications ?? true);
   const [smsEnabled, setSmsEnabled] = useState(user.smsNotifications ?? false);
@@ -465,7 +470,7 @@ function NotificationsFormSection({ user, onUserUpdated }: { user: User; onUserU
     <div className="max-w-xl space-y-5 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm font-medium text-slate-700 dark:text-slate-200">Appearance</h2>
+          <h2 className="text-sm font-medium text-slate-700 dark:text-slate-200">{t('common.appearance')}</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">Theme preference is saved in this browser.</p>
         </div>
         <ThemeToggle />
@@ -473,7 +478,7 @@ function NotificationsFormSection({ user, onUserUpdated }: { user: User; onUserU
       <Toggle
         checked={emailEnabled}
         onChange={(checked) => void handleToggle('Email', checked)}
-        label="Email notifications"
+        label={t('forms.emailNotifications')}
         description="Receive monthly bill statements, payment receipts, and maintenance updates."
         disabled={saving || loading}
       />
@@ -482,7 +487,7 @@ function NotificationsFormSection({ user, onUserUpdated }: { user: User; onUserU
         <Toggle
           checked={smsEnabled}
           onChange={(checked) => void handleToggle('SMS', checked)}
-          label="SMS notifications"
+          label={t('forms.smsNotifications')}
           description="Receive urgent payment due reminders and high consumption alerts via SMS."
           disabled={saving || loading}
         />
@@ -503,6 +508,7 @@ function profileInitials(name: string): string {
 }
 
 function ProfileOverviewCard({ user }: { user: User }) {
+  const { t } = useTranslation();
   return (
     <section className="flex flex-col gap-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)] sm:flex-row sm:items-center">
       <div
@@ -514,24 +520,24 @@ function ProfileOverviewCard({ user }: { user: User }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-semibold text-[var(--text-primary)]">{user.name}</h2>
-          <StatusBadge status={user.role} label={ROLE_META[user.role].label} />
+          <StatusBadge status={user.role} label={t(ROLE_META[user.role].label)} />
           <StatusBadge
             status={user.status === 'deactivated' ? 'inactive' : user.status}
-            label={user.status === 'deactivated' ? 'Inactive' : 'Active'}
+            label={user.status === 'deactivated' ? t('common.inactive') : t('common.active')}
           />
         </div>
         <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <div className="min-w-0">
-            <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Email</dt>
+            <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.email')}</dt>
             <dd className="mt-0.5 truncate text-[var(--text-secondary)]">{user.email}</dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Assigned zone</dt>
+            <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('forms.assignedZone')}</dt>
             <dd className="mt-0.5 text-[var(--text-secondary)]">{user.zoneName ?? user.zoneId ?? 'Not assigned'}</dd>
           </div>
           {user.phone ? (
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Phone</dt>
+              <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.phone')}</dt>
               <dd className="mt-0.5 text-[var(--text-secondary)]">{user.phone}</dd>
             </div>
           ) : null}
@@ -542,6 +548,7 @@ function ProfileOverviewCard({ user }: { user: User }) {
 }
 
 export default function ProfilePage() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = parseTab(searchParams.get('tab'));
   const { role, user, loading, error, reload } = useProfileUser();
@@ -561,9 +568,9 @@ export default function ProfilePage() {
   }
 
   const tabs: TabItem[] = [
-    { id: 'profile', label: 'Profile' },
-    { id: 'security', label: 'Security' },
-    { id: 'notifications', label: 'Notifications' },
+    { id: 'profile', label: 'common.profile' },
+    { id: 'security', label: 'common.security' },
+    { id: 'notifications', label: 'navigation.notifications' },
   ];
 
   const handleTabChange = (tabId: string) => {
@@ -573,15 +580,17 @@ export default function ProfilePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Profile & Settings"
-        subtitle={`Signed in as ${ROLE_META[role].label}${user ? ` (${user.id})` : ''}.`}
+        title={t('navigation.profileAndSettings')}
+        subtitle={user
+          ? t('common.signedInAsAccount', { role: t(ROLE_META[role].label), id: user.id })
+          : t('common.signedInAs', { role: t(ROLE_META[role].label) })}
       />
 
       {user ? <ProfileOverviewCard user={user} /> : null}
 
       <Tabs
         id="profile-tabs"
-        tabs={tabs}
+        tabs={(tabs).map((tab) => ({ ...tab, label: t(tab.label, { defaultValue: tab.label }) }))}
         activeTabId={activeTab}
         onChange={handleTabChange}
         ariaLabel="Profile sections"
@@ -605,7 +614,7 @@ export default function ProfilePage() {
               onClick={reload}
               className="shrink-0 rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700"
             >
-              Try again
+              {t('buttons.retry')}
             </button>
           </div>
         ) : (
