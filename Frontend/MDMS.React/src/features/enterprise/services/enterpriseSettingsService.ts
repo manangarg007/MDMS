@@ -1,52 +1,24 @@
-import http from '../../../services/http';
-import type { EnterpriseSettings, User } from '../../../shared/types';
-import type {
-  UpdateEnterpriseAdminProfileInput,
-  UpdateEnterpriseSettingsInput,
-} from '../types';
+import {
+  getEnterpriseSettings as fetchEnterpriseSettings, saveEnterpriseSettings,
+} from '../../../services/api/settingsApi';
+import type { EnterpriseSettings } from '../../../shared/types';
+import type { UpdateEnterpriseSettingsInput } from '../types';
 
-const ENTERPRISE_SETTINGS_ID = 'enterprise';
-const DEFAULT_ENTERPRISE_ADMIN_ID = 'E01';
 export const ENTERPRISE_SETTINGS_UPDATED_EVENT = 'mdms:enterprise-settings-updated';
+export const getEnterpriseSettings = fetchEnterpriseSettings;
 
-export async function getEnterpriseSettings(
-  signal?: AbortSignal,
-): Promise<EnterpriseSettings> {
-  const response = await http.get<EnterpriseSettings>(
-    `/settings/${ENTERPRISE_SETTINGS_ID}`,
-    { signal },
-  );
-  return response.data;
-}
-
-export async function updateEnterpriseSettings(
-  payload: UpdateEnterpriseSettingsInput,
-): Promise<EnterpriseSettings> {
-  const response = await http.patch<EnterpriseSettings>(
-    `/settings/${ENTERPRISE_SETTINGS_ID}`,
-    payload,
-  );
-  window.dispatchEvent(new Event(ENTERPRISE_SETTINGS_UPDATED_EVENT));
-  return response.data;
-}
-
-export async function getEnterpriseAdminProfile(
-  userId: string = DEFAULT_ENTERPRISE_ADMIN_ID,
-  signal?: AbortSignal,
-): Promise<User> {
-  const response = await http.get<User>(`/users/${encodeURIComponent(userId)}`, {
-    signal,
+export async function updateEnterpriseSettings(payload: UpdateEnterpriseSettingsInput): Promise<EnterpriseSettings> {
+  const current = { ...await fetchEnterpriseSettings(), ...payload };
+  const settings = await saveEnterpriseSettings({
+    dataRetentionDays: current.dataRetentionDays,
+    autoLogoutMinutes: current.autoLogoutMinutes,
+    auditLogRetentionDays: current.auditLogRetentionDays,
+    timezone: current.timezone,
+    defaultLanguage: current.defaultLanguage,
+    currency: current.currency,
+    defaultEmailNotifications: current.defaultEmailNotifications,
+    defaultSmsNotifications: current.defaultSmsNotifications,
   });
-  return response.data;
-}
-
-export async function updateEnterpriseAdminProfile(
-  userId: string,
-  payload: UpdateEnterpriseAdminProfileInput,
-): Promise<User> {
-  const response = await http.patch<User>(
-    `/users/${encodeURIComponent(userId)}`,
-    payload,
-  );
-  return response.data;
+  window.dispatchEvent(new Event(ENTERPRISE_SETTINGS_UPDATED_EVENT));
+  return settings;
 }

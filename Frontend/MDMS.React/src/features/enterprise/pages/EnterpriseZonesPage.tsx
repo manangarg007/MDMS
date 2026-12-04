@@ -15,14 +15,13 @@ import { useServerTable } from '../../../shared/hooks/useServerTable';
 import type { TableColumn, TableRowAction } from '../../../shared/types';
 import { isEmail as validateEmail, numberRange, required } from '../../../shared/utils/validators';
 import { ApiClientError } from '../../../services/http';
-import type { ZoneDto, ZoneStatus } from '../../../services/api/contracts';
+import type { ZoneDto, ZoneImpactDto, ZoneStatus } from '../../../services/api/contracts';
 import {
   createZone,
+  getZoneDeactivationImpact,
   toggleZoneStatus,
   updateZone,
 } from '../../../services/api/zonesApi';
-
-type ZoneActionKind = 'deactivate' | 'activate';
 
 interface ZoneFormValues {
   name: string;
@@ -38,10 +37,9 @@ interface ZoneFormValues {
 
 type ZoneFormField = keyof ZoneFormValues;
 
-interface PendingZoneAction {
-  zone: ZoneDto;
-  kind: ZoneActionKind;
-}
+type PendingZoneAction =
+  | { zone: ZoneDto; kind: 'activate' }
+  | { zone: ZoneDto; kind: 'deactivate'; impact: ZoneImpactDto };
 
 const EMPTY_ZONE_FORM: ZoneFormValues = {
   name: '',
@@ -139,6 +137,7 @@ export default function EnterpriseZonesPage() {
   const [formValues, setFormValues] = useState<ZoneFormValues>(() => createFormValues());
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<ZoneFormField, string>>>({});
 
+  const [isImpactLoading, setIsImpactLoading] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingZoneAction | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
 
@@ -290,6 +289,22 @@ export default function EnterpriseZonesPage() {
     }
   }
 
+  const openDeactivateModal = useCallback(async (zone: ZoneDto) => {
+    if (isImpactLoading) return;
+    setIsImpactLoading(true);
+    try {
+      const impact = await getZoneDeactivationImpact(zone.id);
+      setPendingAction({ zone, kind: 'deactivate', impact });
+    } catch (error: unknown) {
+      showToast({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Unable to load the zone deactivation impact.',
+      });
+    } finally {
+      setIsImpactLoading(false);
+    }
+  }, [isImpactLoading, showToast]);
+
   const rowActions = useMemo<TableRowAction<ZoneDto>[]>(
     () => [
       {
@@ -307,16 +322,18 @@ export default function EnterpriseZonesPage() {
         label: 'Deactivate',
         tone: 'danger',
         hidden: (zone) => zone.status === 'Deactivated',
-        onClick: (zone) => setPendingAction({ zone, kind: 'deactivate' }),
+        disabled: isImpactLoading,
+        onClick: (zone) => void openDeactivateModal(zone),
       },
       {
         id: 'activate',
         label: 'Activate',
         hidden: (zone) => zone.status === 'Active',
+        disabled: isImpactLoading,
         onClick: (zone) => setPendingAction({ zone, kind: 'activate' }),
       },
     ],
-    [navigate, openEditModal],
+    [isImpactLoading, navigate, openDeactivateModal, openEditModal],
   );
 
   const serverConfig = useMemo<DataTableServerConfig<ZoneDto>>(
@@ -356,7 +373,7 @@ export default function EnterpriseZonesPage() {
   const confirmMessage = pendingAction
     ? pendingAction.kind === 'activate'
       ? `Activate "${pendingAction.zone.name}" (${pendingAction.zone.code}) so its operations resume?`
-      : `Deactivate "${pendingAction.zone.name}" (${pendingAction.zone.code})? This zone currently has ${pendingAction.zone.totalMeters} meter(s).`
+      : `Deactivate "${pendingAction.zone.name}" (${pendingAction.zone.code})? This zone has ${pendingAction.impact.totalMeters} meters, including ${pendingAction.impact.activeMeters} active meters, and ${pendingAction.impact.customerCount} customers.`
     : '';
 
   return (
@@ -582,6 +599,10 @@ export default function EnterpriseZonesPage() {
           </label>
         </form>
       </Modal>
+
+      {isImpactLoading && (
+        <p role="status" className="text-sm text-[var(--text-secondary)]">Checking zone deactivation impact...</p>
+      )}
 
       <ConfirmDialog
         isOpen={pendingAction !== null}

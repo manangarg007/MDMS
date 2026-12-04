@@ -24,7 +24,6 @@ import {
 import { changePassword } from '../../features/auth/services/authService';
 import { getZoneSettings, updateZoneSettings } from '../../features/zone/services';
 import { getEnterpriseSettings, updateEnterpriseSettings } from '../../features/enterprise/services';
-import { DEMO_ZONE_ID } from '../config/demo';
 import type { ZoneSettings } from '../types';
 import { updateZoneAdminProfile } from '../../features/zone/services';
 import {
@@ -354,7 +353,7 @@ function ZoneNotificationsFormSection({ zoneId }: { zoneId: string }) {
       const payload = key === 'emailNotifications'
         ? { emailNotifications: checked }
         : { smsNotifications: checked };
-      const updated = await updateZoneSettings(settings.id, payload);
+      const updated = await updateZoneSettings(settings.zoneId, payload);
       setSettings(updated);
       showToast({ type: 'success', message: 'Notification preference saved.' });
     } catch (saveError: unknown) {
@@ -546,13 +545,17 @@ export default function ProfilePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = parseTab(searchParams.get('tab'));
   const { role, user, loading, error, reload } = useProfileUser();
-  const { updateUser } = useAuth();
+  const { user: sessionUser, updateUser } = useAuth();
+
+  function updateSessionProfile(updatedUser: User) {
+    updateUser({ ...sessionUser, ...updatedUser, zoneId: sessionUser?.zoneId ?? updatedUser.zoneId });
+  }
 
   async function saveProfile(userId: string, payload: UpdateUserProfileInput): Promise<User> {
     const updatedUser = role === 'zone'
       ? await updateZoneAdminProfile(userId, payload)
       : await updateUserProfile(userId, payload);
-    updateUser(updatedUser);
+    updateSessionProfile(updatedUser);
     reload();
     return updatedUser;
   }
@@ -615,8 +618,8 @@ export default function ProfilePage() {
       ) : activeTab === 'security' ? (
         user ? <SecurityFormSection userId={user.id} /> : <p role="status">Loading profile…</p>
       ) : role === 'zone' ? (
-        user ? (
-          <ZoneNotificationsFormSection zoneId={user.zoneId ?? DEMO_ZONE_ID} />
+        user && sessionUser?.zoneId ? (
+          <ZoneNotificationsFormSection zoneId={sessionUser.zoneId} />
         ) : loading ? (
           <p role="status" className="text-sm text-slate-500 dark:text-slate-400">Loading zone profile…</p>
         ) : (
@@ -624,7 +627,7 @@ export default function ProfilePage() {
         )
       ) : (
         user ? (
-          <NotificationsFormSection user={user} onUserUpdated={updateUser} />
+          <NotificationsFormSection user={user} onUserUpdated={updateSessionProfile} />
         ) : (
           <p role="status">Loading profile…</p>
         )

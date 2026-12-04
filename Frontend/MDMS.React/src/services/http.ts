@@ -1,7 +1,5 @@
 import axios, { AxiosError, type AxiosInstance, type AxiosRequestConfig } from "axios";
-import { applyZoneApiScope } from './zoneApiScope';
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
 export const BACKEND_API_BASE_URL =
   import.meta.env.VITE_BACKEND_API_BASE_URL || "http://localhost:5000";
 
@@ -33,14 +31,6 @@ export function createHttpClient(baseURL: string): AxiosInstance {
     },
   });
 }
-
-/**
- * Shared Axios instance configured with the JSON Server / primary API base URL.
- * Existing feature services import this client instead of calling Axios in JSX.
- */
-export const http = createHttpClient(API_BASE_URL);
-
-http.interceptors.request.use(applyZoneApiScope);
 
 const AUTH_SESSION_STORAGE_KEY = "mdms_auth_session";
 const AUTH_TOKEN_STORAGE_KEY = "mdms_auth_token";
@@ -80,7 +70,6 @@ function readSessionToken(): string | null {
 
 /**
  * Shared Axios instance configured for the ASP.NET Core Backend API.
- * Typed domain API clients use this instance without the JSON Server interceptor.
  */
 export const backendHttp = createHttpClient(BACKEND_API_BASE_URL);
 
@@ -240,4 +229,4 @@ export async function patchJson<TResponse, TBody = unknown>(
   }
 }
 
-export default http;
+export default backendHttp;

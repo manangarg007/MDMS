@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { JsonServerTableQuery } from '../../services/tableQuery';
-import { fetchJsonServerPage } from '../../services/tableQuery';
+import { fetchBackendTablePage } from '../../services/tableQuery';
 import type { JsonServerPage } from '../../services/tableQuery';
 import { EmptyState } from './EmptyState';
 import { Pagination } from './Pagination';
@@ -43,7 +43,7 @@ export interface DataTableProps<T extends object> {
   emptyDescription?: string;
   /** Custom controls rendered alongside the built-in search and filters. */
   filterSlot?: ReactNode;
-  /** Enables controlled server-side query state and JSON Server fetching. */
+  /** Enables controlled server-side query state and API fetching. */
   server?: DataTableServerConfig<T>;
 }
 
@@ -292,7 +292,7 @@ export function DataTable<T extends object>({
     const request = serverLoadPage
       ? serverLoadPage(serverQuery, controller.signal)
       : serverEndpoint
-        ? fetchJsonServerPage<T>(serverEndpoint, serverQuery, controller.signal)
+        ? fetchBackendTablePage<T>(serverEndpoint, serverQuery, controller.signal)
         : Promise.reject(new Error('A server endpoint or page loader is required.'));
 
     void request

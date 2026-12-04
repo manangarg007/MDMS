@@ -20,7 +20,6 @@ import {
   TimeRangeToggle,
   type TimeRangeOption,
 } from '../../../shared/components';
-import { DEMO_METER_ID, REFERENCE_DATE } from '../../../shared/config/demo';
 import type { MeterReading, TableColumn, TimeRange } from '../../../shared/types';
 import { useMeterData } from '../hooks/useMeterData';
 import { formatDateTime } from '../utils/formatters';
@@ -40,8 +39,8 @@ function subtractDays(isoDate: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-const DEFAULT_FROM = subtractDays(REFERENCE_DATE, 29);
-const DEFAULT_TO = REFERENCE_DATE;
+const DEFAULT_TO = new Date().toISOString().slice(0, 10);
+const DEFAULT_FROM = subtractDays(DEFAULT_TO, 29);
 
 export default function MeterDataPage() {
   const [range, setRange] = useState<TimeRange>('month');
@@ -140,8 +139,8 @@ export default function MeterDataPage() {
         title="Meter Data"
         subtitle={
           meter
-            ? `Detailed consumption and interval readings for ${meter.meterNumber} (${meter.zoneName ?? 'Mangalore'}).`
-            : `Detailed consumption and interval readings for meter ${DEMO_METER_ID}.`
+            ? `Detailed consumption and interval readings for ${meter.meterNumber} (${meter.zoneName ?? 'your zone'}).`
+            : 'Detailed consumption and interval readings for your assigned meter.'
         }
         actions={
           <TimeRangeToggle

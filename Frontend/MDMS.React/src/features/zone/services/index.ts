@@ -1,25 +1,10 @@
 export {
-  acknowledgeZoneAlert,
-  getZoneAlertById,
-  getZoneAlertsPage,
-  getZoneOpenAlertCount,
-  resolveZoneAlert,
-  updateZoneAlertStatus,
-} from './zoneAlertService';
-export {
   getZoneById,
   getZoneConsumptionTrend,
   getZoneDashboardOverview,
   getZoneKpiSummary,
 } from './zoneDashboardService';
-export {
-  createMeter,
-  getZoneMeterById,
-  getZoneMeterReadings,
-  getZoneMetersPage,
-  updateMeter,
-  updateMeterStatus,
-} from './zoneMeterService';
+export { getZoneMeterById, getZoneMeterReadings } from './zoneMeterService';
 export { meterService } from './meterService';
 export type { MeterInput, MeterListQuery, MeterUpdateInput } from './meterService';
 export {
@@ -30,7 +15,6 @@ export {
 } from './zoneReportService';
 export { getZoneMeters, getZoneUsers } from './zoneService';
 export {
-  getZoneAdminProfile,
   getZoneSettings,
   updateZoneAdminProfile,
   updateZoneSettings,
@@ -40,7 +24,6 @@ export {
   getZoneUserById,
   getZoneUserDetails,
   getZoneUsersPage,
-  updateZoneUser,
   updateZoneUserStatus,
   type CreateZoneCustomerInput,
 } from './zoneUserService';

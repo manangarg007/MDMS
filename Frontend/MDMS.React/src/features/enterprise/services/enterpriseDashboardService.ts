@@ -1,16 +1,11 @@
-import http from '../../../services/http';
-import { buildReadingChartPoints, getMeterReadings } from '../../../services/readingAnalytics';
-import { fetchJsonServerPage } from '../../../services/tableQuery';
-import { REFERENCE_DATE } from '../../../shared/config/demo';
-import { sumReadingsByZone } from '../../../shared/utils/chartGrouping';
+import { getEnterpriseDashboard, getZoneDashboard, mapDashboardChart } from '../../../services/api/dashboardApi';
+import { mapAlertDto } from '../../../services/api/alertsApi';
+import { getAllAlerts, getAllBills, getAllMeters, getAllUsers, getAllZones } from '../../../services/listQuery';
 import type {
   Alert,
   Bill,
   ChartSeriesPoint,
-  Meter,
   TimeRange,
-  User,
-  Zone,
 } from "../../../shared/types";
 import type {
   ZoneConsumptionPeriod,
@@ -72,12 +67,7 @@ export async function getEnterpriseConsumptionTrend(
   range: TimeRange = "month",
   signal?: AbortSignal,
 ): Promise<ChartSeriesPoint[]> {
-  const metersResponse = await http.get<Meter[]>('/meters', { signal });
-  const readings = await getMeterReadings(
-    metersResponse.data.map((meter) => meter.id),
-    signal,
-  );
-  return buildReadingChartPoints(readings, range);
+  return mapDashboardChart((await getEnterpriseDashboard(range, signal)).consumptionTrend);
 }
 
 export async function getEnterpriseKpiSummary(
@@ -85,19 +75,19 @@ export async function getEnterpriseKpiSummary(
 ): Promise<EnterpriseKpiSummary> {
   const [zonesRes, metersRes, usersRes, alertsRes, billsRes, monthTrend] =
     await Promise.all([
-      http.get<Zone[]>("/zones", { signal }),
-      http.get<Meter[]>("/meters", { signal }),
-      http.get<User[]>("/users", { signal }),
-      http.get<Alert[]>("/alerts", { signal }),
-      http.get<Bill[]>("/bills", { signal }),
+      getAllZones(undefined, signal),
+      getAllMeters(undefined, signal),
+      getAllUsers(undefined, signal),
+      getAllAlerts(undefined, signal),
+      getAllBills(undefined, signal),
       getEnterpriseConsumptionTrend("month", signal),
     ]);
 
-  const zones = zonesRes.data;
-  const meters = metersRes.data;
-  const users = usersRes.data;
-  const alerts = alertsRes.data;
-  const bills = billsRes.data;
+  const zones = zonesRes;
+  const meters = metersRes;
+  const users = usersRes;
+  const alerts = alertsRes;
+  const bills = billsRes;
 
   let activeZones = 0;
   for (const zone of zones) {
@@ -173,32 +163,24 @@ export async function getEnterpriseZoneComparison(
   range: TimeRange = "month",
   signal?: AbortSignal,
 ): Promise<ZoneComparisonItem[]> {
-  const [zonesRes, metersRes, usersRes, alertsRes] = await Promise.all([
-    http.get<Zone[]>("/zones", { signal }),
-    http.get<Meter[]>("/meters", { signal }),
-    http.get<User[]>("/users", { signal }),
-    http.get<Alert[]>("/alerts", { signal }),
+  const [zones, meters, users, alerts, dashboard] = await Promise.all([
+    getAllZones(undefined, signal),
+    getAllMeters(undefined, signal),
+    getAllUsers(undefined, signal),
+    getAllAlerts(undefined, signal),
+    getEnterpriseDashboard(range, signal),
   ]);
-  const readings = await getMeterReadings(metersRes.data.map((meter) => meter.id), signal);
-  const meterZone = new Map(metersRes.data.map((meter) => [meter.id, meter.zoneId]));
-  const readingsByZone = new Map<string, typeof readings>();
-  for (const reading of readings) {
-    const zoneId = meterZone.get(reading.meterId);
-    if (!zoneId) continue;
-    const zoneReadings = readingsByZone.get(zoneId) ?? [];
-    zoneReadings.push(reading);
-    readingsByZone.set(zoneId, zoneReadings);
-  }
+  const consumptionByZone = new Map(dashboard.zoneConsumption.map((zone) => [zone.zoneId, zone]));
 
-  return zonesRes.data.map((zone) => {
-    const zoneMeters = metersRes.data.filter(
+  return Promise.all(zones.map(async (zone) => {
+    const zoneMeters = meters.filter(
       (meter) => meter.zoneId === zone.id,
     );
     const activeMeters = zoneMeters.filter(
       (meter) => meter.status === "active",
     ).length;
-    const zoneUsers = usersRes.data.filter((user) => user.zoneId === zone.id);
-    const zoneAlerts = alertsRes.data.filter(
+    const zoneUsers = users.filter((user) => user.zoneId === zone.id);
+    const zoneAlerts = alerts.filter(
       (alert) => alert.zoneId === zone.id && alert.status !== "resolved",
     );
     const tamperedMeterIds = new Set(
@@ -206,8 +188,15 @@ export async function getEnterpriseZoneComparison(
         .filter((alert) => alert.meterId && isTamperAlert(alert))
         .map((alert) => alert.meterId as string),
     );
-    const consumptionPoints = buildReadingChartPoints(readingsByZone.get(zone.id) ?? [], range);
-    const monthlyPoints = buildReadingChartPoints(readingsByZone.get(zone.id) ?? [], 'month');
+    const zoneConsumption = consumptionByZone.get(zone.id);
+    const monthlyConsumptionKwh = zoneConsumption?.totalConsumptionKwh ?? 0;
+    let consumptionKwh = monthlyConsumptionKwh;
+    if (range === 'year') {
+      consumptionKwh = zoneConsumption?.yearConsumptionKwh ?? 0;
+    } else if (range === 'day' || range === 'week') {
+      const zoneDashboard = await getZoneDashboard(zone.id, range, signal);
+      consumptionKwh = zoneDashboard.consumptionTrend.reduce((sum, point) => sum + point.value, 0);
+    }
 
     return {
       zoneId: zone.id,
@@ -220,41 +209,25 @@ export async function getEnterpriseZoneComparison(
       activeMeters,
       tamperedMeters: tamperedMeterIds.size,
       totalUsers: zoneUsers.length,
-      consumptionKwh: round2(consumptionPoints.reduce((sum, point) => sum + point.value, 0)),
-      monthlyConsumptionKwh: round2(monthlyPoints.reduce((sum, point) => sum + point.value, 0)),
+      consumptionKwh: round2(consumptionKwh),
+      monthlyConsumptionKwh: round2(monthlyConsumptionKwh),
       openAlerts: zoneAlerts.length,
       criticalAlerts: zoneAlerts.filter((alert) => alert.severity === 'critical').length,
     };
-  });
+  }));
 }
 
 export async function getEnterpriseZoneConsumptionHeatmap(
   signal?: AbortSignal,
 ): Promise<Record<ZoneConsumptionPeriod, ZoneConsumptionTotal[]>> {
-  const [zonesResponse, metersResponse] = await Promise.all([
-    http.get<Zone[]>('/zones', { signal }),
-    http.get<Meter[]>('/meters', { signal }),
-  ]);
-  const readings = await getMeterReadings(
-    metersResponse.data.map((meter) => meter.id),
-    signal,
-  );
-
+  const { zoneConsumption } = await getEnterpriseDashboard('month', signal);
   return {
-    month: sumReadingsByZone(
-      zonesResponse.data,
-      metersResponse.data,
-      readings,
-      'month',
-      REFERENCE_DATE,
-    ),
-    year: sumReadingsByZone(
-      zonesResponse.data,
-      metersResponse.data,
-      readings,
-      'year',
-      REFERENCE_DATE,
-    ),
+    month: zoneConsumption.map(({ zoneId, zoneName, totalConsumptionKwh }) => ({
+      zoneId, zoneName, consumptionKwh: totalConsumptionKwh,
+    })),
+    year: zoneConsumption.map(({ zoneId, zoneName, yearConsumptionKwh }) => ({
+      zoneId, zoneName, consumptionKwh: yearConsumptionKwh,
+    })),
   };
 }
 
@@ -262,28 +235,16 @@ export async function getEnterpriseDashboardOverview(
   range: TimeRange = "month",
   signal?: AbortSignal,
 ): Promise<EnterpriseDashboardOverview> {
-  const [kpis, consumptionTrend, zoneComparison, criticalAlertsPage] =
-    await Promise.all([
-      getEnterpriseKpiSummary(signal),
-      getEnterpriseConsumptionTrend(range, signal),
-      getEnterpriseZoneComparison(range, signal),
-      fetchJsonServerPage<Alert>(
-        "/alerts",
-        {
-          page: 1,
-          limit: 5,
-          sortBy: "createdAt",
-          sortOrder: "desc",
-          filters: { severity: "critical" },
-        },
-        signal,
-      ),
-    ]);
+  const [kpis, dashboard, zoneComparison] = await Promise.all([
+    getEnterpriseKpiSummary(signal),
+    getEnterpriseDashboard(range, signal),
+    getEnterpriseZoneComparison(range, signal),
+  ]);
 
   return {
     kpis,
-    consumptionTrend,
+    consumptionTrend: mapDashboardChart(dashboard.consumptionTrend),
     zoneComparison,
-    recentCriticalAlerts: criticalAlertsPage.data,
+    recentCriticalAlerts: dashboard.recentCriticalAlerts.slice(0, 5).map(mapAlertDto),
   };
 }

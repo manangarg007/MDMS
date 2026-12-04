@@ -225,7 +225,9 @@ function ConsumptionChart({
   return (
     <ChartCard
       title="Consumption overview"
-      description="Quick view of usage across the selected period. Detailed analysis is on Meter Data."
+      description={series?.recordedPeriod && series.points.length > 0
+        ? `Latest recorded period (${series.recordedPeriod})`
+        : "Quick view of usage across the selected period. Detailed analysis is on Meter Data."}
       actions={<TimeRangeToggle value={range} onChange={onRangeChange} />}
     >
       {isLoading ? (
@@ -275,7 +277,8 @@ function ConsumptionChart({
               <Area
                 type="monotone"
                 dataKey="value"
-                name="Current period"
+                dot={series.points.length === 1}
+                name={series.recordedPeriod ? "Recorded period" : "Current period"}
                 stroke="var(--accent-text)"
                 fill="var(--accent-soft)"
                 fillOpacity={0.55}

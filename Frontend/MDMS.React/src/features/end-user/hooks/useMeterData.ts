@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { DEMO_METER_ID, DEMO_USER_ID } from '../../../shared/config/demo';
+import { useAuth } from '../../auth/AuthContext';
 import type { ChartSeriesPoint, Meter, MeterReading, TimeRange } from '../../../shared/types';
 import { getConsumptionSeries } from '../services/consumptionService';
-import { getMeterById, getReadings } from '../services/meterService';
+import { getPrimaryMeter, getReadings } from '../services/meterService';
 
 interface SeriesState {
   resolvedKey: string;
@@ -32,12 +32,18 @@ export function useMeterData({
   page,
   limit = 10,
 }: UseMeterDataOptions) {
-  const [meter, setMeter] = useState<Meter | null>(null);
+  const { user } = useAuth();
+  const userId = user?.id;
+  const [meterState, setMeterState] = useState<{ userId: string; meter: Meter | null; error: string | null } | null>(null);
+  const activeMeter = meterState?.userId === userId ? meterState : null;
+  const meter = activeMeter?.meter ?? null;
+  const meterId = meter?.id;
+  const meterLoading = Boolean(userId && !activeMeter);
   const [seriesReloadCount, setSeriesReloadCount] = useState(0);
   const [readingsReloadCount, setReadingsReloadCount] = useState(0);
 
-  const seriesKey = `${range}-${seriesReloadCount}`;
-  const readingsKey = `${from}-${to}-${page}-${limit}-${readingsReloadCount}`;
+  const seriesKey = `${userId ?? ''}-${range}-${seriesReloadCount}`;
+  const readingsKey = `${meterId ?? ''}-${from}-${to}-${page}-${limit}-${readingsReloadCount}`;
 
   const [seriesState, setSeriesState] = useState<SeriesState>({
     resolvedKey: '',
@@ -60,26 +66,30 @@ export function useMeterData({
     setReadingsReloadCount((prev) => prev + 1);
   }, []);
 
-  // Load demo meter metadata once
   useEffect(() => {
-    let active = true;
-    getMeterById(DEMO_METER_ID)
-      .then((data) => {
-        if (active) setMeter(data);
+    if (!userId) return;
+    const controller = new AbortController();
+    void getPrimaryMeter(userId, controller.signal)
+      .then((meter) => {
+        if (!controller.signal.aborted) setMeterState({ userId, meter, error: null });
       })
-      .catch(() => {
-        // Non-critical metadata; page still works with DEMO_METER_ID
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setMeterState({
+            userId, meter: null,
+            error: error instanceof Error ? error.message : 'Unable to load your assigned meters.',
+          });
+        }
       });
-    return () => {
-      active = false;
-    };
-  }, []);
+    return () => controller.abort();
+  }, [userId]);
 
   // Load consumption series for the selected TimeRange
   useEffect(() => {
+    if (!userId) return;
     let active = true;
     const controller = new AbortController();
-    getConsumptionSeries('user', DEMO_USER_ID, range, controller.signal)
+    getConsumptionSeries('user', userId, range, controller.signal)
       .then((series) => {
         if (!active) return;
         setSeriesState({
@@ -101,17 +111,20 @@ export function useMeterData({
       active = false;
       controller.abort();
     };
-  }, [range, seriesKey]);
+  }, [range, seriesKey, userId]);
 
   // Load paginated meter readings for the selected date range
   useEffect(() => {
+    if (!meterId) return;
+    const controller = new AbortController();
     let active = true;
     getReadings({
-      meterId: DEMO_METER_ID,
+      meterId,
       from: `${from}T00:00:00.000Z`,
       to: `${to}T23:59:59.999Z`,
       page,
       limit,
+      signal: controller.signal,
     })
       .then((result) => {
         if (!active) return;
@@ -128,17 +141,18 @@ export function useMeterData({
           resolvedKey: readingsKey,
           readings: [],
           total: 0,
-          error: 'Unable to load meter readings. Make sure JSON Server is running on port 3000.',
+          error: 'Unable to load meter readings.',
         });
       });
 
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [from, to, page, limit, readingsKey]);
+  }, [from, to, page, limit, meterId, readingsKey]);
 
   const seriesLoading = seriesState.resolvedKey !== seriesKey;
-  const readingsLoading = readingsState.resolvedKey !== readingsKey;
+  const readingsLoading = meterLoading || Boolean(meterId && readingsState.resolvedKey !== readingsKey);
 
   return {
     meter,
@@ -146,10 +160,10 @@ export function useMeterData({
     seriesLoading,
     seriesError: seriesLoading ? null : seriesState.error,
     reloadSeries,
-    readings: readingsState.readings,
-    totalReadings: readingsState.total,
+    readings: readingsState.resolvedKey === readingsKey ? readingsState.readings : [],
+    totalReadings: readingsState.resolvedKey === readingsKey ? readingsState.total : 0,
     readingsLoading,
-    readingsError: readingsLoading ? null : readingsState.error,
+    readingsError: readingsLoading ? null : activeMeter?.error ?? (meterId ? readingsState.error : null),
     reloadReadings,
   };
 }

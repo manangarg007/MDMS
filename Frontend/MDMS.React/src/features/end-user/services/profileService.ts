@@ -1,21 +1,7 @@
-import http, { backendHttp } from '../../../services/http';
+import { getProfile, saveNotificationPreferences, saveProfile, type UserProfileDto } from '../../../services/api/settingsApi';
 import { getZoneById as getBackendZoneById } from '../../../services/api/zonesApi';
+import { mapZoneDto } from '../../../services/listQuery';
 import type { User, UserRole, Zone } from '../../../shared/types';
-
-interface BackendUserProfileDto {
-  id: string;
-  code: string;
-  name: string;
-  email: string;
-  phone?: string | null;
-  role: string;
-  zoneName?: string | null;
-  notificationPreferences: {
-    userId: string;
-    emailEnabled: boolean;
-    smsEnabled: boolean;
-  };
-}
 
 function mapRole(role: string): UserRole {
   switch (role) {
@@ -30,12 +16,7 @@ function mapRole(role: string): UserRole {
   }
 }
 
-export async function getUserById(id: string, signal?: AbortSignal): Promise<User> {
-  const response = await backendHttp.get<BackendUserProfileDto>(
-    `/api/settings/users/${encodeURIComponent(id)}/profile`,
-    { signal },
-  );
-  const dto = response.data;
+function mapUserProfile(dto: UserProfileDto): User {
   return {
     id: dto.id,
     name: dto.name,
@@ -53,6 +34,10 @@ export async function getUserById(id: string, signal?: AbortSignal): Promise<Use
   };
 }
 
+export async function getUserById(id: string, signal?: AbortSignal): Promise<User> {
+  return mapUserProfile(await getProfile(id, signal));
+}
+
 export type UpdateUserProfileInput = Partial<
   Pick<User, 'name' | 'email' | 'phone' | 'notificationPreferences'>
 >;
@@ -66,16 +51,24 @@ export async function updateUserProfile(
   id: string,
   payload: UpdateUserProfileInput,
 ): Promise<User> {
-  const response = await http.patch<User>(`/users/${encodeURIComponent(id)}`, payload);
-  return response.data;
+  const current = await getProfile(id);
+  return mapUserProfile(await saveProfile(id, {
+    name: payload.name ?? current.name,
+    email: payload.email ?? current.email,
+    phone: payload.phone ?? current.phone ?? undefined,
+  }));
 }
 
 export async function updateUserNotificationPreferences(
   id: string,
   payload: UpdateUserNotificationPreferencesInput,
 ): Promise<User> {
-  const response = await http.patch<User>(`/users/${encodeURIComponent(id)}`, payload);
-  return response.data;
+  const current = await getProfile(id);
+  const preferences = await saveNotificationPreferences(id, {
+    emailEnabled: payload.emailNotifications ?? current.notificationPreferences.emailEnabled,
+    smsEnabled: payload.smsNotifications ?? current.notificationPreferences.smsEnabled,
+  });
+  return mapUserProfile({ ...current, notificationPreferences: preferences });
 }
 
 export async function getZoneById(id: string): Promise<Zone> {
@@ -83,17 +76,5 @@ export async function getZoneById(id: string): Promise<Zone> {
   if (!dto) {
     throw new Error(`Zone '${id}' was not found.`);
   }
-  return {
-    id: dto.id,
-    name: dto.name,
-    location: dto.location,
-    latitude: dto.latitude ?? undefined,
-    longitude: dto.longitude ?? undefined,
-    pincode: dto.pincode,
-    description: dto.description,
-    adminId: dto.adminId ?? '',
-    adminName: dto.adminName ?? undefined,
-    totalMeters: dto.totalMeters,
-    status: dto.status === 'Deactivated' ? 'deactivated' : 'active',
-  };
+  return mapZoneDto(dto);
 }

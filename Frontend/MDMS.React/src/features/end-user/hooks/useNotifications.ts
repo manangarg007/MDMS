@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { DEMO_USER_ID } from '../../../shared/config/demo';
+import { useAuth } from '../../auth/AuthContext';
 import type { NotificationItem } from '../../../shared/types';
 import { getNotifications, getUnreadCount } from '../services/notificationService';
 
@@ -11,8 +11,10 @@ interface NotificationsState {
 }
 
 export function useNotifications(unreadOnly: boolean) {
+  const { user } = useAuth();
+  const userId = user?.id;
   const [reloadCount, setReloadCount] = useState(0);
-  const requestKey = `${unreadOnly ? 'unread' : 'all'}-${reloadCount}`;
+  const requestKey = `${userId ?? ''}-${unreadOnly ? 'unread' : 'all'}-${reloadCount}`;
 
   const [state, setState] = useState<NotificationsState>({
     resolvedKey: '',
@@ -26,11 +28,13 @@ export function useNotifications(unreadOnly: boolean) {
   }, []);
 
   useEffect(() => {
+    if (!userId) return;
     let active = true;
+    const controller = new AbortController();
 
     Promise.all([
-      getNotifications({ userId: DEMO_USER_ID, unreadOnly }),
-      getUnreadCount(DEMO_USER_ID),
+      getNotifications({ userId, unreadOnly, signal: controller.signal }),
+      getUnreadCount(userId, controller.signal),
     ])
       .then(([notifications, unreadCount]) => {
         if (!active) return;
@@ -47,20 +51,21 @@ export function useNotifications(unreadOnly: boolean) {
           resolvedKey: requestKey,
           notifications: [],
           unreadCount: 0,
-          error: 'Unable to load notifications. Make sure JSON Server is running on port 3000.',
+          error: 'Unable to load notifications.',
         });
       });
 
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [unreadOnly, requestKey]);
+  }, [unreadOnly, requestKey, userId]);
 
-  const loading = state.resolvedKey !== requestKey;
+  const loading = Boolean(userId && state.resolvedKey !== requestKey);
 
   return {
-    notifications: state.notifications,
-    unreadCount: state.unreadCount,
+    notifications: state.resolvedKey === requestKey ? state.notifications : [],
+    unreadCount: state.resolvedKey === requestKey ? state.unreadCount : 0,
     loading,
     error: loading ? null : state.error,
     reload,

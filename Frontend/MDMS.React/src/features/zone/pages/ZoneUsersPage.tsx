@@ -55,10 +55,11 @@ const USER_STATUS_FILTER: DataTableFilter<User> = {
 
 const USER_COLUMNS: TableColumn<User>[] = [
   {
-    key: 'id',
-    accessorKey: 'id',
+    key: 'code',
+    accessorKey: 'code',
     header: 'Customer ID',
     sortable: true,
+    render: (customer) => customer.code || 'Unavailable',
   },
   {
     key: 'name',
@@ -276,6 +277,15 @@ export default function ZoneUsersPage() {
     : 'deactivate';
   const meters: Meter[] = userDetails?.meters ?? [];
 
+  async function copyMeterImportOwnerId(ownerId: string) {
+    try {
+      await navigator.clipboard.writeText(ownerId);
+      showToast({ type: 'success', message: 'Meter import owner ID copied.' });
+    } catch {
+      showToast({ type: 'error', message: 'Unable to copy the meter import owner ID.' });
+    }
+  }
+
   async function handleAddCustomer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!newName.trim() || !newEmail.trim()) return;
@@ -367,7 +377,7 @@ export default function ZoneUsersPage() {
         isOpen={selectedUser !== null}
         onClose={closeDetails}
         title="Customer details"
-        description={selectedUser ? `${selectedUser.name} · ${selectedUser.id}` : undefined}
+        description={selectedUser?.name}
         size="lg"
         footer={selectedUser ? (
           <>
@@ -418,7 +428,16 @@ export default function ZoneUsersPage() {
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Customer ID</dt>
-                <dd className="mt-1 text-sm text-[var(--text-primary)]">{selectedUser.id}</dd>
+                <dd className="mt-1 text-sm text-[var(--text-primary)]">
+                  {selectedUser.code || 'Unavailable'}
+                  <button
+                    type="button"
+                    onClick={() => void copyMeterImportOwnerId(selectedUser.id)}
+                    className="mt-1 block text-xs font-medium text-[var(--accent-text)] hover:underline"
+                  >
+                    Copy meter import owner ID
+                  </button>
+                </dd>
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Email</dt>

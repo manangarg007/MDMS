@@ -1,4 +1,3 @@
-import http from '../../../services/http';
 import {
   createCustomer,
   getCustomerById,
@@ -8,11 +7,12 @@ import {
 import type { CreateCustomerRequest, CustomerDto } from '../../../services/api/contracts';
 import type { JsonServerPage } from '../../../services/tableQuery';
 import type { Meter, User, UserStatus } from '../../../shared/types';
-import type { UpdateZoneUserInput, ZoneUserDetails, ZoneUsersQuery } from '../types';
+import type { ZoneUserDetails, ZoneUsersQuery } from '../types';
 
 function mapCustomer(dto: CustomerDto): User {
   return {
     id: dto.id,
+    code: dto.code,
     name: dto.name,
     email: dto.email,
     phone: dto.phone ?? undefined,
@@ -69,17 +69,6 @@ export async function getZoneUserDetails(userId: string, signal?: AbortSignal): 
       tariffCategory: meter.tariffCategory.toLowerCase() as Meter['tariffCategory'],
     })),
   };
-}
-
-export async function updateZoneUser(
-  userId: string,
-  payload: UpdateZoneUserInput,
-): Promise<User> {
-  const response = await http.patch<User>(
-    `/users/${encodeURIComponent(userId)}`,
-    payload,
-  );
-  return response.data;
 }
 
 export async function updateZoneUserStatus(userId: string, status: UserStatus): Promise<User> {

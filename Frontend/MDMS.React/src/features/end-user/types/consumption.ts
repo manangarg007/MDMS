@@ -8,4 +8,5 @@ export interface ConsumptionSeries {
   scopeId: string;
   range: TimeRange;
   points: ChartSeriesPoint[];
+  recordedPeriod?: string;
 }

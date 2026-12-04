@@ -1,15 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getUserById } from '../../features/end-user/services/profileService';
-import { DEMO_USER_ID } from '../config/demo';
 import { getStoredRole } from '../routes';
-import type { User, UserRole } from '../types';
+import type { User } from '../types';
 import { useAuth } from '../../features/auth/AuthContext';
-
-const DEMO_USER_BY_ROLE: Record<UserRole, string> = {
-  'end-user': DEMO_USER_ID,
-  zone: 'ZA01',
-  enterprise: 'E01',
-};
 
 interface ProfileUserState {
   resolvedKey: string;
@@ -20,7 +13,7 @@ interface ProfileUserState {
 export function useProfileUser() {
   const { user: sessionUser } = useAuth();
   const role = sessionUser?.role ?? getStoredRole();
-  const userId = sessionUser?.id ?? DEMO_USER_BY_ROLE[role];
+  const userId = sessionUser?.id;
   const [reloadCount, setReloadCount] = useState(0);
   const requestKey = `${userId}-${reloadCount}`;
 
@@ -35,6 +28,7 @@ export function useProfileUser() {
   }, []);
 
   useEffect(() => {
+    if (!userId) return;
     let active = true;
     const controller = new AbortController();
 
@@ -52,7 +46,7 @@ export function useProfileUser() {
         setState({
           resolvedKey: requestKey,
           user: null,
-          error: 'Unable to load profile details. Make sure JSON Server is running on port 3000.',
+          error: 'Unable to load profile details.',
         });
       });
 
@@ -62,11 +56,11 @@ export function useProfileUser() {
     };
   }, [userId, requestKey]);
 
-  const loading = state.resolvedKey !== requestKey;
+  const loading = Boolean(userId && state.resolvedKey !== requestKey);
 
   return {
     role,
-    user: state.user,
+    user: state.resolvedKey === requestKey && state.user ? { ...sessionUser, ...state.user } : null,
     loading,
     error: loading ? null : state.error,
     reload,
