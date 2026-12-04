@@ -1,5 +1,7 @@
-import { getJson, getJsonOrNull } from "../http";
+import { getJson, getJsonOrNull, postJson } from "../http";
 import type {
+  CsvImportValidationResult,
+  CustomerCsvRow,
   CustomerDetailsDto,
   CustomerDto,
   CustomerQueryParams,
@@ -22,6 +24,17 @@ export function getCustomerById(
 ): Promise<CustomerDetailsDto | null> {
   return getJsonOrNull<CustomerDetailsDto>(
     `/api/customers/${encodeURIComponent(id)}`,
+    { signal },
+  );
+}
+
+export function validateCustomerImport(
+  rows: readonly CustomerCsvRow[],
+  signal?: AbortSignal,
+): Promise<CsvImportValidationResult> {
+  return postJson<CsvImportValidationResult, { rows: readonly CustomerCsvRow[] }>(
+    "/api/customers/import/validate",
+    { rows },
     { signal },
   );
 }

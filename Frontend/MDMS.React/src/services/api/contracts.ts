@@ -294,3 +294,20 @@ export interface AuditLogListQuery extends TableListQuery<AuditLogListSort> {
   fromUtc?: string;
   toUtc?: string;
 }
+
+export interface CsvImportValidationError {
+  readonly row: number;
+  readonly column: string;
+  readonly message: string;
+}
+
+export interface CsvImportValidationResult {
+  readonly errors: readonly CsvImportValidationError[];
+}
+
+export type MeterCsvRow = Partial<Record<
+  'meterNumber' | 'ownerId' | 'address' | 'installedDate' | 'tariffCategory' | 'lastReading' | 'status',
+  string
+>>;
+
+export type CustomerCsvRow = Partial<Record<'name' | 'email' | 'phone', string>>;

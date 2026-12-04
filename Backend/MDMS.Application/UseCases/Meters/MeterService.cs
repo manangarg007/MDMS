@@ -1,3 +1,4 @@
+using System.Globalization;
 using MDMS.Application.Common.Audit;
 using MDMS.Application.Common.Exceptions;
 using MDMS.Application.Common.Interfaces;
@@ -249,6 +250,108 @@ public sealed class MeterService : IMeterService
         return new BulkOperationResultDto(updatedIds.Count, updatedIds, meters.Count - updatedIds.Count);
     }
 
+    public async Task<CsvImportValidationResult> ValidateImportAsync(
+        CsvImportValidationRequest<MeterCsvRow> request,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.IsAuthenticated || _currentUser.Role != UserRole.ZoneAdmin ||
+            _currentUser.ZoneId is not Guid zoneId || zoneId == Guid.Empty)
+        {
+            throw new ForbiddenAccessException("A zone administrator assigned to a zone is required.");
+        }
+
+        var zone = await _executor.FirstOrDefaultAsync(_db.Zones.Where(z => z.Id == zoneId), cancellationToken)
+            ?? throw new ResourceNotFoundException("Your assigned zone was not found.");
+        var rows = request.Rows ?? [];
+        if (rows.Count == 0)
+        {
+            return new CsvImportValidationResult([new(1, "CSV", "Add at least one data row below the header.")]);
+        }
+
+        var duplicateNumbers = rows
+            .Select(row => row?.MeterNumber?.Trim())
+            .OfType<string>()
+            .Where(number => number.Length > 0)
+            .GroupBy(number => number, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Skip(1).Any())
+            .Select(group => group.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var errors = new List<CsvImportValidationError>();
+        for (var i = 0; i < rows.Count; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var row = rows[i] ?? new MeterCsvRow();
+            var rowNumber = i + 2;
+            var fieldErrors = ValidateMeterCsvFields(row, out var ownerId);
+            foreach (var (column, messages) in fieldErrors)
+            {
+                errors.AddRange(messages.Select(message => new CsvImportValidationError(rowNumber, column, message)));
+            }
+
+            if (zone.Status != ZoneStatus.Active)
+            {
+                errors.Add(new(rowNumber, "zoneId", "Meters can only be assigned to an active zone."));
+            }
+
+            if (!fieldErrors.ContainsKey("ownerId"))
+            {
+                var owner = await _executor.FirstOrDefaultAsync(
+                    _db.Users.Where(u => u.Id == ownerId && u.ZoneId == zoneId), cancellationToken);
+                var ownerError = owner is null
+                    ? "Owner must exist in your assigned zone."
+                    : GetMeterOwnerError(owner, zoneId);
+                if (ownerError is not null)
+                {
+                    errors.Add(new(rowNumber, "ownerId", ownerError));
+                }
+            }
+
+            var number = row.MeterNumber?.Trim() ?? string.Empty;
+            if (duplicateNumbers.Contains(number))
+            {
+                errors.Add(new(rowNumber, "meterNumber", "This meter number appears more than once in the file."));
+            }
+            if (!fieldErrors.ContainsKey("meterNumber") && await MeterNumberExistsAsync(number, null, cancellationToken))
+            {
+                errors.Add(new(rowNumber, "meterNumber", "A meter with this number already exists."));
+            }
+        }
+
+        return new CsvImportValidationResult(errors);
+    }
+
+    private static Dictionary<string, string[]> ValidateMeterCsvFields(MeterCsvRow row, out Guid ownerId)
+    {
+        var ownerParsed = Guid.TryParse(row.OwnerId, out ownerId);
+        var dateParsed = DateOnly.TryParseExact(
+            row.InstalledDate?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var installedDate);
+        var tariff = TariffCategory.Residential;
+        var tariffParsed = string.IsNullOrWhiteSpace(row.TariffCategory) ||
+            Enum.TryParse(row.TariffCategory, ignoreCase: true, out tariff);
+        var status = MeterStatus.Active;
+        var statusParsed = string.IsNullOrWhiteSpace(row.Status) ||
+            Enum.TryParse(row.Status, ignoreCase: true, out status);
+        var lastReading = 0m;
+        var readingParsed = string.IsNullOrWhiteSpace(row.LastReading) ||
+            decimal.TryParse(row.LastReading.Trim(), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out lastReading);
+
+        var errors = GetMeterFieldErrors(row.MeterNumber, ownerId, row.Address, installedDate, tariff, lastReading, status);
+        if (!ownerParsed && !string.IsNullOrWhiteSpace(row.OwnerId))
+            errors["ownerId"] = ["Owner ID must be a GUID."];
+        if (!dateParsed && !string.IsNullOrWhiteSpace(row.InstalledDate))
+            errors["installedDate"] = ["Installation date must use YYYY-MM-DD."];
+        if (!tariffParsed)
+            errors["tariffCategory"] = ["Tariff category is invalid."];
+        if (!statusParsed)
+            errors["status"] = ["Meter status is invalid."];
+        if (!readingParsed)
+            errors["lastReading"] = ["Last reading must be a number."];
+
+        return errors;
+    }
+
     public async Task<BatchImportResultDto<MeterDto>> ImportMetersAsync(
         BatchImportMetersRequest request,
         CancellationToken cancellationToken = default)
@@ -434,6 +537,22 @@ public sealed class MeterService : IMeterService
         decimal lastReading,
         MeterStatus status)
     {
+        var errors = GetMeterFieldErrors(meterNumber, ownerId, address, installedDate, tariffCategory, lastReading, status);
+        if (errors.Count > 0)
+        {
+            throw new DomainValidationException("Meter validation failed.", errors);
+        }
+    }
+
+    private static Dictionary<string, string[]> GetMeterFieldErrors(
+        string? meterNumber,
+        Guid ownerId,
+        string? address,
+        DateOnly installedDate,
+        TariffCategory tariffCategory,
+        decimal lastReading,
+        MeterStatus status)
+    {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
 
         if (string.IsNullOrWhiteSpace(meterNumber))
@@ -479,10 +598,7 @@ public sealed class MeterService : IMeterService
             errors["status"] = ["Meter status is invalid."];
         }
 
-        if (errors.Count > 0)
-        {
-            throw new DomainValidationException("Meter validation failed.", errors);
-        }
+        return errors;
     }
 
     private async Task<(Zone Zone, User Owner)> ValidateZoneOwnerAndUniquenessAsync(
@@ -517,27 +633,13 @@ public sealed class MeterService : IMeterService
             errors["zoneId"] = ["Meters can only be assigned to an active zone."];
         }
 
-        if (owner.Role != UserRole.EndUser)
+        var ownerError = GetMeterOwnerError(owner, zone.Id);
+        if (ownerError is not null)
         {
-            errors["ownerId"] = ["Meter owner must be a customer (EndUser) account."];
-        }
-        else if (owner.Status != UserStatus.Active)
-        {
-            errors["ownerId"] = ["Meters cannot be assigned to a deactivated customer."];
-        }
-        else if (owner.ZoneId != zone.Id)
-        {
-            errors["ownerId"] = ["Meter owner must belong to the same zone as the meter."];
+            errors["ownerId"] = [ownerError];
         }
 
-        var loweredNumber = normalizedMeterNumber.ToLowerInvariant();
-        var duplicateExists = await _executor.AnyAsync(
-            _db.Meters.Where(m =>
-                m.MeterNumber.ToLower() == loweredNumber &&
-                (!excludeMeterId.HasValue || m.Id != excludeMeterId.Value)),
-            cancellationToken);
-
-        if (duplicateExists)
+        if (await MeterNumberExistsAsync(normalizedMeterNumber, excludeMeterId, cancellationToken))
         {
             errors["meterNumber"] = [$"A meter with number '{normalizedMeterNumber}' already exists."];
         }
@@ -548,6 +650,25 @@ public sealed class MeterService : IMeterService
         }
 
         return (zone, owner);
+    }
+
+    private static string? GetMeterOwnerError(User owner, Guid zoneId)
+    {
+        if (owner.Role != UserRole.EndUser)
+            return "Meter owner must be a customer (EndUser) account.";
+        if (owner.Status != UserStatus.Active)
+            return "Meters cannot be assigned to a deactivated customer.";
+        return owner.ZoneId != zoneId ? "Meter owner must belong to the same zone as the meter." : null;
+    }
+
+    private Task<bool> MeterNumberExistsAsync(string normalizedNumber, Guid? excludeMeterId, CancellationToken cancellationToken)
+    {
+        var loweredNumber = normalizedNumber.ToLowerInvariant();
+        return _executor.AnyAsync(
+            _db.Meters.Where(m =>
+                m.MeterNumber.ToLower() == loweredNumber &&
+                (!excludeMeterId.HasValue || m.Id != excludeMeterId.Value)),
+            cancellationToken);
     }
 
     private static MeterDto MapToDto(Meter meter, string ownerName, string zoneName) =>

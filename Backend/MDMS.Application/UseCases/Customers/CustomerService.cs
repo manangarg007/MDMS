@@ -82,6 +82,51 @@ public sealed class CustomerService : ICustomerService
         return MapToDto(customer, zone.Name, 0);
     }
 
+    public async Task<CsvImportValidationResult> ValidateImportAsync(
+        CsvImportValidationRequest<CustomerCsvRow> request,
+        CancellationToken cancellationToken = default)
+    {
+        await EnsureZoneAdminWithActiveZoneAsync(cancellationToken);
+        var rows = request.Rows ?? [];
+        if (rows.Count == 0)
+        {
+            return new CsvImportValidationResult([new(1, "CSV", "Add at least one data row below the header.")]);
+        }
+
+        var duplicateEmails = rows
+            .Select(row => NormalizeEmail(row?.Email))
+            .Where(email => email.Length > 0)
+            .GroupBy(email => email)
+            .Where(group => group.Skip(1).Any())
+            .Select(group => group.Key)
+            .ToHashSet();
+
+        var errors = new List<CsvImportValidationError>();
+        for (var i = 0; i < rows.Count; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var row = rows[i];
+            var rowNumber = i + 2;
+            var fieldErrors = ValidateCustomerFields(row?.Name, row?.Email, row?.Phone);
+            foreach (var (column, messages) in fieldErrors)
+            {
+                errors.AddRange(messages.Select(message => new CsvImportValidationError(rowNumber, column, message)));
+            }
+
+            var email = NormalizeEmail(row?.Email);
+            if (duplicateEmails.Contains(email))
+            {
+                errors.Add(new(rowNumber, "email", "This email appears more than once in the file."));
+            }
+            if (!fieldErrors.ContainsKey("email") && await EmailExistsAsync(email, null, cancellationToken))
+            {
+                errors.Add(new(rowNumber, "email", "An account with this email already exists."));
+            }
+        }
+
+        return new CsvImportValidationResult(errors);
+    }
+
     public async Task<BatchImportResultDto<CustomerDto>> ImportCustomersAsync(
         BatchImportCustomersRequest request,
         CancellationToken cancellationToken = default)

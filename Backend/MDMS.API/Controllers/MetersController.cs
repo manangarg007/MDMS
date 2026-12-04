@@ -305,6 +305,16 @@ public sealed class MetersController : ApiControllerBase
         return Ok(result);
     }
 
+    [Authorize(Roles = nameof(UserRole.ZoneAdmin))]
+    [HttpPost("import/validate")]
+    [ProducesResponseType(typeof(CsvImportValidationResult), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ValidateMetersImport(
+        [FromBody] CsvImportValidationRequest<MeterCsvRow> request,
+        CancellationToken cancellationToken = default)
+    {
+        return Ok(await _meterService.ValidateImportAsync(request, cancellationToken));
+    }
+
     [Authorize(Policy = "ZoneOrEnterprise")]
     [HttpPost("import")]
     [ProducesResponseType(typeof(BatchImportResultDto<MeterDto>), StatusCodes.Status200OK)]

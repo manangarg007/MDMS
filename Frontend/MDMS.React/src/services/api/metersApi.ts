@@ -1,6 +1,8 @@
 import { getJson, getJsonOrNull, patchJson, postJson, putJson } from "../http";
 import { buildBackendTableParams, type JsonServerTableQuery } from "../tableQuery";
 import type {
+  CsvImportValidationResult,
+  MeterCsvRow,
   CreateMeterRequest,
   MeterDetailsDto,
   MeterDto,
@@ -94,5 +96,16 @@ export function bulkDeactivateMeters(meterIds: readonly string[]): Promise<BulkD
   return postJson<BulkDeactivateMetersResult, { meterIds: readonly string[] }>(
     "/api/meters/bulk-deactivate",
     { meterIds },
+  );
+}
+
+export function validateMeterImport(
+  rows: readonly MeterCsvRow[],
+  signal?: AbortSignal,
+): Promise<CsvImportValidationResult> {
+  return postJson<CsvImportValidationResult, { rows: readonly MeterCsvRow[] }>(
+    "/api/meters/import/validate",
+    { rows },
+    { signal },
   );
 }

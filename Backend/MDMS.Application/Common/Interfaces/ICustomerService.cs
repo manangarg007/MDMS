@@ -8,6 +8,10 @@ public interface ICustomerService
         CreateCustomerRequest request,
         CancellationToken cancellationToken = default);
 
+    Task<CsvImportValidationResult> ValidateImportAsync(
+        CsvImportValidationRequest<CustomerCsvRow> request,
+        CancellationToken cancellationToken = default);
+
     Task<BatchImportResultDto<CustomerDto>> ImportCustomersAsync(
         BatchImportCustomersRequest request,
         CancellationToken cancellationToken = default);

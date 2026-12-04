@@ -128,6 +128,16 @@ public sealed class CustomersController : ApiControllerBase
     }
 
     [Authorize(Roles = nameof(UserRole.ZoneAdmin))]
+    [HttpPost("import/validate")]
+    [ProducesResponseType(typeof(CsvImportValidationResult), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ValidateCustomersImport(
+        [FromBody] CsvImportValidationRequest<CustomerCsvRow> request,
+        CancellationToken cancellationToken = default)
+    {
+        return Ok(await _customerService.ValidateImportAsync(request, cancellationToken));
+    }
+
+    [Authorize(Roles = nameof(UserRole.ZoneAdmin))]
     [HttpPost("import")]
     [ProducesResponseType(typeof(BatchImportResultDto<CustomerDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]

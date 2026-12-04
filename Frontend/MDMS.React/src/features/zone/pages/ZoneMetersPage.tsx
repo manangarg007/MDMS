@@ -22,11 +22,12 @@ import type {
 } from '../../../shared/types';
 import { useServerTable } from '../../../shared/hooks/useServerTable';
 import { useFormSubmit } from '../../../shared/hooks/useFormSubmit';
+import { CsvImportDialog } from '../../../shared/components/CsvImportDialog';
 import { useToast } from '../../../shared/components/toast/useToast';
 import { numberRange, required } from '../../../shared/utils/validators';
 import { downloadCsv, toCsv, type CsvColumn } from '../../../shared/utils/csv';
 import type { MeterDto } from '../../../services/api/contracts';
-import { bulkDeactivateMeters, exportMeters } from '../../../services/api/metersApi';
+import { bulkDeactivateMeters, exportMeters, validateMeterImport } from '../../../services/api/metersApi';
 import { ApiClientError } from '../../../services/http';
 import { useAuth } from '../../auth/AuthContext';
 import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
@@ -107,6 +108,10 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
   },
 ];
 
+const METER_IMPORT_COLUMNS = [
+  'meterNumber', 'ownerId', 'address', 'installedDate', 'tariffCategory', 'lastReading', 'status',
+] as const;
+
 const CSV_COLUMNS: readonly CsvColumn<MeterDto>[] = [
   { header: 'Meter ID', value: (meter) => meter.code },
   { header: 'Meter number', value: (meter) => meter.meterNumber },
@@ -146,6 +151,7 @@ export default function ZoneMetersPage() {
     sortOrder: 'asc',
     scope: { zoneId },
   });
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [selection, setSelection] = useState<{ pageKey: string; ids: string[] } | null>(null);
   const [pendingBulkIds, setPendingBulkIds] = useState<string[] | null>(null);
@@ -456,6 +462,14 @@ export default function ZoneMetersPage() {
         subtitle={`Manage meters assigned to ${zoneName ?? 'your zone'}.`}
         actions={(
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsImportOpen(true)}
+              disabled={!sessionReady}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
+            >
+              Import CSV
+            </button>
             <details className="relative z-10">
               <summary className="cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)]">
                 Bulk operations
@@ -520,6 +534,17 @@ export default function ZoneMetersPage() {
         rowActions={rowActions}
         server={serverConfig}
       />
+
+      {isImportOpen && (
+        <CsvImportDialog
+          title="Import meters from CSV"
+          templateFilename="meters-template.csv"
+          description="Preview and validate meter rows. Use a customer ID from your zone and an installation date in YYYY-MM-DD format."
+          columns={METER_IMPORT_COLUMNS}
+          validate={validateMeterImport}
+          onClose={() => setIsImportOpen(false)}
+        />
+      )}
 
       <Modal
         isOpen={isFormOpen || autoOpenAdd}

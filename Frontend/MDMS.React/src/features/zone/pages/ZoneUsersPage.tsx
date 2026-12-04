@@ -14,6 +14,8 @@ import type {
   DataTableFilter,
   DataTableServerConfig,
 } from '../../../shared/components';
+import { validateCustomerImport } from '../../../services/api/customersApi';
+import { CsvImportDialog } from '../../../shared/components/CsvImportDialog';
 import type { JsonServerTableQuery } from '../../../services/tableQuery';
 import type {
   Meter,
@@ -31,6 +33,8 @@ import {
   updateZoneUserStatus,
 } from '../services';
 import type { ZoneUserDetails, ZoneUsersQuery } from '../types';
+
+const CUSTOMER_IMPORT_COLUMNS = ['name', 'email', 'phone'] as const;
 
 type UserStatusFilter = UserStatus | '';
 
@@ -112,6 +116,7 @@ export default function ZoneUsersPage() {
   const { showToast } = useToast();
   const zoneId = user?.zoneId ?? '';
   const zoneName = useZoneDisplayName(zoneId, user?.zoneName);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
@@ -309,13 +314,23 @@ export default function ZoneUsersPage() {
         title="Zone User Management"
         subtitle={`Manage customers assigned to ${zoneName ?? 'your zone'}.`}
         actions={
-          <button
-            type="button"
-            onClick={() => setIsAddOpen(true)}
-            className="inline-flex items-center rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
-          >
-            + Add Customer
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsImportOpen(true)}
+              disabled={user?.role !== 'zone' || !zoneId}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
+            >
+              Import CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsAddOpen(true)}
+              className="inline-flex items-center rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
+            >
+              + Add Customer
+            </button>
+          </div>
         }
       />
 
@@ -337,6 +352,17 @@ export default function ZoneUsersPage() {
         rowActions={rowActions}
         server={serverConfig}
       />
+
+      {isImportOpen && (
+        <CsvImportDialog
+          title="Import customers from CSV"
+          templateFilename="customers-template.csv"
+          description="Preview and validate customer rows for your zone. Name and email are required."
+          columns={CUSTOMER_IMPORT_COLUMNS}
+          validate={validateCustomerImport}
+          onClose={() => setIsImportOpen(false)}
+        />
+      )}
 
       <Modal
         isOpen={selectedUser !== null}
