@@ -1,67 +1,73 @@
 import http from '../../../services/http';
-import { sendCredentialsEmail } from '../../../services/mailService';
+import {
+  createCustomer,
+  getCustomerById,
+  getCustomers,
+  setCustomerStatus,
+} from '../../../services/api/customersApi';
+import type { CreateCustomerRequest, CustomerDto } from '../../../services/api/contracts';
 import type { JsonServerPage } from '../../../services/tableQuery';
-import { fetchJsonServerPage } from '../../../services/tableQuery';
 import type { Meter, User, UserStatus } from '../../../shared/types';
-import { hashPassword } from '../../auth/services/authService';
-import type {
-  UpdateZoneUserInput,
-  ZoneUserDetails,
-  ZoneUsersQuery,
-} from '../types';
+import type { UpdateZoneUserInput, ZoneUserDetails, ZoneUsersQuery } from '../types';
 
-const USER_SEARCH_FIELDS = ['id', 'name', 'email', 'phone'];
+function mapCustomer(dto: CustomerDto): User {
+  return {
+    id: dto.id,
+    name: dto.name,
+    email: dto.email,
+    phone: dto.phone ?? undefined,
+    role: 'end-user',
+    status: dto.status === 'Deactivated' ? 'deactivated' : 'active',
+    zoneId: dto.zoneId ?? undefined,
+    zoneName: dto.zoneName ?? undefined,
+    meterCount: dto.meterCount,
+    createdAt: dto.createdAtUtc,
+  };
+}
 
 export async function getZoneUsersPage(
   query: ZoneUsersQuery,
   signal?: AbortSignal,
 ): Promise<JsonServerPage<User>> {
-  return fetchJsonServerPage<User>(
-    '/users',
-    {
-      page: query.page ?? 1,
-      limit: query.limit ?? 10,
-      sortBy: query.sortBy,
-      sortOrder: query.sortOrder,
-      search: query.search,
-      filters: {
-        zoneId: query.zoneId,
-        role: query.role ?? 'end-user',
-        status: query.status,
-      },
-    },
-    signal,
-    {
-      searchFields: USER_SEARCH_FIELDS,
-    },
-  );
+  const result = await getCustomers({
+    zoneId: query.zoneId,
+    page: query.page,
+    pageSize: query.limit,
+    sortBy: query.sortBy === 'id' ? 'code' : query.sortBy,
+    sortDirection: query.sortOrder,
+    search: query.search?.trim() || undefined,
+    status: query.status === 'active' ? 'Active'
+      : query.status === 'deactivated' ? 'Deactivated' : undefined,
+  }, signal);
+
+  return { data: result.items.map(mapCustomer), total: result.totalCount };
 }
 
-export async function getZoneUserById(
-  userId: string,
-  signal?: AbortSignal,
-): Promise<User> {
-  const response = await http.get<User>(`/users/${encodeURIComponent(userId)}`, {
-    signal,
-  });
-  return response.data;
+export async function getZoneUserById(userId: string, signal?: AbortSignal): Promise<User> {
+  return (await getZoneUserDetails(userId, signal)).user;
 }
 
-export async function getZoneUserDetails(
-  userId: string,
-  signal?: AbortSignal,
-): Promise<ZoneUserDetails> {
-  const [user, metersRes] = await Promise.all([
-    getZoneUserById(userId, signal),
-    http.get<Meter[]>('/meters', {
-      params: { ownerId: userId },
-      signal,
-    }),
-  ]);
+export async function getZoneUserDetails(userId: string, signal?: AbortSignal): Promise<ZoneUserDetails> {
+  const customer = await getCustomerById(userId, signal);
+  if (!customer) throw new Error('Customer was not found.');
 
   return {
-    user,
-    meters: metersRes.data,
+    user: mapCustomer({ ...customer, meterCount: customer.meters.length }),
+    meters: customer.meters.map((meter): Meter => ({
+      id: meter.id,
+      meterCode: meter.code,
+      meterNumber: meter.meterNumber,
+      ownerId: meter.ownerId,
+      ownerName: meter.ownerName,
+      zoneId: meter.zoneId,
+      zoneName: meter.zoneName,
+      address: meter.address,
+      status: meter.status.toLowerCase() as Meter['status'],
+      lastReading: meter.lastReading,
+      lastReadingAt: meter.lastReadingAtUtc ?? undefined,
+      installedDate: meter.installedDate,
+      tariffCategory: meter.tariffCategory.toLowerCase() as Meter['tariffCategory'],
+    })),
   };
 }
 
@@ -76,61 +82,14 @@ export async function updateZoneUser(
   return response.data;
 }
 
-export async function updateZoneUserStatus(
-  userId: string,
-  status: UserStatus,
-): Promise<User> {
-  return updateZoneUser(userId, { status });
+export async function updateZoneUserStatus(userId: string, status: UserStatus): Promise<User> {
+  const updated = await setCustomerStatus(userId, status === 'active' ? 'Active' : 'Deactivated');
+  return mapCustomer(updated);
 }
 
-export interface CreateZoneCustomerInput {
-  name: string;
-  email: string;
-  phone?: string;
-  zoneId: string;
-  zoneName?: string;
-  temporaryPassword?: string;
-}
+export type CreateZoneCustomerInput = CreateCustomerRequest;
 
-interface StoredCreatedUser extends User {
-  password: string;
-}
-
-export async function createZoneCustomer(
-  payload: CreateZoneCustomerInput,
-): Promise<User> {
-  const temporaryPassword = payload.temporaryPassword?.trim() || 'MdmsDemo123!';
-  const passwordHash = await hashPassword(temporaryPassword);
-
-  const body: Omit<StoredCreatedUser, 'id'> = {
-    name: payload.name.trim(),
-    email: payload.email.trim(),
-    phone: payload.phone?.trim() || undefined,
-    role: 'end-user',
-    zoneId: payload.zoneId,
-    zoneName: payload.zoneName,
-    meterCount: 0,
-    status: 'active',
-    createdAt: new Date().toISOString(),
-    deactivatedAt: null,
-    password: passwordHash,
-  };
-
-  const response = await http.post<StoredCreatedUser>('/users', body);
-  const { password: _password, ...createdUser } = response.data;
-  void _password;
-
-  try {
-    await sendCredentialsEmail({
-      to: createdUser.email,
-      name: createdUser.name,
-      role: 'end-user',
-      zoneName: createdUser.zoneName ?? createdUser.zoneId,
-      temporaryPassword,
-    });
-  } catch {
-    // Best-effort mail preview dispatch
-  }
-
-  return createdUser;
+export async function createZoneCustomer(payload: CreateZoneCustomerInput): Promise<User> {
+  const created = await createCustomer(payload);
+  return mapCustomer(created);
 }

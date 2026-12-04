@@ -127,6 +127,35 @@ public sealed class CustomerService : ICustomerService
         return new CsvImportValidationResult(errors);
     }
 
+    public async Task<CsvImportResult> ImportCsvAsync(
+        CsvImportValidationRequest<CustomerCsvRow> request,
+        CancellationToken cancellationToken = default)
+    {
+        var validation = await ValidateImportAsync(request, cancellationToken);
+        var invalidRows = validation.Errors.Select(error => error.Row).ToHashSet();
+        var rows = request.Rows ?? [];
+        var importedCount = 0;
+
+        for (var index = 0; index < rows.Count; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (rows[index] is not { } row || invalidRows.Contains(index + 2)) continue;
+
+            try
+            {
+                await CreateCustomerAsync(new CreateCustomerRequest(
+                    row.Name ?? string.Empty, row.Email ?? string.Empty, row.Phone), cancellationToken);
+                importedCount++;
+            }
+            catch (Exception error) when (error is DomainValidationException or ResourceNotFoundException)
+            {
+                // The row can become invalid between preview validation and the write.
+            }
+        }
+
+        return new CsvImportResult(importedCount, rows.Count - importedCount);
+    }
+
     public async Task<BatchImportResultDto<CustomerDto>> ImportCustomersAsync(
         BatchImportCustomersRequest request,
         CancellationToken cancellationToken = default)

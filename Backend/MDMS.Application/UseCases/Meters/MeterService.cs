@@ -283,7 +283,7 @@ public sealed class MeterService : IMeterService
             cancellationToken.ThrowIfCancellationRequested();
             var row = rows[i] ?? new MeterCsvRow();
             var rowNumber = i + 2;
-            var fieldErrors = ValidateMeterCsvFields(row, out var ownerId);
+            var fieldErrors = ValidateMeterCsvFields(row, out var meterRequest);
             foreach (var (column, messages) in fieldErrors)
             {
                 errors.AddRange(messages.Select(message => new CsvImportValidationError(rowNumber, column, message)));
@@ -297,7 +297,7 @@ public sealed class MeterService : IMeterService
             if (!fieldErrors.ContainsKey("ownerId"))
             {
                 var owner = await _executor.FirstOrDefaultAsync(
-                    _db.Users.Where(u => u.Id == ownerId && u.ZoneId == zoneId), cancellationToken);
+                    _db.Users.Where(u => u.Id == meterRequest.OwnerId && u.ZoneId == zoneId), cancellationToken);
                 var ownerError = owner is null
                     ? "Owner must exist in your assigned zone."
                     : GetMeterOwnerError(owner, zoneId);
@@ -321,9 +321,9 @@ public sealed class MeterService : IMeterService
         return new CsvImportValidationResult(errors);
     }
 
-    private static Dictionary<string, string[]> ValidateMeterCsvFields(MeterCsvRow row, out Guid ownerId)
+    private static Dictionary<string, string[]> ValidateMeterCsvFields(MeterCsvRow row, out CreateMeterRequest request)
     {
-        var ownerParsed = Guid.TryParse(row.OwnerId, out ownerId);
+        var ownerParsed = Guid.TryParse(row.OwnerId, out var ownerId);
         var dateParsed = DateOnly.TryParseExact(
             row.InstalledDate?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var installedDate);
         var tariff = TariffCategory.Residential;
@@ -349,7 +349,38 @@ public sealed class MeterService : IMeterService
         if (!readingParsed)
             errors["lastReading"] = ["Last reading must be a number."];
 
+        request = new CreateMeterRequest(row.MeterNumber ?? string.Empty, ownerId, null,
+            row.Address ?? string.Empty, installedDate, tariff, lastReading, status);
         return errors;
+    }
+
+    public async Task<CsvImportResult> ImportCsvAsync(
+        CsvImportValidationRequest<MeterCsvRow> request,
+        CancellationToken cancellationToken = default)
+    {
+        var validation = await ValidateImportAsync(request, cancellationToken);
+        var invalidRows = validation.Errors.Select(error => error.Row).ToHashSet();
+        var rows = request.Rows ?? [];
+        var importedCount = 0;
+
+        for (var index = 0; index < rows.Count; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (rows[index] is not { } row || invalidRows.Contains(index + 2)) continue;
+
+            try
+            {
+                ValidateMeterCsvFields(row, out var meterRequest);
+                await CreateMeterAsync(meterRequest, cancellationToken);
+                importedCount++;
+            }
+            catch (Exception error) when (error is DomainValidationException or ResourceNotFoundException)
+            {
+                // The row can become invalid between preview validation and the write.
+            }
+        }
+
+        return new CsvImportResult(importedCount, rows.Count - importedCount);
     }
 
     public async Task<BatchImportResultDto<MeterDto>> ImportMetersAsync(

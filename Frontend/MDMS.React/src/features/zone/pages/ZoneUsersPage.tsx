@@ -14,7 +14,7 @@ import type {
   DataTableFilter,
   DataTableServerConfig,
 } from '../../../shared/components';
-import { validateCustomerImport } from '../../../services/api/customersApi';
+import { importCustomerCsv, validateCustomerImport } from '../../../services/api/customersApi';
 import { CsvImportDialog } from '../../../shared/components/CsvImportDialog';
 import type { JsonServerTableQuery } from '../../../services/tableQuery';
 import type {
@@ -76,7 +76,6 @@ const USER_COLUMNS: TableColumn<User>[] = [
     key: 'phone',
     accessorKey: 'phone',
     header: 'Phone',
-    sortable: true,
     render: (user) => user.phone || '—',
   },
   {
@@ -286,8 +285,6 @@ export default function ZoneUsersPage() {
         name: newName,
         email: newEmail,
         phone: newPhone,
-        zoneId,
-        zoneName: user?.zoneName,
       });
       showToast({
         type: 'success',
@@ -347,7 +344,7 @@ export default function ZoneUsersPage() {
         columns={USER_COLUMNS}
         filters={[USER_STATUS_FILTER]}
         getRowId={(user) => user.id}
-        searchPlaceholder="Search customer ID, name, email, or phone..."
+        searchPlaceholder="Search by customer name, email, phone, or code..."
         initialPageSize={10}
         rowActions={rowActions}
         server={serverConfig}
@@ -360,6 +357,8 @@ export default function ZoneUsersPage() {
           description="Preview and validate customer rows for your zone. Name and email are required."
           columns={CUSTOMER_IMPORT_COLUMNS}
           validate={validateCustomerImport}
+          importRows={importCustomerCsv}
+          onRefresh={() => setTableRevision((revision) => revision + 1)}
           onClose={() => setIsImportOpen(false)}
         />
       )}

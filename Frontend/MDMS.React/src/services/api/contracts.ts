@@ -311,3 +311,14 @@ export type MeterCsvRow = Partial<Record<
 >>;
 
 export type CustomerCsvRow = Partial<Record<'name' | 'email' | 'phone', string>>;
+
+export interface CsvImportResult {
+  readonly importedCount: number;
+  readonly skippedCount: number;
+}
+
+export interface CreateCustomerRequest {
+  readonly name: string;
+  readonly email: string;
+  readonly phone?: string;
+}

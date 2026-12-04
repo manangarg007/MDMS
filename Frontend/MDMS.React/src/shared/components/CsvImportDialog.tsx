@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Papa from 'papaparse';
-import type { CsvImportValidationError, CsvImportValidationResult } from '../../services/api/contracts';
+import type { CsvImportResult, CsvImportValidationError, CsvImportValidationResult } from '../../services/api/contracts';
 import { downloadCsv, toCsv } from '../utils/csv';
+import { useToast } from './toast/useToast';
 import { Modal } from './Modal';
 
 type CsvRow<K extends string> = Partial<Record<K, string>>;
@@ -12,6 +13,8 @@ interface CsvImportDialogProps<K extends string> {
   description: string;
   columns: readonly K[];
   validate: (rows: readonly CsvRow<K>[], signal: AbortSignal) => Promise<CsvImportValidationResult>;
+  importRows: (rows: readonly (CsvRow<K> | null)[]) => Promise<CsvImportResult>;
+  onRefresh: () => void;
   onClose: () => void;
 }
 
@@ -70,9 +73,14 @@ export function CsvImportDialog<K extends string>({
   description,
   columns,
   validate,
+  importRows,
+  onRefresh,
   onClose,
 }: CsvImportDialogProps<K>) {
   const [preview, setPreview] = useState<CsvPreview<K> | null>(null);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const { showToast } = useToast();
   const activeRequest = useRef<AbortController | null>(null);
   const inputId = useId();
 
@@ -119,19 +127,72 @@ export function CsvImportDialog<K extends string>({
     errorsByRow.set(row, (errorsByRow.get(row) ?? 0) + 1);
   }
 
+  const rowsToSubmit = preview?.rows.map((row, index) => errorsByRow.has(index + 2) ? null : row) ?? [];
+  const readyCount = rowsToSubmit.filter((row) => row !== null).length;
+  const skippedCount = rowsToSubmit.length - readyCount;
+  const canImport = preview?.phase === 'complete' && !errorsByRow.has(1) && readyCount > 0;
+
+  async function confirmImport() {
+    if (!isConfirming || !canImport || isSaving) return;
+    setIsSaving(true);
+    try {
+      const result = await importRows(rowsToSubmit);
+      showToast({
+        type: 'success',
+        message: `Imported ${result.importedCount} and skipped ${result.skippedCount} rows.`,
+      });
+      onClose();
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unable to finish the import.';
+      setPreview((current) => current && { ...current, phase: 'failed', message });
+      setIsConfirming(false);
+      showToast({ type: 'error', message });
+    } finally {
+      setIsSaving(false);
+      onRefresh();
+    }
+  }
+
+  function closeDialog() {
+    if (!isSaving) onClose();
+  }
+
   return (
     <Modal
       isOpen
-      onClose={onClose}
+      onClose={closeDialog}
       title={title}
       description={description}
       size="lg"
       footer={(
         <>
-          <button type="button" onClick={onClose} className={BUTTON_CLASS}>Cancel</button>
-          <button type="button" disabled className={`${BUTTON_CLASS} cursor-not-allowed opacity-50`}>
-            Import
+          <button type="button" onClick={closeDialog} disabled={isSaving} className={BUTTON_CLASS}>
+            Cancel
           </button>
+          {isConfirming ? (
+            <>
+              <button type="button" onClick={() => setIsConfirming(false)} disabled={isSaving} className={BUTTON_CLASS}>
+                Back
+              </button>
+              <button
+                type="button"
+                onClick={() => void confirmImport()}
+                disabled={!canImport || isSaving}
+                className={`${BUTTON_CLASS} bg-[var(--accent)] text-white disabled:opacity-50`}
+              >
+                {isSaving ? 'Importing...' : 'Import'}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsConfirming(true)}
+              disabled={!canImport}
+              className={`${BUTTON_CLASS} bg-[var(--accent)] text-white disabled:opacity-50`}
+            >
+              Review import
+            </button>
+          )}
         </>
       )}
     >
@@ -141,6 +202,7 @@ export function CsvImportDialog<K extends string>({
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => {
             event.preventDefault();
+            if (isConfirming || isSaving) return;
             const file = event.dataTransfer.files[0];
             if (file) void previewFile(file);
           }}
@@ -151,6 +213,7 @@ export function CsvImportDialog<K extends string>({
           <input
             id={inputId}
             type="file"
+            disabled={isConfirming || isSaving}
             accept=".csv,text/csv"
             className="block w-full text-sm"
             onChange={(event) => {
@@ -170,6 +233,16 @@ export function CsvImportDialog<K extends string>({
             Download template
           </button>
         </div>
+
+        {isConfirming ? (
+          <section className="space-y-1 rounded-lg border border-[var(--border-subtle)] p-4" aria-label="Confirm import">
+            <h3 className="text-sm font-semibold">Confirm import</h3>
+            <p className="text-sm">
+              {readyCount} ready to import. {skippedCount} will be skipped.
+            </p>
+            <p className="text-sm text-[var(--text-secondary)]">The server will validate the rows again before saving.</p>
+          </section>
+        ) : null}
 
         {preview ? (
           <>

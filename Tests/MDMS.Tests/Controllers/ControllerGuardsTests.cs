@@ -216,6 +216,9 @@ public sealed class ControllerGuardsTests
         public Task<CsvImportValidationResult> ValidateImportAsync(CsvImportValidationRequest<MeterCsvRow> request, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
+        public Task<CsvImportResult> ImportCsvAsync(CsvImportValidationRequest<MeterCsvRow> request, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
         public Task<BatchImportResultDto<MeterDto>> ImportMetersAsync(BatchImportMetersRequest request, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
     }

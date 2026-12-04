@@ -27,7 +27,7 @@ import { useToast } from '../../../shared/components/toast/useToast';
 import { numberRange, required } from '../../../shared/utils/validators';
 import { downloadCsv, toCsv, type CsvColumn } from '../../../shared/utils/csv';
 import type { MeterDto } from '../../../services/api/contracts';
-import { bulkDeactivateMeters, exportMeters, validateMeterImport } from '../../../services/api/metersApi';
+import { bulkDeactivateMeters, exportMeters, importMeterCsv, validateMeterImport } from '../../../services/api/metersApi';
 import { ApiClientError } from '../../../services/http';
 import { useAuth } from '../../auth/AuthContext';
 import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
@@ -542,6 +542,8 @@ export default function ZoneMetersPage() {
           description="Preview and validate meter rows. Use a customer ID from your zone and an installation date in YYYY-MM-DD format."
           columns={METER_IMPORT_COLUMNS}
           validate={validateMeterImport}
+          importRows={importMeterCsv}
+          onRefresh={() => setTableRevision((revision) => revision + 1)}
           onClose={() => setIsImportOpen(false)}
         />
       )}

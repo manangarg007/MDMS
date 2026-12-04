@@ -1,6 +1,7 @@
 import { getJson, getJsonOrNull, patchJson, postJson, putJson } from "../http";
 import { buildBackendTableParams, type JsonServerTableQuery } from "../tableQuery";
 import type {
+  CsvImportResult,
   CsvImportValidationResult,
   MeterCsvRow,
   CreateMeterRequest,
@@ -107,5 +108,13 @@ export function validateMeterImport(
     "/api/meters/import/validate",
     { rows },
     { signal },
+  );
+}
+
+export function importMeterCsv(rows: readonly (MeterCsvRow | null)[]): Promise<CsvImportResult> {
+  return postJson<CsvImportResult, { rows: readonly (MeterCsvRow | null)[] }>(
+    "/api/meters/import/csv",
+    { rows },
+    { timeout: 0 },
   );
 }
