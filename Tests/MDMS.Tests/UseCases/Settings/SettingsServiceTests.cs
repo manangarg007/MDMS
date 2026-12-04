@@ -20,7 +20,8 @@ public sealed class SettingsServiceTests
         var service = new SettingsService(
             db,
             new InMemoryExecutor(),
-            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId));
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId),
+            new UnusedPreferenceStore());
 
         var result = await service.UpdateZoneSettingsAsync(
             zoneId,
@@ -39,7 +40,8 @@ public sealed class SettingsServiceTests
         var service = new SettingsService(
             db,
             new InMemoryExecutor(),
-            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, Guid.NewGuid()));
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, Guid.NewGuid()),
+            new UnusedPreferenceStore());
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
             service.UpdateZoneSettingsAsync(
@@ -55,7 +57,8 @@ public sealed class SettingsServiceTests
         var service = new SettingsService(
             db,
             new InMemoryExecutor(),
-            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId));
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId),
+            new UnusedPreferenceStore());
 
         var ex = await Assert.ThrowsAsync<DomainValidationException>(() =>
             service.UpdateZoneSettingsAsync(
@@ -72,7 +75,8 @@ public sealed class SettingsServiceTests
         var service = new SettingsService(
             db,
             new InMemoryExecutor(),
-            new TestCurrentUser(true, Guid.NewGuid(), "Enterprise", UserRole.EnterpriseAdmin, null));
+            new TestCurrentUser(true, Guid.NewGuid(), "Enterprise", UserRole.EnterpriseAdmin, null),
+            new UnusedPreferenceStore());
 
         var result = await service.UpdateEnterpriseSettingsAsync(
             new UpdateEnterpriseSettingsRequest(180, 15, 365, "Asia/Kolkata", "hi-IN", "inr", false, true));
@@ -99,7 +103,8 @@ public sealed class SettingsServiceTests
         var service = new SettingsService(
             db,
             new InMemoryExecutor(),
-            new TestCurrentUser(true, userId, "Aarav", UserRole.EndUser, null));
+            new TestCurrentUser(true, userId, "Aarav", UserRole.EndUser, null),
+            new UnusedPreferenceStore());
 
         var prefs = await service.UpdateNotificationPreferencesAsync(
             userId,
@@ -114,6 +119,15 @@ public sealed class SettingsServiceTests
         Assert.Equal("aarav.new@customers.mdms.in", profile.Email);
         Assert.False(profile.NotificationPreferences.EmailEnabled);
         Assert.True(profile.NotificationPreferences.SmsEnabled);
+    }
+
+    private sealed class UnusedPreferenceStore : IUserPreferenceStore
+    {
+        public Task<UserPreferencesDto?> GetAsync(Guid userId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<UserPreferencesDto?> UpdateAsync(Guid userId, UpdateUserPreferencesRequest request, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed record TestCurrentUser(

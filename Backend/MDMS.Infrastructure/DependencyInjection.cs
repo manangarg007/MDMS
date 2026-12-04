@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<IApplicationDbContext>(sp =>
             sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<IAsyncQueryableExecutor, EfAsyncQueryableExecutor>();
+        services.AddScoped<IUserPreferenceStore, UserPreferenceStore>();
 
         var jwtSection = configuration.GetSection(JwtOptions.SectionName);
         var jwtOptions = new JwtOptions

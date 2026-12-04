@@ -16,7 +16,10 @@ public sealed class ZoneAndUserServiceTests
     [Fact]
     public async Task CreateZoneAsync_CreatesZoneSettingsNewAdminAndSendsCredentials()
     {
-        var db = new InMemoryZoneUserDbContext([], [], []);
+        var db = new InMemoryZoneUserDbContext(
+            [new Zone(Guid.NewGuid()) { Code = "Z09", Name = "Existing zone" }],
+            [new User(Guid.NewGuid()) { Code = "ZA09", Role = UserRole.ZoneAdmin, Email = "existing@example.com" }],
+            []);
         var emailService = new CapturingEmailService();
         var currentUser = new TestCurrentUser(true, Guid.NewGuid(), "Enterprise", UserRole.EnterpriseAdmin, null);
         var userService = new UserService(
@@ -43,14 +46,17 @@ public sealed class ZoneAndUserServiceTests
             AdminEmail: "raj.zone@mdms.in",
             AdminPhone: "+91-98450-99999"));
 
+        Assert.Equal("Z10", created.Code);
         Assert.Equal("Mangalore", created.Name);
         Assert.NotNull(created.AdminId);
         Assert.Equal("Raj Kumar", created.AdminName);
-        Assert.Single(db.ZoneStore);
+        Assert.Equal(2, db.ZoneStore.Count);
         Assert.Single(db.ZoneSettingsStore);
-        Assert.Single(db.UserStore);
-        Assert.Equal(UserRole.ZoneAdmin, db.UserStore[0].Role);
-        Assert.Equal(created.Id, db.UserStore[0].ZoneId);
+        Assert.Equal(2, db.UserStore.Count);
+        var createdAdmin = Assert.Single(db.UserStore, user => user.Id == created.AdminId);
+        Assert.Equal("ZA10", createdAdmin.Code);
+        Assert.Equal(UserRole.ZoneAdmin, createdAdmin.Role);
+        Assert.Equal(created.Id, createdAdmin.ZoneId);
         var sent = Assert.Single(emailService.CredentialsSent);
         Assert.Equal("raj.zone@mdms.in", sent.ToEmail);
     }

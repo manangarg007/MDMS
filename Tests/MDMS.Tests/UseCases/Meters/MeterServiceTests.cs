@@ -35,11 +35,13 @@ public sealed class MeterServiceTests
             TariffCategory.Residential,
             10.5m));
 
+        Assert.Equal("M001", created.Code);
         Assert.Equal("MTR-1001", created.MeterNumber);
         Assert.Equal(zoneId, created.ZoneId);
         Assert.Single(db.MeterStore);
         var audit = Assert.Single(db.AuditLogStore);
         Assert.Equal("CreateMeter", audit.Action);
+        Assert.Equal(created.Code, audit.ResourceId);
         Assert.Equal(adminId, audit.UserId);
     }
 
@@ -189,6 +191,7 @@ public sealed class MeterServiceTests
 
         var imported = await service.ImportMetersAsync(validBatch);
         Assert.Equal(2, imported.ImportedCount);
+        Assert.Equal(new[] { "M001", "M002" }, imported.Items.Select(meter => meter.Code));
         Assert.Equal(2, db.MeterStore.Count);
     }
 

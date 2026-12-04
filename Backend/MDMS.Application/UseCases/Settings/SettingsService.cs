@@ -14,15 +14,54 @@ public sealed class SettingsService : ISettingsService
     private readonly IApplicationDbContext _db;
     private readonly IAsyncQueryableExecutor _executor;
     private readonly ICurrentUser _currentUser;
+    private readonly IUserPreferenceStore _preferences;
 
     public SettingsService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
-        ICurrentUser currentUser)
+        ICurrentUser currentUser,
+        IUserPreferenceStore preferences)
     {
         _db = db;
         _executor = executor;
         _currentUser = currentUser;
+        _preferences = preferences;
+    }
+
+    public async Task<UserPreferencesDto> GetMyPreferencesAsync(CancellationToken cancellationToken = default)
+    {
+        var userId = GetSignedInUserId();
+        return await _preferences.GetAsync(userId, cancellationToken)
+            ?? throw new ResourceNotFoundException("The signed-in account was not found.");
+    }
+
+    public async Task<UserPreferencesDto> UpdateMyPreferencesAsync(
+        UpdateUserPreferencesRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = GetSignedInUserId();
+        var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+
+        if (request.Language is not null and not ("en" or "hi"))
+            errors["language"] = ["Language must be 'en' or 'hi'."];
+        if (request.Theme is not null and not ("light" or "dark"))
+            errors["theme"] = ["Theme must be 'light' or 'dark'."];
+        if (request.Language is null && request.Theme is null)
+            errors["preferences"] = ["Provide a language or theme to update."];
+
+        if (errors.Count > 0)
+            throw new DomainValidationException("Invalid user preferences.", errors);
+
+        return await _preferences.UpdateAsync(userId, request, cancellationToken)
+            ?? throw new ResourceNotFoundException("The signed-in account was not found.");
+    }
+
+    private Guid GetSignedInUserId()
+    {
+        if (!_currentUser.IsAuthenticated || _currentUser.UserId is not Guid userId || userId == Guid.Empty)
+            throw new ForbiddenAccessException("A signed-in account is required.");
+
+        return userId;
     }
 
     public async Task<ZoneSettingsDto> UpdateZoneSettingsAsync(

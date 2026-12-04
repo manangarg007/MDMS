@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { languages } from '../../i18n';
+import { useUserPreferences } from '../preferences/userPreferencesContext';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '../components';
@@ -27,8 +28,8 @@ export function Header({
   onOpenMobileMenu,
 }: HeaderProps) {
   const { user, logout } = useAuth();
-  const { t, i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? 'en';
+  const { t } = useTranslation();
+  const { language, setLanguage, isSaving } = useUserPreferences();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -257,7 +258,11 @@ export function Header({
         <select
           id="mdms-language-select"
           value={language}
-          onChange={(event) => void i18n.changeLanguage(event.target.value)}
+          disabled={isSaving}
+          onChange={(event) => {
+            const selected = languages.find(({ code }) => code === event.target.value);
+            if (selected) setLanguage(selected.code);
+          }}
           className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-sm)] outline-none transition hover:bg-[var(--bg-subtle)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           title={t('navigation.language')}
         >

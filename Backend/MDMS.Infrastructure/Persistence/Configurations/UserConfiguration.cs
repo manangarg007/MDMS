@@ -17,6 +17,11 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Email).IsRequired().HasMaxLength(200);
         builder.Property(u => u.PasswordHash).IsRequired().HasMaxLength(256).HasDefaultValue(string.Empty);
         builder.Property(u => u.Phone).HasMaxLength(32);
+        // Preferences are updated independently so account edits cannot overwrite them.
+        builder.Property(u => u.PreferredLanguage).HasMaxLength(2).Metadata
+            .SetAfterSaveBehavior(Microsoft.EntityFrameworkCore.Metadata.PropertySaveBehavior.Ignore);
+        builder.Property(u => u.PreferredTheme).HasMaxLength(5).Metadata
+            .SetAfterSaveBehavior(Microsoft.EntityFrameworkCore.Metadata.PropertySaveBehavior.Ignore);
         builder.Property(u => u.Role).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(u => u.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ThemeMode } from '../types';
 import { ThemeContext, type ThemeContextValue } from './themeContext';
 
@@ -56,39 +56,46 @@ export interface ThemeProviderProps {
   children: ReactNode;
   defaultTheme?: ThemeMode;
   storageKey?: string;
+  preference?: Pick<ThemeContextValue, 'theme' | 'setTheme'>;
 }
 
 export function ThemeProvider({
   children,
   defaultTheme = 'light',
   storageKey = THEME_STORAGE_KEY,
+  preference,
 }: ThemeProviderProps) {
-  const [theme, setThemeState] = useState<ThemeMode>(() =>
+  const [localTheme, setLocalTheme] = useState<ThemeMode>(() =>
     resolveInitialTheme(storageKey, defaultTheme),
   );
+  const theme = preference?.theme ?? localTheme;
+  const isControlled = preference !== undefined;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     applyThemeToDocument(theme);
-    writeStoredTheme(storageKey, theme);
-  }, [theme, storageKey]);
+  }, [theme]);
 
   useEffect(() => {
+    if (isControlled) return;
+    writeStoredTheme(storageKey, localTheme);
+  }, [isControlled, localTheme, storageKey]);
+
+  useEffect(() => {
+    if (isControlled) return;
     function handleStorageChange(event: StorageEvent) {
       if (event.key === storageKey && isThemeMode(event.newValue)) {
-        setThemeState(event.newValue);
+        setLocalTheme(event.newValue);
       }
     }
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, [storageKey]);
+  }, [isControlled, storageKey]);
 
-  const setTheme = useCallback((mode: ThemeMode) => {
-    setThemeState(mode);
-  }, []);
+  const setTheme = preference?.setTheme ?? setLocalTheme;
 
   const toggleTheme = useCallback(() => {
-    setThemeState((prev) => (prev === 'light' ? 'dark' : 'light'));
-  }, []);
+    setTheme(theme === 'light' ? 'dark' : 'light');
+  }, [setTheme, theme]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({

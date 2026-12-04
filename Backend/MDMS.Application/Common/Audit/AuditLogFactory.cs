@@ -21,7 +21,6 @@ public static class AuditLogFactory
 
         return new AuditLog(Guid.NewGuid())
         {
-            Code = $"LOG-{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}",
             TimestampUtc = now,
             UserId = currentUser.UserId,
             UserName = userName,

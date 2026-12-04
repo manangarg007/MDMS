@@ -25,6 +25,10 @@ public sealed record EnterpriseSettingsDto(
     bool DefaultEmailNotifications,
     bool DefaultSmsNotifications);
 
+public sealed record UserPreferencesDto(string? Language, string? Theme);
+
+public sealed record UpdateUserPreferencesRequest(string? Language, string? Theme);
+
 public sealed record UserNotificationPreferenceDto(
     Guid UserId,
     bool EmailEnabled,

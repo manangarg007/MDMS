@@ -1,4 +1,12 @@
 {
+  "preferences": {
+    "loading": "Loading your preferences...",
+    "saveFailed": "Unable to save your preferences. Try again.",
+    "light": "Light",
+    "dark": "Dark",
+    "switchToLight": "Switch to light theme",
+    "switchToDark": "Switch to dark theme"
+  },
   "notifications": {
     "titleWithUnread": "Notifications ({{count}} unread)",
     "unreadCount": "{{count}} unread",

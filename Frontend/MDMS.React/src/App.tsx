@@ -2,28 +2,25 @@ import { RouterProvider } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { router } from './app/routes';
 import { ToastProvider } from './shared/components';
-import { THEME_STORAGE_KEY, ThemeProvider } from './shared/theme';
+import { UserPreferencesProvider } from './shared/preferences/UserPreferencesProvider';
 import { AuthProvider } from './features/auth/AuthProvider';
 import { useAuth } from './features/auth/AuthContext';
 
-function UserThemeProvider({ children }: { children: ReactNode }) {
+function AccountProviders({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const storageKey = `${THEME_STORAGE_KEY}_${user?.id ?? 'anonymous'}`;
   return (
-    <ThemeProvider key={user?.id ?? 'anonymous'} storageKey={storageKey}>
-      {children}
-    </ThemeProvider>
+    <ToastProvider key={user?.id ?? 'anonymous'}>
+      <UserPreferencesProvider userId={user?.id}>{children}</UserPreferencesProvider>
+    </ToastProvider>
   );
 }
 
 function App() {
   return (
     <AuthProvider>
-      <UserThemeProvider>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
-      </UserThemeProvider>
+      <AccountProviders>
+        <RouterProvider router={router} />
+      </AccountProviders>
     </AuthProvider>
   );
 }
