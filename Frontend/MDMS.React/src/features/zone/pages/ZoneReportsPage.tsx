@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -35,12 +36,12 @@ import type { ZoneBillingSummary, ZoneReportData } from "../types";
 const REPORT_TABS = [
   {
     id: "consumption",
-    label: "Consumption trends",
+    label: 'pageTitles.consumptionTrends',
     panelId: "zone-report-consumption-panel",
   },
   {
     id: "billing",
-    label: "Billing & revenue",
+    label: 'pageTitles.billingAndRevenue',
     panelId: "zone-report-billing-panel",
   },
 ] as const;
@@ -114,10 +115,11 @@ function openPrintDocument(title: string, body: string): boolean {
 }
 
 function ConsumptionTrendChart({ points }: { points: ChartSeriesPoint[] }) {
+  const { t } = useTranslation();
   if (points.length === 0) {
     return (
       <EmptyState
-        title="No consumption data"
+        title={t('messages.noConsumption')}
         description="No readings are available for this zone and time range."
         className="min-h-48"
       />
@@ -184,10 +186,11 @@ function ConsumptionTrendChart({ points }: { points: ChartSeriesPoint[] }) {
 }
 
 function BillingSummaryChart({ summary }: { summary: ZoneBillingSummary }) {
+  const { t } = useTranslation();
   if (summary.points.length === 0) {
     return (
       <EmptyState
-        title="No billing data"
+        title={t('messages.noBilling')}
         description="No bills are available for this zone and time range."
         className="min-h-48"
       />
@@ -245,6 +248,7 @@ function BillingSummaryChart({ summary }: { summary: ZoneBillingSummary }) {
 }
 
 export default function ZoneReportsPage() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -481,7 +485,7 @@ export default function ZoneReportsPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Zone Reports & Analytics"
+        title={t('pageTitles.zoneReports')}
         subtitle={`Consumption and billing summary for ${zoneName ?? "your zone"} (${dateRange.from} to ${dateRange.to}).`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -491,7 +495,7 @@ export default function ZoneReportsPage() {
               disabled={loading || !report || !billing || invalidDateRange}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Export CSV
+              {t('buttons.exportCsv')}
             </button>
             <button
               type="button"
@@ -499,7 +503,7 @@ export default function ZoneReportsPage() {
               disabled={loading || !report || !billing || invalidDateRange}
               className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Export JSON
+              {t('actions.exportJson')}
             </button>
             <button
               type="button"
@@ -507,7 +511,7 @@ export default function ZoneReportsPage() {
               disabled={loading || !report || !billing || invalidDateRange}
               className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Save PDF
+              {t('actions.savePdf')}
             </button>
           </div>
         }
@@ -520,7 +524,7 @@ export default function ZoneReportsPage() {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              Filters
+              {t('forms.filters')}
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
               Choose a period, date range, or meters to include.
@@ -561,7 +565,7 @@ export default function ZoneReportsPage() {
           </label>
           <div className="relative min-w-0">
             <span className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-              Meters
+              {t('table.headers.meterCount')}
             </span>
             <details ref={meterFilterRef} className="group">
               <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
@@ -591,7 +595,7 @@ export default function ZoneReportsPage() {
                     }}
                     className="h-4 w-4 accent-[var(--accent)]"
                   />
-                  <span>All meters</span>
+                  <span>{t('common.allMeters')}</span>
                   <span className="ml-auto text-xs font-normal text-[var(--text-secondary)]">
                     {meters.length}
                   </span>
@@ -665,14 +669,14 @@ export default function ZoneReportsPage() {
       <Tabs
         id="zone-report-tabs"
         ariaLabel="Zone report views"
-        tabs={[...REPORT_TABS]}
+        tabs={([...REPORT_TABS]).map((tab) => ({ ...tab, label: t(tab.label, { defaultValue: tab.label }) }))}
         activeTabId={activeTab}
         onChange={changeReportView}
       />
 
       {error ? (
         <EmptyState
-          title="Could not load zone reports"
+          title={t('messages.zoneReportsFailed')}
           description={error}
           action={{
             label: "Retry",
@@ -689,17 +693,17 @@ export default function ZoneReportsPage() {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard title="Meters in report" value={report.meterCount} />
+            <StatCard title={t('pageTitles.metersInReport')} value={report.meterCount} />
             <StatCard
-              title="Total consumption"
+              title={t('pageTitles.totalConsumption')}
               value={formatKwh(report.totalConsumptionKwh)}
             />
             <StatCard
-              title="Billed amount"
+              title={t('pageTitles.billedAmount')}
               value={formatCurrency(billing.billedAmount)}
             />
             <StatCard
-              title="Outstanding"
+              title={t('columns.outstanding')}
               value={formatCurrency(billing.outstandingAmount)}
             />
           </div>
@@ -712,7 +716,7 @@ export default function ZoneReportsPage() {
               className="space-y-6"
             >
               <ChartCard
-                title="Consumption trend"
+                title={t('pageTitles.consumptionTrend')}
                 description="Energy consumption over the selected period."
               >
                 <ConsumptionTrendChart points={report.trend} />
@@ -729,7 +733,7 @@ export default function ZoneReportsPage() {
                 </div>
                 {report.summaryRows.length === 0 ? (
                   <EmptyState
-                    title="No meter summary"
+                    title={t('messages.noMeterSummary')}
                     description="No meter readings matched this report."
                     className="border-0"
                   />
@@ -738,16 +742,16 @@ export default function ZoneReportsPage() {
                     <table className="min-w-full divide-y divide-[var(--border-subtle)] text-left text-sm">
                       <thead className="bg-[var(--bg-subtle)] text-xs uppercase tracking-wide text-[var(--text-muted)]">
                         <tr>
-                          <th className="px-4 py-3 font-semibold">Meter</th>
-                          <th className="px-4 py-3 font-semibold">Owner</th>
-                          <th className="px-4 py-3 font-semibold">Tariff</th>
+                          <th className="px-4 py-3 font-semibold">{t('columns.meter')}</th>
+                          <th className="px-4 py-3 font-semibold">{t('table.headers.owner')}</th>
+                          <th className="px-4 py-3 font-semibold">{t('columns.tariff')}</th>
                           <th className="px-4 py-3 text-right font-semibold">
-                            Consumption
+                            {t('columns.consumption')}
                           </th>
                           <th className="px-4 py-3 text-right font-semibold">
-                            Average
+                            {t('columns.average')}
                           </th>
-                          <th className="px-4 py-3 font-semibold">Status</th>
+                          <th className="px-4 py-3 font-semibold">{t('table.headers.status')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -793,19 +797,19 @@ export default function ZoneReportsPage() {
               className="space-y-6"
             >
               <ChartCard
-                title="Billing and revenue summary"
+                title={t('pageTitles.billingRevenueSummary')}
                 description="Collected and outstanding bill amounts by month."
               >
                 <BillingSummaryChart summary={billing} />
               </ChartCard>
               <div className="grid gap-4 sm:grid-cols-3">
-                <StatCard title="Bills issued" value={billing.billCount} />
+                <StatCard title={t('pageTitles.billsIssued')} value={billing.billCount} />
                 <StatCard
-                  title="Revenue collected"
+                  title={t('pageTitles.revenueCollected')}
                   value={formatCurrency(billing.paidAmount)}
                 />
                 <StatCard
-                  title="Revenue outstanding"
+                  title={t('pageTitles.revenueOutstanding')}
                   value={formatCurrency(billing.outstandingAmount)}
                 />
               </div>
@@ -816,7 +820,7 @@ export default function ZoneReportsPage() {
 
       {zoneId && activeTab === "billing" ? (
         <section className="space-y-3" aria-labelledby="zone-bills-heading">
-          <h2 id="zone-bills-heading" className="text-lg font-semibold">Zone bills</h2>
+          <h2 id="zone-bills-heading" className="text-lg font-semibold">{t('pageTitles.zoneBills')}</h2>
           <BillsTable zoneView />
         </section>
       ) : null}

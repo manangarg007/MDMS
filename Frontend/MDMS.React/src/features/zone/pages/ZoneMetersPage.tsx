@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -66,10 +67,10 @@ const EMPTY_METER_FORM: MeterFormValues = {
 const STATUS_FILTER: DataTableFilter<Meter> = {
   key: 'status',
   accessorKey: 'status',
-  label: 'Status',
+  label: 'table.headers.status',
   options: [
-    { label: 'Active', value: 'active' },
-    { label: 'Inactive', value: 'deactivated' },
+    { label: 'Active', labelKey: 'common.active', value: 'active' },
+    { label: 'Inactive', labelKey: 'common.inactive', value: 'deactivated' },
   ],
 };
 
@@ -77,7 +78,7 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
   {
     key: 'code',
     accessorKey: 'meterCode',
-    header: 'Meter ID',
+    header: 'table.headers.meterId',
     sortable: true,
     render: (meter) => {
       const code = meter.meterCode ?? (meter as Meter & { code?: string }).code;
@@ -85,12 +86,12 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
         ?? (/^M\d+$/.test(meter.id) ? meter.id : /^M\d+$/.test(meter.meterNumber) ? meter.meterNumber : meter.id);
     },
   },
-  { key: 'meterNumber', accessorKey: 'meterNumber', header: 'Meter number', sortable: true },
-  { key: 'ownerName', accessorKey: 'ownerName', header: 'Owner', sortable: true },
+  { key: 'meterNumber', accessorKey: 'meterNumber', header: 'table.headers.meterNumber', sortable: true },
+  { key: 'ownerName', accessorKey: 'ownerName', header: 'table.headers.owner', sortable: true },
   {
     key: 'lastReading',
     accessorKey: 'lastReading',
-    header: 'Last reading',
+    header: 'table.headers.lastReading',
     sortable: true,
     align: 'right',
     render: (meter) => `${meter.lastReading.toLocaleString()} kWh`,
@@ -98,7 +99,7 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
   {
     key: 'status',
     accessorKey: 'status',
-    header: 'Status',
+    header: 'table.headers.status',
     sortable: true,
     render: (meter) => (
       <StatusBadge
@@ -137,6 +138,7 @@ function createFormValues(meter?: Meter): MeterFormValues {
 }
 
 export default function ZoneMetersPage() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user: sessionUser } = useAuth();
@@ -315,17 +317,17 @@ export default function ZoneMetersPage() {
   const rowActions = useMemo<TableRowAction<Meter>[]>(() => [
     {
       id: 'view-details',
-      label: 'View details',
+      label: 'buttons.viewDetails',
       onClick: (meter) => navigate(`/zone/meters/${encodeURIComponent(meter.id)}?zoneId=${encodeURIComponent(zoneId)}`),
     },
     {
       id: 'edit',
-      label: 'Edit meter',
+      label: 'actions.editMeter',
       onClick: openEditMeter,
     },
     {
       id: 'deactivate',
-      label: 'Deactivate meter',
+      label: 'actions.deactivateMeter',
       hidden: (meter) => meter.status === 'deactivated',
       onClick: (meter) => {
         setActionError(null);
@@ -334,7 +336,7 @@ export default function ZoneMetersPage() {
     },
     {
       id: 'activate',
-      label: 'Activate meter',
+      label: 'actions.activateMeter',
       hidden: (meter) => meter.status !== 'deactivated',
       onClick: (meter) => {
         setActionError(null);
@@ -415,7 +417,7 @@ export default function ZoneMetersPage() {
       setTableRevision((revision) => revision + 1);
       showToast({
         type: 'success',
-        message: `Deactivated ${result.deactivatedCount}. Skipped ${result.skippedCount} already inactive.`,
+        message: t('toast.bulkDeactivateSummary', { deactivated: result.deactivatedCount, skipped: result.skippedCount }),
       });
     } catch (error: unknown) {
       showToast({
@@ -458,7 +460,7 @@ export default function ZoneMetersPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Zone Meter Management"
+        title={t('pageTitles.zoneMeterManagement')}
         subtitle={`Manage meters assigned to ${zoneName ?? 'your zone'}.`}
         actions={(
           <div className="flex flex-wrap items-center gap-2">
@@ -468,11 +470,11 @@ export default function ZoneMetersPage() {
               disabled={!sessionReady}
               className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
             >
-              Import CSV
+              {t('buttons.importCsv')}
             </button>
             <details className="relative z-10">
               <summary className="cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)]">
-                Bulk operations
+                {t('actions.bulkOperations')}
               </summary>
               <div className="absolute right-0 mt-1 min-w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1 shadow-lg">
                 <button
@@ -484,7 +486,7 @@ export default function ZoneMetersPage() {
                   }}
                   className="w-full rounded-md px-3 py-2 text-left text-sm text-[var(--status-danger-text)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Deactivate
+                  {t('buttons.deactivate')}
                 </button>
               </div>
             </details>
@@ -494,7 +496,7 @@ export default function ZoneMetersPage() {
               disabled={!sessionReady || isExporting}
               className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
             >
-              {isExporting ? 'Exporting...' : 'Export CSV'}
+              {isExporting ? t('actions.exporting') : t('buttons.exportCsv')}
             </button>
             <button
               type="button"
@@ -503,7 +505,7 @@ export default function ZoneMetersPage() {
               className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
             >
               <span aria-hidden="true">+</span>
-              Add meter
+              {t('actions.addMeter')}
             </button>
           </div>
         )}
@@ -529,7 +531,7 @@ export default function ZoneMetersPage() {
           selectedIds,
           onChange: (ids) => setSelection({ pageKey, ids }),
         } : undefined}
-        searchPlaceholder="Search meter number, owner, or address..."
+        searchPlaceholder={t('common.searchMeters')}
         initialPageSize={10}
         rowActions={rowActions}
         server={serverConfig}
@@ -537,7 +539,7 @@ export default function ZoneMetersPage() {
 
       {isImportOpen && (
         <CsvImportDialog
-          title="Import meters from CSV"
+          title={t('csv.importMeters')}
           templateFilename="meters-template.csv"
           description="Preview and validate meter rows. Use a customer ID from your zone and an installation date in YYYY-MM-DD format."
           columns={METER_IMPORT_COLUMNS}
@@ -551,7 +553,7 @@ export default function ZoneMetersPage() {
       <Modal
         isOpen={isFormOpen || autoOpenAdd}
         onClose={closeForm}
-        title={editingMeter ? 'Edit meter' : 'Add meter'}
+        title={editingMeter ? t('actions.editMeter') : t('actions.addMeter')}
         description={`Meter will be assigned to ${zoneName ?? 'your zone'}.`}
         size="lg"
         footer={(
@@ -562,7 +564,7 @@ export default function ZoneMetersPage() {
               disabled={isSaving}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
             >
-              Cancel
+              {t('buttons.cancel')}
             </button>
             <button
               type="submit"
@@ -570,14 +572,14 @@ export default function ZoneMetersPage() {
               disabled={isSaving}
               className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isSaving ? 'Saving…' : editingMeter ? 'Save changes' : 'Add meter'}
+              {isSaving ? t('buttons.saving') : editingMeter ? 'Save changes' : 'Add meter'}
             </button>
           </>
         )}
       >
         <form id="zone-meter-form" onSubmit={(event) => void handleSaveMeter(event)} className="grid gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Meter number
+            {t('table.headers.meterNumber')}
             <input
               required
               value={formValues.meterNumber}
@@ -587,7 +589,7 @@ export default function ZoneMetersPage() {
             {fieldErrors.meterNumber ? <span role="alert" className="text-xs text-[var(--status-danger-text)]">{fieldErrors.meterNumber}</span> : null}
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Customer
+            {t('table.headers.customer')}
             <select
               required
               value={formValues.ownerId}
@@ -603,7 +605,7 @@ export default function ZoneMetersPage() {
             {fieldErrors.ownerId ? <span role="alert" className="text-xs text-[var(--status-danger-text)]">{fieldErrors.ownerId}</span> : null}
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Address
+            {t('table.headers.address')}
             <input
               value={formValues.address}
               onChange={(event) => setFormValues((current) => ({ ...current, address: event.target.value }))}
@@ -611,7 +613,7 @@ export default function ZoneMetersPage() {
             />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Installed date
+            {t('forms.installedDate')}
             <input
               required
               type="date"
@@ -622,7 +624,7 @@ export default function ZoneMetersPage() {
             {fieldErrors.installedDate ? <span role="alert" className="text-xs text-[var(--status-danger-text)]">{fieldErrors.installedDate}</span> : null}
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Tariff category
+            {t('columns.tariffCategory')}
             <select
               value={formValues.tariffCategory}
               onChange={(event) => {
@@ -633,13 +635,13 @@ export default function ZoneMetersPage() {
               }}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
             >
-              <option value="residential">Residential</option>
-              <option value="commercial">Commercial</option>
-              <option value="industrial">Industrial</option>
+              <option value="residential">{t('forms.residential')}</option>
+              <option value="commercial">{t('forms.commercial')}</option>
+              <option value="industrial">{t('forms.industrial')}</option>
             </select>
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Last reading (kWh)
+            {t('columns.lastReadingKwh')}
             <input
               type="number"
               min="0"
@@ -657,11 +659,11 @@ export default function ZoneMetersPage() {
         isOpen={pendingBulkIds !== null}
         onClose={() => setPendingBulkIds(null)}
         onConfirm={() => void handleBulkDeactivate()}
-        title="Deactivate selected meters?"
+        title={t('actions.deactivateSelectedMeters')}
         message={pendingBulkIds?.length === 1
           ? 'Deactivate the 1 selected meter? It will be skipped if it is already inactive.'
           : `Deactivate ${pendingBulkIds?.length ?? 0} selected meters? Already inactive meters will be skipped.`}
-        confirmLabel="Deactivate"
+        confirmLabel={t('buttons.deactivate')}
         tone="danger"
         isLoading={isBulkSaving}
       />
@@ -672,7 +674,7 @@ export default function ZoneMetersPage() {
         onConfirm={() => void handleConfirmAction()}
         title={pendingActionTitle}
         message={pendingActionMessage}
-        confirmLabel={pendingAction?.kind === 'deactivate' ? 'Deactivate' : 'Activate'}
+        confirmLabel={pendingAction?.kind === 'deactivate' ? t('buttons.deactivate') : t('buttons.activate')}
         tone={pendingAction?.kind === 'activate' ? 'default' : 'danger'}
         isLoading={isActionLoading}
       />

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -14,10 +15,10 @@ import type { AuditLog, TableColumn } from '../../../shared/types';
 const STATUS_FILTER: DataTableFilter<AuditLogTableRow> = {
   key: 'status',
   accessorKey: 'status',
-  label: 'Status',
+  label: 'table.headers.status',
   options: [
-    { label: 'Success', value: 'success' },
-    { label: 'Failed', value: 'failed' },
+    { label: 'Success', labelKey: 'common.success', value: 'success' },
+    { label: 'Failed', labelKey: 'common.failed', value: 'failed' },
   ],
 };
 
@@ -96,18 +97,18 @@ function writeAuditPrintDocument(
 }
 
 const AUDIT_COLUMNS: TableColumn<AuditLogTableRow>[] = [
-  { key: 'code', accessorKey: 'code', header: 'Log ID', sortable: true },
+  { key: 'code', accessorKey: 'code', header: 'columns.logId', sortable: true },
   {
     key: 'timestampUtc',
     accessorKey: 'timestamp',
-    header: 'Timestamp',
+    header: 'columns.timestamp',
     sortable: true,
     render: (entry) => formatDateTime(entry.timestamp),
   },
   {
     key: 'userName',
     accessorKey: 'userName',
-    header: 'User',
+    header: 'columns.user',
     sortable: true,
     render: (entry) => (
       <div>
@@ -116,18 +117,19 @@ const AUDIT_COLUMNS: TableColumn<AuditLogTableRow>[] = [
       </div>
     ),
   },
-  { key: 'action', accessorKey: 'action', header: 'Action', sortable: true },
-  { key: 'resource', accessorKey: 'resource', header: 'Resource', sortable: true },
+  { key: 'action', accessorKey: 'action', header: 'columns.action', sortable: true },
+  { key: 'resource', accessorKey: 'resource', header: 'table.headers.resource', sortable: true },
   {
     key: 'status',
     accessorKey: 'status',
-    header: 'Status',
+    header: 'table.headers.status',
     sortable: true,
     render: (entry) => <StatusBadge status={entry.status} size="sm" />,
   },
 ];
 
 export default function EnterpriseAuditLogsPage() {
+  const { t } = useTranslation();
   const { showToast } = useToast();
   const [users, setUsers] = useState<{ id: string; name: string }[]>([]);
   const table = useServerTable(loadAuditLogsPage, { sortField: 'timestampUtc', sortOrder: 'desc' });
@@ -199,8 +201,8 @@ export default function EnterpriseAuditLogsPage() {
     () => ({
       key: 'userId',
       accessorKey: 'userId',
-      label: 'User',
-      placeholder: 'All users',
+      label: 'columns.user',
+      placeholder: 'common.allUsers',
       options: users.map((user) => ({
         label: user.name,
         value: user.id,
@@ -212,7 +214,7 @@ export default function EnterpriseAuditLogsPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Audit Logs"
+        title={t('navigation.auditLogs')}
         subtitle="Traceability log of administrative actions, configuration changes, and security events."
         actions={(
           <div className="flex flex-wrap items-center gap-2">
@@ -222,7 +224,7 @@ export default function EnterpriseAuditLogsPage() {
               disabled={exporting}
               className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
             >
-              {exporting ? 'Exporting…' : 'Export CSV'}
+              {exporting ? 'Exporting…' : t('buttons.exportCsv')}
             </button>
             <button
               type="button"
@@ -230,13 +232,13 @@ export default function EnterpriseAuditLogsPage() {
               disabled={exporting}
               className="rounded-lg bg-[var(--accent)] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
-              Save PDF
+              {t('actions.savePdf')}
             </button>
             <Link
               to="/enterprise/settings"
               className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-card-hover)]"
             >
-              Global Settings
+              {t('pageTitles.globalSettings')}
             </Link>
           </div>
         )}
@@ -244,7 +246,7 @@ export default function EnterpriseAuditLogsPage() {
 
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-[var(--shadow-sm)]">
         <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
-          From date
+          {t('common.fromDate')}
           <input
             type="date"
             value={fromDate}
@@ -255,7 +257,7 @@ export default function EnterpriseAuditLogsPage() {
         </label>
 
         <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
-          To date
+          {t('common.toDate')}
           <input
             type="date"
             value={toDate}
@@ -266,7 +268,7 @@ export default function EnterpriseAuditLogsPage() {
         </label>
 
         <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
-          Resource
+          {t('table.headers.resource')}
           <input
             type="search"
             value={String(table.filters.resource ?? '')}
@@ -283,7 +285,7 @@ export default function EnterpriseAuditLogsPage() {
             }}
             className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
           >
-            Clear Dates
+            {t('actions.clearDates')}
           </button>
         ) : null}
       </div>
@@ -291,7 +293,7 @@ export default function EnterpriseAuditLogsPage() {
       <DataTable<AuditLogTableRow>
         columns={AUDIT_COLUMNS}
         filters={[userFilter, STATUS_FILTER]}
-        searchPlaceholder="Search by log code, user, action, or resource"
+        searchPlaceholder={t('common.searchAudit')}
         getRowId={(entry) => entry.id}
         server={table.server}
         emptyTitle="No audit logs found"

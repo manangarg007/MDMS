@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ConfirmDialog,
@@ -46,10 +47,10 @@ interface PendingStatusChange {
 const USER_STATUS_FILTER: DataTableFilter<User> = {
   key: 'status',
   accessorKey: 'status',
-  label: 'Status',
+  label: 'table.headers.status',
   options: [
-    { label: 'Active', value: 'active' },
-    { label: 'Inactive', value: 'deactivated' },
+    { label: 'Active', labelKey: 'common.active', value: 'active' },
+    { label: 'Inactive', labelKey: 'common.inactive', value: 'deactivated' },
   ],
 };
 
@@ -57,31 +58,31 @@ const USER_COLUMNS: TableColumn<User>[] = [
   {
     key: 'code',
     accessorKey: 'code',
-    header: 'Customer ID',
+    header: 'table.headers.customerId',
     sortable: true,
     render: (customer) => customer.code || 'Unavailable',
   },
   {
     key: 'name',
     accessorKey: 'name',
-    header: 'Customer',
+    header: 'table.headers.customer',
     sortable: true,
   },
   {
     key: 'email',
     accessorKey: 'email',
-    header: 'Email',
+    header: 'table.headers.email',
     sortable: true,
   },
   {
     key: 'phone',
     accessorKey: 'phone',
-    header: 'Phone',
+    header: 'table.headers.phone',
     render: (user) => user.phone || '—',
   },
   {
     key: 'meterCount',
-    header: 'Meters',
+    header: 'table.headers.meterCount',
     sortable: true,
     align: 'right',
     sortValue: (user) => user.meterCount ?? user.assignedMeterIds?.length ?? 0,
@@ -90,7 +91,7 @@ const USER_COLUMNS: TableColumn<User>[] = [
   {
     key: 'status',
     accessorKey: 'status',
-    header: 'Status',
+    header: 'table.headers.status',
     sortable: true,
     render: (user) => (
       <StatusBadge
@@ -112,6 +113,7 @@ function formatCreatedAt(value?: string): string {
 }
 
 export default function ZoneUsersPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { showToast } = useToast();
   const zoneId = user?.zoneId ?? '';
@@ -198,12 +200,12 @@ export default function ZoneUsersPage() {
   const rowActions = useMemo<TableRowAction<User>[]>(() => [
     {
       id: 'details',
-      label: 'View details',
+      label: 'buttons.viewDetails',
       onClick: openDetails,
     },
     {
       id: 'toggle-status',
-      label: 'Change status',
+      label: 'actions.changeStatus',
       onClick: (user) => {
         setStatusError(null);
         setPendingStatusChange({
@@ -298,7 +300,7 @@ export default function ZoneUsersPage() {
       });
       showToast({
         type: 'success',
-        message: 'Customer added and credentials email sent.',
+        message: t('messages.customerAdded'),
       });
       setNewName('');
       setNewEmail('');
@@ -318,7 +320,7 @@ export default function ZoneUsersPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Zone User Management"
+        title={t('pageTitles.zoneUserManagement')}
         subtitle={`Manage customers assigned to ${zoneName ?? 'your zone'}.`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -328,14 +330,14 @@ export default function ZoneUsersPage() {
               disabled={user?.role !== 'zone' || !zoneId}
               className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
             >
-              Import CSV
+              {t('buttons.importCsv')}
             </button>
             <button
               type="button"
               onClick={() => setIsAddOpen(true)}
               className="inline-flex items-center rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
             >
-              + Add Customer
+              + {t('actions.addCustomer')}
             </button>
           </div>
         }
@@ -354,7 +356,7 @@ export default function ZoneUsersPage() {
         columns={USER_COLUMNS}
         filters={[USER_STATUS_FILTER]}
         getRowId={(user) => user.id}
-        searchPlaceholder="Search by customer name, email, phone, or code..."
+        searchPlaceholder={t('common.searchCustomers')}
         initialPageSize={10}
         rowActions={rowActions}
         server={serverConfig}
@@ -362,7 +364,7 @@ export default function ZoneUsersPage() {
 
       {isImportOpen && (
         <CsvImportDialog
-          title="Import customers from CSV"
+          title={t('csv.importCustomers')}
           templateFilename="customers-template.csv"
           description="Preview and validate customer rows for your zone. Name and email are required."
           columns={CUSTOMER_IMPORT_COLUMNS}
@@ -376,7 +378,7 @@ export default function ZoneUsersPage() {
       <Modal
         isOpen={selectedUser !== null}
         onClose={closeDetails}
-        title="Customer details"
+        title={t('pageTitles.customerDetails')}
         description={selectedUser?.name}
         size="lg"
         footer={selectedUser ? (
@@ -386,7 +388,7 @@ export default function ZoneUsersPage() {
               onClick={closeDetails}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
-              Close
+              {t('buttons.close')}
             </button>
             <button
               type="button"
@@ -423,11 +425,11 @@ export default function ZoneUsersPage() {
 
             <dl className="grid gap-4 sm:grid-cols-2">
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Name</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.name')}</dt>
                 <dd className="mt-1 text-sm font-medium text-[var(--text-primary)]">{selectedUser.name}</dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Customer ID</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.customerId')}</dt>
                 <dd className="mt-1 text-sm text-[var(--text-primary)]">
                   {selectedUser.code || 'Unavailable'}
                   <button
@@ -435,44 +437,44 @@ export default function ZoneUsersPage() {
                     onClick={() => void copyMeterImportOwnerId(selectedUser.id)}
                     className="mt-1 block text-xs font-medium text-[var(--accent-text)] hover:underline"
                   >
-                    Copy meter import owner ID
+                    {t('actions.copyOwnerId')}
                   </button>
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Email</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.email')}</dt>
                 <dd className="mt-1 break-all text-sm text-[var(--text-primary)]">{selectedUser.email}</dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Phone</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.phone')}</dt>
                 <dd className="mt-1 text-sm text-[var(--text-primary)]">{selectedUser.phone || 'Not provided'}</dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Zone</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.zone')}</dt>
                 <dd className="mt-1 text-sm text-[var(--text-primary)]">{selectedUser.zoneName?.trim() || zoneName || 'Your zone'}</dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Status</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.status')}</dt>
                 <dd className="mt-1">
                   <StatusBadge status={selectedUser.status === 'deactivated' ? 'inactive' : selectedUser.status} />
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Customer since</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">{t('common.customerSince')}</dt>
                 <dd className="mt-1 text-sm text-[var(--text-primary)]">{formatCreatedAt(selectedUser.createdAt)}</dd>
               </div>
             </dl>
 
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="text-sm font-semibold text-[var(--text-primary)]">Assigned meters</h3>
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">{t('pageTitles.assignedMeters')}</h3>
                 <span className="text-xs text-[var(--text-secondary)]">
                   {detailsLoading ? 'Loading…' : `${meters.length} ${meters.length === 1 ? 'meter' : 'meters'}`}
                 </span>
               </div>
               {detailsLoading || detailsError ? null : meters.length === 0 ? (
                 <EmptyState
-                  title="No assigned meters"
+                  title={t('messages.noAssignedMeters')}
                   description="This customer does not have any meters assigned in the current data."
                   className="min-h-36 border-0 bg-[var(--bg-subtle)]"
                 />
@@ -511,7 +513,7 @@ export default function ZoneUsersPage() {
             ? `${statusError} Try again to ${pendingStatusLabel} ${pendingStatusChange.user.name}.`
             : `Are you sure you want to ${pendingStatusLabel} ${pendingStatusChange.user.name}?`
           : ''}
-        confirmLabel={pendingStatusLabel === 'activate' ? 'Activate' : 'Deactivate'}
+        confirmLabel={pendingStatusLabel === 'activate' ? t('buttons.activate') : t('buttons.deactivate')}
         tone={pendingStatusLabel === 'deactivate' ? 'danger' : 'default'}
         isLoading={isUpdatingStatus}
       />
@@ -521,7 +523,7 @@ export default function ZoneUsersPage() {
         onClose={() => {
           if (!isCreating) setIsAddOpen(false);
         }}
-        title="Add Customer"
+        title={t('actions.addCustomer')}
         description={`Create a new customer in ${zoneName ?? 'your zone'} and send their login credentials email.`}
         size="md"
         footer={(
@@ -532,7 +534,7 @@ export default function ZoneUsersPage() {
               disabled={isCreating}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
             >
-              Cancel
+              {t('buttons.cancel')}
             </button>
             <button
               type="submit"

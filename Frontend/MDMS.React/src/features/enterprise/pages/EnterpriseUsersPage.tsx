@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -63,10 +64,10 @@ const EMPTY_USER_FORM: UserFormValues = {
 const STATUS_FILTER: DataTableFilter<UserDto> = {
   key: 'status',
   accessorKey: 'status',
-  label: 'Status',
+  label: 'table.headers.status',
   options: [
-    { label: 'Active', value: 'Active' },
-    { label: 'Inactive', value: 'Deactivated' },
+    { label: 'Active', labelKey: 'common.active', value: 'Active' },
+    { label: 'Inactive', labelKey: 'common.inactive', value: 'Deactivated' },
   ],
 };
 
@@ -81,20 +82,20 @@ function createFormValues(user?: UserDto): UserFormValues {
 }
 
 const USER_COLUMNS: TableColumn<UserDto>[] = [
-  { key: 'code', accessorKey: 'code', header: 'User ID', sortable: true },
-  { key: 'name', accessorKey: 'name', header: 'Name', sortable: true },
-  { key: 'email', accessorKey: 'email', header: 'Email', sortable: true },
+  { key: 'code', accessorKey: 'code', header: 'columns.userId', sortable: true },
+  { key: 'name', accessorKey: 'name', header: 'table.headers.name', sortable: true },
+  { key: 'email', accessorKey: 'email', header: 'table.headers.email', sortable: true },
   {
     key: 'phone',
     accessorKey: 'phone',
-    header: 'Phone',
+    header: 'table.headers.phone',
     sortable: true,
     render: (user) => user.phone ?? '—',
   },
   {
     key: 'role',
     accessorKey: 'role',
-    header: 'Role',
+    header: 'table.headers.role',
     sortable: true,
     render: (user) => (
       <span className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]">
@@ -105,7 +106,7 @@ const USER_COLUMNS: TableColumn<UserDto>[] = [
   {
     key: 'status',
     accessorKey: 'status',
-    header: 'Status',
+    header: 'table.headers.status',
     sortable: true,
     render: (user) => (
       <StatusBadge status={user.status === 'Deactivated' ? 'inactive' : 'active'} />
@@ -116,12 +117,13 @@ const USER_COLUMNS: TableColumn<UserDto>[] = [
 const ZONE_COLUMN: TableColumn<UserDto> = {
   key: 'zoneName',
   accessorKey: 'zoneName',
-  header: 'Zone',
+  header: 'table.headers.zone',
   sortable: true,
   render: (user) => user.zoneName ?? user.zoneId ?? 'Organization-wide',
 };
 
 export default function EnterpriseUsersPage() {
+  const { t } = useTranslation();
   const { showToast } = useToast();
   const [userGroup, setUserGroup] = useState<UserGroupTab>('all');
   const scope = useMemo(
@@ -217,8 +219,8 @@ export default function EnterpriseUsersPage() {
     () => ({
       key: 'zoneId',
       accessorKey: 'zoneId',
-      label: 'Zone',
-      placeholder: 'All zones',
+      label: 'table.headers.zone',
+      placeholder: 'common.allZones',
       options: zones.map((zone) => ({
         label: `${zone.name} (${zone.code})`,
         value: zone.id,
@@ -313,19 +315,19 @@ export default function EnterpriseUsersPage() {
     () => [
       {
         id: 'edit',
-        label: 'Edit',
+        label: 'buttons.edit',
         onClick: openEditModal,
       },
       {
         id: 'deactivate',
-        label: 'Deactivate',
+        label: 'buttons.deactivate',
         tone: 'danger',
         hidden: (user) => user.status === 'Deactivated',
         onClick: (user) => setPendingAction({ user, kind: 'deactivate' }),
       },
       {
         id: 'activate',
-        label: 'Activate',
+        label: 'buttons.activate',
         hidden: (user) => user.status !== 'Deactivated',
         onClick: (user) => setPendingAction({ user, kind: 'activate' }),
       },
@@ -376,24 +378,24 @@ export default function EnterpriseUsersPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="User & Role Management"
+        title={t('navigation.userAndRoleManagement')}
         subtitle="Cross-zone directory for managing Enterprise admins, Zone admins, and End-user accounts."
         actions={
           <Link
             to="/enterprise/zones"
             className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-card-hover)]"
           >
-            Manage Zones
+            {t('actions.manageZones')}
           </Link>
         }
       />
 
       <ChartCard
-        title="User Status by Year"
+        title={t('pageTitles.userStatusByYear')}
         description={`Active accounts registered and accounts deactivated in ${statusYear}.`}
         actions={
           <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)]">
-            Year
+            {t('common.year')}
             <select
               aria-label="Select user status year"
               value={statusYear}
@@ -438,7 +440,7 @@ export default function EnterpriseUsersPage() {
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm md:flex-col">
               <li className="flex items-center gap-2 text-[var(--text-secondary)]">
                 <span className="h-2.5 w-2.5 rounded-full bg-[var(--status-success)]" />
-                Active <strong className="text-[var(--text-primary)]">{statusCounts.active}</strong>
+                {t('common.active')} <strong className="text-[var(--text-primary)]">{statusCounts.active}</strong>
               </li>
               <li className="flex items-center gap-2 text-[var(--text-secondary)]">
                 <span className="h-2.5 w-2.5 rounded-full bg-[var(--status-danger)]" />
@@ -458,11 +460,11 @@ export default function EnterpriseUsersPage() {
             setUserGroup(tabId as UserGroupTab);
             table.setPage(1);
           }}
-          tabs={[
+          tabs={([
             { id: 'all', label: 'All Users', panelId: 'enterprise-all-users-panel' },
             { id: 'zone-admins', label: 'Zone Admins', panelId: 'enterprise-admin-users-panel' },
             { id: 'consumers', label: 'Consumers', panelId: 'enterprise-consumer-users-panel' },
-          ]}
+          ]).map((tab) => ({ ...tab, label: t(tab.label, { defaultValue: tab.label }) }))}
         />
         <div
           id={
@@ -481,7 +483,7 @@ export default function EnterpriseUsersPage() {
             zoneColumn={ZONE_COLUMN}
             zoneFilter={zoneFilter}
             filters={[STATUS_FILTER]}
-            searchPlaceholder="Search users by code, name, email, or phone..."
+            searchPlaceholder={t('common.searchUsers')}
             getRowId={(user) => user.id}
             rowActions={rowActions}
             server={serverConfig}
@@ -496,7 +498,7 @@ export default function EnterpriseUsersPage() {
         onClose={() => {
           if (!isSaving) closeEditModal();
         }}
-        title="Edit User"
+        title={t('actions.editUser')}
         description={
           editingUser
             ? `Update account details for ${editingUser.name} (${editingUser.code}).`
@@ -511,7 +513,7 @@ export default function EnterpriseUsersPage() {
               disabled={isSaving}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
             >
-              Cancel
+              {t('buttons.cancel')}
             </button>
             <button
               type="submit"
@@ -519,7 +521,7 @@ export default function EnterpriseUsersPage() {
               disabled={isSaving}
               className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isSaving ? 'Saving…' : 'Save Changes'}
+              {isSaving ? t('buttons.saving') : t('actions.saveChanges')}
             </button>
           </>
         }
@@ -531,7 +533,7 @@ export default function EnterpriseUsersPage() {
           className="grid gap-4"
         >
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Name
+            {t('table.headers.name')}
             <input
               required
               value={formValues.name}
@@ -546,7 +548,7 @@ export default function EnterpriseUsersPage() {
           </label>
 
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Email
+            {t('table.headers.email')}
             <input
               type="email"
               required
@@ -577,7 +579,7 @@ export default function EnterpriseUsersPage() {
 
           {editingUser?.role !== 'EnterpriseAdmin' ? (
             <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-              Zone
+              {t('table.headers.zone')}
               <select
                 value={formValues.zoneId}
                 onChange={(event) =>
@@ -585,7 +587,7 @@ export default function EnterpriseUsersPage() {
                 }
                 className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
               >
-                <option value="">Unassigned</option>
+                <option value="">{t('common.unassigned')}</option>
                 {zones.map((zone) => (
                   <option key={zone.id} value={zone.id}>
                     {zone.name} ({zone.code})
@@ -608,7 +610,7 @@ export default function EnterpriseUsersPage() {
         onConfirm={() => void handleConfirmAction()}
         title={confirmTitle}
         message={confirmMessage}
-        confirmLabel={pendingAction?.kind === 'activate' ? 'Activate' : 'Deactivate'}
+        confirmLabel={pendingAction?.kind === 'activate' ? t('buttons.activate') : t('buttons.deactivate')}
         tone={pendingAction?.kind === 'deactivate' ? 'danger' : 'default'}
         isLoading={isActionLoading}
       />

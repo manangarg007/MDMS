@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import axios from "axios";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
@@ -104,12 +105,13 @@ interface OrgConsumptionChartProps {
 }
 
 export function OrgConsumptionChart({ points }: OrgConsumptionChartProps) {
+  const { t } = useTranslation();
   const gradientId = useId();
 
   if (points.length === 0) {
     return (
       <EmptyState
-        title="No consumption data"
+        title={t('messages.noConsumption')}
         description="No organization-wide trend data is available for this range."
         className="min-h-44"
       />
@@ -217,10 +219,11 @@ interface ZoneComparisonChartProps {
 }
 
 function ZoneComparisonChart({ items }: ZoneComparisonChartProps) {
+  const { t } = useTranslation();
   if (items.length === 0) {
     return (
       <EmptyState
-        title="No zone comparison data"
+        title={t('messages.noZoneComparison')}
         description="No zone consumption metrics are available for this range."
         className="min-h-44"
       />
@@ -281,10 +284,11 @@ function ZoneConsumptionHeatMap({
   zones,
   period,
 }: ZoneConsumptionHeatMapProps) {
+  const { t } = useTranslation();
   if (zones.length === 0) {
     return (
       <EmptyState
-        title="No zone readings for this period"
+        title={t('messages.noZoneReadings')}
         description={`No meter readings are available for ${period === "month" ? "this month" : "this year"}.`}
         className="min-h-44"
       />
@@ -399,6 +403,7 @@ function CriticalAlertRow({ alert }: CriticalAlertRowProps) {
 }
 
 export default function EnterpriseDashboardPage() {
+  const { t } = useTranslation();
   const [overview, setOverview] = useState<EnterpriseDashboardOverview | null>(
     null,
   );
@@ -552,7 +557,7 @@ export default function EnterpriseDashboardPage() {
     return (
       <section className="space-y-6">
         <PageHeader
-          title="Enterprise Dashboard"
+          title={t('pageTitles.enterpriseDashboard')}
           subtitle="Organization-wide summary across all distribution zones, smart meters, and alerts."
           actions={
             <button
@@ -560,13 +565,13 @@ export default function EnterpriseDashboardPage() {
               onClick={handleRetry}
               className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
             >
-              Retry
+              {t('actions.retry')}
             </button>
           }
         />
 
         <EmptyState
-          title="Could not load enterprise dashboard"
+          title={t('messages.enterpriseDashboardFailed')}
           description={
             error ?? "No enterprise metrics were returned from the server."
           }
@@ -584,7 +589,7 @@ export default function EnterpriseDashboardPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Enterprise Dashboard"
+        title={t('pageTitles.enterpriseDashboard')}
         subtitle="Organization-wide telemetry, zone performance, revenue, and critical alerts."
         className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]"
         metadataBadge={
@@ -603,13 +608,13 @@ export default function EnterpriseDashboardPage() {
               to="/enterprise/zones"
               className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-card-hover)]"
             >
-              Manage Zones
+              {t('actions.manageZones')}
             </Link>
             <Link
               to="/enterprise/alerts"
               className="inline-flex items-center rounded-lg bg-[var(--accent)] px-3.5 py-2 text-sm font-medium text-white transition hover:opacity-90"
             >
-              View Alerts
+              {t('actions.viewAlerts')}
             </Link>
           </>
         }
@@ -617,7 +622,7 @@ export default function EnterpriseDashboardPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          title="Total Zones"
+          title={t('columns.totalZones')}
           value={kpis.totalZones}
           description={`${kpis.activeZones} active · ${kpis.totalUsers} users`}
           icon={
@@ -638,7 +643,7 @@ export default function EnterpriseDashboardPage() {
         />
 
         <StatCard
-          title="Total Meters"
+          title={t('columns.totalMeters')}
           value={kpis.totalMeters}
           trend={{
             value: `${activeRatio}% active`,
@@ -661,7 +666,7 @@ export default function EnterpriseDashboardPage() {
         />
 
         <StatCard
-          title="Critical Alerts"
+          title={t('pageTitles.criticalAlerts')}
           value={kpis.criticalAlerts}
           description="Across all distribution zones"
           icon={
@@ -684,7 +689,7 @@ export default function EnterpriseDashboardPage() {
 
       <div>
         <ChartCard
-          title="Enterprise Consumption Trend"
+          title={t('pageTitles.enterpriseConsumptionTrend')}
           description={`Total usage across all meters (${chartRange}).`}
           actions={
             <TimeRangeToggle value={chartRange} onChange={setChartRange} />
@@ -700,14 +705,14 @@ export default function EnterpriseDashboardPage() {
 
       <div>
         <ChartCard
-          title="Cross-Zone Consumption Comparison"
+          title={t('pageTitles.crossZoneComparison')}
           description={`Total consumption by zone (${chartRange}).`}
           actions={
             <Link
               to="/enterprise/zones"
               className="text-sm font-medium text-[var(--accent-text)] hover:underline"
             >
-              Explore zones
+              {t('actions.exploreZones')}
             </Link>
           }
         >
@@ -720,14 +725,14 @@ export default function EnterpriseDashboardPage() {
       </div>
 
       <ChartCard
-        title="Enterprise Zone Map"
+        title={t('pageTitles.enterpriseZoneMap')}
         description="Hover over or select a zone marker to view users, this month's consumption, and critical alerts."
       >
         <EnterpriseZoneMap zones={zoneComparison} />
       </ChartCard>
 
       <ChartCard
-        title="Zone Consumption Heat Map"
+        title={t('pageTitles.zoneHeatmap')}
         description={`Compare each zone's total meter consumption for ${heatmapPeriod === "month" ? "this month" : "this year"}.`}
         actions={
           <TimeRangeToggle
@@ -748,7 +753,7 @@ export default function EnterpriseDashboardPage() {
           <Skeleton className="h-48 w-full rounded-lg" />
         ) : heatmapError ? (
           <EmptyState
-            title="Could not load zone consumption"
+            title={t('messages.zoneConsumptionFailed')}
             description={heatmapError}
             action={{ label: "Retry", onClick: handleRetry }}
             className="min-h-44"
@@ -775,13 +780,13 @@ export default function EnterpriseDashboardPage() {
             to="/enterprise/alerts"
             className="text-sm font-medium text-[var(--accent-text)] hover:underline"
           >
-            View all alerts
+            {t('actions.viewAllAlerts')}
           </Link>
         </div>
 
         {recentCriticalAlerts.length === 0 ? (
           <EmptyState
-            title="No critical alerts"
+            title={t('messages.noCriticalAlerts')}
             description="There are no critical alerts across any zone right now."
             className="min-h-36"
           />

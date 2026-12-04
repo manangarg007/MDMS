@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Modal } from './Modal';
 
 export interface ConfirmDialogProps {
@@ -18,11 +19,12 @@ export function ConfirmDialog({
   onConfirm,
   title,
   message,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel = 'buttons.confirm',
+  cancelLabel = 'buttons.cancel',
   tone = 'default',
   isLoading = false,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation();
   function handleClose() {
     if (!isLoading) onClose();
   }
@@ -41,7 +43,7 @@ export function ConfirmDialog({
             disabled={isLoading}
             className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {cancelLabel}
+            {t(cancelLabel, { defaultValue: cancelLabel })}
           </button>
           <button
             type="button"
@@ -52,7 +54,7 @@ export function ConfirmDialog({
             {isLoading ? (
               <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
             ) : null}
-            {isLoading ? 'Working...' : confirmLabel}
+            {isLoading ? t('common.working') : t(confirmLabel, { defaultValue: confirmLabel })}
           </button>
         </>
       )}

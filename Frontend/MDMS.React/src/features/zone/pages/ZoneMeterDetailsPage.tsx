@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -51,14 +52,14 @@ function getErrorMessage(error: unknown): string {
 const READING_COLUMNS: TableColumn<MeterReading>[] = [
   {
     key: 'timestamp',
-    header: 'Date and time',
+    header: 'columns.dateTime',
     accessorKey: 'timestamp',
     sortable: true,
     render: (reading) => formatDateTime(reading.timestamp),
   },
   {
     key: 'reading',
-    header: 'Meter reading',
+    header: 'columns.meterReading',
     accessorKey: 'reading',
     sortable: true,
     align: 'right',
@@ -66,7 +67,7 @@ const READING_COLUMNS: TableColumn<MeterReading>[] = [
   },
   {
     key: 'consumption',
-    header: 'Consumption',
+    header: 'columns.consumption',
     accessorKey: 'consumption',
     sortable: true,
     align: 'right',
@@ -74,13 +75,14 @@ const READING_COLUMNS: TableColumn<MeterReading>[] = [
   },
   {
     key: 'notes',
-    header: 'Notes',
+    header: 'columns.notes',
     accessorKey: 'notes',
     render: (reading) => reading.notes || '—',
   },
 ];
 
 export default function ZoneMeterDetailsPage() {
+  const { t } = useTranslation();
   const { meterId } = useParams<{ meterId: string }>();
   const { user } = useAuth();
   const zoneId = user?.zoneId ?? '';
@@ -143,7 +145,7 @@ export default function ZoneMeterDetailsPage() {
         subtitle={meter ? `Meter profile and recent usage for ${zoneName ?? 'your zone'}.` : 'Meter profile, usage, and recent readings.'}
         breadcrumb={(
           <Link className="text-[var(--accent)] hover:underline" to={`/zone/meters?zoneId=${encodeURIComponent(zoneId)}`}>
-            Zone meters
+            {t('pageTitles.zoneMeters')}
           </Link>
         )}
         metadataBadge={meter ? (
@@ -153,7 +155,7 @@ export default function ZoneMeterDetailsPage() {
 
       {!meterId ? (
         <EmptyState
-          title="Unable to load meter"
+          title={t('messages.unableMeter')}
           description="Meter ID is missing."
         />
       ) : detailsLoading ? (
@@ -164,27 +166,27 @@ export default function ZoneMeterDetailsPage() {
         </>
       ) : detailsError ? (
         <EmptyState
-          title="Unable to load meter"
+          title={t('messages.unableMeter')}
           description={detailsError}
           action={{ label: 'Try again', onClick: () => setRetryKey((current) => current + 1) }}
         />
       ) : meter ? (
         <>
-          <section aria-label="Meter information" className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]">
-            <h2 className="text-base font-semibold text-[var(--text-primary)]">Meter information</h2>
+          <section aria-label={t('pageTitles.meterInformation')} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">{t('pageTitles.meterInformation')}</h2>
             <dl className="mt-4 grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Meter ID</dt><dd className="mt-1 break-all text-sm text-[var(--text-primary)]">{meter.meterCode ?? (/^M\d+$/.test(meter.id) ? meter.id : /^M\d+$/.test(meter.meterNumber) ? meter.meterNumber : meter.id)}</dd></div>
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Owner</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{meter.ownerName || meter.ownerId}</dd></div>
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Address</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{meter.address || '—'}</dd></div>
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Installed</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{formatDateTime(meter.installedDate)}</dd></div>
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Tariff category</dt><dd className="mt-1 text-sm capitalize text-[var(--text-primary)]">{meter.tariffCategory}</dd></div>
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">Last reading</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{meter.lastReading.toLocaleString()} kWh{meter.lastReadingAt ? ` · ${formatDateTime(meter.lastReadingAt)}` : ''}</dd></div>
+              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.meterId')}</dt><dd className="mt-1 break-all text-sm text-[var(--text-primary)]">{meter.meterCode ?? (/^M\d+$/.test(meter.id) ? meter.id : /^M\d+$/.test(meter.meterNumber) ? meter.meterNumber : meter.id)}</dd></div>
+              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.owner')}</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{meter.ownerName || meter.ownerId}</dd></div>
+              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.address')}</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{meter.address || '—'}</dd></div>
+              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('columns.installed')}</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{formatDateTime(meter.installedDate)}</dd></div>
+              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('columns.tariffCategory')}</dt><dd className="mt-1 text-sm capitalize text-[var(--text-primary)]">{meter.tariffCategory}</dd></div>
+              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.lastReading')}</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{meter.lastReading.toLocaleString()} kWh{meter.lastReadingAt ? ` · ${formatDateTime(meter.lastReadingAt)}` : ''}</dd></div>
             </dl>
           </section>
 
-          <ChartCard title="Recent consumption" description="Consumption recorded with the latest meter readings, in chronological order.">
+          <ChartCard title={t('pageTitles.recentConsumption')} description="Consumption recorded with the latest meter readings, in chronological order.">
             {usagePoints.length === 0 ? (
-              <EmptyState title="No usage data yet" description="Recent consumption will appear here when readings are available." />
+              <EmptyState title={t('messages.noUsage')} description="Recent consumption will appear here when readings are available." />
             ) : (
               <ChartWrapper height={280}>
                 {(theme) => (
@@ -202,7 +204,7 @@ export default function ZoneMeterDetailsPage() {
 
           <section className="space-y-3" aria-labelledby="recent-readings-heading">
             <div>
-              <h2 id="recent-readings-heading" className="text-base font-semibold text-[var(--text-primary)]">Recent readings</h2>
+              <h2 id="recent-readings-heading" className="text-base font-semibold text-[var(--text-primary)]">{t('pageTitles.recentReadings')}</h2>
               <p className="mt-1 text-sm text-[var(--text-secondary)]">Latest {currentReadings.length} readings for this meter.</p>
             </div>
             <DataTable
@@ -210,7 +212,7 @@ export default function ZoneMeterDetailsPage() {
               columns={READING_COLUMNS}
               getRowId={(reading) => reading.id}
               searchKeys={['timestamp', 'notes']}
-              searchPlaceholder="Search readings..."
+              searchPlaceholder={t('common.searchReadings')}
               initialPageSize={10}
               emptyTitle="No readings found"
               emptyDescription="There are no readings recorded for this meter yet."

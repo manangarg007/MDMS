@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -19,7 +20,7 @@ export interface DataTableFilter<T extends object> {
   accessorKey: keyof T;
   label: string;
   placeholder?: string;
-  options: TableFilterOption[];
+  options: (TableFilterOption & { labelKey?: string })[];
   value?: string;
   onChange?: (value: string) => void;
 }
@@ -69,6 +70,7 @@ interface RowActionsMenuProps<T extends object> {
 }
 
 function RowActionsMenu<T extends object,>({ row, actions }: RowActionsMenuProps<T>) {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -142,7 +144,7 @@ function RowActionsMenu<T extends object,>({ row, actions }: RowActionsMenuProps
         onClick={toggleMenu}
         className="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
       >
-        More
+        {t('common.more')}
         <svg className="ml-1 inline h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
           <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -169,7 +171,7 @@ function RowActionsMenu<T extends object,>({ row, actions }: RowActionsMenuProps
                 }}
                 className={`block w-full rounded-md px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-40 ${action.variant === 'danger' ? 'text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40' : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'}`}
               >
-                {action.label}
+                {t(action.label, { defaultValue: action.label })}
               </button>
             );
           })}
@@ -235,18 +237,19 @@ export function DataTable<T extends object>({
   zoneColumn,
   filters = [],
   zoneFilter,
-  searchPlaceholder = 'Search rows...',
+  searchPlaceholder = 'common.searchRows',
   searchKeys,
   initialPageSize = 5,
   getRowId,
   rowActions = [],
   selection,
   loading = false,
-  emptyTitle = 'No records found',
-  emptyDescription = 'Try changing your search or filters.',
+  emptyTitle = 'table.noResults',
+  emptyDescription = 'common.tryFilters',
   filterSlot,
   server,
 }: DataTableProps<T>) {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<{ key: string; direction: SortDirection } | null>(null);
   const [page, setPage] = useState(1);
@@ -467,7 +470,7 @@ export function DataTable<T extends object>({
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-col gap-3 border-b border-slate-200 p-4 dark:border-slate-800 md:flex-row md:items-end md:justify-between">
         <label className="flex w-full flex-col gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-300 md:max-w-xs">
-          Search
+          {t('table.search')}
           <input
             type="search"
           value={server ? server.query.search ?? '' : search}
@@ -479,7 +482,7 @@ export function DataTable<T extends object>({
               setPage(1);
             }
             }}
-            placeholder={searchPlaceholder}
+            placeholder={t(searchPlaceholder, { defaultValue: searchPlaceholder })}
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
         </label>
@@ -491,16 +494,16 @@ export function DataTable<T extends object>({
                 key={filter.key}
                 className="flex min-w-40 flex-col gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-300"
               >
-                {filter.label}
+                {t(filter.label, { defaultValue: filter.label })}
                 <select
                   value={getFilterValue(filter)}
                   onChange={(event) => updateFilter(filter, event.target.value)}
                   className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 >
-                  <option value="">{filter.placeholder ?? `All ${filter.label.toLowerCase()}`}</option>
+                  <option value="">{filter.placeholder ? t(filter.placeholder, { defaultValue: filter.placeholder }) : t('common.all')}</option>
                   {filter.options.map((option) => (
                     <option key={option.value} value={option.value}>
-                      {option.label}
+                      {option.labelKey ? t(option.labelKey) : option.label}
                     </option>
                   ))}
                 </select>
@@ -514,15 +517,15 @@ export function DataTable<T extends object>({
       {isLoading ? (
         <div role="status" className="flex min-h-56 items-center justify-center gap-3 text-sm text-slate-500 dark:text-slate-400">
           <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600 dark:border-slate-700 dark:border-t-blue-400" />
-          Loading rows...
+          {t('table.loading')}
         </div>
       ) : pageRows.length === 0 ? (
         <EmptyState
-          title={serverError ? 'Unable to load records' : emptyTitle}
-          description={serverError ?? (totalItems === 0 ? emptyDescription : 'There are no rows on this page.')}
+          title={serverError ? t('common.loadRecordsFailed') : t(emptyTitle, { defaultValue: emptyTitle })}
+          description={serverError ?? (totalItems === 0 ? t(emptyDescription, { defaultValue: emptyDescription }) : t('common.noPageRows'))}
           action={serverError
-            ? { label: 'Try again', onClick: () => setReloadToken((current) => current + 1) }
-            : { label: 'Reset search and filters', onClick: resetSearchAndFilters }}
+            ? { label: t('buttons.retry'), onClick: () => setReloadToken((current) => current + 1) }
+            : { label: t('table.resetSearchAndFilters'), onClick: resetSearchAndFilters }}
           className="rounded-none border-x-0 border-t-0"
         />
       ) : (
@@ -534,7 +537,7 @@ export function DataTable<T extends object>({
                   <th scope="col" className="w-12 px-4 py-3">
                     <input
                       type="checkbox"
-                      aria-label="Select all rows on this page"
+                      aria-label={t('table.selectAllOnPage')}
                       checked={pageRows.length > 0 && pageRows.every((row, index) => selection.selectedIds.includes(getRowKey(row, (currentPage - 1) * activePageSize + index)))}
                       onChange={togglePageRows}
                       className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
@@ -551,13 +554,13 @@ export function DataTable<T extends object>({
                       aria-sort={isSorted ? (activeSort.direction === 'asc' ? 'ascending' : 'descending') : undefined}
                       className={`px-4 py-3 font-semibold ${column.widthClassName ?? ''} ${column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'}`}
                     >
-                      {column.sortable === false ? column.header : (
+                      {column.sortable === false ? t(column.header, { defaultValue: column.header }) : (
                         <button
                           type="button"
                           onClick={() => updateSort(column)}
                           className="inline-flex items-center gap-1.5 text-inherit hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:hover:text-white"
                         >
-                          {column.header}
+                          {t(column.header, { defaultValue: column.header })}
                           <span aria-hidden="true">
                             {isSorted ? (activeSort.direction === 'asc' ? '↑' : '↓') : '↕'}
                           </span>
@@ -566,7 +569,7 @@ export function DataTable<T extends object>({
                     </th>
                   );
                 })}
-                {hasActions ? <th scope="col" className="px-4 py-3 text-right">Actions</th> : null}
+                {hasActions ? <th scope="col" className="px-4 py-3 text-right">{t('table.headers.actions')}</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -126,6 +127,7 @@ function SettingsSkeleton() {
 }
 
 export default function EnterpriseSettingsPage() {
+  const { t } = useTranslation();
   const { showToast } = useToast();
 
   const [settings, setSettings] = useState<EnterpriseSettings | null>(null);
@@ -244,7 +246,7 @@ export default function EnterpriseSettingsPage() {
     return (
       <section className="space-y-6">
         <PageHeader
-          title="Global Settings"
+          title={t('pageTitles.globalSettings')}
           subtitle="Organization-wide retention, security, localization, and notification defaults."
           actions={
             <button
@@ -252,12 +254,12 @@ export default function EnterpriseSettingsPage() {
               onClick={handleRetry}
               className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
             >
-              Retry
+              {t('actions.retry')}
             </button>
           }
         />
         <EmptyState
-          title="Could not load global settings"
+          title={t('messages.globalSettingsFailed')}
           description={loadError ?? 'No enterprise settings record was returned.'}
           action={{ label: 'Try Again', onClick: handleRetry }}
         />
@@ -268,7 +270,7 @@ export default function EnterpriseSettingsPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Global Settings"
+        title={t('pageTitles.globalSettings')}
         subtitle="Configure organization-wide retention policies, session security, localization, and notification defaults."
         actions={
           <button
@@ -277,7 +279,7 @@ export default function EnterpriseSettingsPage() {
             disabled={isSaving}
             className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)] disabled:opacity-50"
           >
-            Reset to Defaults
+            {t('common.resetToDefaults')}
           </button>
         }
       />
@@ -376,7 +378,7 @@ export default function EnterpriseSettingsPage() {
 
             <FormField
               id="ent-language"
-              label="Default Language"
+              label={t('forms.defaultLanguage')}
               required
               error={errors.defaultLanguage}
             >
@@ -431,14 +433,14 @@ export default function EnterpriseSettingsPage() {
             disabled={isSaving}
             className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
           >
-            Discard Unsaved Changes
+            {t('common.discardChanges')}
           </button>
           <button
             type="submit"
             disabled={isSaving}
             className="rounded-lg bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isSaving ? 'Saving…' : 'Save Global Settings'}
+            {isSaving ? t('buttons.saving') : t('actions.saveSettings')}
           </button>
         </div>
       </form>
@@ -449,9 +451,9 @@ export default function EnterpriseSettingsPage() {
           if (!isSaving) setIsResetOpen(false);
         }}
         onConfirm={() => void handleConfirmReset()}
-        title="Reset global settings"
+        title={t('actions.resetGlobal')}
         message="Reset all enterprise retention, localization, and notification settings to their factory defaults?"
-        confirmLabel="Reset Defaults"
+        confirmLabel={t('actions.resetDefaults')}
         tone="danger"
         isLoading={isSaving}
       />

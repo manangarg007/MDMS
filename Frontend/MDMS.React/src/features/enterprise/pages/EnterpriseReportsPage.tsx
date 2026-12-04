@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { useCallback, useEffect, useId, useState } from 'react';
 import {
@@ -34,9 +35,9 @@ import type {
 type ReportTabId = 'consumption' | 'billing' | 'zones';
 
 const REPORT_TABS = [
-  { id: 'consumption', label: 'Consumption', panelId: 'ent-report-consumption-panel' },
-  { id: 'billing', label: 'Revenue & Billing', panelId: 'ent-report-billing-panel' },
-  { id: 'zones', label: 'Zone Comparison', panelId: 'ent-report-zones-panel' },
+  { id: 'consumption', label: 'columns.consumption', panelId: 'ent-report-consumption-panel' },
+  { id: 'billing', label: 'pageTitles.revenueAndBilling', panelId: 'ent-report-billing-panel' },
+  { id: 'zones', label: 'pageTitles.zoneComparison', panelId: 'ent-report-zones-panel' },
 ] as const;
 
 function formatKwh(value: number): string {
@@ -89,12 +90,13 @@ function ReportsSkeleton() {
 }
 
 function ConsumptionChart({ points }: { points: ChartSeriesPoint[] }) {
+  const { t } = useTranslation();
   const gradientId = useId();
 
   if (points.length === 0) {
     return (
       <EmptyState
-        title="No consumption data"
+        title={t('messages.noConsumption')}
         description="No consumption trend points are available for the selected zone and range."
         className="min-h-48"
       />
@@ -158,10 +160,11 @@ function ConsumptionChart({ points }: { points: ChartSeriesPoint[] }) {
 }
 
 function BillingChart({ points }: { points: EnterpriseBillingMonthPoint[] }) {
+  const { t } = useTranslation();
   if (points.length === 0) {
     return (
       <EmptyState
-        title="No billing data"
+        title={t('messages.noBilling')}
         description="No billing records matched the selected filter."
         className="min-h-48"
       />
@@ -203,10 +206,11 @@ function BillingChart({ points }: { points: EnterpriseBillingMonthPoint[] }) {
 }
 
 function ZoneComparisonChart({ rows }: { rows: EnterpriseZoneReportRow[] }) {
+  const { t } = useTranslation();
   if (rows.length === 0) {
     return (
       <EmptyState
-        title="No zone comparison data"
+        title={t('messages.noZoneComparison')}
         description="No zones matched the selected filter."
         className="min-h-48"
       />
@@ -249,6 +253,7 @@ function ZoneComparisonChart({ rows }: { rows: EnterpriseZoneReportRow[] }) {
 }
 
 export default function EnterpriseReportsPage() {
+  const { t } = useTranslation();
   const { showToast } = useToast();
 
   const [zones, setZones] = useState<Zone[]>([]);
@@ -385,7 +390,7 @@ export default function EnterpriseReportsPage() {
     return (
       <section className="space-y-6">
         <PageHeader
-          title="Reports & Analytics"
+          title={t('navigation.reportsAndAnalytics')}
           subtitle="Organization-wide consumption, revenue, and cross-zone performance."
           actions={
             <button
@@ -393,12 +398,12 @@ export default function EnterpriseReportsPage() {
               onClick={handleRetry}
               className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
             >
-              Retry
+              {t('actions.retry')}
             </button>
           }
         />
         <EmptyState
-          title="Could not load enterprise reports"
+          title={t('messages.enterpriseReportsFailed')}
           description={error ?? 'No report data was returned from the server.'}
           action={{ label: 'Try Again', onClick: handleRetry }}
         />
@@ -409,7 +414,7 @@ export default function EnterpriseReportsPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Reports & Analytics"
+        title={t('navigation.reportsAndAnalytics')}
         subtitle="Compare energy consumption, billing collections, and operational health across zones."
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -418,14 +423,14 @@ export default function EnterpriseReportsPage() {
               onClick={handleExportCsv}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
             >
-              Export CSV
+              {t('buttons.exportCsv')}
             </button>
             <button
               type="button"
               onClick={handleExportJson}
               className="rounded-lg bg-[var(--accent)] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
             >
-              Export JSON
+              {t('actions.exportJson')}
             </button>
           </div>
         }
@@ -436,14 +441,14 @@ export default function EnterpriseReportsPage() {
         className="flex flex-col gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-[var(--shadow-sm)] sm:flex-row sm:items-end sm:justify-between"
       >
         <label className="flex w-full max-w-sm flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
-          Zone
+          {t('table.headers.zone')}
           <select
             aria-label="Filter report by zone"
             value={selectedZoneId}
             onChange={(event) => setSelectedZoneId(event.target.value)}
             className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
           >
-            <option value="all">All zones</option>
+            <option value="all">{t('common.allZones')}</option>
             {zones.map((zone) => (
               <option key={zone.id} value={zone.id}>
                 {zone.name} ({zone.id})
@@ -465,22 +470,22 @@ export default function EnterpriseReportsPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          title="Total Consumption"
+          title={t('pageTitles.totalConsumption')}
           value={formatKwh(overview.totalConsumptionKwh)}
           description={`Range: ${range}`}
         />
         <StatCard
-          title="Total Billed"
+          title={t('pageTitles.totalBilled')}
           value={formatInr(overview.totalBilledAmount)}
           description="Across selected zones"
         />
         <StatCard
-          title="Collected Revenue"
+          title={t('pageTitles.collectedRevenue')}
           value={formatInr(overview.totalPaidAmount)}
           description="Paid invoices"
         />
         <StatCard
-          title="Outstanding"
+          title={t('columns.outstanding')}
           value={formatInr(overview.totalOutstandingAmount)}
           description="Pending & overdue"
         />
@@ -488,7 +493,7 @@ export default function EnterpriseReportsPage() {
 
       <Tabs
         id="enterprise-reports-tabs"
-        tabs={[...REPORT_TABS]}
+        tabs={([...REPORT_TABS]).map((tab) => ({ ...tab, label: t(tab.label, { defaultValue: tab.label }) }))}
         activeTabId={activeTab}
         onChange={(tabId) => {
           if (isReportTabId(tabId)) setActiveTab(tabId);
@@ -503,7 +508,7 @@ export default function EnterpriseReportsPage() {
           className="space-y-6"
         >
           <ChartCard
-            title="Consumption Trend"
+            title={t('pageTitles.consumptionTrend')}
             description={`Energy usage over the selected ${range} window.`}
           >
             <ConsumptionChart points={overview.trend} />
@@ -517,11 +522,11 @@ export default function EnterpriseReportsPage() {
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-xs uppercase text-[var(--text-muted)]">
-                    <th className="py-2.5 pr-4">Zone</th>
-                    <th className="py-2.5 pr-4">Status</th>
-                    <th className="py-2.5 pr-4 text-right">Total Meters</th>
-                    <th className="py-2.5 pr-4 text-right">Active Meters</th>
-                    <th className="py-2.5 text-right">Consumption</th>
+                    <th className="py-2.5 pr-4">{t('table.headers.zone')}</th>
+                    <th className="py-2.5 pr-4">{t('table.headers.status')}</th>
+                    <th className="py-2.5 pr-4 text-right">{t('columns.totalMeters')}</th>
+                    <th className="py-2.5 pr-4 text-right">{t('columns.activeMeters')}</th>
+                    <th className="py-2.5 text-right">{t('columns.consumption')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -561,7 +566,7 @@ export default function EnterpriseReportsPage() {
           className="space-y-6"
         >
           <ChartCard
-            title="Monthly Billing & Collections"
+            title={t('pageTitles.monthlyBilling')}
             description="Paid, pending, and overdue invoice totals by billing month."
           >
             <BillingChart points={overview.billingByMonth} />
@@ -569,18 +574,18 @@ export default function EnterpriseReportsPage() {
 
           <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]">
             <h2 className="mb-4 text-base font-semibold text-[var(--text-primary)]">
-              Monthly Revenue Breakdown
+              {t('pageTitles.monthlyRevenue')}
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-xs uppercase text-[var(--text-muted)]">
-                    <th className="py-2.5 pr-4">Month</th>
-                    <th className="py-2.5 pr-4 text-right">Bills</th>
-                    <th className="py-2.5 pr-4 text-right">Billed</th>
-                    <th className="py-2.5 pr-4 text-right">Paid</th>
-                    <th className="py-2.5 pr-4 text-right">Pending</th>
-                    <th className="py-2.5 text-right">Overdue</th>
+                    <th className="py-2.5 pr-4">{t('table.headers.month')}</th>
+                    <th className="py-2.5 pr-4 text-right">{t('columns.bills')}</th>
+                    <th className="py-2.5 pr-4 text-right">{t('columns.billed')}</th>
+                    <th className="py-2.5 pr-4 text-right">{t('common.paid')}</th>
+                    <th className="py-2.5 pr-4 text-right">{t('common.pending')}</th>
+                    <th className="py-2.5 text-right">{t('common.overdue')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -620,7 +625,7 @@ export default function EnterpriseReportsPage() {
           className="space-y-6"
         >
           <ChartCard
-            title="Cross-Zone Consumption Comparison"
+            title={t('pageTitles.crossZoneComparison')}
             description={`Energy usage comparison across zones (${range}).`}
           >
             <ZoneComparisonChart rows={overview.zoneRows} />
@@ -628,20 +633,20 @@ export default function EnterpriseReportsPage() {
 
           <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]">
             <h2 className="mb-4 text-base font-semibold text-[var(--text-primary)]">
-              Zone Performance Matrix
+              {t('pageTitles.zonePerformanceMatrix')}
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[820px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-xs uppercase text-[var(--text-muted)]">
-                    <th className="py-2.5 pr-4">Zone</th>
-                    <th className="py-2.5 pr-4">Status</th>
-                    <th className="py-2.5 pr-4 text-right">Meters</th>
-                    <th className="py-2.5 pr-4 text-right">Consumption</th>
-                    <th className="py-2.5 pr-4 text-right">Billed</th>
-                    <th className="py-2.5 pr-4 text-right">Paid</th>
-                    <th className="py-2.5 pr-4 text-right">Outstanding</th>
-                    <th className="py-2.5 text-right">Open Alerts</th>
+                    <th className="py-2.5 pr-4">{t('table.headers.zone')}</th>
+                    <th className="py-2.5 pr-4">{t('table.headers.status')}</th>
+                    <th className="py-2.5 pr-4 text-right">{t('table.headers.meterCount')}</th>
+                    <th className="py-2.5 pr-4 text-right">{t('columns.consumption')}</th>
+                    <th className="py-2.5 pr-4 text-right">{t('columns.billed')}</th>
+                    <th className="py-2.5 pr-4 text-right">{t('common.paid')}</th>
+                    <th className="py-2.5 pr-4 text-right">{t('columns.outstanding')}</th>
+                    <th className="py-2.5 text-right">{t('columns.openAlerts')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">

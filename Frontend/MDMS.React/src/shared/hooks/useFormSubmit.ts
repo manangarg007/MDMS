@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useRef, useState } from 'react';
 import { useToast } from '../components/toast/useToast';
 
@@ -17,6 +18,7 @@ export function useFormSubmit<TArgs extends unknown[]>(
   action: (...args: TArgs) => Promise<unknown>,
   options: UseFormSubmitOptions,
 ): UseFormSubmitResult<TArgs> {
+  const { t } = useTranslation();
   const { showToast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const savingRef = useRef(false);
@@ -27,17 +29,17 @@ export function useFormSubmit<TArgs extends unknown[]>(
     setIsSaving(true);
     try {
       await action(...args);
-      showToast({ type: 'success', message: options.successMessage });
+      showToast({ type: 'success', message: t(options.successMessage, { defaultValue: options.successMessage }) });
       return true;
     } catch (error: unknown) {
       const detail = error instanceof Error ? error.message : '';
-      showToast({ type: 'error', message: detail || options.errorMessage || 'Unable to save changes.' });
+      showToast({ type: 'error', message: detail || (options.errorMessage ? t(options.errorMessage, { defaultValue: options.errorMessage }) : t('toast.saveFailed')) });
       return false;
     } finally {
       savingRef.current = false;
       setIsSaving(false);
     }
-  }, [action, options.errorMessage, options.successMessage, showToast]);
+  }, [action, options.errorMessage, options.successMessage, showToast, t]);
 
   return { isSaving, submit };
 }

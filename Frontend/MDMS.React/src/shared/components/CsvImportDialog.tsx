@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useRef, useState } from 'react';
 import Papa from 'papaparse';
 import type { CsvImportResult, CsvImportValidationError, CsvImportValidationResult } from '../../services/api/contracts';
@@ -77,6 +78,7 @@ export function CsvImportDialog<K extends string>({
   onRefresh,
   onClose,
 }: CsvImportDialogProps<K>) {
+  const { t } = useTranslation();
   const [preview, setPreview] = useState<CsvPreview<K> | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -139,7 +141,7 @@ export function CsvImportDialog<K extends string>({
       const result = await importRows(rowsToSubmit);
       showToast({
         type: 'success',
-        message: `Imported ${result.importedCount} and skipped ${result.skippedCount} rows.`,
+        message: t('toast.importSummary', { imported: result.importedCount, skipped: result.skippedCount }),
       });
       onClose();
     } catch (error: unknown) {
@@ -167,12 +169,12 @@ export function CsvImportDialog<K extends string>({
       footer={(
         <>
           <button type="button" onClick={closeDialog} disabled={isSaving} className={BUTTON_CLASS}>
-            Cancel
+            {t('buttons.cancel')}
           </button>
           {isConfirming ? (
             <>
               <button type="button" onClick={() => setIsConfirming(false)} disabled={isSaving} className={BUTTON_CLASS}>
-                Back
+                {t('buttons.back')}
               </button>
               <button
                 type="button"
@@ -180,7 +182,7 @@ export function CsvImportDialog<K extends string>({
                 disabled={!canImport || isSaving}
                 className={`${BUTTON_CLASS} bg-[var(--accent)] text-white disabled:opacity-50`}
               >
-                {isSaving ? 'Importing...' : 'Import'}
+                {isSaving ? t('actions.importing') : t('actions.import')}
               </button>
             </>
           ) : (
@@ -190,7 +192,7 @@ export function CsvImportDialog<K extends string>({
               disabled={!canImport}
               className={`${BUTTON_CLASS} bg-[var(--accent)] text-white disabled:opacity-50`}
             >
-              Review import
+              {t('actions.reviewImport')}
             </button>
           )}
         </>
@@ -208,7 +210,7 @@ export function CsvImportDialog<K extends string>({
           }}
         >
           <label htmlFor={inputId} className="block text-sm font-medium">
-            Drop a CSV file here or browse for a file.
+            {t('csv.dropOrBrowse')}
           </label>
           <input
             id={inputId}
@@ -230,17 +232,17 @@ export function CsvImportDialog<K extends string>({
               value: () => '',
             }))))}
           >
-            Download template
+            {t('buttons.downloadTemplate')}
           </button>
         </div>
 
         {isConfirming ? (
-          <section className="space-y-1 rounded-lg border border-[var(--border-subtle)] p-4" aria-label="Confirm import">
-            <h3 className="text-sm font-semibold">Confirm import</h3>
+          <section className="space-y-1 rounded-lg border border-[var(--border-subtle)] p-4" aria-label={t('csv.confirm')}>
+            <h3 className="text-sm font-semibold">{t('csv.confirm')}</h3>
             <p className="text-sm">
-              {readyCount} ready to import. {skippedCount} will be skipped.
+              {t('csv.ready', { ready: readyCount, skipped: skippedCount })}
             </p>
-            <p className="text-sm text-[var(--text-secondary)]">The server will validate the rows again before saving.</p>
+            <p className="text-sm text-[var(--text-secondary)]">{t('messages.csvRecheck')}</p>
           </section>
         ) : null}
 
@@ -248,12 +250,12 @@ export function CsvImportDialog<K extends string>({
           <>
             <div role="status" className="text-sm">
               <p className="break-all font-medium">{preview.fileName}</p>
-              {preview.phase === 'loading' ? <p>Checking CSV rows...</p> : null}
+              {preview.phase === 'loading' ? <p>{t('csv.checking')}</p> : null}
               {preview.phase === 'complete' ? (
                 <p>
-                  {preview.rows.length} rows checked. {preview.errors.length === 0
-                    ? 'No errors found.'
-                    : `${preview.errors.length} validation issues found.`}
+                  {t('csv.results', { rows: preview.rows.length })} {preview.errors.length === 0
+                    ? t('csv.noErrors')
+                    : t('csv.errorCount', { count: preview.errors.length })}
                 </p>
               ) : null}
             </div>
@@ -263,12 +265,12 @@ export function CsvImportDialog<K extends string>({
             {preview.rows.length > 0 ? (
               <div className="max-h-64 overflow-auto rounded-lg border border-[var(--border-subtle)]">
                 <table className="w-full text-left text-sm">
-                  <caption className="sr-only">CSV preview</caption>
+                  <caption className="sr-only">{t('csv.preview')}</caption>
                   <thead className="bg-[var(--bg-subtle)]">
                     <tr>
-                      <th scope="col" className="p-2">Row</th>
+                      <th scope="col" className="p-2">{t('csv.row')}</th>
                       {columns.map((column) => <th key={column} scope="col" className="p-2">{column}</th>)}
-                      <th scope="col" className="p-2">Issues</th>
+                      <th scope="col" className="p-2">{t('csv.issues')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -286,12 +288,12 @@ export function CsvImportDialog<K extends string>({
 
             {preview.errors.length > 0 ? (
               <section className="space-y-2">
-                <h3 className="text-sm font-semibold">Validation errors</h3>
+                <h3 className="text-sm font-semibold">{t('csv.validationErrors')}</h3>
                 <ul className="max-h-48 list-disc space-y-1 overflow-auto pl-5 text-sm text-[var(--status-danger-text)]">
                   {[...preview.errors]
                     .sort((first, second) => first.row - second.row)
                     .map(({ row, column, message }, index) => (
-                      <li key={`${row}-${column}-${index}`}>Row {row}, {column}. {message}</li>
+                      <li key={`${row}-${column}-${index}`}>{t('csv.row')} {row}, {column}. {message}</li>
                     ))}
                 </ul>
               </section>

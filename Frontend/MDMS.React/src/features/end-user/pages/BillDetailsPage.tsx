@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -57,6 +58,7 @@ function openBillPrintDocument(bill: Bill, billDays: BillDay[]): boolean {
 }
 
 export default function BillDetailsPage() {
+  const { t } = useTranslation();
   const { showToast } = useToast();
   const { billId } = useParams<{ billId: string }>();
   const navigate = useNavigate();
@@ -66,7 +68,7 @@ export default function BillDetailsPage() {
     () => [
       {
         key: 'date',
-        header: 'Date',
+        header: 'table.headers.date',
         accessorKey: 'date',
         render: (row) => (
           <span className="font-medium text-slate-900 dark:text-slate-100">
@@ -76,21 +78,21 @@ export default function BillDetailsPage() {
       },
       {
         key: 'reading',
-        header: 'Reading',
+        header: 'columns.reading',
         accessorKey: 'reading',
         align: 'right',
         render: (row) => row.reading.toFixed(2),
       },
       {
         key: 'consumption',
-        header: 'Consumption (kWh)',
+        header: 'columns.consumptionKwh',
         accessorKey: 'consumption',
         align: 'right',
         render: (row) => row.consumption.toFixed(2),
       },
       {
         key: 'cost',
-        header: 'Cost (INR)',
+        header: 'columns.costInr',
         accessorKey: 'cost',
         align: 'right',
         render: (row) => (
@@ -127,7 +129,7 @@ export default function BillDetailsPage() {
           ← Back to My bills
         </Link>
         <EmptyState
-          title="Bill not found"
+          title={t('pageTitles.billNotFound')}
           description={`No bill matching "${billId ?? ''}" could be found.`}
           action={{ label: 'Back to My bills', onClick: () => navigate('/user/bills') }}
         />
@@ -154,7 +156,7 @@ export default function BillDetailsPage() {
             onClick={reload}
             className="shrink-0 rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700"
           >
-            Try again
+            {t('buttons.retry')}
           </button>
         </div>
       </div>
@@ -173,7 +175,7 @@ export default function BillDetailsPage() {
       </div>
 
       <PageHeader
-        title={`Bill ${formatMonth(bill.month)}`}
+        title={t('messages.billHeading', { month: formatMonth(bill.month) })}
         subtitle={`Bill ID ${bill.code || 'Unavailable'} • Meter ${bill.meterNumber || 'Unavailable'}`}
         metadataBadge={<StatusBadge status={bill.status} size="md" />}
         actions={
@@ -185,17 +187,17 @@ export default function BillDetailsPage() {
                   showToast({ type: 'error', message: 'Allow pop-ups to print or save this bill as PDF.' });
                 }
               }}
-              title="Choose Save as PDF in the print dialog"
+              title={t('common.chosePdf')}
               className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
             >
-              Download PDF
+              {t('actions.downloadPdf')}
             </button>
             <button
               type="button"
               onClick={() => window.print()}
               className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              Print
+              {t('actions.print')}
             </button>
             <button
               type="button"
@@ -203,7 +205,7 @@ export default function BillDetailsPage() {
               title="Coming in a later phase"
               className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Pay now
+              {t('actions.payNow')}
             </button>
           </div>
         }
@@ -234,7 +236,7 @@ export default function BillDetailsPage() {
 
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Due Date
+            {t('table.headers.dueDate')}
           </p>
           <p className="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-100">
             {formatDate(bill.dueDate)}
@@ -248,7 +250,7 @@ export default function BillDetailsPage() {
 
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Status
+            {t('table.headers.status')}
           </p>
           <div className="mt-1.5">
             <StatusBadge status={bill.status} size="md" />
@@ -259,12 +261,12 @@ export default function BillDetailsPage() {
       {/* Daily breakdown */}
       <section className="space-y-3">
         <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-          Daily breakdown
+          {t('pageTitles.dailyBreakdown')}
         </h2>
 
         {billDays.length === 0 ? (
           <EmptyState
-            title="Daily breakdown not available"
+            title={t('messages.dailyBreakdownMissing')}
             description="Day-by-day meter readings are only available for the demo customer's bills."
           />
         ) : (
@@ -274,7 +276,7 @@ export default function BillDetailsPage() {
             initialPageSize={31}
             getRowId={(row) => row.id}
             searchKeys={['date']}
-            searchPlaceholder="Filter by date..."
+            searchPlaceholder={t('common.filterDate')}
           />
         )}
       </section>

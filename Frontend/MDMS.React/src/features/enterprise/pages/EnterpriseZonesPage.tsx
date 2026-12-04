@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -56,10 +57,10 @@ const EMPTY_ZONE_FORM: ZoneFormValues = {
 const STATUS_FILTER: DataTableFilter<ZoneDto> = {
   key: 'status',
   accessorKey: 'status',
-  label: 'Status',
+  label: 'table.headers.status',
   options: [
-    { label: 'Active', value: 'Active' },
-    { label: 'Inactive', value: 'Deactivated' },
+    { label: 'Active', labelKey: 'common.active', value: 'Active' },
+    { label: 'Inactive', labelKey: 'common.inactive', value: 'Deactivated' },
   ],
 };
 
@@ -79,11 +80,11 @@ function createFormValues(zone?: ZoneDto): ZoneFormValues {
 }
 
 const ZONE_COLUMNS: TableColumn<ZoneDto>[] = [
-  { key: 'code', accessorKey: 'code', header: 'Zone ID', sortable: true },
+  { key: 'code', accessorKey: 'code', header: 'columns.zoneId', sortable: true },
   {
     key: 'name',
     accessorKey: 'name',
-    header: 'Zone Name',
+    header: 'columns.zoneName',
     sortable: true,
     render: (zone) => (
       <Link
@@ -94,19 +95,19 @@ const ZONE_COLUMNS: TableColumn<ZoneDto>[] = [
       </Link>
     ),
   },
-  { key: 'location', accessorKey: 'location', header: 'Location', sortable: true },
-  { key: 'pincode', accessorKey: 'pincode', header: 'Pincode', sortable: true },
+  { key: 'location', accessorKey: 'location', header: 'columns.location', sortable: true },
+  { key: 'pincode', accessorKey: 'pincode', header: 'columns.pincode', sortable: true },
   {
     key: 'adminName',
     accessorKey: 'adminName',
-    header: 'Admin',
+    header: 'columns.admin',
     sortable: true,
     render: (zone) => zone.adminName ?? '—',
   },
   {
     key: 'totalMeters',
     accessorKey: 'totalMeters',
-    header: 'Meters',
+    header: 'table.headers.meterCount',
     sortable: true,
     align: 'right',
     render: (zone) => zone.totalMeters.toLocaleString('en-IN'),
@@ -114,7 +115,7 @@ const ZONE_COLUMNS: TableColumn<ZoneDto>[] = [
   {
     key: 'status',
     accessorKey: 'status',
-    header: 'Status',
+    header: 'table.headers.status',
     sortable: true,
     render: (zone) => (
       <StatusBadge status={zone.status === 'Deactivated' ? 'inactive' : 'active'} />
@@ -123,6 +124,7 @@ const ZONE_COLUMNS: TableColumn<ZoneDto>[] = [
 ];
 
 export default function EnterpriseZonesPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const table = useServerTable<ZoneDto>('/api/zones', {
@@ -309,17 +311,17 @@ export default function EnterpriseZonesPage() {
     () => [
       {
         id: 'view-details',
-        label: 'View Details',
+        label: 'buttons.viewDetails',
         onClick: (zone) => navigate(`/enterprise/zones/${encodeURIComponent(zone.id)}`),
       },
       {
         id: 'edit',
-        label: 'Edit',
+        label: 'buttons.edit',
         onClick: openEditModal,
       },
       {
         id: 'deactivate',
-        label: 'Deactivate',
+        label: 'buttons.deactivate',
         tone: 'danger',
         hidden: (zone) => zone.status === 'Deactivated',
         disabled: isImpactLoading,
@@ -327,7 +329,7 @@ export default function EnterpriseZonesPage() {
       },
       {
         id: 'activate',
-        label: 'Activate',
+        label: 'buttons.activate',
         hidden: (zone) => zone.status === 'Active',
         disabled: isImpactLoading,
         onClick: (zone) => setPendingAction({ zone, kind: 'activate' }),
@@ -379,7 +381,7 @@ export default function EnterpriseZonesPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Zone Management"
+        title={t('navigation.zoneManagement')}
         subtitle="Create, configure, and monitor distribution zones across the organization."
         actions={
           <button
@@ -395,7 +397,7 @@ export default function EnterpriseZonesPage() {
       <DataTable<ZoneDto>
         columns={ZONE_COLUMNS}
         filters={[STATUS_FILTER]}
-        searchPlaceholder="Search zones by code, name, location, or pincode..."
+        searchPlaceholder={t('common.searchZones')}
         getRowId={(zone) => zone.id}
         rowActions={rowActions}
         server={serverConfig}
@@ -408,7 +410,7 @@ export default function EnterpriseZonesPage() {
         onClose={() => {
           if (!isSaving) closeForm();
         }}
-        title={editingZone ? 'Edit Zone' : 'Add Zone'}
+        title={editingZone ? t('actions.editZone') : t('actions.addZone')}
         description={
           editingZone
             ? `Update configuration for ${editingZone.name} (${editingZone.code}).`
@@ -423,7 +425,7 @@ export default function EnterpriseZonesPage() {
               disabled={isSaving}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
             >
-              Cancel
+              {t('buttons.cancel')}
             </button>
             <button
               type="submit"
@@ -431,7 +433,7 @@ export default function EnterpriseZonesPage() {
               disabled={isSaving}
               className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isSaving ? 'Saving…' : editingZone ? 'Save Changes' : 'Create Zone'}
+              {isSaving ? t('buttons.saving') : editingZone ? 'Save Changes' : 'Create Zone'}
             </button>
           </>
         }
@@ -443,7 +445,7 @@ export default function EnterpriseZonesPage() {
           className="grid gap-4 sm:grid-cols-2"
         >
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Zone Name
+            {t('columns.zoneName')}
             <input
               required
               value={formValues.name}
@@ -459,7 +461,7 @@ export default function EnterpriseZonesPage() {
           </label>
 
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Location
+            {t('columns.location')}
             <input
               required
               value={formValues.location}
@@ -475,7 +477,7 @@ export default function EnterpriseZonesPage() {
           </label>
 
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-            Pincode
+            {t('columns.pincode')}
             <input
               required
               value={formValues.pincode}
@@ -492,7 +494,7 @@ export default function EnterpriseZonesPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-              Latitude
+              {t('forms.latitude')}
               <input
                 type="number"
                 step="any"
@@ -511,7 +513,7 @@ export default function EnterpriseZonesPage() {
             </label>
 
             <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-              Longitude
+              {t('forms.longitude')}
               <input
                 type="number"
                 step="any"
@@ -533,7 +535,7 @@ export default function EnterpriseZonesPage() {
           {!editingZone ? (
             <>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-                Zone Admin Name
+                {t('forms.zoneAdminName')}
                 <input
                   required
                   value={formValues.adminName}
@@ -549,7 +551,7 @@ export default function EnterpriseZonesPage() {
               </label>
 
               <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-                Zone Admin Email
+                {t('forms.zoneAdminEmail')}
                 <input
                   type="email"
                   required
@@ -583,7 +585,7 @@ export default function EnterpriseZonesPage() {
           ) : null}
 
           <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)] sm:col-span-2">
-            Description
+            {t('forms.description')}
             <textarea
               rows={3}
               value={formValues.description}
@@ -612,7 +614,7 @@ export default function EnterpriseZonesPage() {
         onConfirm={() => void handleConfirmAction()}
         title={confirmTitle}
         message={confirmMessage}
-        confirmLabel={pendingAction?.kind === 'activate' ? 'Activate' : 'Deactivate'}
+        confirmLabel={pendingAction?.kind === 'activate' ? t('buttons.activate') : t('buttons.deactivate')}
         tone={pendingAction?.kind === 'deactivate' ? 'danger' : 'default'}
         isLoading={isActionLoading}
       />

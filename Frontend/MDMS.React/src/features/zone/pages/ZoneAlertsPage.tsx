@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import {
   ConfirmDialog,
@@ -25,22 +26,22 @@ interface PendingAlertAction {
 const ALERT_SEVERITY_FILTER: DataTableFilter<AlertTableRow> = {
   key: 'severity',
   accessorKey: 'severity',
-  label: 'Severity',
+  label: 'table.headers.severity',
   options: [
-    { label: 'Critical', value: 'critical' },
-    { label: 'Warning', value: 'warning' },
-    { label: 'Info', value: 'info' },
+    { label: 'Critical', labelKey: 'common.critical', value: 'critical' },
+    { label: 'Warning', labelKey: 'common.warning', value: 'warning' },
+    { label: 'Info', labelKey: 'common.info', value: 'info' },
   ],
 };
 
 const ALERT_STATUS_FILTER: DataTableFilter<AlertTableRow> = {
   key: 'status',
   accessorKey: 'status',
-  label: 'Status',
+  label: 'table.headers.status',
   options: [
-    { label: 'Pending', value: 'pending' },
-    { label: 'Acknowledged', value: 'acknowledged' },
-    { label: 'Resolved', value: 'resolved' },
+    { label: 'Pending', labelKey: 'common.pending', value: 'pending' },
+    { label: 'Acknowledged', labelKey: 'common.acknowledged', value: 'acknowledged' },
+    { label: 'Resolved', labelKey: 'common.resolved', value: 'resolved' },
   ],
 };
 
@@ -48,33 +49,33 @@ const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
   {
     key: 'title',
     accessorKey: 'title',
-    header: 'Alert',
+    header: 'columns.alert',
     sortable: true,
   },
   {
     key: 'meterNumber',
     accessorKey: 'meterNumber',
-    header: 'Meter',
+    header: 'columns.meter',
     render: (alert) => alert.meterNumber ?? alert.meterId ?? '—',
   },
   {
     key: 'severity',
     accessorKey: 'severity',
-    header: 'Severity',
+    header: 'table.headers.severity',
     sortable: true,
     render: (alert) => <StatusBadge status={alert.severity} />,
   },
   {
     key: 'status',
     accessorKey: 'status',
-    header: 'Status',
+    header: 'table.headers.status',
     sortable: true,
     render: (alert) => <StatusBadge status={alert.status} />,
   },
   {
     key: 'createdAtUtc',
     accessorKey: 'createdAt',
-    header: 'Created',
+    header: 'columns.created',
     sortable: true,
     render: (alert) => {
       const date = new Date(alert.createdAt);
@@ -84,6 +85,7 @@ const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
 ];
 
 export default function ZoneAlertsPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { showToast } = useToast();
   const zoneName = useZoneDisplayName(user?.zoneId, user?.zoneName);
@@ -95,7 +97,7 @@ export default function ZoneAlertsPage() {
   const rowActions = useMemo<TableRowAction<AlertTableRow>[]>(() => [
     {
       id: 'acknowledge',
-      label: 'Acknowledge',
+      label: 'buttons.acknowledge',
       hidden: (alert) => alert.status !== 'pending',
       onClick: (alert) => {
         setActionError(null);
@@ -104,7 +106,7 @@ export default function ZoneAlertsPage() {
     },
     {
       id: 'resolve',
-      label: 'Resolve',
+      label: 'buttons.resolve',
       hidden: (alert) => alert.status === 'resolved',
       onClick: (alert) => {
         setActionError(null);
@@ -136,7 +138,7 @@ export default function ZoneAlertsPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Zone Alerts & Notifications"
+        title={t('pageTitles.zoneAlerts')}
         subtitle={`Review and update operational alerts for ${zoneName ?? 'your zone'}.`}
       />
 
@@ -153,7 +155,7 @@ export default function ZoneAlertsPage() {
         columns={ALERT_COLUMNS}
         filters={[ALERT_SEVERITY_FILTER, ALERT_STATUS_FILTER]}
         getRowId={(alert) => alert.id}
-        searchPlaceholder="Search by alert code, title, message, or meter"
+        searchPlaceholder={t('common.searchAlerts')}
         initialPageSize={10}
         rowActions={rowActions}
         server={table.server}
@@ -174,7 +176,7 @@ export default function ZoneAlertsPage() {
             ? `${actionError} Try again to ${nextStatusLabel} "${pendingAction.alert.title}".`
             : `Are you sure you want to ${nextStatusLabel} "${pendingAction.alert.title}"?`
           : ''}
-        confirmLabel={pendingAction?.status === 'acknowledged' ? 'Acknowledge' : 'Resolve'}
+        confirmLabel={pendingAction?.status === 'acknowledged' ? t('buttons.acknowledge') : t('buttons.resolve')}
         tone={pendingAction?.status === 'resolved' ? 'danger' : 'default'}
         isLoading={isSaving}
       />
