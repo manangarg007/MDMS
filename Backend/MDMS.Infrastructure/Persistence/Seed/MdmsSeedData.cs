@@ -144,7 +144,7 @@ internal static class MdmsSeedData
                 Code = code,
                 Name = name,
                 Email = email,
-                PasswordHash = HashDemoPassword(code),
+                PasswordHash = HashDemoPassword(),
                 Phone = phone,
                 Role = UserRole.EnterpriseAdmin,
                 Status = UserStatus.Active,
@@ -173,7 +173,7 @@ internal static class MdmsSeedData
                 Code = adminCode,
                 Name = adminName,
                 Email = $"zone.{zone.Code.ToLowerInvariant()}@mdms.in",
-                PasswordHash = HashDemoPassword(adminCode),
+                PasswordHash = HashDemoPassword(),
                 Phone = $"+91-98451-{20000 + zi:D5}",
                 Role = UserRole.ZoneAdmin,
                 Status = UserStatus.Active,
@@ -217,7 +217,7 @@ internal static class MdmsSeedData
                     Code = customerCode,
                     Name = fullName,
                     Email = $"{customerCode.ToLowerInvariant()}@customers.mdms.in",
-                    PasswordHash = HashDemoPassword(customerCode),
+                    PasswordHash = HashDemoPassword(),
                     Phone = $"+91-9900{zi:D1}-{10000 + customerCounter:D5}",
                     Role = UserRole.EndUser,
                     Status = isDeactivated ? UserStatus.Deactivated : UserStatus.Active,
@@ -718,7 +718,7 @@ internal static class MdmsSeedData
 
         foreach (var user in usersWithoutHash)
         {
-            user.PasswordHash = HashDemoPassword(user.Code);
+            user.PasswordHash = HashDemoPassword();
         }
 
         await context.SaveChangesAsync(cancellationToken);
@@ -753,8 +753,9 @@ internal static class MdmsSeedData
         logger.LogInformation("Seeded initial mail preview message.");
     }
 
-    private static string HashDemoPassword(string userCode) =>
-        Pbkdf2PasswordHasher.HashPassword(DemoPassword, $"seed-{userCode}");
+    private static readonly PasswordHasherService DemoPasswordHasher = new();
+
+    private static string HashDemoPassword() => DemoPasswordHasher.HashPassword(DemoPassword);
 
     private static Guid DeterministicGuid(string key)
     {

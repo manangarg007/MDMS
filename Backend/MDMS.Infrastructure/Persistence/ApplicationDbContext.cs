@@ -1,5 +1,7 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Domain.Entities;
+using MDMS.Domain.Enums;
+using MDMS.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace MDMS.Infrastructure.Persistence;
@@ -51,7 +53,11 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     {
         if (Entry(entity).State == EntityState.Detached)
         {
-            Set<TEntity>().Update(entity);
+            var entry = Set<TEntity>().Update(entity);
+            // Profile edits must preserve a password hash upgraded after the profile was read.
+            // Credential writes attach first, then assign the new hash so EF detects the change.
+            if (entity is User)
+                entry.Property(nameof(User.PasswordHash)).IsModified = false;
         }
     }
 
@@ -122,5 +128,20 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+        modelBuilder.Entity<MdmsIdentityRole>(role =>
+        {
+            role.ToTable("IdentityRoles");
+            role.Property(x => x.Id).HasConversion<string>().HasMaxLength(32).ValueGeneratedNever();
+            role.Property(x => x.Name).HasMaxLength(32).IsRequired();
+            role.Property(x => x.NormalizedName).HasMaxLength(32).IsRequired();
+            role.HasIndex(x => x.NormalizedName).IsUnique();
+            role.HasData(Enum.GetValues<UserRole>()
+                .Select(id => new MdmsIdentityRole
+                {
+                    Id = id,
+                    Name = id.ToString(),
+                    NormalizedName = id.ToString().ToUpperInvariant()
+                }));
+        });
     }
 }

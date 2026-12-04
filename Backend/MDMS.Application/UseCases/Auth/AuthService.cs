@@ -68,7 +68,7 @@ public sealed class AuthService : IAuthService
                 "This account is deactivated. Contact your administrator.");
         }
 
-        if (!_passwordHasher.VerifyPassword(request.Password, user.PasswordHash))
+        if (!await _passwordHasher.VerifyLoginAsync(user, request.Password, cancellationToken))
         {
             throw new AuthFailureException(
                 AuthFailureReason.WrongPassword,
@@ -203,10 +203,10 @@ public sealed class AuthService : IAuthService
                 "This account is deactivated. Contact your administrator.");
         }
 
+        _db.UpdateEntity(user);
         user.PasswordHash = _passwordHasher.HashPassword(request.NewPassword);
         record.UsedAtUtc = now;
 
-        _db.UpdateEntity(user);
         _db.UpdateEntity(record);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -254,8 +254,8 @@ public sealed class AuthService : IAuthService
                 "Current password is incorrect.");
         }
 
-        user.PasswordHash = _passwordHasher.HashPassword(request.NewPassword);
         _db.UpdateEntity(user);
+        user.PasswordHash = _passwordHasher.HashPassword(request.NewPassword);
         await _db.SaveChangesAsync(cancellationToken);
     }
 
