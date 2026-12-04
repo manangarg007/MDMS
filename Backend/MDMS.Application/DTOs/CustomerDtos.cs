@@ -80,3 +80,4 @@ public sealed record CreateUserWithCredentialsRequest(
     Guid? ZoneId,
     string? AuditAction = null,
     string? AuditDetails = null);
+    Guid? ZoneId);

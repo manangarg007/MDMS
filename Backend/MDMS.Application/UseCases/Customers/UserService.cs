@@ -14,15 +14,141 @@ public sealed class UserService : IUserService
     private readonly IApplicationDbContext _db;
     private readonly IAsyncQueryableExecutor _executor;
     private readonly ICurrentUser _currentUser;
+    private readonly IPasswordHasher _passwordHasher;
+    private readonly IEmailService _emailService;
 
     public UserService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
-        ICurrentUser currentUser)
+        ICurrentUser currentUser,
+        IPasswordHasher passwordHasher,
+        IEmailService emailService)
     {
         _db = db;
         _executor = executor;
         _currentUser = currentUser;
+        _passwordHasher = passwordHasher;
+        _emailService = emailService;
+    }
+
+    public async Task<UserDto> CreateUserWithCredentialsAsync(
+        CreateUserWithCredentialsRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureEnterpriseAdmin();
+
+        var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            errors["name"] = ["Name is required."];
+        }
+        else if (request.Name.Trim().Length > 150)
+        {
+            errors["name"] = ["Name must be 150 characters or fewer."];
+        }
+
+        var normalizedEmail = UserInputValidator.NormalizeEmail(request.Email);
+        if (!UserInputValidator.IsValidEmail(normalizedEmail))
+        {
+            errors["email"] = ["Please provide a valid email address."];
+        }
+        else if (await _executor.AnyAsync(
+            _db.Users.Where(u => u.Email.ToLower() == normalizedEmail),
+            cancellationToken))
+        {
+            errors["email"] = [$"An account with email '{normalizedEmail}' already exists."];
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Phone) && request.Phone.Trim().Length > 32)
+        {
+            errors["phone"] = ["Phone number must be 32 characters or fewer."];
+        }
+
+        if (!Enum.IsDefined(request.Role))
+        {
+            errors["role"] = ["User role is invalid."];
+        }
+
+        string? zoneName = null;
+        if (request.ZoneId.HasValue)
+        {
+            if (request.ZoneId.Value == Guid.Empty)
+            {
+                errors["zoneId"] = ["Zone ID cannot be empty."];
+            }
+            else
+            {
+                var zoneId = request.ZoneId.Value;
+                var zone = await _executor.FirstOrDefaultAsync(
+                    _db.Zones.Where(z => z.Id == zoneId),
+                    cancellationToken);
+
+                if (zone is null)
+                {
+                    throw new ResourceNotFoundException($"Zone '{zoneId}' was not found.");
+                }
+
+                if (zone.Status != ZoneStatus.Active)
+                {
+                    errors["zoneId"] = ["Users cannot be assigned to a deactivated zone."];
+                }
+
+                zoneName = zone.Name;
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new DomainValidationException("User validation failed.", errors);
+        }
+
+        var tempPassword = TemporaryPasswordGenerator.Generate();
+        var codePrefix = request.Role switch
+        {
+            UserRole.ZoneAdmin => "ZA",
+            UserRole.EnterpriseAdmin => "EA",
+            _ => "USR"
+        };
+
+        var user = new User(Guid.NewGuid(), DateTimeOffset.UtcNow)
+        {
+            Code = $"{codePrefix}-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}",
+            Name = request.Name.Trim(),
+            Email = normalizedEmail,
+            PasswordHash = _passwordHasher.HashPassword(tempPassword),
+            Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim(),
+            Role = request.Role,
+            Status = UserStatus.Active,
+            ZoneId = request.Role == UserRole.EnterpriseAdmin ? null : request.ZoneId
+        };
+
+        var prefs = new UserNotificationPreference(Guid.NewGuid())
+        {
+            UserId = user.Id,
+            EmailEnabled = true,
+            SmsEnabled = request.Role != UserRole.EndUser
+        };
+
+        var auditLog = AuditLogFactory.Create(
+            _currentUser,
+            "CreateUser",
+            "User",
+            user.Code,
+            $"Created {user.Role} user {user.Name} ({user.Email}).");
+
+        _db.AddEntity(user);
+        _db.AddEntity(prefs);
+        _db.AddEntity(auditLog);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _emailService.SendCredentialsEmailAsync(
+            user.Email,
+            user.Name,
+            tempPassword,
+            cancellationToken);
+
+        return MapToDto(user, zoneName, 0);
     }
 
     public async Task<UserDto> UpdateUserAsync(

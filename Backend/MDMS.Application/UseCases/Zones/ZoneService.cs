@@ -14,21 +14,18 @@ public sealed class ZoneService : IZoneService
     private readonly IApplicationDbContext _db;
     private readonly IAsyncQueryableExecutor _executor;
     private readonly ICurrentUser _currentUser;
-    private readonly IPasswordHasher _passwordHasher;
-    private readonly IEmailService _emailService;
+    private readonly IUserService _userService;
 
     public ZoneService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
         ICurrentUser currentUser,
-        IPasswordHasher passwordHasher,
-        IEmailService emailService)
+        IUserService userService)
     {
         _db = db;
         _executor = executor;
         _currentUser = currentUser;
-        _passwordHasher = passwordHasher;
-        _emailService = emailService;
+        _userService = userService;
     }
 
     public async Task<ZoneDto> CreateZoneAsync(
@@ -53,7 +50,6 @@ public sealed class ZoneService : IZoneService
 
         User? existingAdmin = null;
         string? newAdminEmail = null;
-        string? newAdminTempPassword = null;
 
         if (request.AdminId.HasValue)
         {
@@ -131,67 +127,53 @@ public sealed class ZoneService : IZoneService
             SmsNotifications = false
         };
 
-        _db.AddEntity(zone);
-        _db.AddEntity(zoneSettings);
-        await _db.SaveChangesAsync(cancellationToken);
+        Guid assignedAdminId = Guid.Empty;
+        string assignedAdminName = string.Empty;
 
-        User assignedAdmin;
-        if (existingAdmin is not null)
+        await _db.ExecuteInTransactionAsync(async txCt =>
         {
-            existingAdmin.ZoneId = zone.Id;
-            _db.UpdateEntity(existingAdmin);
-            assignedAdmin = existingAdmin;
-        }
-        else
-        {
-            newAdminTempPassword = TemporaryPasswordGenerator.Generate();
-            assignedAdmin = new User(Guid.NewGuid(), DateTimeOffset.UtcNow)
+            _db.AddEntity(zone);
+            _db.AddEntity(zoneSettings);
+            await _db.SaveChangesAsync(txCt);
+
+            if (existingAdmin is not null)
             {
-                Code = $"ZA-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}",
-                Name = request.AdminName!.Trim(),
-                Email = newAdminEmail!,
-                PasswordHash = _passwordHasher.HashPassword(newAdminTempPassword),
-                Phone = string.IsNullOrWhiteSpace(request.AdminPhone) ? null : request.AdminPhone.Trim(),
-                Role = UserRole.ZoneAdmin,
-                Status = UserStatus.Active,
-                ZoneId = zone.Id
-            };
+                existingAdmin.ZoneId = zone.Id;
+                _db.UpdateEntity(existingAdmin);
+                await _db.SaveChangesAsync(txCt);
 
-            var prefs = new UserNotificationPreference(Guid.NewGuid())
+                assignedAdminId = existingAdmin.Id;
+                assignedAdminName = existingAdmin.Name;
+            }
+            else
             {
-                UserId = assignedAdmin.Id,
-                EmailEnabled = true,
-                SmsEnabled = true
-            };
+                var createdAdmin = await _userService.CreateUserWithCredentialsAsync(
+                    new CreateUserWithCredentialsRequest(
+                        request.AdminName!.Trim(),
+                        newAdminEmail!,
+                        request.AdminPhone,
+                        UserRole.ZoneAdmin,
+                        zone.Id),
+                    txCt);
 
-            _db.AddEntity(assignedAdmin);
-            _db.AddEntity(prefs);
-        }
+                assignedAdminId = createdAdmin.Id;
+                assignedAdminName = createdAdmin.Name;
+            }
 
-        await _db.SaveChangesAsync(cancellationToken);
+            zone.AdminId = assignedAdminId;
+            var auditLog = AuditLogFactory.Create(
+                _currentUser,
+                "CreateZone",
+                "Zone",
+                zone.Code,
+                $"Created zone {zone.Name} ({zone.Code}) assigned to {assignedAdminName}.");
 
-        zone.AdminId = assignedAdmin.Id;
-        var auditLog = AuditLogFactory.Create(
-            _currentUser,
-            "CreateZone",
-            "Zone",
-            zone.Code,
-            $"Created zone {zone.Name} ({zone.Code}) assigned to {assignedAdmin.Name}.");
+            _db.UpdateEntity(zone);
+            _db.AddEntity(auditLog);
+            await _db.SaveChangesAsync(txCt);
+        }, cancellationToken);
 
-        _db.UpdateEntity(zone);
-        _db.AddEntity(auditLog);
-        await _db.SaveChangesAsync(cancellationToken);
-
-        if (newAdminTempPassword is not null)
-        {
-            await _emailService.SendCredentialsEmailAsync(
-                assignedAdmin.Email,
-                assignedAdmin.Name,
-                newAdminTempPassword,
-                cancellationToken);
-        }
-
-        return await BuildZoneDtoAsync(zone, assignedAdmin.Name, cancellationToken);
+        return await BuildZoneDtoAsync(zone, assignedAdminName, cancellationToken);
     }
 
     public async Task<ZoneDto> UpdateZoneAsync(

@@ -422,13 +422,13 @@ export default function ZoneReportsPage() {
         meterIds.length > 0
           ? `${meterIds.length} selected meter(s)`
           : "All meters";
-      const zoneLabel = user?.zoneName ?? zoneId;
-      const body = `<h1>${escapeHtml(zoneLabel)} report</h1>
+      const zoneDisplay = user?.zoneName ?? zoneId;
+      const body = `<h1>Zone ${escapeHtml(zoneDisplay)} report</h1>
         <p>${escapeHtml(dateRange.from)} to ${escapeHtml(dateRange.to)} - ${selectedMetersLabel}</p>
         <div class="summary">${summaryHtml}</div>
         <table><thead><tr><th>Meter</th><th>Owner</th><th>Consumption (kWh)</th><th>Average (kWh)</th><th>Status</th></tr></thead>
         <tbody>${rowsHtml}</tbody></table>`;
-      const printTitle = `${zoneLabel} report ${dateRange.from} to ${dateRange.to}`;
+      const printTitle = `Zone ${user?.zoneName ?? zoneId} report ${dateRange.from} to ${dateRange.to}`;
       if (!openPrintDocument(printTitle, body)) {
         showToast({
           type: "error",
@@ -486,7 +486,7 @@ export default function ZoneReportsPage() {
     <section className="space-y-6">
       <PageHeader
         title="Zone Reports & Analytics"
-        subtitle={`Consumption and billing summary for ${user?.zoneName ?? `zone ${zoneId}`} (${dateRange.from} to ${dateRange.to}).`}
+        subtitle={`Consumption and billing summary for zone ${user?.zoneName ?? zoneId} (${dateRange.from} to ${dateRange.to}).`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <button

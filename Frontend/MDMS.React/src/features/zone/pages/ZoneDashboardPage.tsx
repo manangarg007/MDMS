@@ -359,7 +359,7 @@ export default function ZoneDashboardPage() {
         metadataBadge={
           <div className="flex items-center gap-2">
             <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--text-secondary)]">
-              {zone.code ?? zone.name}
+              {zone.name}
             </span>
             <StatusBadge status={zone.status} />
           </div>
