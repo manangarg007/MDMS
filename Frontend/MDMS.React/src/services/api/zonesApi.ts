@@ -1,81 +1,70 @@
-import { backendHttp } from "../http";
+import { getJson, getJsonOrNull, patchJson, postJson, putJson } from "../http";
 import type {
+  CreateZoneRequest,
   PagedResultDto,
-  ZoneDto,
+  SetZoneStatusRequest,
+  UpdateZoneRequest,
   ZoneDetailsDto,
-  ZoneStatus,
+  ZoneDto,
+  ZoneImpactDto,
   ZoneQueryParams,
+  ZoneStatus,
 } from "./contracts";
 
-export async function getZones(
+export function getZones(
   params?: ZoneQueryParams,
   signal?: AbortSignal,
 ): Promise<PagedResultDto<ZoneDto>> {
-  const paramsObj = params
-    ? { params: { ...params } as Record<string, string | number | boolean | undefined> }
-    : {};
-  const response = await backendHttp.get<PagedResultDto<ZoneDto>>(
-    "/api/zones",
-    { signal, ...paramsObj }
-  );
-  return response.data;
+  return getJson<PagedResultDto<ZoneDto>>("/api/zones", { params, signal });
 }
 
-export async function getZoneById(
+export function getZoneById(
   id: string,
   signal?: AbortSignal,
 ): Promise<ZoneDetailsDto | null> {
-  const response = await backendHttp.get<ZoneDetailsDto>(
+  return getJsonOrNull<ZoneDetailsDto>(
     `/api/zones/${encodeURIComponent(id)}`,
-    { signal }
+    { signal },
   );
-  return response.data ?? null;
 }
 
-export async function createZone(
-  zone: {
-    code: string;
-    name: string;
-    description?: string;
-    latitude: number;
-    longitude: number;
-    adminName: string;
-    adminEmail: string;
-  },
-  signal?: AbortSignal,
-): Promise<ZoneDto> {
-  const response = await backendHttp.post<ZoneDto>("/api/zones", zone, { signal });
-  return response.data;
-}
-
-export async function updateZone(
+export function getZoneDeactivationImpact(
   id: string,
-  zone: {
-    code: string;
-    name: string;
-    description?: string;
-    latitude: number;
-    longitude: number;
-  },
+  signal?: AbortSignal,
+): Promise<ZoneImpactDto> {
+  return getJson<ZoneImpactDto>(
+    `/api/zones/${encodeURIComponent(id)}/deactivation-impact`,
+    { signal },
+  );
+}
+
+export function createZone(
+  zone: CreateZoneRequest,
   signal?: AbortSignal,
 ): Promise<ZoneDto> {
-  const response = await backendHttp.put<ZoneDto>(
+  return postJson<ZoneDto, CreateZoneRequest>("/api/zones", zone, { signal });
+}
+
+export function updateZone(
+  id: string,
+  zone: UpdateZoneRequest,
+  signal?: AbortSignal,
+): Promise<ZoneDto> {
+  return putJson<ZoneDto, UpdateZoneRequest>(
     `/api/zones/${encodeURIComponent(id)}`,
     zone,
-    { signal }
+    { signal },
   );
-  return response.data;
 }
 
-export async function toggleZoneStatus(
+export function toggleZoneStatus(
   id: string,
   status: ZoneStatus,
   signal?: AbortSignal,
 ): Promise<ZoneDto> {
-  const response = await backendHttp.patch<ZoneDto>(
+  return patchJson<ZoneDto, SetZoneStatusRequest>(
     `/api/zones/${encodeURIComponent(id)}/status`,
     { status },
-    { signal }
+    { signal },
   );
-  return response.data;
 }

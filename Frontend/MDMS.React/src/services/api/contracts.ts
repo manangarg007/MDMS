@@ -1,5 +1,6 @@
 export type ZoneStatus = "Active" | "Deactivated";
 export type UserStatus = "Active" | "Deactivated";
+export type UserRoleApi = "EndUser" | "ZoneAdmin" | "EnterpriseAdmin";
 export type MeterStatus = "Active" | "Deactivated" | "Maintenance";
 export type TariffCategory = "Residential" | "Commercial" | "Industrial";
 export type SortDirection = "asc" | "desc";
@@ -164,25 +165,75 @@ export interface MeterReadingQueryParams {
 }
 
 export interface CreateZoneRequest {
-  readonly code: string;
   readonly name: string;
+  readonly location: string;
+  readonly pincode: string;
   readonly description?: string;
-  readonly latitude: number;
-  readonly longitude: number;
-  readonly adminName: string;
-  readonly adminEmail: string;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly adminId?: string | null;
+  readonly adminName?: string;
+  readonly adminEmail?: string;
+  readonly adminPhone?: string;
 }
 
 export interface UpdateZoneRequest {
-  readonly code: string;
   readonly name: string;
+  readonly location: string;
+  readonly pincode: string;
   readonly description?: string;
-  readonly latitude: number;
-  readonly longitude: number;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly adminId?: string | null;
 }
 
 export interface SetZoneStatusRequest {
   readonly status: ZoneStatus;
+}
+
+export interface ZoneImpactDto {
+  readonly zoneId: string;
+  readonly zoneName: string;
+  readonly totalMeters: number;
+  readonly activeMeters: number;
+  readonly customerCount: number;
+}
+
+export interface UserDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly email: string;
+  readonly phone: string | null;
+  readonly role: UserRoleApi;
+  readonly status: UserStatus;
+  readonly zoneId: string | null;
+  readonly zoneName: string | null;
+  readonly meterCount: number;
+  readonly createdAtUtc: string;
+  readonly deactivatedAtUtc: string | null;
+}
+
+export interface UserQueryParams {
+  readonly zoneId?: string;
+  readonly role?: UserRoleApi;
+  readonly status?: UserStatus;
+  readonly search?: string;
+  readonly page?: number;
+  readonly pageSize?: number;
+  readonly sortBy?: string;
+  readonly sortDirection?: SortDirection;
+}
+
+export interface UpdateUserRequest {
+  readonly name: string;
+  readonly email: string;
+  readonly phone?: string | null;
+  readonly zoneId?: string | null;
+}
+
+export interface SetUserStatusRequest {
+  readonly status: UserStatus;
 }
 
 export interface CreateMeterRequest {
