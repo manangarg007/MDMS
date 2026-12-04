@@ -1,6 +1,6 @@
-import http from '../../../services/http';
-import { buildReadingChartPoints, getMeterReadings } from '../../../services/readingAnalytics';
-import type { Alert, Bill, ChartSeriesPoint, Meter, Zone } from '../../../shared/types';
+import { getAllAlerts, getAllBills, getAllMeters, getAllZones } from '../../../services/listQuery';
+import { getZoneDashboard, mapDashboardChart } from '../../../services/api/dashboardApi';
+import type { Bill, ChartSeriesPoint } from '../../../shared/types';
 import type {
   EnterpriseBillingMonthPoint,
   EnterpriseReportOverview,
@@ -21,15 +21,7 @@ export async function getEnterpriseConsumptionReportTrend(
   const selectedZoneId = query.zoneId && query.zoneId !== 'all' ? query.zoneId : undefined;
 
   if (selectedZoneId) {
-    const metersResponse = await http.get<Meter[]>('/meters', {
-      params: { zoneId: selectedZoneId },
-      signal,
-    });
-    const readings = await getMeterReadings(
-      metersResponse.data.map((meter) => meter.id),
-      signal,
-    );
-    return buildReadingChartPoints(readings, range);
+    return mapDashboardChart((await getZoneDashboard(selectedZoneId, range, signal)).consumptionTrend);
   }
 
   return getEnterpriseConsumptionTrend(range, signal);
@@ -88,30 +80,13 @@ export async function getEnterpriseZoneComparisonReport(
   const selectedZoneId = query.zoneId && query.zoneId !== 'all' ? query.zoneId : undefined;
 
   const [zonesRes, metersRes, billsRes, alertsRes] = await Promise.all([
-    http.get<Zone[]>('/zones', { signal }),
-    http.get<Meter[]>('/meters', {
-      params: selectedZoneId ? { zoneId: selectedZoneId } : undefined,
-      signal,
-    }),
-    http.get<Bill[]>('/bills', { signal }),
-    http.get<Alert[]>('/alerts', {
-      params: selectedZoneId ? { zoneId: selectedZoneId } : undefined,
-      signal,
-    }),
+    getAllZones(undefined, signal),
+    getAllMeters({ zoneId: selectedZoneId }, signal),
+    getAllBills({ zoneId: selectedZoneId, billingMonth: query.month }, signal),
+    getAllAlerts({ zoneId: selectedZoneId }, signal),
   ]);
-  const readings = await getMeterReadings(metersRes.data.map((meter) => meter.id), signal);
-  const meterZone = new Map(metersRes.data.map((meter) => [meter.id, meter.zoneId]));
-  const readingsByZone = new Map<string, typeof readings>();
-  for (const reading of readings) {
-    const zoneId = meterZone.get(reading.meterId);
-    if (!zoneId) continue;
-    const zoneReadings = readingsByZone.get(zoneId) ?? [];
-    zoneReadings.push(reading);
-    readingsByZone.set(zoneId, zoneReadings);
-  }
-
   const meterToZone = new Map<string, string>();
-  for (const meter of metersRes.data) {
+  for (const meter of metersRes) {
     meterToZone.set(meter.id, meter.zoneId);
   }
 
@@ -119,7 +94,7 @@ export async function getEnterpriseZoneComparisonReport(
     string,
     { billed: number; paid: number; outstanding: number }
   >();
-  for (const bill of billsRes.data) {
+  for (const bill of billsRes) {
     if (query.month && bill.month !== query.month) continue;
     const zoneId = meterToZone.get(bill.meterId);
     if (!zoneId) continue;
@@ -135,17 +110,17 @@ export async function getEnterpriseZoneComparisonReport(
   }
 
   const zones = selectedZoneId
-    ? zonesRes.data.filter((zone) => zone.id === selectedZoneId)
-    : zonesRes.data;
+    ? zonesRes.filter((zone) => zone.id === selectedZoneId)
+    : zonesRes;
 
-  return zones.map((zone) => {
-    const zoneMeters = metersRes.data.filter((meter) => meter.zoneId === zone.id);
+  return Promise.all(zones.map(async (zone) => {
+    const zoneMeters = metersRes.filter((meter) => meter.zoneId === zone.id);
     const activeMeters = zoneMeters.filter((meter) => meter.status === 'active').length;
-    const openAlerts = alertsRes.data.filter(
+    const openAlerts = alertsRes.filter(
       (alert) => alert.zoneId === zone.id && alert.status !== 'resolved',
     ).length;
     const billing = billingByZone.get(zone.id) ?? { billed: 0, paid: 0, outstanding: 0 };
-    const consumptionPoints = buildReadingChartPoints(readingsByZone.get(zone.id) ?? [], range);
+    const consumptionPoints = (await getZoneDashboard(zone.id, range, signal)).consumptionTrend;
 
     return {
       zoneId: zone.id,
@@ -159,7 +134,7 @@ export async function getEnterpriseZoneComparisonReport(
       outstandingAmount: round2(billing.outstanding),
       openAlerts,
     };
-  });
+  }));
 }
 
 export async function getEnterpriseBillingReport(
@@ -169,17 +144,17 @@ export async function getEnterpriseBillingReport(
   const selectedZoneId = query.zoneId && query.zoneId !== 'all' ? query.zoneId : undefined;
 
   const [billsRes, metersRes] = await Promise.all([
-    http.get<Bill[]>('/bills', { signal }),
+    getAllBills({ zoneId: selectedZoneId, billingMonth: query.month }, signal),
     selectedZoneId
-      ? http.get<Meter[]>('/meters', { params: { zoneId: selectedZoneId }, signal })
+      ? getAllMeters({ zoneId: selectedZoneId }, signal)
       : Promise.resolve(null),
   ]);
 
   const targetMeterIds = metersRes
-    ? new Set(metersRes.data.map((meter) => meter.id))
+    ? new Set(metersRes.map((meter) => meter.id))
     : undefined;
 
-  return buildBillingMonthPoints(billsRes.data, targetMeterIds, query.month);
+  return buildBillingMonthPoints(billsRes, targetMeterIds, query.month);
 }
 
 export async function getEnterpriseReportOverview(

@@ -9,6 +9,10 @@ public interface IMeterReadService
         MeterQueryParams query,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<MeterDto>> GetMetersForExportAsync(
+        MeterQueryParams query,
+        CancellationToken cancellationToken = default);
+
     Task<MeterDetailsDto?> GetMeterByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default);

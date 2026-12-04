@@ -39,11 +39,11 @@ function openBillPrintDocument(bill: Bill, billDays: BillDay[]): boolean {
         })
         .join('')
     : '<tr><td colspan="4">Daily breakdown is not available for this bill.</td></tr>';
-  const title = `Bill-${bill.id}-${bill.month}`;
+  const title = bill.code ? `Bill-${bill.code}-${bill.month}` : `Bill-${bill.month}`;
   const documentHtml = `<!doctype html><html><head><title>${escapeHtml(title)}</title>
     <style>body{font:14px Arial,sans-serif;color:#172033;margin:32px}h1{font-size:22px}.summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0}.summary p{margin:4px 0;color:#475569}.summary strong{color:#172033}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}@media print{body{margin:12mm}}</style>
     </head><body><h1>Electricity bill · ${escapeHtml(formatMonth(bill.month))}</h1>
-    <p>Bill ${escapeHtml(bill.id)} · Meter ${escapeHtml(bill.meterId)}</p>
+    <p>Bill ID ${escapeHtml(bill.code || 'Unavailable')} · Meter ${escapeHtml(bill.meterNumber || 'Unavailable')}</p>
     <section class="summary"><div><p>Total amount</p><strong>${escapeHtml(formatInr(bill.amount))}</strong><p>${escapeHtml(bill.units.toFixed(1))} kWh billed</p></div>
     <div><p>Status</p><strong>${escapeHtml(bill.status)}</strong></div>
     <div><p>Due date</p><strong>${escapeHtml(formatDate(bill.dueDate))}</strong></div>
@@ -173,8 +173,8 @@ export default function BillDetailsPage() {
       </div>
 
       <PageHeader
-        title={`Bill — ${formatMonth(bill.month)}`}
-        subtitle={`Bill ID ${bill.id} • Meter ${bill.meterId}`}
+        title={`Bill ${formatMonth(bill.month)}`}
+        subtitle={`Bill ID ${bill.code || 'Unavailable'} • Meter ${bill.meterNumber || 'Unavailable'}`}
         metadataBadge={<StatusBadge status={bill.status} size="md" />}
         actions={
           <div className="flex flex-wrap items-center gap-2 print:hidden">

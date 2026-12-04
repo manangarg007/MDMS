@@ -1,14 +1,10 @@
 import { useEffect, useState } from 'react';
-import {
-  DEMO_METER_ID,
-  DEMO_USER_ID,
-  DEMO_ZONE_ID,
-} from '../../../shared/config/demo';
+import { useAuth } from '../../auth/AuthContext';
 import type { TimeRange } from '../../../shared/types';
 import { getBills, getLatestBill, getOutstandingBills } from '../services/billService';
 import { getConsumptionSeries } from '../services/consumptionService';
-import { getMeterById, getReadings } from '../services/meterService';
-import { getUserById, getZoneById } from '../services/profileService';
+import { getPrimaryMeter, getReadings } from '../services/meterService';
+import { getUserById } from '../services/profileService';
 import type { ConsumptionSeries } from '../types/consumption';
 import type { DashboardSummary } from '../types/dashboard';
 
@@ -31,10 +27,16 @@ function getErrorMessage(error: unknown): string {
 }
 
 export function useDashboardData(range: TimeRange): UseDashboardDataResult {
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [isSummaryLoading, setIsSummaryLoading] = useState(true);
-  const [summaryError, setSummaryError] = useState<string | null>(null);
-  const [consumption, setConsumption] = useState<ConsumptionState>({
+  const { user } = useAuth();
+  const userId = user?.id;
+  const zoneId = user?.zoneId;
+  const [summaryState, setSummaryState] = useState<{
+    userId: string;
+    zoneId?: string;
+    summary: DashboardSummary | null;
+    error: string | null;
+  } | null>(null);
+  const [consumption, setConsumption] = useState<ConsumptionState & { userId?: string }>({
     range: null,
     series: null,
     isLoading: true,
@@ -42,82 +44,73 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
   });
 
   useEffect(() => {
-    let isCurrent = true;
+    if (!userId) return;
+    const controller = new AbortController();
 
-    Promise.all([
-      getUserById(DEMO_USER_ID),
-      getZoneById(DEMO_ZONE_ID),
-      getMeterById(DEMO_METER_ID),
-      getLatestBill(DEMO_USER_ID),
-      getOutstandingBills(DEMO_USER_ID),
-      getBills({ userId: DEMO_USER_ID, status: 'pending', page: 1, limit: 1 }),
-      getBills({ userId: DEMO_USER_ID, status: 'paid', page: 1, limit: 1 }),
-      getReadings({ meterId: DEMO_METER_ID, page: 1, limit: 1 }),
-    ])
-      .then(
-        ([
-          user,
-          zone,
-          meter,
-          latestBill,
-          outstandingBills,
-          pendingBills,
-          paidBills,
-          readings,
-        ]) => {
-          if (!isCurrent) return;
+    async function loadSummary(id: string) {
+      const [customer, meter, latestBill, outstandingBills, pendingBills, paidBills] = await Promise.all([
+        getUserById(id, controller.signal),
+        getPrimaryMeter(id, controller.signal),
+        getLatestBill(id),
+        getOutstandingBills(id),
+        getBills({ userId: id, status: 'pending', page: 1, limit: 1 }),
+        getBills({ userId: id, status: 'paid', page: 1, limit: 1 }),
+      ]);
+      if (controller.signal.aborted) return;
+      if (!meter) throw new Error('No meter is assigned to your account.');
+      const readings = await getReadings({ meterId: meter.id, page: 1, limit: 1, signal: controller.signal });
+      // The member-facing profile and meter expose the zone label; zone details are admin-only.
+      const zone: DashboardSummary['zone'] = {
+        id: meter.zoneId,
+        name: meter.zoneName || customer.zoneName || 'Your zone',
+        location: '',
+        pincode: '',
+        adminId: '',
+        totalMeters: 0,
+        status: 'active',
+      };
+      if (controller.signal.aborted) return;
 
-          const latestReading = readings.items[0];
-          setSummary({
-            user,
-            zone,
-            meter,
-            latestBill,
-            latestPendingBill: pendingBills.items[0] ?? null,
-            latestPaidBill: paidBills.items[0] ?? null,
-            currentConsumption: latestReading?.consumption ?? latestBill?.units ?? null,
-            currentConsumptionSource: latestReading
-              ? 'reading'
-              : latestBill
-                ? 'bill'
-                : null,
-            outstandingBalance: outstandingBills.reduce(
-              (total, bill) => total + bill.amount,
-              0,
-            ),
-          });
-          setSummaryError(null);
+      const latestReading = readings.items[0];
+      setSummaryState({
+        userId: id,
+        zoneId,
+        error: null,
+        summary: {
+          user: customer, zone, meter, latestBill,
+          latestPendingBill: pendingBills.items[0] ?? null,
+          latestPaidBill: paidBills.items[0] ?? null,
+          currentConsumption: latestReading?.consumption ?? latestBill?.units ?? null,
+          currentConsumptionSource: latestReading ? 'reading' : latestBill ? 'bill' : null,
+          outstandingBalance: outstandingBills.reduce((total, bill) => total + bill.amount, 0),
         },
-      )
-      .catch((error: unknown) => {
-        if (isCurrent) {
-          setSummaryError(`Unable to load dashboard data: ${getErrorMessage(error)}`);
-        }
-      })
-      .finally(() => {
-        if (isCurrent) {
-          setIsSummaryLoading(false);
-        }
       });
+    }
 
-    return () => {
-      isCurrent = false;
-    };
-  }, []);
+    void loadSummary(userId).catch((error: unknown) => {
+      if (!controller.signal.aborted) {
+        setSummaryState({ userId, zoneId, summary: null, error: getErrorMessage(error) });
+      }
+    });
+
+    return () => controller.abort();
+  }, [userId, zoneId]);
 
   useEffect(() => {
+    if (!userId) return;
     let isCurrent = true;
     const controller = new AbortController();
 
-    getConsumptionSeries('user', DEMO_USER_ID, range, controller.signal)
+    getConsumptionSeries('user', userId, range, controller.signal)
       .then((series) => {
         if (isCurrent) {
-          setConsumption({ range, series, isLoading: false, error: null });
+          setConsumption({ userId, range, series, isLoading: false, error: null });
         }
       })
       .catch((error: unknown) => {
         if (isCurrent) {
           setConsumption({
+            userId,
             range,
             series: null,
             isLoading: false,
@@ -130,17 +123,21 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
       isCurrent = false;
       controller.abort();
     };
-  }, [range]);
+  }, [range, userId]);
 
   const activeConsumption =
-    consumption.range === range
+    consumption.range === range && consumption.userId === userId
       ? consumption
       : { range, series: null, isLoading: true, error: null };
 
+  const activeSummary = summaryState && summaryState.userId === userId && summaryState.zoneId === zoneId
+    ? summaryState
+    : null;
+
   return {
-    summary,
-    isSummaryLoading,
-    summaryError,
+    summary: activeSummary?.summary ?? null,
+    isSummaryLoading: Boolean(userId && !activeSummary),
+    summaryError: activeSummary?.error ?? null,
     consumption: activeConsumption,
   };
 }

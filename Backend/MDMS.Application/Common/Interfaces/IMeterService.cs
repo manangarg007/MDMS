@@ -22,6 +22,14 @@ public interface IMeterService
         BulkDeactivateMetersRequest request,
         CancellationToken cancellationToken = default);
 
+    Task<CsvImportValidationResult> ValidateImportAsync(
+        CsvImportValidationRequest<MeterCsvRow> request,
+        CancellationToken cancellationToken = default);
+
+    Task<CsvImportResult> ImportCsvAsync(
+        CsvImportValidationRequest<MeterCsvRow> request,
+        CancellationToken cancellationToken = default);
+
     Task<BatchImportResultDto<MeterDto>> ImportMetersAsync(
         BatchImportMetersRequest request,
         CancellationToken cancellationToken = default);

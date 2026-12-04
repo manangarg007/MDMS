@@ -1,4 +1,4 @@
-import http, { backendHttp } from '../../services/http';
+import { backendHttp, getJson, patchJson } from '../../services/http';
 import type { PagedResultDto } from '../../services/api/contracts';
 import type { NotificationItem, NotificationType } from '../types';
 
@@ -74,30 +74,18 @@ export async function getNotifications({
 }
 
 export async function getUnreadCount(userId: string, signal?: AbortSignal): Promise<number> {
-  const response = await backendHttp.get<PagedResultDto<BackendNotificationDto>>(
-    '/api/notifications',
-    {
-      params: {
-        userId,
-        unreadOnly: true,
-        page: 1,
-        pageSize: 1,
-      },
-      signal,
-    },
-  );
-  return response.data.totalCount;
+  const result = await getJson<{ unreadCount: number }>('/api/notifications/unread-count', {
+    params: { userId }, signal,
+  });
+  return result.unreadCount;
 }
 
 export async function markNotificationRead(id: string): Promise<NotificationItem> {
-  const response = await http.patch<NotificationItem>(
-    `/notifications/${encodeURIComponent(id)}`,
-    { read: true },
-  );
-  return response.data;
+  const dto = await patchJson<BackendNotificationDto>(`/api/notifications/${encodeURIComponent(id)}/read`);
+  return mapNotification(dto);
 }
 
 export async function markAllNotificationsRead(userId: string): Promise<void> {
-  const unread = await getNotifications({ userId, unreadOnly: true });
-  await Promise.all(unread.map(({ id }) => markNotificationRead(id)));
+  if (!userId) return;
+  await patchJson('/api/notifications/read-all');
 }

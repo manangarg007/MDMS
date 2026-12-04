@@ -184,7 +184,7 @@ export default function ZoneSettingsPage() {
     setSaveError(null);
     setSaved(false);
     try {
-      const updated = await updateZoneSettings(settings.id, payload);
+      const updated = await updateZoneSettings(settings.zoneId, payload);
       setSettings(updated);
       setValues(toFormValues(updated));
       setSaved(true);

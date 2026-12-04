@@ -1,70 +1,28 @@
-import http from '../../../services/http';
-import type { User, Zone, ZoneSettings } from '../../../shared/types';
-import type {
-  UpdateZoneAdminProfileInput,
-  UpdateZoneSettingsInput,
-  ZoneProfileOverview,
-} from '../types';
+import {
+  getZoneSettings as fetchZoneSettings, saveZoneSettings,
+} from '../../../services/api/settingsApi';
+import { updateUserProfile } from '../../end-user/services/profileService';
+import type { User, ZoneSettings } from '../../../shared/types';
+import type { UpdateZoneAdminProfileInput, UpdateZoneSettingsInput } from '../types';
 
-export async function getZoneSettings(
-  zoneId: string,
-  signal?: AbortSignal,
-): Promise<ZoneSettings> {
-  const response = await http.get<ZoneSettings[]>('/settings', {
-    params: { zoneId },
-    signal,
+export const getZoneSettings = fetchZoneSettings;
+
+export async function updateZoneSettings(zoneId: string, payload: UpdateZoneSettingsInput): Promise<ZoneSettings> {
+  const current = await fetchZoneSettings(zoneId);
+  const settings = { ...current, ...payload };
+  return saveZoneSettings(zoneId, {
+    highConsumptionThreshold: settings.highConsumptionThreshold,
+    lowConsumptionThreshold: settings.lowConsumptionThreshold,
+    lowVoltageThreshold: settings.lowVoltageThreshold,
+    highVoltageThreshold: settings.highVoltageThreshold,
+    tamperAlertsEnabled: settings.tamperAlertsEnabled ?? current.tamperAlertsEnabled,
+    abnormalFrequencyMinutes: settings.abnormalFrequencyMinutes,
+    inactiveMeterHours: settings.inactiveMeterHours,
+    emailNotifications: settings.emailNotifications,
+    smsNotifications: settings.smsNotifications,
   });
-
-  const record = response.data[0];
-  if (!record) {
-    throw new Error(`No zone settings found for zone ${zoneId}.`);
-  }
-
-  return record;
 }
 
-export async function updateZoneSettings(
-  settingsId: string,
-  payload: UpdateZoneSettingsInput,
-): Promise<ZoneSettings> {
-  const response = await http.patch<ZoneSettings>(
-    `/settings/${encodeURIComponent(settingsId)}`,
-    payload,
-  );
-  return response.data;
-}
-
-export async function getZoneAdminProfile(
-  zoneId: string,
-  signal?: AbortSignal,
-): Promise<ZoneProfileOverview> {
-  const zoneRes = await http.get<Zone>(`/zones/${encodeURIComponent(zoneId)}`, {
-    signal,
-  });
-  const zone = zoneRes.data;
-
-  if (!zone.adminId) {
-    return { zone, admin: null };
-  }
-
-  const adminRes = await http.get<User>(
-    `/users/${encodeURIComponent(zone.adminId)}`,
-    { signal },
-  );
-
-  return {
-    zone,
-    admin: adminRes.data,
-  };
-}
-
-export async function updateZoneAdminProfile(
-  adminId: string,
-  payload: UpdateZoneAdminProfileInput,
-): Promise<User> {
-  const response = await http.patch<User>(
-    `/users/${encodeURIComponent(adminId)}`,
-    payload,
-  );
-  return response.data;
+export function updateZoneAdminProfile(adminId: string, payload: UpdateZoneAdminProfileInput): Promise<User> {
+  return updateUserProfile(adminId, payload);
 }

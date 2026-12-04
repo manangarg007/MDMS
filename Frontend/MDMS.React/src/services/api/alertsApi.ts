@@ -1,9 +1,9 @@
-﻿import { getJson, patchJson } from '../http';
+import { getJson, patchJson } from '../http';
 import type { JsonServerTableQuery } from '../tableQuery';
 import type { Alert, AlertSeverity, AlertStatus } from '../../shared/types';
 import type { AlertListQuery, AlertListSort, PagedResultDto } from './contracts';
 
-interface AlertDto {
+export interface AlertDto {
   id: string;
   code: string;
   zoneId: string;
@@ -43,8 +43,16 @@ async function loadAlertsPage(
     isRead: role === 'user' && (isRead === 'true' || isRead === 'false') ? isRead === 'true' : undefined,
   };
 
-  const result = await getJson<PagedResultDto<AlertDto>>('/api/alerts', { params, signal });
-  const data: AlertTableRow[] = result.items.map((alert) => ({
+  const result = await getAlerts(params, signal);
+  return { data: result.items.map(mapAlertDto), total: result.totalCount };
+}
+
+export function getAlerts(params?: Partial<AlertListQuery> & { meterId?: string }, signal?: AbortSignal) {
+  return getJson<PagedResultDto<AlertDto>>('/api/alerts', { params, signal });
+}
+
+export function mapAlertDto(alert: AlertDto): AlertTableRow {
+  return {
     id: alert.id,
     code: alert.code,
     zoneId: alert.zoneId,
@@ -59,8 +67,7 @@ async function loadAlertsPage(
     acknowledgedAt: alert.acknowledgedAtUtc ?? undefined,
     resolvedAt: alert.resolvedAtUtc ?? undefined,
     isRead: Boolean(alert.acknowledgedAtUtc) || alert.status !== 'Pending',
-  }));
-  return { data, total: result.totalCount };
+  };
 }
 
 export function loadEndUserAlertsPage(query: JsonServerTableQuery, signal?: AbortSignal) {

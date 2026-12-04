@@ -1,79 +1,40 @@
-import http from '../../../services/http';
+import { getEnterpriseDashboard } from '../../../services/api/dashboardApi';
+import type { UserQueryParams } from '../../../services/api/contracts';
+import { getUsers } from '../../../services/api/usersApi';
+import { API_ROLES, getAllUsers, mapUserDto } from '../../../services/listQuery';
 import type { JsonServerPage } from '../../../services/tableQuery';
-import { fetchJsonServerPage } from '../../../services/tableQuery';
 import type { User } from '../../../shared/types';
-import type { EnterpriseUsersQuery, UpdateEnterpriseUserInput } from '../types';
-
-const USER_SEARCH_FIELDS = ['id', 'name', 'email', 'phone', 'zoneName'];
+import type { EnterpriseUsersQuery } from '../types';
 
 export async function getEnterpriseUsersPage(
   query: EnterpriseUsersQuery = {},
   signal?: AbortSignal,
 ): Promise<JsonServerPage<User>> {
-  return fetchJsonServerPage<User>(
-    '/users',
-    {
-      page: query.page ?? 1,
-      limit: query.limit ?? 10,
-      sortBy: query.sortBy,
-      sortOrder: query.sortOrder,
-      search: query.search,
-      filters: {
-        role: query.roleGroup === 'consumers' ? 'end-user' : query.roleGroup === 'admins' ? undefined : query.role,
-        zoneId: query.zoneId,
-        status: query.status,
-      },
-    },
-    signal,
-    {
-      searchFields: USER_SEARCH_FIELDS,
-      where: query.roleGroup === 'admins' ? { role: { ne: 'end-user' } } : undefined,
-    },
-  );
-}
+  const page = query.page ?? 1;
+  const pageSize = Math.min(query.limit ?? 10, 100);
+  const role = query.roleGroup === 'consumers' ? 'end-user' : query.role;
+  const params: UserQueryParams = {
+    page, pageSize,
+    sortBy: query.sortBy === 'id' ? 'code' : query.sortBy,
+    sortDirection: query.sortOrder,
+    search: query.search?.trim() || undefined,
+    role: role ? API_ROLES[role] : undefined,
+    zoneId: query.zoneId,
+    status: query.status === 'deactivated' ? 'Deactivated' : query.status === 'active' ? 'Active' : undefined,
+  };
 
-export interface EnterpriseUserStatusCounts {
-  active: number;
-  deactivated: number;
-}
-
-export async function getEnterpriseUserStatusCounts(
-  year: number,
-  signal?: AbortSignal,
-): Promise<EnterpriseUserStatusCounts> {
-  const response = await http.get<User[]>('/users', {
-    signal,
-  });
-  const counts: EnterpriseUserStatusCounts = { active: 0, deactivated: 0 };
-  for (const user of response.data) {
-    const createdYear = user.createdAt ? new Date(user.createdAt).getUTCFullYear() : undefined;
-    const deactivatedYear = user.deactivatedAt
-      ? new Date(user.deactivatedAt).getUTCFullYear()
-      : createdYear;
-
-    if (user.status === 'active' && createdYear === year) counts.active += 1;
-    if (user.status === 'deactivated' && deactivatedYear === year) counts.deactivated += 1;
+  if (query.roleGroup === 'admins') {
+    const admins = (await getAllUsers({ ...params, role: undefined }, signal))
+      .filter((user) => user.role !== 'end-user');
+    const offset = (page - 1) * pageSize;
+    return { data: admins.slice(offset, offset + pageSize), total: admins.length };
   }
-  return counts;
+
+  const result = await getUsers(params, signal);
+  return { data: result.items.map(mapUserDto), total: result.totalCount };
 }
 
-export async function getEnterpriseUserById(
-  userId: string,
-  signal?: AbortSignal,
-): Promise<User> {
-  const response = await http.get<User>(`/users/${encodeURIComponent(userId)}`, {
-    signal,
-  });
-  return response.data;
-}
-
-export async function updateEnterpriseUser(
-  userId: string,
-  payload: UpdateEnterpriseUserInput,
-): Promise<User> {
-  const response = await http.patch<User>(
-    `/users/${encodeURIComponent(userId)}`,
-    payload,
-  );
-  return response.data;
+export async function getEnterpriseUserStatusCounts(year: number, signal?: AbortSignal) {
+  const { userBreakdown } = await getEnterpriseDashboard('month', signal, year);
+  return { active: userBreakdown.activeUsers, deactivated: userBreakdown.deactivatedUsers };
 }

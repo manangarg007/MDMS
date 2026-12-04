@@ -7,6 +7,7 @@ export type BillStatus = 'pending' | 'paid' | 'overdue';
  */
 export interface Bill {
   id: string;
+  code?: string;
   userId: string;
   userName?: string;
   meterId: string;

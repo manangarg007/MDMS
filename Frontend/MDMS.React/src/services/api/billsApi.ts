@@ -1,4 +1,4 @@
-﻿import { getJson } from '../http';
+import { getJson } from '../http';
 import type { JsonServerTableQuery } from '../tableQuery';
 import type { Bill, BillStatus } from '../../shared/types';
 import type { BillListQuery, BillListSort, PagedResultDto } from './contracts';
@@ -29,12 +29,21 @@ export async function loadBillsPage(query: JsonServerTableQuery, signal?: AbortS
     toDate: typeof toDate === 'string' ? toDate || undefined : undefined,
   };
 
-  const result = await getJson<PagedResultDto<BillDto>>('/api/bills', { params, signal });
-  const data: BillTableRow[] = result.items.map(({ billingMonth, paidDate, status, ...bill }) => ({
+  const result = await getBills(params, signal);
+  return { data: result.items.map(mapBillDto), total: result.totalCount };
+}
+
+export function getBills(params?: Partial<BillListQuery> & {
+  zoneId?: string; userId?: string; meterId?: string; billingMonth?: string;
+}, signal?: AbortSignal) {
+  return getJson<PagedResultDto<BillDto>>('/api/bills', { params, signal });
+}
+
+export function mapBillDto({ billingMonth, paidDate, status, ...bill }: BillDto): BillTableRow {
+  return {
     ...bill,
     month: billingMonth,
     paidDate: paidDate ?? undefined,
     status: status.toLowerCase() as BillStatus,
-  }));
-  return { data, total: result.totalCount };
+  };
 }

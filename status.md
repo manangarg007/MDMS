@@ -18,19 +18,23 @@ MDMS (Meter Data Management System) is a Phase 1 read-only meter data applicatio
   - Common base class: `BaseEntity` (provides `Id` and `CreatedAtUtc`)
 
 - `MDMS.Application` - Read services, DTOs, and query contracts
-  - 11 use case folders: `Alerts`, `AuditLogs`, `Auth`, `Bills`, `Customers`, `Dashboards`, `Meters`, `Notifications`, `Settings`, `Zones`
+  - 15 use case services across 11 folders: `Alerts`, `AuditLogs`, `Auth`, `Bills`, `Customers`, `Dashboards`, `Meters`, `Notifications`, `Settings`, `Zones`
   - DTOs in `DTOs/` folder covering all entities and query parameters
-  - Record types: `MeterDto`, `MeterReadingDto`, `MeterDetailsDto`, `MeterQueryParams`, `BillDto`, etc.
+  - Record types: `MeterDto`, `MeterReadingDto`, `MeterDetailsDto`, `MeterQueryParams`, `BillDto`, `AlertDto`, `ZoneDto`, etc.
   - Paged result type: `PagedResult<T>` (items, totalCount, page, pageSize, totalPages)
   - Key use case services:
-    - `MeterService.cs` - Full meter CRUD and query operations (19,507 bytes)
-    - `MeterReadService.cs` - Meter reading operations
-    - `BillReadService.cs` - Bill reading operations
-    - `DashboardReadService.cs` - Dashboard data retrieval (14,946 bytes)
+    - **Auth** (`AuthService.cs` - 320 lines): Login, forgot/reset password, change password, JWT token generation, email validation
+    - **Meters** (`MeterService.cs` - 19,507 bytes, `MeterReadService.cs`): Full CRUD, readings, query params with sorting/filtering/pagination
+    - **Bills** (`BillReadService.cs` - 4,828 bytes): Bill retrieval with 12-month cycle (Pending/Overdue/Paid status)
+    - **Dashboards** (`DashboardReadService.cs` - 14,946 bytes): End-user, zone, and enterprise dashboard data
+    - **Alerts** (`AlertReadService.cs` - 74 lines): Query with zone/meter/filter/sort/pagination, unread count, status filtering
+    - **Zones** (`ZoneService.cs` - 469 lines): Create/update/set status, deactivation impact, enterprise-only enforcement
+    - **Customers** (`CustomerService.cs`, `CustomerReadService.cs`, `UserService.cs`): Customer CRUD with zone scoping
+    - **Notifications** (`NotificationReadService.cs`, `NotificationService.cs`): Notification queries, read/unread marking
+    - **Settings** (`SettingsReadService.cs`, `SettingsService.cs`): Zone and enterprise settings management
 
 - `MDMS.Infrastructure` - EF Core, PostgreSQL, migrations, seed data
   - `ApplicationDbContext` - DbContext with 23 DbSets for all entities
-    - DbSets: Users, Zones, Meters, MeterReadings, Bills, BillDays, Alerts, Notifications, AuditLogs, ZoneSettings, EnterpriseSettings, UserNotificationPreferences, PasswordResetTokens, MailMessages
   - `IApplicationDbContext` interface with AsNoTracking query providers
   - Transaction support: `ExecuteInTransactionAsync`
   - Model configurations via `ApplyConfigurationsFromAssembly`
@@ -40,7 +44,7 @@ MDMS (Meter Data Management System) is a Phase 1 read-only meter data applicatio
 
 - `MDMS.API` - HTTP controllers, Swagger, API startup
   - 14 controllers: `Alerts`, `ApiControllerBase`, `AuditLogs`, `Auth`, `Bills`, `Customers`, `Dashboard`, `Health`, `Mails`, `Meters`, `Notifications`, `Settings`, `Users`, `Zones`
-  - Middleware pipeline in `Middleware/`
+  - Middleware pipeline in `Middleware/` with ProblemDetails and traceId
   - Program.cs with API configuration
 
 ### API Endpoints (key)
@@ -53,8 +57,8 @@ MDMS (Meter Data Management System) is a Phase 1 read-only meter data applicatio
 - `GET /api/dashboard/end-user` - end user dashboard data
 - `GET /api/dashboard/zone/{zoneId}` - zone dashboard data
 - `GET /api/dashboard/enterprise` - enterprise dashboard data
-- `POST /api/auth/login` - authentication
-- `PATCH /api/alerts/{id}/status` - alert status update
+- `POST /api/auth/login` - authentication (anonymous)
+- `PATCH /api/alerts/{id}/status` - alert status update (ZoneAdmin/EnterpriseAdmin)
 - Various settings and profile endpoints
 
 ### Data Model Rules (Domain)
@@ -101,6 +105,17 @@ MDMS (Meter Data Management System) is a Phase 1 read-only meter data applicatio
 - **Deterministic seeding**: Fixed faker seed, SHA256-based deterministic GUIDs, identical data on re-runs
 - **Anchor dates**: Month starts from 2026-12-01, UTC anchor at 2026-12-02 10:00:00Z
 
+### Application Services Patterns
+
+- All services depend on `IApplicationDbContext` and `IAsyncQueryableExecutor`
+- Query filtering, sorting, and pagination applied at database level (not browser-side)
+- Domain validation exceptions with error dictionaries
+- JWT token generation with claims: `sub`, `role`, `zoneId`, etc.
+- Password hashing with PBKDF2-SHA256 (`Pbkdf2PasswordHasher`)
+- Email service integration for password reset credentials
+- Transaction-scoped operations via `ExecuteInTransactionAsync`
+- Role-based authorization: `EnsureEnterpriseAdmin()`, role checks via `ICurrentUser`
+
 ### Frontend
 
 - `Frontend/MDMS.Web` - ASP.NET Core MVC/Razor pages (active UI)
@@ -127,6 +142,8 @@ MDMS (Meter Data Management System) is a Phase 1 read-only meter data applicatio
 - `Backend/MDMS.Infrastructure/Persistence/ApplicationDbContext.cs` - EF Core context with 23 DbSets
 - `Backend/MDMS.Infrastructure/Persistence/Seed/MdmsSeedData.cs` - Idempotent seed generator
 - `Backend/MDMS.Infrastructure/Persistence/Seed/DatabaseInitializer.cs` - Migration + seed orchestrator
+- `Backend/MDMS.Application/UseCases/Auth/AuthService.cs` - Authentication service (320 lines)
+- `Backend/MDMS.Application/UseCases/Zones/ZoneService.cs` - Zone management (469 lines)
 
 ## Status
 
@@ -141,8 +158,9 @@ MDMS (Meter Data Management System) is a Phase 1 read-only meter data applicatio
 
 ## Todo
 
-- Verify all 14 API controllers are implemented
-- Check all use case services in `MDMS.Application/UseCases/`
+- Verify all 14 API controllers are implemented with GET-only (Phase 1 read-only scope)
+- Check all 15 use case services in `MDMS.Application/UseCases/`
 - Review seed data generation script patterns (deterministic GUIDs, fixed anchor dates)
 - Validate frontend page implementation against plan
 - Understand API pagination (`_page` / `_per_page` vs wrapper differences per JSON Server version)
+- Review application service patterns: validation exceptions, transaction scoping, role-based authorization

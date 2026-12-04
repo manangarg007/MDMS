@@ -1,87 +1,96 @@
-import type { ListQueryParams, PaginatedResult } from '../shared/types';
-import { http } from './http';
+import type { Meter, MeterReading, User, UserRole, Zone } from '../shared/types';
+import { getAlerts, mapAlertDto } from './api/alertsApi';
+import { getBills, mapBillDto } from './api/billsApi';
+import type { MeterDto, MeterReadingDto, PagedResultDto, UserDto, ZoneDto } from './api/contracts';
+import { getMeters } from './api/metersApi';
+import { getUsers } from './api/usersApi';
+import { getZones } from './api/zonesApi';
 
-/**
- * Response envelope returned by JSON Server v1.0.0-beta.15 when `_page` is provided.
- */
-export interface JsonServerPaginatedResponse<T> {
-  first: number;
-  prev: number | null;
-  next: number | null;
-  last: number;
-  pages: number;
-  items: number;
-  data: T[];
+export async function collectPages<T>(
+  load: (page: number, pageSize: number) => Promise<PagedResultDto<T>>,
+): Promise<T[]> {
+  const items: T[] = [];
+  let page = 1;
+  while (true) {
+    const result = await load(page, 100);
+    items.push(...result.items);
+    if (page >= result.totalPages || result.items.length === 0) return items;
+    page += 1;
+  }
 }
 
-export interface ListQueryOptions extends ListQueryParams {
-  /** Field name to search against using JSON Server's `:contains` operator. */
-  searchField?: string;
-  /** Additional exact-match or operator filters (e.g. `{ zoneId: 'Z01', status: 'active' }`). */
-  filters?: Record<string, string | number | boolean | undefined>;
-}
-
-/**
- * Builds JSON Server v1 query parameters from our shared `ListQueryParams`.
- */
-export function buildJsonServerParams(
-  options: ListQueryOptions = {},
-): Record<string, string | number | boolean> {
-  const { page = 1, limit = 10, sortBy, order = 'asc', search, searchField, filters } = options;
-
-  const params: Record<string, string | number | boolean> = {
-    _page: page,
-    _per_page: limit,
-  };
-
-  if (sortBy) {
-    // JSON Server v1 uses a leading "-" prefix for descending sort
-    params._sort = order === 'desc' ? `-${sortBy}` : sortBy;
-  }
-
-  const trimmedSearch = search?.trim();
-  if (trimmedSearch && searchField) {
-    params[`${searchField}:contains`] = trimmedSearch;
-  }
-
-  if (filters) {
-    for (const [key, value] of Object.entries(filters)) {
-      if (value !== undefined && value !== '') {
-        params[key] = value;
-      }
-    }
-  }
-
-  return params;
-}
-
-/**
- * Maps JSON Server v1's `{ data, items, ... }` envelope to `PaginatedResult<T>`.
- */
-export function mapPaginatedResponse<T>(
-  response: JsonServerPaginatedResponse<T>,
-  page: number,
-  limit: number,
-): PaginatedResult<T> {
+export function mapMeterDto(dto: MeterDto): Meter {
   return {
-    items: response.data,
-    total: response.items,
-    page,
-    limit,
+    ...dto,
+    meterCode: dto.code,
+    status: dto.status.toLowerCase() as Meter['status'],
+    tariffCategory: dto.tariffCategory.toLowerCase() as Meter['tariffCategory'],
+    lastReadingAt: dto.lastReadingAtUtc ?? undefined,
   };
 }
 
-/**
- * Executes a paginated GET request against JSON Server and returns `PaginatedResult<T>`.
- */
-export async function fetchPaginatedList<T>(
-  endpoint: string,
-  options: ListQueryOptions = {},
-): Promise<PaginatedResult<T>> {
-  const page = options.page ?? 1;
-  const limit = options.limit ?? 10;
-  const params = buildJsonServerParams({ ...options, page, limit });
+export function mapMeterReadingDto(dto: MeterReadingDto): MeterReading {
+  return {
+    id: dto.id,
+    meterId: dto.meterId,
+    timestamp: new Date(dto.readingTimestampUtc).toISOString(),
+    reading: dto.readingValue,
+    consumption: dto.consumption,
+    notes: dto.notes ?? undefined,
+  };
+}
 
-  const { data } = await http.get<JsonServerPaginatedResponse<T>>(endpoint, { params });
-  return mapPaginatedResponse(data, page, limit);
+export function mapZoneDto(dto: ZoneDto): Zone {
+  return {
+    ...dto,
+    latitude: dto.latitude ?? undefined,
+    longitude: dto.longitude ?? undefined,
+    adminId: dto.adminId ?? '',
+    adminName: dto.adminName ?? undefined,
+    status: dto.status === 'Deactivated' ? 'deactivated' : 'active',
+  };
+}
+
+export const API_ROLES = {
+  'end-user': 'EndUser',
+  zone: 'ZoneAdmin',
+  enterprise: 'EnterpriseAdmin',
+} as const satisfies Record<UserRole, string>;
+
+export function mapUserDto(dto: UserDto): User {
+  return {
+    ...dto,
+    role: dto.role === 'EnterpriseAdmin' ? 'enterprise' : dto.role === 'ZoneAdmin' ? 'zone' : 'end-user',
+    phone: dto.phone ?? undefined,
+    zoneId: dto.zoneId ?? undefined,
+    zoneName: dto.zoneName ?? undefined,
+    status: dto.status === 'Deactivated' ? 'deactivated' : 'active',
+    createdAt: dto.createdAtUtc,
+    deactivatedAt: dto.deactivatedAtUtc,
+  };
+}
+
+export async function getAllMeters(params?: Parameters<typeof getMeters>[0], signal?: AbortSignal) {
+  const items = await collectPages((page, pageSize) => getMeters({ ...params, page, pageSize }, signal));
+  return items.map(mapMeterDto);
+}
+
+export async function getAllZones(params?: Parameters<typeof getZones>[0], signal?: AbortSignal) {
+  const items = await collectPages((page, pageSize) => getZones({ ...params, page, pageSize }, signal));
+  return items.map(mapZoneDto);
+}
+
+export async function getAllUsers(params?: Parameters<typeof getUsers>[0], signal?: AbortSignal) {
+  const items = await collectPages((page, pageSize) => getUsers({ ...params, page, pageSize }, signal));
+  return items.map(mapUserDto);
+}
+
+export async function getAllAlerts(params?: Parameters<typeof getAlerts>[0], signal?: AbortSignal) {
+  const items = await collectPages((page, pageSize) => getAlerts({ ...params, page, pageSize }, signal));
+  return items.map(mapAlertDto);
+}
+
+export async function getAllBills(params?: Parameters<typeof getBills>[0], signal?: AbortSignal) {
+  const items = await collectPages((page, pageSize) => getBills({ ...params, page, pageSize }, signal));
+  return items.map(mapBillDto);
 }

@@ -1,5 +1,10 @@
-import { getJson, getJsonOrNull } from "../http";
+import { getJson, getJsonOrNull, patchJson, postJson } from "../http";
 import type {
+  CsvImportResult,
+  CsvImportValidationResult,
+  CustomerCsvRow,
+  CreateCustomerRequest,
+  UserStatus,
   CustomerDetailsDto,
   CustomerDto,
   CustomerQueryParams,
@@ -23,5 +28,35 @@ export function getCustomerById(
   return getJsonOrNull<CustomerDetailsDto>(
     `/api/customers/${encodeURIComponent(id)}`,
     { signal },
+  );
+}
+
+export function validateCustomerImport(
+  rows: readonly CustomerCsvRow[],
+  signal?: AbortSignal,
+): Promise<CsvImportValidationResult> {
+  return postJson<CsvImportValidationResult, { rows: readonly CustomerCsvRow[] }>(
+    "/api/customers/import/validate",
+    { rows },
+    { signal },
+  );
+}
+
+export function importCustomerCsv(rows: readonly (CustomerCsvRow | null)[]): Promise<CsvImportResult> {
+  return postJson<CsvImportResult, { rows: readonly (CustomerCsvRow | null)[] }>(
+    "/api/customers/import/csv",
+    { rows },
+    { timeout: 0 },
+  );
+}
+
+export function createCustomer(request: CreateCustomerRequest): Promise<CustomerDto> {
+  return postJson<CustomerDto, CreateCustomerRequest>("/api/customers", request);
+}
+
+export function setCustomerStatus(id: string, status: UserStatus): Promise<CustomerDto> {
+  return patchJson<CustomerDto, { status: UserStatus }>(
+    `/api/customers/${encodeURIComponent(id)}/status`,
+    { status },
   );
 }

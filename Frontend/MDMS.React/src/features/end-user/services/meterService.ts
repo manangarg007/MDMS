@@ -1,4 +1,5 @@
 import {
+  getMeters,
   getMeterById as getBackendMeterById,
   getMeterReadings as getBackendMeterReadings,
 } from '../../../services/api/metersApi';
@@ -56,12 +57,22 @@ function mapReading(dto: MeterReadingDto): MeterReading {
   };
 }
 
+export async function getPrimaryMeter(userId: string, signal?: AbortSignal): Promise<Meter | null> {
+  const query = { ownerId: userId, page: 1, pageSize: 1, sortBy: 'meterNumber' };
+  const activeMeters = await getMeters({ ...query, status: 'Active' }, signal);
+  if (activeMeters.items[0]) return mapMeter(activeMeters.items[0]);
+
+  const assignedMeters = await getMeters(query, signal);
+  return assignedMeters.items[0] ? mapMeter(assignedMeters.items[0]) : null;
+}
+
 export interface GetReadingsParams {
   meterId: string;
   from?: string;
   to?: string;
   page: number;
   limit: number;
+  signal?: AbortSignal;
 }
 
 export async function getMeterById(id: string): Promise<Meter> {
@@ -78,13 +89,14 @@ export async function getReadings({
   to,
   page,
   limit,
+  signal,
 }: GetReadingsParams): Promise<PaginatedResult<MeterReading>> {
   const result = await getBackendMeterReadings(meterId, {
     fromUtc: from,
     toUtc: to,
     page,
     pageSize: limit,
-  });
+  }, signal);
 
   return {
     items: result.items.map(mapReading),

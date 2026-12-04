@@ -14,6 +14,8 @@ import type {
   DataTableFilter,
   DataTableServerConfig,
 } from '../../../shared/components';
+import { importCustomerCsv, validateCustomerImport } from '../../../services/api/customersApi';
+import { CsvImportDialog } from '../../../shared/components/CsvImportDialog';
 import type { JsonServerTableQuery } from '../../../services/tableQuery';
 import type {
   Meter,
@@ -31,6 +33,8 @@ import {
   updateZoneUserStatus,
 } from '../services';
 import type { ZoneUserDetails, ZoneUsersQuery } from '../types';
+
+const CUSTOMER_IMPORT_COLUMNS = ['name', 'email', 'phone'] as const;
 
 type UserStatusFilter = UserStatus | '';
 
@@ -51,10 +55,11 @@ const USER_STATUS_FILTER: DataTableFilter<User> = {
 
 const USER_COLUMNS: TableColumn<User>[] = [
   {
-    key: 'id',
-    accessorKey: 'id',
+    key: 'code',
+    accessorKey: 'code',
     header: 'Customer ID',
     sortable: true,
+    render: (customer) => customer.code || 'Unavailable',
   },
   {
     key: 'name',
@@ -72,7 +77,6 @@ const USER_COLUMNS: TableColumn<User>[] = [
     key: 'phone',
     accessorKey: 'phone',
     header: 'Phone',
-    sortable: true,
     render: (user) => user.phone || '—',
   },
   {
@@ -112,6 +116,7 @@ export default function ZoneUsersPage() {
   const { showToast } = useToast();
   const zoneId = user?.zoneId ?? '';
   const zoneName = useZoneDisplayName(zoneId, user?.zoneName);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
@@ -272,6 +277,15 @@ export default function ZoneUsersPage() {
     : 'deactivate';
   const meters: Meter[] = userDetails?.meters ?? [];
 
+  async function copyMeterImportOwnerId(ownerId: string) {
+    try {
+      await navigator.clipboard.writeText(ownerId);
+      showToast({ type: 'success', message: 'Meter import owner ID copied.' });
+    } catch {
+      showToast({ type: 'error', message: 'Unable to copy the meter import owner ID.' });
+    }
+  }
+
   async function handleAddCustomer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!newName.trim() || !newEmail.trim()) return;
@@ -281,8 +295,6 @@ export default function ZoneUsersPage() {
         name: newName,
         email: newEmail,
         phone: newPhone,
-        zoneId,
-        zoneName: user?.zoneName,
       });
       showToast({
         type: 'success',
@@ -309,13 +321,23 @@ export default function ZoneUsersPage() {
         title="Zone User Management"
         subtitle={`Manage customers assigned to ${zoneName ?? 'your zone'}.`}
         actions={
-          <button
-            type="button"
-            onClick={() => setIsAddOpen(true)}
-            className="inline-flex items-center rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
-          >
-            + Add Customer
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsImportOpen(true)}
+              disabled={user?.role !== 'zone' || !zoneId}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
+            >
+              Import CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsAddOpen(true)}
+              className="inline-flex items-center rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
+            >
+              + Add Customer
+            </button>
+          </div>
         }
       />
 
@@ -332,17 +354,30 @@ export default function ZoneUsersPage() {
         columns={USER_COLUMNS}
         filters={[USER_STATUS_FILTER]}
         getRowId={(user) => user.id}
-        searchPlaceholder="Search customer ID, name, email, or phone..."
+        searchPlaceholder="Search by customer name, email, phone, or code..."
         initialPageSize={10}
         rowActions={rowActions}
         server={serverConfig}
       />
 
+      {isImportOpen && (
+        <CsvImportDialog
+          title="Import customers from CSV"
+          templateFilename="customers-template.csv"
+          description="Preview and validate customer rows for your zone. Name and email are required."
+          columns={CUSTOMER_IMPORT_COLUMNS}
+          validate={validateCustomerImport}
+          importRows={importCustomerCsv}
+          onRefresh={() => setTableRevision((revision) => revision + 1)}
+          onClose={() => setIsImportOpen(false)}
+        />
+      )}
+
       <Modal
         isOpen={selectedUser !== null}
         onClose={closeDetails}
         title="Customer details"
-        description={selectedUser ? `${selectedUser.name} · ${selectedUser.id}` : undefined}
+        description={selectedUser?.name}
         size="lg"
         footer={selectedUser ? (
           <>
@@ -393,7 +428,16 @@ export default function ZoneUsersPage() {
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Customer ID</dt>
-                <dd className="mt-1 text-sm text-[var(--text-primary)]">{selectedUser.id}</dd>
+                <dd className="mt-1 text-sm text-[var(--text-primary)]">
+                  {selectedUser.code || 'Unavailable'}
+                  <button
+                    type="button"
+                    onClick={() => void copyMeterImportOwnerId(selectedUser.id)}
+                    className="mt-1 block text-xs font-medium text-[var(--accent-text)] hover:underline"
+                  >
+                    Copy meter import owner ID
+                  </button>
+                </dd>
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Email</dt>

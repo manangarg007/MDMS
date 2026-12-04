@@ -1,14 +1,11 @@
-import http from '../../../services/http';
-import { buildReadingChartPoints, getMeterReadings } from '../../../services/readingAnalytics';
-import type { Alert, ChartSeriesPoint, Meter, TimeRange, User, Zone } from '../../../shared/types';
+import { getZoneDashboard, mapDashboardChart } from '../../../services/api/dashboardApi';
+import { getZoneById as fetchZoneById } from '../../../services/api/zonesApi';
+import { getAllAlerts, getAllMeters, mapZoneDto } from '../../../services/listQuery';
+import type { Alert, ChartSeriesPoint, TimeRange, Zone } from '../../../shared/types';
 import type {
   ZoneDashboardOverview,
   ZoneKpiSummary,
 } from '../types';
-
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
-}
 
 function isTamperAlert(alert: Alert): boolean {
   const haystack = `${alert.title} ${alert.message}`.toLowerCase();
@@ -16,10 +13,9 @@ function isTamperAlert(alert: Alert): boolean {
 }
 
 export async function getZoneById(zoneId: string, signal?: AbortSignal): Promise<Zone> {
-  const response = await http.get<Zone>(`/zones/${encodeURIComponent(zoneId)}`, {
-    signal,
-  });
-  return response.data;
+  const zone = await fetchZoneById(zoneId, signal);
+  if (!zone) throw new Error('Zone was not found.');
+  return mapZoneDto(zone);
 }
 
 export async function getZoneConsumptionTrend(
@@ -27,41 +23,18 @@ export async function getZoneConsumptionTrend(
   range: TimeRange = 'month',
   signal?: AbortSignal,
 ): Promise<ChartSeriesPoint[]> {
-  const meterResponse = await http.get<Meter[]>('/meters', {
-    params: { zoneId },
-    signal,
-  });
-  const readings = await getMeterReadings(
-    meterResponse.data.map((meter) => meter.id),
-    signal,
-  );
-  return buildReadingChartPoints(readings, range);
+  return mapDashboardChart((await getZoneDashboard(zoneId, range, signal)).consumptionTrend);
 }
 
 export async function getZoneKpiSummary(
   zoneId: string,
   signal?: AbortSignal,
 ): Promise<ZoneKpiSummary> {
-  const [metersRes, usersRes, alertsRes, monthTrend, yearTrend] = await Promise.all([
-    http.get<Meter[]>('/meters', {
-      params: { zoneId },
-      signal,
-    }),
-    http.get<User[]>('/users', {
-      params: { zoneId, role: 'end-user' },
-      signal,
-    }),
-    http.get<Alert[]>('/alerts', {
-      params: { zoneId },
-      signal,
-    }),
-    getZoneConsumptionTrend(zoneId, 'month', signal),
-    getZoneConsumptionTrend(zoneId, 'year', signal),
+  const [meters, alerts, dashboard] = await Promise.all([
+    getAllMeters({ zoneId }, signal),
+    getAllAlerts({ zoneId }, signal),
+    getZoneDashboard(zoneId, 'month', signal),
   ]);
-
-  const meters = metersRes.data;
-  const users = usersRes.data;
-  const alerts = alertsRes.data;
 
   let activeMeters = 0;
   let inactiveMeters = 0;
@@ -89,26 +62,16 @@ export async function getZoneKpiSummary(
     }
   }
 
-  let monthlyConsumptionKwh = 0;
-  let previousMonthlyConsumptionKwh = 0;
-  for (const point of monthTrend) {
-    monthlyConsumptionKwh += point.value;
-    previousMonthlyConsumptionKwh += point.previousValue ?? 0;
-  }
-  const averageUsageKwh = yearTrend.length
-    ? yearTrend.reduce((sum, point) => sum + point.value, 0) / yearTrend.length
-    : 0;
-
   return {
-    totalMeters: meters.length,
+    totalMeters: dashboard.totalMeters,
     activeMeters,
     inactiveMeters,
     maintenanceMeters,
     tamperedMeters: tamperedMeterIds.size,
-    totalUsers: users.length,
-    monthlyConsumptionKwh: round2(monthlyConsumptionKwh),
-    averageUsageKwh: round2(averageUsageKwh),
-    previousMonthlyConsumptionKwh: round2(previousMonthlyConsumptionKwh),
+    totalUsers: dashboard.customerCount,
+    monthlyConsumptionKwh: dashboard.currentMonthConsumptionKwh,
+    averageUsageKwh: dashboard.averageUsageKwh,
+    previousMonthlyConsumptionKwh: dashboard.previousMonthConsumptionKwh,
     openAlerts,
     pendingAlerts,
   };

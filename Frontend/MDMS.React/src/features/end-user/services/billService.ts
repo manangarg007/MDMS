@@ -57,6 +57,7 @@ function toBackendBillStatus(status?: BillStatus): string | undefined {
 function mapBill(dto: BackendBillDto): Bill {
   return {
     id: dto.id,
+    code: dto.code,
     userId: dto.userId,
     userName: dto.userName,
     meterId: dto.meterId,

@@ -83,7 +83,10 @@ public sealed record SetMeterStatusRequest(MeterStatus Status);
 
 public sealed record BulkDeactivateMetersRequest(IReadOnlyList<Guid> MeterIds);
 
-public sealed record BulkOperationResultDto(int UpdatedCount, IReadOnlyList<Guid> UpdatedIds);
+public sealed record BulkOperationResultDto(int UpdatedCount, IReadOnlyList<Guid> UpdatedIds, int SkippedCount = 0)
+{
+    public int DeactivatedCount => UpdatedCount;
+}
 
 public sealed record BatchImportMetersRequest(IReadOnlyList<CreateMeterRequest> Items);
 

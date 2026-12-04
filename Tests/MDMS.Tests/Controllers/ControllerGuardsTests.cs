@@ -165,6 +165,9 @@ public sealed class ControllerGuardsTests
             return Task.FromResult(new PagedResult<MeterDto>([], 0, query.Page, query.PageSize));
         }
 
+        public Task<IReadOnlyList<MeterDto>> GetMetersForExportAsync(MeterQueryParams query, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<MeterDto>>([]);
+
         public Task<MeterDetailsDto?> GetMeterByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult<MeterDetailsDto?>(null);
 
@@ -208,6 +211,12 @@ public sealed class ControllerGuardsTests
             throw new NotImplementedException();
 
         public Task<BulkOperationResultDto> BulkDeactivateAsync(BulkDeactivateMetersRequest request, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public Task<CsvImportValidationResult> ValidateImportAsync(CsvImportValidationRequest<MeterCsvRow> request, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public Task<CsvImportResult> ImportCsvAsync(CsvImportValidationRequest<MeterCsvRow> request, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
         public Task<BatchImportResultDto<MeterDto>> ImportMetersAsync(BatchImportMetersRequest request, CancellationToken cancellationToken = default) =>

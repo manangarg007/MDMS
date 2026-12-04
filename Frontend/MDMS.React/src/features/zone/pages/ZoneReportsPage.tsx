@@ -22,7 +22,6 @@ import {
   useToast,
 } from "../../../shared/components";
 import { BillsTable } from "../../../shared/components/BillsTable";
-import { DEMO_ZONE_ID, REFERENCE_DATE } from "../../../shared/config/demo";
 import type { ChartSeriesPoint, Meter, TimeRange } from "../../../shared/types";
 import { useAuth } from "../../auth/AuthContext";
 import { useZoneDisplayName } from "../hooks/useZoneDisplayName";
@@ -51,21 +50,6 @@ interface DateRange {
   to: string;
 }
 
-const ACTIVE_ZONE_STORAGE_KEY = "mdms_active_zone_id";
-
-function resolveActiveZoneId(searchParams: URLSearchParams): string {
-  const fromQuery = searchParams.get("zoneId")?.trim();
-  if (fromQuery) return fromQuery;
-
-  if (typeof window !== "undefined") {
-    const fromStorage = window.localStorage
-      .getItem(ACTIVE_ZONE_STORAGE_KEY)
-      ?.trim();
-    if (fromStorage) return fromStorage;
-  }
-  return DEMO_ZONE_ID;
-}
-
 function localDateString(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -74,10 +58,7 @@ function localDateString(date: Date): string {
 }
 
 function getDateRange(range: TimeRange): DateRange {
-  const [year, month, day] = REFERENCE_DATE.split("-").map(Number);
-  const referenceDate = new Date(year, month - 1, day);
-  const today = new Date();
-  const end = today < referenceDate ? today : referenceDate;
+  const end = new Date();
   const start = new Date(end);
   if (range === "week") start.setDate(start.getDate() - 6);
   else if (range === "month") start.setDate(1);
@@ -267,7 +248,7 @@ export default function ZoneReportsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const { showToast } = useToast();
-  const zoneId = user?.zoneId ?? resolveActiveZoneId(searchParams);
+  const zoneId = user?.zoneId ?? "";
   const zoneName = useZoneDisplayName(zoneId, user?.zoneId === zoneId ? user?.zoneName : undefined);
   const [range, setRange] = useState<TimeRange>("month");
   const [allMetersSelected, setAllMetersSelected] = useState(true);
@@ -324,6 +305,11 @@ export default function ZoneReportsPage() {
     let cancelled = false;
 
     async function loadReport() {
+      if (!zoneId) {
+        setError("Your account does not have an assigned zone.");
+        setLoading(false);
+        return;
+      }
       setLoading(true);
       setError(null);
       const query = {
@@ -828,7 +814,7 @@ export default function ZoneReportsPage() {
         </>
       )}
 
-      {activeTab === "billing" ? (
+      {zoneId && activeTab === "billing" ? (
         <section className="space-y-3" aria-labelledby="zone-bills-heading">
           <h2 id="zone-bills-heading" className="text-lg font-semibold">Zone bills</h2>
           <BillsTable zoneView />

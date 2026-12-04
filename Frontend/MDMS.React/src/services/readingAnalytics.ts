@@ -1,4 +1,6 @@
-import http from './http';
+import { getMeterReadings as getReadingsPage } from './api/metersApi';
+import type { MeterReadingQueryParams } from './api/contracts';
+import { collectPages, mapMeterReadingDto } from './listQuery';
 import type { ChartSeriesPoint, MeterReading, TimeRange } from '../shared/types';
 import {
   sumReadingsByDay,
@@ -67,20 +69,22 @@ export function buildReadingChartPoints(
   }));
 }
 
-/** Fetches chart readings for one or more meters using the shared Axios client. */
+/** Gets the API readings for each meter, including every page in the requested period. */
 export async function getMeterReadings(
   meterIds: readonly string[],
   signal?: AbortSignal,
+  range?: Pick<MeterReadingQueryParams, 'fromUtc' | 'toUtc'>,
 ): Promise<MeterReading[]> {
-  const uniqueMeterIds = [...new Set(meterIds)];
-  if (uniqueMeterIds.length === 0) return [];
-
-  const response = await http.get<MeterReading[]>('/readings', {
-    params: uniqueMeterIds.length === 1 ? { meterId: uniqueMeterIds[0] } : undefined,
-    signal,
-  });
-  const meterIdSet = new Set(uniqueMeterIds);
-  return response.data.filter((reading) => meterIdSet.has(reading.meterId));
+  const ids = [...new Set(meterIds)];
+  const readings: MeterReading[] = [];
+  const parallelMeters = 6;
+  for (let index = 0; index < ids.length; index += parallelMeters) {
+    const batch = await Promise.all(ids.slice(index, index + parallelMeters).map((id) =>
+      collectPages((page, pageSize) => getReadingsPage(id, { ...range, page, pageSize }, signal)),
+    ));
+    readings.push(...batch.flatMap((items) => items.map(mapMeterReadingDto)));
+  }
+  return readings;
 }
 
 export async function getMeterConsumptionChart(
@@ -90,4 +94,43 @@ export async function getMeterConsumptionChart(
 ): Promise<ChartSeriesPoint[]> {
   const readings = await getMeterReadings(meterIds, signal);
   return buildReadingChartPoints(readings, range);
+}
+
+export function getPeriodStart(date: string, range: TimeRange): string {
+  switch (range) {
+    case 'day': return date;
+    case 'week': return shiftDate(date, -6);
+    case 'month': return `${date.slice(0, 7)}-01`;
+    case 'year': return `${date.slice(0, 4)}-01-01`;
+  }
+}
+
+function isHourlySnapshot(reading: MeterReading): boolean {
+  return reading.notes?.toLowerCase() === 'hourly interval snapshot';
+}
+
+export async function getRecordedConsumptionChart(
+  meterIds: readonly string[],
+  range: TimeRange,
+  date: string,
+  signal?: AbortSignal,
+): Promise<ChartSeriesPoint[]> {
+  const from = getPeriodStart(date, range);
+  const readings = await getMeterReadings(meterIds, signal, {
+    fromUtc: `${from}T00:00:00.000Z`,
+    toUtc: `${date}T23:59:59.9999999Z`,
+  });
+  if (readings.length === 0) return [];
+
+  const meterDay = (reading: MeterReading) => `${reading.meterId}/${reading.timestamp.slice(0, 10)}`;
+  const dailyKeys = new Set(readings.filter((reading) => !isHourlySnapshot(reading)).map(meterDay));
+  const daily = readings.filter((reading) => !isHourlySnapshot(reading) || !dailyKeys.has(meterDay(reading)));
+  if (range === 'day') {
+    const hourly = readings.filter(isHourlySnapshot);
+    const hourlyMeters = new Set(hourly.map((reading) => reading.meterId));
+    if (hourlyMeters.size === meterIds.length) return sumReadingsByHour(hourly, date);
+    return [{ label: date, value: daily.reduce((sum, reading) => sum + reading.consumption, 0) }];
+  }
+
+  return groupForPeriod(daily, range, date);
 }

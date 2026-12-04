@@ -22,8 +22,12 @@ import type {
 } from '../../../shared/types';
 import { useServerTable } from '../../../shared/hooks/useServerTable';
 import { useFormSubmit } from '../../../shared/hooks/useFormSubmit';
+import { CsvImportDialog } from '../../../shared/components/CsvImportDialog';
 import { useToast } from '../../../shared/components/toast/useToast';
 import { numberRange, required } from '../../../shared/utils/validators';
+import { downloadCsv, toCsv, type CsvColumn } from '../../../shared/utils/csv';
+import type { MeterDto } from '../../../services/api/contracts';
+import { bulkDeactivateMeters, exportMeters, importMeterCsv, validateMeterImport } from '../../../services/api/metersApi';
 import { ApiClientError } from '../../../services/http';
 import { useAuth } from '../../auth/AuthContext';
 import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
@@ -71,7 +75,7 @@ const STATUS_FILTER: DataTableFilter<Meter> = {
 
 const METER_COLUMNS: TableColumn<Meter>[] = [
   {
-    key: 'meterCode',
+    key: 'code',
     accessorKey: 'meterCode',
     header: 'Meter ID',
     sortable: true,
@@ -102,6 +106,18 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
       />
     ),
   },
+];
+
+const METER_IMPORT_COLUMNS = [
+  'meterNumber', 'ownerId', 'address', 'installedDate', 'tariffCategory', 'lastReading', 'status',
+] as const;
+
+const CSV_COLUMNS: readonly CsvColumn<MeterDto>[] = [
+  { header: 'Meter ID', value: (meter) => meter.code },
+  { header: 'Meter number', value: (meter) => meter.meterNumber },
+  { header: 'Owner', value: (meter) => meter.ownerName },
+  { header: 'Last reading (kWh)', value: (meter) => meter.lastReading },
+  { header: 'Status', value: (meter) => meter.status === 'Deactivated' ? 'Inactive' : meter.status },
 ];
 
 function isTariffCategory(value: string): value is TariffCategory {
@@ -135,6 +151,11 @@ export default function ZoneMetersPage() {
     sortOrder: 'asc',
     scope: { zoneId },
   });
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [selection, setSelection] = useState<{ pageKey: string; ids: string[] } | null>(null);
+  const [pendingBulkIds, setPendingBulkIds] = useState<string[] | null>(null);
+  const [isBulkSaving, setIsBulkSaving] = useState(false);
   const [tableRevision, setTableRevision] = useState(0);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingMeter, setEditingMeter] = useState<Meter | null>(null);
@@ -184,14 +205,17 @@ export default function ZoneMetersPage() {
       search: table.search,
       filters: table.filters,
     },
-    onQueryChange: (query) => table.setQuery({
-      page: query.page,
-      pageSize: query.limit,
-      sortField: query.sortBy,
-      sortOrder: query.sortOrder,
-      search: query.search,
-      filters: query.filters,
-    }),
+    onQueryChange: (query) => {
+      setSelection(null);
+      table.setQuery({
+        page: query.page,
+        pageSize: query.limit,
+        sortField: query.sortBy,
+        sortOrder: query.sortOrder,
+        search: query.search,
+        filters: query.filters,
+      });
+    },
     result: {
       data: displayedMeters,
       total: Math.max(0, table.total - removedByStatusChange),
@@ -199,6 +223,11 @@ export default function ZoneMetersPage() {
       error: sessionReady ? table.error : 'A zone-admin session is required to manage meters.',
     },
   }), [displayedMeters, removedByStatusChange, sessionReady, table]);
+
+  const pageKey = JSON.stringify([zoneId, serverConfig.query]);
+  const selectedIds = !table.loading && !table.error && selection?.pageKey === pageKey
+    ? selection.ids.filter((id) => displayedMeters.some((meter) => meter.id === id))
+    : [];
 
   useEffect(() => {
     if (!sessionReady) return undefined;
@@ -371,6 +400,54 @@ export default function ZoneMetersPage() {
     }
   }
 
+  async function handleBulkDeactivate() {
+    if (!pendingBulkIds?.length || !sessionReady || isBulkSaving) return;
+    setIsBulkSaving(true);
+    try {
+      const result = await bulkDeactivateMeters(pendingBulkIds);
+      setStatusOverrides((current) => {
+        const overrides = { ...current };
+        for (const id of pendingBulkIds) overrides[id] = 'deactivated';
+        return overrides;
+      });
+      setSelection(null);
+      setPendingBulkIds(null);
+      setTableRevision((revision) => revision + 1);
+      showToast({
+        type: 'success',
+        message: `Deactivated ${result.deactivatedCount}. Skipped ${result.skippedCount} already inactive.`,
+      });
+    } catch (error: unknown) {
+      showToast({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Unable to deactivate the selected meters.',
+      });
+    } finally {
+      setIsBulkSaving(false);
+    }
+  }
+
+  async function handleExport() {
+    if (!sessionReady || isExporting) return;
+    setIsExporting(true);
+    try {
+      const meters = await exportMeters(serverConfig.query, zoneId);
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      downloadCsv(`meters-${year}-${month}-${day}.csv`, toCsv(meters, CSV_COLUMNS));
+      showToast({ type: 'success', message: `Exported ${meters.length} meter records.` });
+    } catch (error: unknown) {
+      showToast({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Unable to export meters.',
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   const pendingActionTitle = pendingAction?.kind === 'deactivate'
     ? 'Deactivate meter?'
     : 'Activate meter?';
@@ -384,15 +461,51 @@ export default function ZoneMetersPage() {
         title="Zone Meter Management"
         subtitle={`Manage meters assigned to ${zoneName ?? 'your zone'}.`}
         actions={(
-          <button
-            type="button"
-            onClick={openAddMeter}
-            disabled={!sessionReady}
-            className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-          >
-            <span aria-hidden="true">+</span>
-            Add meter
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsImportOpen(true)}
+              disabled={!sessionReady}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
+            >
+              Import CSV
+            </button>
+            <details className="relative z-10">
+              <summary className="cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)]">
+                Bulk operations
+              </summary>
+              <div className="absolute right-0 mt-1 min-w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1 shadow-lg">
+                <button
+                  type="button"
+                  disabled={!sessionReady || selectedIds.length === 0 || isBulkSaving}
+                  onClick={(event) => {
+                    event.currentTarget.closest('details')?.removeAttribute('open');
+                    setPendingBulkIds([...selectedIds]);
+                  }}
+                  className="w-full rounded-md px-3 py-2 text-left text-sm text-[var(--status-danger-text)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Deactivate
+                </button>
+              </div>
+            </details>
+            <button
+              type="button"
+              onClick={() => void handleExport()}
+              disabled={!sessionReady || isExporting}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
+            >
+              {isExporting ? 'Exporting...' : 'Export CSV'}
+            </button>
+            <button
+              type="button"
+              onClick={openAddMeter}
+              disabled={!sessionReady}
+              className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            >
+              <span aria-hidden="true">+</span>
+              Add meter
+            </button>
+          </div>
         )}
       />
 
@@ -412,11 +525,28 @@ export default function ZoneMetersPage() {
         columns={METER_COLUMNS}
         filters={[STATUS_FILTER]}
         getRowId={(meter) => meter.id}
+        selection={sessionReady ? {
+          selectedIds,
+          onChange: (ids) => setSelection({ pageKey, ids }),
+        } : undefined}
         searchPlaceholder="Search meter number, owner, or address..."
         initialPageSize={10}
         rowActions={rowActions}
         server={serverConfig}
       />
+
+      {isImportOpen && (
+        <CsvImportDialog
+          title="Import meters from CSV"
+          templateFilename="meters-template.csv"
+          description="Preview and validate meter rows. Use a customer ID from your zone and an installation date in YYYY-MM-DD format."
+          columns={METER_IMPORT_COLUMNS}
+          validate={validateMeterImport}
+          importRows={importMeterCsv}
+          onRefresh={() => setTableRevision((revision) => revision + 1)}
+          onClose={() => setIsImportOpen(false)}
+        />
+      )}
 
       <Modal
         isOpen={isFormOpen || autoOpenAdd}
@@ -522,6 +652,19 @@ export default function ZoneMetersPage() {
           </label>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        isOpen={pendingBulkIds !== null}
+        onClose={() => setPendingBulkIds(null)}
+        onConfirm={() => void handleBulkDeactivate()}
+        title="Deactivate selected meters?"
+        message={pendingBulkIds?.length === 1
+          ? 'Deactivate the 1 selected meter? It will be skipped if it is already inactive.'
+          : `Deactivate ${pendingBulkIds?.length ?? 0} selected meters? Already inactive meters will be skipped.`}
+        confirmLabel="Deactivate"
+        tone="danger"
+        isLoading={isBulkSaving}
+      />
 
       <ConfirmDialog
         isOpen={pendingAction !== null}
