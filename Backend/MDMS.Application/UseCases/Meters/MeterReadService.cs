@@ -37,6 +37,21 @@ public sealed class MeterReadService : IMeterReadService
         CancellationToken cancellationToken = default)
     {
         var (page, pageSize) = PaginationBounds.Clamp(query.Page, query.PageSize);
+        var meters = BuildMeterListQuery(query);
+        var totalCount = await _executor.CountAsync(meters, cancellationToken);
+        var items = await _executor.ToListAsync(
+            meters.Skip((page - 1) * pageSize).Take(pageSize),
+            cancellationToken);
+        return new PagedResult<MeterDto>(items, totalCount, page, pageSize);
+    }
+
+    public async Task<IReadOnlyList<MeterDto>> GetMetersForExportAsync(
+        MeterQueryParams query,
+        CancellationToken cancellationToken = default) =>
+        await _executor.ToListAsync(BuildMeterListQuery(query), cancellationToken);
+
+    private IQueryable<MeterDto> BuildMeterListQuery(MeterQueryParams query)
+    {
         var baseQuery = _db.Meters;
 
         if (query.ZoneId.HasValue)
@@ -85,28 +100,20 @@ public sealed class MeterReadService : IMeterReadService
             _ => desc ? baseQuery.OrderByDescending(m => m.Code) : baseQuery.OrderBy(m => m.Code)
         };
 
-        var totalCount = await _executor.CountAsync(sorted, cancellationToken);
-
-        var projected = sorted
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Select(m => new MeterDto(
-                m.Id,
-                m.Code,
-                m.MeterNumber,
-                m.OwnerId,
-                m.Owner.Name,
-                m.ZoneId,
-                m.Zone.Name,
-                m.Address,
-                m.Status,
-                m.LastReading,
-                m.LastReadingAtUtc,
-                m.InstalledDate,
-                m.TariffCategory));
-
-        var items = await _executor.ToListAsync(projected, cancellationToken);
-        return new PagedResult<MeterDto>(items, totalCount, page, pageSize);
+        return sorted.Select(m => new MeterDto(
+            m.Id,
+            m.Code,
+            m.MeterNumber,
+            m.OwnerId,
+            m.Owner.Name,
+            m.ZoneId,
+            m.Zone.Name,
+            m.Address,
+            m.Status,
+            m.LastReading,
+            m.LastReadingAtUtc,
+            m.InstalledDate,
+            m.TariffCategory));
     }
 
     public async Task<MeterDetailsDto?> GetMeterByIdAsync(

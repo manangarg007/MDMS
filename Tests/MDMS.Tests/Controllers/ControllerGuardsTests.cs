@@ -165,6 +165,9 @@ public sealed class ControllerGuardsTests
             return Task.FromResult(new PagedResult<MeterDto>([], 0, query.Page, query.PageSize));
         }
 
+        public Task<IReadOnlyList<MeterDto>> GetMetersForExportAsync(MeterQueryParams query, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<MeterDto>>([]);
+
         public Task<MeterDetailsDto?> GetMeterByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult<MeterDetailsDto?>(null);
 

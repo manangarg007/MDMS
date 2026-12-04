@@ -24,6 +24,9 @@ import { useServerTable } from '../../../shared/hooks/useServerTable';
 import { useFormSubmit } from '../../../shared/hooks/useFormSubmit';
 import { useToast } from '../../../shared/components/toast/useToast';
 import { numberRange, required } from '../../../shared/utils/validators';
+import { downloadCsv, toCsv, type CsvColumn } from '../../../shared/utils/csv';
+import type { MeterDto } from '../../../services/api/contracts';
+import { exportMeters } from '../../../services/api/metersApi';
 import { ApiClientError } from '../../../services/http';
 import { useAuth } from '../../auth/AuthContext';
 import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
@@ -71,7 +74,7 @@ const STATUS_FILTER: DataTableFilter<Meter> = {
 
 const METER_COLUMNS: TableColumn<Meter>[] = [
   {
-    key: 'meterCode',
+    key: 'code',
     accessorKey: 'meterCode',
     header: 'Meter ID',
     sortable: true,
@@ -102,6 +105,14 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
       />
     ),
   },
+];
+
+const CSV_COLUMNS: readonly CsvColumn<MeterDto>[] = [
+  { header: 'Meter ID', value: (meter) => meter.code },
+  { header: 'Meter number', value: (meter) => meter.meterNumber },
+  { header: 'Owner', value: (meter) => meter.ownerName },
+  { header: 'Last reading (kWh)', value: (meter) => meter.lastReading },
+  { header: 'Status', value: (meter) => meter.status === 'Deactivated' ? 'Inactive' : meter.status },
 ];
 
 function isTariffCategory(value: string): value is TariffCategory {
@@ -135,6 +146,7 @@ export default function ZoneMetersPage() {
     sortOrder: 'asc',
     scope: { zoneId },
   });
+  const [isExporting, setIsExporting] = useState(false);
   const [tableRevision, setTableRevision] = useState(0);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingMeter, setEditingMeter] = useState<Meter | null>(null);
@@ -371,6 +383,27 @@ export default function ZoneMetersPage() {
     }
   }
 
+  async function handleExport() {
+    if (!sessionReady || isExporting) return;
+    setIsExporting(true);
+    try {
+      const meters = await exportMeters(serverConfig.query, zoneId);
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      downloadCsv(`meters-${year}-${month}-${day}.csv`, toCsv(meters, CSV_COLUMNS));
+      showToast({ type: 'success', message: `Exported ${meters.length} meter records.` });
+    } catch (error: unknown) {
+      showToast({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Unable to export meters.',
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   const pendingActionTitle = pendingAction?.kind === 'deactivate'
     ? 'Deactivate meter?'
     : 'Activate meter?';
@@ -384,15 +417,25 @@ export default function ZoneMetersPage() {
         title="Zone Meter Management"
         subtitle={`Manage meters assigned to ${zoneName ?? 'your zone'}.`}
         actions={(
-          <button
-            type="button"
-            onClick={openAddMeter}
-            disabled={!sessionReady}
-            className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-          >
-            <span aria-hidden="true">+</span>
-            Add meter
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleExport()}
+              disabled={!sessionReady || isExporting}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
+            >
+              {isExporting ? 'Exporting...' : 'Export CSV'}
+            </button>
+            <button
+              type="button"
+              onClick={openAddMeter}
+              disabled={!sessionReady}
+              className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            >
+              <span aria-hidden="true">+</span>
+              Add meter
+            </button>
+          </div>
         )}
       />
 

@@ -1,4 +1,5 @@
 import { getJson, getJsonOrNull, patchJson, postJson, putJson } from "../http";
+import { buildBackendTableParams, type JsonServerTableQuery } from "../tableQuery";
 import type {
   CreateMeterRequest,
   MeterDetailsDto,
@@ -16,6 +17,20 @@ export function getMeters(
   signal?: AbortSignal,
 ): Promise<PagedResultDto<MeterDto>> {
   return getJson<PagedResultDto<MeterDto>>("/api/meters", { params, signal });
+}
+
+export function exportMeters(
+  query: JsonServerTableQuery,
+  zoneId: string,
+  signal?: AbortSignal,
+): Promise<readonly MeterDto[]> {
+  const { ownerId, search, status, tariffCategory, sortBy, sortDirection } =
+    buildBackendTableParams(query);
+
+  return getJson<readonly MeterDto[]>("/api/meters/export", {
+    params: { zoneId, ownerId, search, status, tariffCategory, sortBy, sortDirection },
+    signal,
+  });
 }
 
 export function getMeterById(

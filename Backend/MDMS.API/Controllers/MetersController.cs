@@ -74,6 +74,63 @@ public sealed class MetersController : ApiControllerBase
             return BadRequestProblem(validationError);
         }
 
+        var filterError = ValidateMeterFilters(zoneId, ownerId, status, tariffCategory);
+        if (filterError is not null) return filterError;
+
+        _logger.LogDebug("Fetching meters page {Page} (size {PageSize})", page, pageSize);
+
+        var result = await _meterReadService.GetMetersAsync(
+            new MeterQueryParams(effectiveZoneId, effectiveOwnerId, page, pageSize, search, status, tariffCategory, sortBy, sortDirection),
+            cancellationToken);
+
+        return Ok(result);
+    }
+
+    [Authorize(Roles = nameof(UserRole.ZoneAdmin))]
+    [HttpGet("export")]
+    [ProducesResponseType(typeof(IReadOnlyList<MeterDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ExportMeters(
+        [FromServices] ICurrentUser currentUser,
+        [FromQuery] Guid? zoneId = null,
+        [FromQuery] Guid? ownerId = null,
+        [FromQuery] string? search = null,
+        [FromQuery] MeterStatus? status = null,
+        [FromQuery] TariffCategory? tariffCategory = null,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string sortDirection = "asc",
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.IsAuthenticated) return UnauthorizedProblem();
+        if (currentUser.Role != UserRole.ZoneAdmin ||
+            currentUser.ZoneId is not Guid callerZoneId || callerZoneId == Guid.Empty)
+        {
+            return ForbiddenProblem("A zone administrator assigned to a zone is required.");
+        }
+
+        if (zoneId.HasValue && zoneId != callerZoneId)
+        {
+            return ForbiddenProblem("Zone administrators can only export meters in their assigned zone.");
+        }
+
+        var sortingError = ValidatePaginationAndSorting(1, 10, sortDirection, sortBy, MeterReadService.IsAllowedSortField);
+        if (sortingError is not null) return BadRequestProblem(sortingError);
+        var filterError = ValidateMeterFilters(zoneId, ownerId, status, tariffCategory);
+        if (filterError is not null) return filterError;
+
+        var meters = await _meterReadService.GetMetersForExportAsync(
+            new MeterQueryParams(callerZoneId, ownerId, Search: search, Status: status,
+                TariffCategory: tariffCategory, SortBy: sortBy, SortDirection: sortDirection),
+            cancellationToken);
+
+        return Ok(meters);
+    }
+
+    private IActionResult? ValidateMeterFilters(
+        Guid? zoneId, Guid? ownerId, MeterStatus? status, TariffCategory? tariffCategory)
+    {
         if (status.HasValue && !Enum.IsDefined(status.Value))
         {
             return BadRequestProblem("Query parameter 'status' is invalid.");
@@ -94,13 +151,7 @@ public sealed class MetersController : ApiControllerBase
             return BadRequestProblem("Query parameter 'ownerId' cannot be an empty GUID.");
         }
 
-        _logger.LogDebug("Fetching meters page {Page} (size {PageSize})", page, pageSize);
-
-        var result = await _meterReadService.GetMetersAsync(
-            new MeterQueryParams(effectiveZoneId, effectiveOwnerId, page, pageSize, search, status, tariffCategory, sortBy, sortDirection),
-            cancellationToken);
-
-        return Ok(result);
+        return null;
     }
 
     [HttpGet("{id}")]
