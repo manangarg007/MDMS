@@ -18,6 +18,21 @@ public sealed class SettingsController : ApiControllerBase
         _settingsService = settingsService;
     }
 
+    [Authorize]
+    [HttpGet("me/preferences")]
+    [ProducesResponseType(typeof(UserPreferencesDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyPreferences(CancellationToken cancellationToken = default) =>
+        Ok(await _settingsService.GetMyPreferencesAsync(cancellationToken));
+
+    [Authorize]
+    [HttpPatch("me/preferences")]
+    [ProducesResponseType(typeof(UserPreferencesDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HttpValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> UpdateMyPreferences(
+        [FromBody] UpdateUserPreferencesRequest request,
+        CancellationToken cancellationToken = default) =>
+        Ok(await _settingsService.UpdateMyPreferencesAsync(request, cancellationToken));
+
     [HttpGet("zones/{zoneId:guid}")]
     [ProducesResponseType(typeof(ZoneSettingsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

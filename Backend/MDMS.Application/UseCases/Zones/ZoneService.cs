@@ -103,7 +103,6 @@ public sealed class ZoneService : IZoneService
 
         var zone = new Zone(Guid.NewGuid())
         {
-            Code = $"ZN-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}",
             Name = normalizedName,
             Location = request.Location.Trim(),
             Pincode = request.Pincode.Trim(),
@@ -132,6 +131,7 @@ public sealed class ZoneService : IZoneService
 
         await _db.ExecuteInTransactionAsync(async txCt =>
         {
+            zone.Code = (await _db.AllocateDisplayCodesAsync("Z", 2, 1, txCt))[0];
             _db.AddEntity(zone);
             _db.AddEntity(zoneSettings);
             await _db.SaveChangesAsync(txCt);

@@ -4,6 +4,12 @@ namespace MDMS.Application.Common.Interfaces;
 
 public interface ISettingsService
 {
+    Task<UserPreferencesDto> GetMyPreferencesAsync(CancellationToken cancellationToken = default);
+
+    Task<UserPreferencesDto> UpdateMyPreferencesAsync(
+        UpdateUserPreferencesRequest request,
+        CancellationToken cancellationToken = default);
+
     Task<ZoneSettingsDto> UpdateZoneSettingsAsync(
         Guid zoneId,
         UpdateZoneSettingsRequest request,

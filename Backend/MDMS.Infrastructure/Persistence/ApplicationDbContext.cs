@@ -64,21 +64,58 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         Set<TEntity>().Remove(entity);
     }
 
+    public Task<IReadOnlyList<string>> AllocateDisplayCodesAsync(
+        string prefix, int minimumDigits, int count, CancellationToken cancellationToken = default) =>
+        DisplayCodeAllocator.AllocateAsync(this, prefix, minimumDigits, count, cancellationToken);
+
+    public override async Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        var pendingLogs = ChangeTracker.Entries<AuditLog>()
+            .Where(entry => entry.State == EntityState.Added && string.IsNullOrEmpty(entry.Entity.Code))
+            .Select(entry => entry.Entity)
+            .ToArray();
+
+        if (pendingLogs.Length == 0)
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+        var saved = 0;
+        try
+        {
+            await ExecuteInTransactionAsync(async ct =>
+            {
+                var codes = await AllocateDisplayCodesAsync("LOG", 4, pendingLogs.Length, ct);
+                for (var index = 0; index < pendingLogs.Length; index++)
+                    pendingLogs[index].Code = codes[index];
+
+                saved = await base.SaveChangesAsync(false, ct);
+            }, cancellationToken);
+        }
+        catch
+        {
+            foreach (var log in pendingLogs) log.Code = string.Empty;
+            throw;
+        }
+
+        if (acceptAllChangesOnSuccess)
+            ChangeTracker.AcceptAllChanges();
+
+        return saved;
+    }
+
     public async Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> action,
         CancellationToken cancellationToken = default)
     {
-        await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
-        try
+        if (Database.CurrentTransaction is not null)
         {
             await action(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
+            return;
         }
-        catch
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            throw;
-        }
+
+        await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
+        await action(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

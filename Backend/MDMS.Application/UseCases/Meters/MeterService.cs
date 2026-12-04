@@ -51,7 +51,6 @@ public sealed class MeterService : IMeterService
 
         var meter = new Meter(Guid.NewGuid())
         {
-            Code = $"MTR-{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}",
             MeterNumber = normalizedMeterNumber,
             OwnerId = owner.Id,
             ZoneId = zone.Id,
@@ -63,16 +62,20 @@ public sealed class MeterService : IMeterService
             TariffCategory = request.TariffCategory
         };
 
-        var auditLog = AuditLogFactory.Create(
-            _currentUser,
-            "CreateMeter",
-            "Meter",
-            meter.Code,
-            $"Created meter {meter.MeterNumber} for {owner.Name} in zone {zone.Name} ({zone.Code}).");
+        await _db.ExecuteInTransactionAsync(async ct =>
+        {
+            meter.Code = (await _db.AllocateDisplayCodesAsync("M", 3, 1, ct))[0];
+            var auditLog = AuditLogFactory.Create(
+                _currentUser,
+                "CreateMeter",
+                "Meter",
+                meter.Code,
+                $"Created meter {meter.MeterNumber} for {owner.Name} in zone {zone.Name} ({zone.Code}).");
 
-        _db.AddEntity(meter);
-        _db.AddEntity(auditLog);
-        await _db.SaveChangesAsync(cancellationToken);
+            _db.AddEntity(meter);
+            _db.AddEntity(auditLog);
+            await _db.SaveChangesAsync(ct);
+        }, cancellationToken);
 
         return MapToDto(meter, owner.Name, zone.Name);
     }
@@ -478,35 +481,39 @@ public sealed class MeterService : IMeterService
 
         var now = DateTimeOffset.UtcNow;
         var results = new List<MeterDto>(prepared.Count);
-        foreach (var (item, zone, owner) in prepared)
+        await _db.ExecuteInTransactionAsync(async ct =>
         {
-            var meter = new Meter(Guid.NewGuid())
+            var codes = await _db.AllocateDisplayCodesAsync("M", 3, prepared.Count, ct);
+            foreach (var (item, zone, owner) in prepared)
             {
-                Code = $"MTR-{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}",
-                MeterNumber = item.MeterNumber.Trim(),
-                OwnerId = owner.Id,
-                ZoneId = zone.Id,
-                Address = item.Address.Trim(),
-                Status = item.Status,
-                LastReading = item.LastReading,
-                LastReadingAtUtc = item.LastReading > 0 ? now : null,
-                InstalledDate = item.InstalledDate,
-                TariffCategory = item.TariffCategory
-            };
+                var meter = new Meter(Guid.NewGuid())
+                {
+                    Code = codes[results.Count],
+                    MeterNumber = item.MeterNumber.Trim(),
+                    OwnerId = owner.Id,
+                    ZoneId = zone.Id,
+                    Address = item.Address.Trim(),
+                    Status = item.Status,
+                    LastReading = item.LastReading,
+                    LastReadingAtUtc = item.LastReading > 0 ? now : null,
+                    InstalledDate = item.InstalledDate,
+                    TariffCategory = item.TariffCategory
+                };
 
-            _db.AddEntity(meter);
-            results.Add(MapToDto(meter, owner.Name, zone.Name));
-        }
+                _db.AddEntity(meter);
+                results.Add(MapToDto(meter, owner.Name, zone.Name));
+            }
 
-        var auditLog = AuditLogFactory.Create(
-            _currentUser,
-            "ImportMeters",
-            "Meter",
-            results.Count.ToString(),
-            $"Imported {results.Count} meter(s) via batch import.");
+            var auditLog = AuditLogFactory.Create(
+                _currentUser,
+                "ImportMeters",
+                "Meter",
+                results.Count.ToString(),
+                $"Imported {results.Count} meter(s) via batch import.");
 
-        _db.AddEntity(auditLog);
-        await _db.SaveChangesAsync(cancellationToken);
+            _db.AddEntity(auditLog);
+            await _db.SaveChangesAsync(ct);
+        }, cancellationToken);
 
         return new BatchImportResultDto<MeterDto>(results.Count, results);
     }

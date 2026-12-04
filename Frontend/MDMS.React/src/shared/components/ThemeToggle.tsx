@@ -1,4 +1,7 @@
+import { useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useTheme } from '../theme';
+import { UserPreferencesContext } from '../preferences/userPreferencesContext';
 
 export interface ThemeToggleProps {
   className?: string;
@@ -17,13 +20,16 @@ export function ThemeToggle({
   size = 'md',
 }: ThemeToggleProps) {
   const { isDark, toggleTheme } = useTheme();
-  const label = isDark ? 'Light' : 'Dark';
-  const ariaLabel = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+  const preferences = useContext(UserPreferencesContext);
+  const { t } = useTranslation();
+  const label = t(isDark ? 'preferences.light' : 'preferences.dark');
+  const ariaLabel = t(isDark ? 'preferences.switchToLight' : 'preferences.switchToDark');
 
   return (
     <button
       type="button"
       onClick={toggleTheme}
+      disabled={preferences?.isSaving}
       aria-label={ariaLabel}
       aria-pressed={isDark}
       title={ariaLabel}

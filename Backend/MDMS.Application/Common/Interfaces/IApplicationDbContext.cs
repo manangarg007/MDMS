@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Numerics;
 using MDMS.Domain.Entities;
 
 namespace MDMS.Application.Common.Interfaces;
@@ -24,6 +26,31 @@ public interface IApplicationDbContext
     void RemoveEntity<TEntity>(TEntity entity) where TEntity : class;
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Allocates codes in numeric order within the write transaction.</summary>
+    Task<IReadOnlyList<string>> AllocateDisplayCodesAsync(
+        string prefix, int minimumDigits, int count, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var codes = prefix switch
+        {
+            "U" or "ZA" or "E" => Users.Select(user => user.Code),
+            "M" => Meters.Select(meter => meter.Code),
+            "Z" => Zones.Select(zone => zone.Code),
+            "LOG" => AuditLogs.Select(log => log.Code),
+            _ => throw new ArgumentException("Unknown display code prefix.", nameof(prefix))
+        };
+
+        var highest = codes.Where(code => code.StartsWith(prefix)).AsEnumerable()
+            .Select(code => BigInteger.TryParse(code.AsSpan(prefix.Length), NumberStyles.None,
+                CultureInfo.InvariantCulture, out var number) ? number : BigInteger.Zero)
+            .DefaultIfEmpty()
+            .Max();
+        IReadOnlyList<string> result = Enumerable.Range(1, count)
+            .Select(offset => prefix + (highest + offset).ToString($"D{minimumDigits}", CultureInfo.InvariantCulture))
+            .ToArray();
+        return Task.FromResult(result);
+    }
 
     Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> action,

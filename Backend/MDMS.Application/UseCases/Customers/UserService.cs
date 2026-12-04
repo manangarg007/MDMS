@@ -107,13 +107,12 @@ public sealed class UserService : IUserService
         var codePrefix = request.Role switch
         {
             UserRole.ZoneAdmin => "ZA",
-            UserRole.EnterpriseAdmin => "EA",
-            _ => "USR"
+            UserRole.EnterpriseAdmin => "E",
+            _ => "U"
         };
 
         var user = new User(Guid.NewGuid(), DateTimeOffset.UtcNow)
         {
-            Code = $"{codePrefix}-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}",
             Name = request.Name.Trim(),
             Email = normalizedEmail,
             PasswordHash = _passwordHasher.HashPassword(tempPassword),
@@ -130,17 +129,22 @@ public sealed class UserService : IUserService
             SmsEnabled = request.Role != UserRole.EndUser
         };
 
-        var auditLog = AuditLogFactory.Create(
-            _currentUser,
-            "CreateUser",
-            "User",
-            user.Code,
-            $"Created {user.Role} user {user.Name} ({user.Email}).");
+        await _db.ExecuteInTransactionAsync(async ct =>
+        {
+            var minimumDigits = request.Role == UserRole.EndUser ? 3 : 2;
+            user.Code = (await _db.AllocateDisplayCodesAsync(codePrefix, minimumDigits, 1, ct))[0];
+            var auditLog = AuditLogFactory.Create(
+                _currentUser,
+                "CreateUser",
+                "User",
+                user.Code,
+                $"Created {user.Role} user {user.Name} ({user.Email}).");
 
-        _db.AddEntity(user);
-        _db.AddEntity(prefs);
-        _db.AddEntity(auditLog);
-        await _db.SaveChangesAsync(cancellationToken);
+            _db.AddEntity(user);
+            _db.AddEntity(prefs);
+            _db.AddEntity(auditLog);
+            await _db.SaveChangesAsync(ct);
+        }, cancellationToken);
 
         await _emailService.SendCredentialsEmailAsync(
             user.Email,

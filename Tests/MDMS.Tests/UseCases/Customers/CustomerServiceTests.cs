@@ -18,7 +18,11 @@ public sealed class CustomerServiceTests
         var zoneId = Guid.NewGuid();
         var db = new InMemoryCustomerDbContext(
             [new Zone(zoneId) { Code = "Z01", Name = "Koramangala", Status = ZoneStatus.Active }],
-            []);
+            [
+                new User(Guid.NewGuid()) { Code = "U099", Email = "u99@example.com", Role = UserRole.EndUser },
+                new User(Guid.NewGuid()) { Code = "U999", Email = "u999@example.com", Role = UserRole.EndUser, ZoneId = Guid.NewGuid(), Status = UserStatus.Deactivated },
+                new User(Guid.NewGuid()) { Code = "USR-OLD", Email = "old@example.com", Role = UserRole.EndUser }
+            ]);
         var emailService = new CapturingEmailService();
         var service = new CustomerService(
             db,
@@ -32,12 +36,14 @@ public sealed class CustomerServiceTests
             "AARAV@example.com",
             "+91-98450-12345"));
 
+        Assert.Equal("U1000", created.Code);
         Assert.Equal("aarav@example.com", created.Email);
         Assert.Equal(zoneId, created.ZoneId);
-        Assert.Single(db.UserStore);
+        Assert.Equal(4, db.UserStore.Count);
         Assert.Single(db.PreferenceStore);
         var audit = Assert.Single(db.AuditLogStore);
         Assert.Equal("CreateCustomer", audit.Action);
+        Assert.Equal(created.Code, audit.ResourceId);
         var sent = Assert.Single(emailService.CredentialsSent);
         Assert.Equal("aarav@example.com", sent.ToEmail);
         Assert.False(string.IsNullOrWhiteSpace(sent.Password));
@@ -64,7 +70,7 @@ public sealed class CustomerServiceTests
         var zoneId = Guid.NewGuid();
         var db = new InMemoryCustomerDbContext(
             [new Zone(zoneId) { Code = "Z01", Name = "Koramangala", Status = ZoneStatus.Active }],
-            [new User(Guid.NewGuid()) { Email = "existing@example.com", Role = UserRole.EndUser, ZoneId = zoneId }]);
+            [new User(Guid.NewGuid()) { Code = "U017", Email = "existing@example.com", Role = UserRole.EndUser, ZoneId = zoneId }]);
         var emailService = new CapturingEmailService();
         var service = new CustomerService(
             db,
@@ -82,6 +88,13 @@ public sealed class CustomerServiceTests
         Assert.True(ex.Errors.ContainsKey("items[1].email"));
         Assert.Single(db.UserStore);
         Assert.Empty(emailService.CredentialsSent);
+
+        var imported = await service.ImportCustomersAsync(new BatchImportCustomersRequest([
+            new CreateCustomerRequest("First Customer", "first@example.com", null),
+            new CreateCustomerRequest("Second Customer", "second@example.com", null)
+        ]));
+
+        Assert.Equal(new[] { "U018", "U019" }, imported.Items.Select(customer => customer.Code));
     }
 
     [Fact]

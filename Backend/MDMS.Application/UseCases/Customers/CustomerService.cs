@@ -61,17 +61,21 @@ public sealed class CustomerService : ICustomerService
             SmsEnabled = false
         };
 
-        var auditLog = AuditLogFactory.Create(
-            _currentUser,
-            "CreateCustomer",
-            "User",
-            customer.Code,
-            $"Created customer {customer.Name} ({customer.Email}) in zone {zone.Name} ({zone.Code}).");
+        await _db.ExecuteInTransactionAsync(async ct =>
+        {
+            customer.Code = (await _db.AllocateDisplayCodesAsync("U", 3, 1, ct))[0];
+            var auditLog = AuditLogFactory.Create(
+                _currentUser,
+                "CreateCustomer",
+                "User",
+                customer.Code,
+                $"Created customer {customer.Name} ({customer.Email}) in zone {zone.Name} ({zone.Code}).");
 
-        _db.AddEntity(customer);
-        _db.AddEntity(preferences);
-        _db.AddEntity(auditLog);
-        await _db.SaveChangesAsync(cancellationToken);
+            _db.AddEntity(customer);
+            _db.AddEntity(preferences);
+            _db.AddEntity(auditLog);
+            await _db.SaveChangesAsync(ct);
+        }, cancellationToken);
 
         await _emailService.SendCredentialsEmailAsync(
             customer.Email,
@@ -207,31 +211,36 @@ public sealed class CustomerService : ICustomerService
         }
 
         var created = new List<(User User, string TempPassword)>(items.Count);
-        foreach (var item in items)
+        await _db.ExecuteInTransactionAsync(async ct =>
         {
-            var tempPassword = TemporaryPasswordGenerator.Generate();
-            var customer = BuildCustomerEntity(item, NormalizeEmail(item.Email), zone.Id, tempPassword);
-            var preferences = new UserNotificationPreference(Guid.NewGuid())
+            var codes = await _db.AllocateDisplayCodesAsync("U", 3, items.Count, ct);
+            foreach (var item in items)
             {
-                UserId = customer.Id,
-                EmailEnabled = true,
-                SmsEnabled = false
-            };
+                var tempPassword = TemporaryPasswordGenerator.Generate();
+                var customer = BuildCustomerEntity(item, NormalizeEmail(item.Email), zone.Id, tempPassword);
+                customer.Code = codes[created.Count];
+                var preferences = new UserNotificationPreference(Guid.NewGuid())
+                {
+                    UserId = customer.Id,
+                    EmailEnabled = true,
+                    SmsEnabled = false
+                };
 
-            _db.AddEntity(customer);
-            _db.AddEntity(preferences);
-            created.Add((customer, tempPassword));
-        }
+                _db.AddEntity(customer);
+                _db.AddEntity(preferences);
+                created.Add((customer, tempPassword));
+            }
 
-        var auditLog = AuditLogFactory.Create(
-            _currentUser,
-            "ImportCustomers",
-            "User",
-            created.Count.ToString(),
-            $"Imported {created.Count} customer(s) into zone {zone.Name} ({zone.Code}).");
+            var auditLog = AuditLogFactory.Create(
+                _currentUser,
+                "ImportCustomers",
+                "User",
+                created.Count.ToString(),
+                $"Imported {created.Count} customer(s) into zone {zone.Name} ({zone.Code}).");
 
-        _db.AddEntity(auditLog);
-        await _db.SaveChangesAsync(cancellationToken);
+            _db.AddEntity(auditLog);
+            await _db.SaveChangesAsync(ct);
+        }, cancellationToken);
 
         foreach (var (user, tempPassword) in created)
         {
@@ -426,7 +435,6 @@ public sealed class CustomerService : ICustomerService
         var now = DateTimeOffset.UtcNow;
         return new User(Guid.NewGuid(), now)
         {
-            Code = $"USR-{Guid.NewGuid().ToString("N")[..10].ToUpperInvariant()}",
             Name = request.Name.Trim(),
             Email = normalizedEmail,
             PasswordHash = _passwordHasher.HashPassword(tempPassword),
