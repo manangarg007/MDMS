@@ -1,5 +1,4 @@
-import axios from 'axios';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   DataTable,
@@ -7,12 +6,12 @@ import {
   StatusBadge,
   useToast,
 } from '../../../shared/components';
-import type { DataTableFilter, DataTableServerConfig } from '../../../shared/components';
-import type { JsonServerTableQuery } from '../../../services/tableQuery';
-import type { AuditLog, AuditLogStatus, TableColumn, User } from '../../../shared/types';
-import { getEnterpriseAuditLogsPage, getEnterpriseUsersPage } from '../services';
+import type { DataTableFilter } from '../../../shared/components';
+import { getAuditLogUsers, loadAuditLogsPage, type AuditLogTableRow } from '../../../services/api/auditLogsApi';
+import { useServerTable } from '../../../shared/hooks/useServerTable';
+import type { AuditLog, TableColumn } from '../../../shared/types';
 
-const STATUS_FILTER: DataTableFilter<AuditLog> = {
+const STATUS_FILTER: DataTableFilter<AuditLogTableRow> = {
   key: 'status',
   accessorKey: 'status',
   label: 'Status',
@@ -21,15 +20,6 @@ const STATUS_FILTER: DataTableFilter<AuditLog> = {
     { label: 'Failed', value: 'failed' },
   ],
 };
-
-function isAuditLogStatus(value: string): value is AuditLogStatus {
-  return value === 'success' || value === 'failed';
-}
-
-function getStringFilter(query: JsonServerTableQuery, key: string): string | undefined {
-  const value = query.filters?.[key];
-  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
-}
 
 function formatDateTime(isoString: string): string {
   const parsed = new Date(isoString);
@@ -105,10 +95,10 @@ function writeAuditPrintDocument(
   window.setTimeout(() => printWindow.print(), 250);
 }
 
-const AUDIT_COLUMNS: TableColumn<AuditLog>[] = [
-  { key: 'id', accessorKey: 'id', header: 'Log ID', sortable: true },
+const AUDIT_COLUMNS: TableColumn<AuditLogTableRow>[] = [
+  { key: 'code', accessorKey: 'code', header: 'Log ID', sortable: true },
   {
-    key: 'timestamp',
+    key: 'timestampUtc',
     accessorKey: 'timestamp',
     header: 'Timestamp',
     sortable: true,
@@ -139,15 +129,10 @@ const AUDIT_COLUMNS: TableColumn<AuditLog>[] = [
 
 export default function EnterpriseAuditLogsPage() {
   const { showToast } = useToast();
-  const [users, setUsers] = useState<User[]>([]);
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
-  const [query, setQuery] = useState<JsonServerTableQuery>({
-    page: 1,
-    limit: 10,
-    sortBy: 'timestamp',
-    sortOrder: 'desc',
-  });
+  const [users, setUsers] = useState<{ id: string; name: string }[]>([]);
+  const table = useServerTable(loadAuditLogsPage, { sortField: 'timestampUtc', sortOrder: 'desc' });
+  const fromDate = String(table.filters.fromDate ?? '');
+  const toDate = String(table.filters.toDate ?? '');
   const [exporting, setExporting] = useState(false);
 
   async function exportAuditLogs(format: 'csv' | 'pdf') {
@@ -159,23 +144,14 @@ export default function EnterpriseAuditLogsPage() {
 
     setExporting(true);
     try {
-      const rawStatus = getStringFilter(query, 'status');
-      const filter = {
-        search: query.search,
-        userId: getStringFilter(query, 'userId'),
-        status: rawStatus && isAuditLogStatus(rawStatus) ? rawStatus : undefined,
-        from: fromDate || undefined,
-        to: toDate || undefined,
-      };
-      const pageSize = 250;
+      const query = table.server.query;
+      const pageSize = 100;
       const rows: AuditLog[] = [];
       let page = 1;
       let total = Number.POSITIVE_INFINITY;
 
       while (rows.length < total) {
-        const result = await getEnterpriseAuditLogsPage(
-          { ...filter, page, limit: pageSize, sortBy: 'timestamp', sortOrder: 'desc' },
-        );
+        const result = await loadAuditLogsPage({ ...query, page, limit: pageSize });
         rows.push(...result.data);
         total = result.total;
         if (result.data.length === 0) break;
@@ -207,74 +183,30 @@ export default function EnterpriseAuditLogsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    let cancelled = false;
+    void getAuditLogUsers(controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted) setUsers(items);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        showToast({ type: 'error', message: error instanceof Error ? error.message : 'Unable to load users.' });
+      });
 
-    async function loadUsers() {
-      try {
-        const result = await getEnterpriseUsersPage(
-          { page: 1, limit: 100, sortBy: 'name', sortOrder: 'asc' },
-          controller.signal,
-        );
-        if (!cancelled) {
-          setUsers(result.data);
-        }
-      } catch (err: unknown) {
-        if (cancelled || axios.isCancel(err) || controller.signal.aborted) return;
-      }
-    }
+    return () => controller.abort();
+  }, [showToast]);
 
-    void loadUsers();
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, []);
-
-  const userFilter = useMemo<DataTableFilter<AuditLog>>(
+  const userFilter = useMemo<DataTableFilter<AuditLogTableRow>>(
     () => ({
       key: 'userId',
       accessorKey: 'userId',
       label: 'User',
       placeholder: 'All users',
       options: users.map((user) => ({
-        label: `${user.name} (${user.role})`,
+        label: user.name,
         value: user.id,
       })),
     }),
     [users],
-  );
-
-  const loadAuditLogs = useCallback(
-    (tableQuery: JsonServerTableQuery, signal: AbortSignal) => {
-      const rawStatus = getStringFilter(tableQuery, 'status');
-
-      return getEnterpriseAuditLogsPage(
-        {
-          page: tableQuery.page,
-          limit: tableQuery.limit,
-          sortBy: tableQuery.sortBy,
-          sortOrder: tableQuery.sortOrder,
-          search: tableQuery.search,
-          userId: getStringFilter(tableQuery, 'userId'),
-          status: rawStatus && isAuditLogStatus(rawStatus) ? rawStatus : undefined,
-          from: fromDate || undefined,
-          to: toDate || undefined,
-        },
-        signal,
-      );
-    },
-    [fromDate, toDate],
-  );
-
-  const serverConfig = useMemo<DataTableServerConfig<AuditLog>>(
-    () => ({
-      loadPage: loadAuditLogs,
-      query,
-      onQueryChange: setQuery,
-      refreshKey: `${fromDate}|${toDate}`,
-    }),
-    [loadAuditLogs, query, fromDate, toDate],
   );
 
   return (
@@ -316,10 +248,8 @@ export default function EnterpriseAuditLogsPage() {
           <input
             type="date"
             value={fromDate}
-            onChange={(event) => {
-              setFromDate(event.target.value);
-              setQuery((current) => ({ ...current, page: 1 }));
-            }}
+            max={toDate || undefined}
+            onChange={(event) => table.setFilter('fromDate', event.target.value)}
             className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
           />
         </label>
@@ -329,11 +259,19 @@ export default function EnterpriseAuditLogsPage() {
           <input
             type="date"
             value={toDate}
-            onChange={(event) => {
-              setToDate(event.target.value);
-              setQuery((current) => ({ ...current, page: 1 }));
-            }}
+            min={fromDate || undefined}
+            onChange={(event) => table.setFilter('toDate', event.target.value)}
             className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
+          />
+        </label>
+
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-secondary)]">
+          Resource
+          <input
+            type="search"
+            value={String(table.filters.resource ?? '')}
+            onChange={(event) => table.setFilter('resource', event.target.value)}
+            className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
           />
         </label>
 
@@ -341,9 +279,7 @@ export default function EnterpriseAuditLogsPage() {
           <button
             type="button"
             onClick={() => {
-              setFromDate('');
-              setToDate('');
-              setQuery((current) => ({ ...current, page: 1 }));
+              table.setFilters({ ...table.filters, fromDate: undefined, toDate: undefined });
             }}
             className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
           >
@@ -352,14 +288,14 @@ export default function EnterpriseAuditLogsPage() {
         ) : null}
       </div>
 
-      <DataTable<AuditLog>
+      <DataTable<AuditLogTableRow>
         columns={AUDIT_COLUMNS}
         filters={[userFilter, STATUS_FILTER]}
-        searchPlaceholder="Search logs by ID, user, action, or resource..."
+        searchPlaceholder="Search by log code, user, action, or resource"
         getRowId={(entry) => entry.id}
-        server={serverConfig}
+        server={table.server}
         emptyTitle="No audit logs found"
-        emptyDescription="Try adjusting your date range, user, status filter, or search query."
+        emptyDescription="Try adjusting your date range, user, resource, status, or search."
       />
     </section>
   );

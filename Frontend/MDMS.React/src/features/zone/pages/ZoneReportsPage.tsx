@@ -21,6 +21,7 @@ import {
   TimeRangeToggle,
   useToast,
 } from "../../../shared/components";
+import { BillsTable } from "../../../shared/components/BillsTable";
 import { DEMO_ZONE_ID, REFERENCE_DATE } from "../../../shared/config/demo";
 import type { ChartSeriesPoint, Meter, TimeRange } from "../../../shared/types";
 import { useAuth } from "../../auth/AuthContext";
@@ -262,7 +263,7 @@ function BillingSummaryChart({ summary }: { summary: ZoneBillingSummary }) {
 }
 
 export default function ZoneReportsPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const { showToast } = useToast();
   const zoneId = user?.zoneId ?? resolveActiveZoneId(searchParams);
@@ -272,7 +273,6 @@ export default function ZoneReportsPage() {
   const [dateRange, setDateRange] = useState<DateRange>(() =>
     getDateRange("month"),
   );
-  const [activeTabId, setActiveTabId] = useState<string>("consumption");
   const [report, setReport] = useState<ZoneReportData | null>(null);
   const [billing, setBilling] = useState<ZoneBillingSummary | null>(null);
   const [meters, setMeters] = useState<Meter[]>([]);
@@ -479,7 +479,13 @@ export default function ZoneReportsPage() {
     saveDownload(filename, csv, "text/csv;charset=utf-8");
   }
 
-  const activeTab = activeTabId === "billing" ? "billing" : "consumption";
+  const activeTab = searchParams.get("reportView") === "billing" ? "billing" : "consumption";
+
+  function changeReportView(view: string) {
+    const params = new URLSearchParams(window.location.search);
+    params.set("reportView", view);
+    setSearchParams(params);
+  }
 
   return (
     <section className="space-y-6">
@@ -665,6 +671,14 @@ export default function ZoneReportsPage() {
         </div>
       </section>
 
+      <Tabs
+        id="zone-report-tabs"
+        ariaLabel="Zone report views"
+        tabs={[...REPORT_TABS]}
+        activeTabId={activeTab}
+        onChange={changeReportView}
+      />
+
       {error ? (
         <EmptyState
           title="Could not load zone reports"
@@ -698,14 +712,6 @@ export default function ZoneReportsPage() {
               value={formatCurrency(billing.outstandingAmount)}
             />
           </div>
-
-          <Tabs
-            id="zone-report-tabs"
-            ariaLabel="Zone report views"
-            tabs={[...REPORT_TABS]}
-            activeTabId={activeTab}
-            onChange={setActiveTabId}
-          />
 
           {activeTab === "consumption" ? (
             <div
@@ -816,6 +822,13 @@ export default function ZoneReportsPage() {
           )}
         </>
       )}
+
+      {activeTab === "billing" ? (
+        <section className="space-y-3" aria-labelledby="zone-bills-heading">
+          <h2 id="zone-bills-heading" className="text-lg font-semibold">Zone bills</h2>
+          <BillsTable zoneView />
+        </section>
+      ) : null}
     </section>
   );
 }

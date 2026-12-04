@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import {
+  DataTable,
   EmptyState,
   PageHeader,
   Skeleton,
+  StatusBadge,
+  type DataTableFilter,
   Tabs,
   type TabItem,
 } from '../../../shared/components';
-import type { NotificationType } from '../../../shared/types';
+import { loadEndUserAlertsPage, type AlertTableRow } from '../../../services/api/alertsApi';
+import { useServerTable } from '../../../shared/hooks/useServerTable';
+import type { NotificationType, TableColumn } from '../../../shared/types';
 import { useNotifications } from '../hooks/useNotifications';
 import { formatDateTime } from '../utils/formatters';
 
@@ -53,7 +58,7 @@ function NotificationTypeIcon({ type }: { type: NotificationType }) {
   );
 }
 
-export default function AlertsPage() {
+function NotificationsPanel() {
   const [activeTab, setActiveTab] = useState<AlertTab>('all');
   const unreadOnly = activeTab === 'unread';
 
@@ -67,7 +72,7 @@ export default function AlertsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Alerts & Notifications"
+        title="Notifications"
         subtitle="Billing updates, payment reminders, high usage notices, and maintenance alerts."
         metadataBadge={
           <span className="inline-flex items-center rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
@@ -179,6 +184,69 @@ export default function AlertsPage() {
           })}
         </ul>
       )}
+    </div>
+  );
+}
+
+const READ_FILTER: DataTableFilter<AlertTableRow> = {
+  key: 'isRead',
+  accessorKey: 'isRead',
+  label: 'Read status',
+  options: [
+    { label: 'Unread', value: 'false' },
+    { label: 'Read', value: 'true' },
+  ],
+};
+
+const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
+  { key: 'code', header: 'Alert ID', accessorKey: 'code', sortable: true },
+  {
+    key: 'title',
+    header: 'Alert',
+    sortable: true,
+    render: (alert) => (
+      <div>
+        <p className="font-medium">{alert.title}</p>
+        <p className="text-sm text-[var(--text-secondary)]">{alert.message}</p>
+      </div>
+    ),
+  },
+  { key: 'meterNumber', header: 'Meter', accessorKey: 'meterNumber' },
+  {
+    key: 'severity',
+    header: 'Severity',
+    sortable: true,
+    render: (alert) => <StatusBadge status={alert.severity} />,
+  },
+  {
+    key: 'createdAtUtc',
+    header: 'Created',
+    sortable: true,
+    render: (alert) => formatDateTime(alert.createdAt),
+  },
+  {
+    key: 'isRead',
+    header: 'Read status',
+    render: (alert) => alert.isRead ? 'Read' : 'Unread',
+  },
+];
+
+export default function AlertsPage() {
+  const table = useServerTable(loadEndUserAlertsPage, { sortField: 'createdAtUtc', sortOrder: 'desc' });
+  return (
+    <div className="space-y-8">
+      <section className="space-y-6">
+        <PageHeader title="Alerts" subtitle="Operational alerts for your meters." />
+        <DataTable
+          columns={ALERT_COLUMNS}
+          filters={[READ_FILTER]}
+          getRowId={(alert) => alert.id}
+          searchPlaceholder="Search by alert code, title, message, or meter"
+          emptyTitle="No alerts found"
+          server={table.server}
+        />
+      </section>
+      <NotificationsPanel />
     </div>
   );
 }

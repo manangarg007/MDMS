@@ -1,3 +1,5 @@
+import type { AlertSeverity, AlertStatus, AuditLogStatus, BillStatus } from '../../shared/types';
+
 export type ZoneStatus = "Active" | "Deactivated";
 export type UserStatus = "Active" | "Deactivated";
 export type MeterStatus = "Active" | "Deactivated" | "Maintenance";
@@ -186,4 +188,36 @@ export interface UpdateMeterRequest {
 
 export interface SetMeterStatusRequest {
   readonly status: MeterStatus;
+}
+export interface TableListQuery<TSort extends string> {
+  page: number;
+  pageSize: number;
+  search?: string;
+  sortBy?: TSort;
+  sortDirection?: SortDirection;
+}
+
+export type BillListSort = 'code' | 'billingMonth' | 'units' | 'amount' | 'generatedDate' | 'dueDate' | 'status' | 'userName';
+export type AlertListSort = 'code' | 'title' | 'severity' | 'status' | 'createdAtUtc' | 'zoneName';
+export type AuditLogListSort = 'code' | 'timestampUtc' | 'userName' | 'action' | 'resource' | 'status';
+
+export interface BillListQuery extends TableListQuery<BillListSort> {
+  status?: BillStatus;
+  fromDate?: string;
+  toDate?: string;
+}
+
+export interface AlertListQuery extends TableListQuery<AlertListSort> {
+  zoneId?: string;
+  severity?: AlertSeverity;
+  status?: AlertStatus;
+  isRead?: boolean;
+}
+
+export interface AuditLogListQuery extends TableListQuery<AuditLogListSort> {
+  userId?: string;
+  resource?: string;
+  status?: AuditLogStatus;
+  fromUtc?: string;
+  toUtc?: string;
 }
