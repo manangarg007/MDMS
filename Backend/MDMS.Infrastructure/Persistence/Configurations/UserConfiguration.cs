@@ -1,4 +1,5 @@
 using MDMS.Domain.Entities;
+using MDMS.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -28,6 +29,8 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(u => u.Code).IsUnique();
         builder.HasIndex(u => u.Email).IsUnique();
         builder.HasIndex(u => new { u.ZoneId, u.Role, u.Status });
+        builder.HasOne<MdmsIdentityRole>().WithMany().HasForeignKey(u => u.Role)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(u => u.Zone)
             .WithMany(z => z.Users)

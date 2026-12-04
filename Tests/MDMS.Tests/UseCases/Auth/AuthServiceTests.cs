@@ -12,8 +12,10 @@ namespace MDMS.Tests.UseCases.Auth;
 
 public sealed class AuthServiceTests
 {
-    [Fact]
-    public async Task LoginAsync_WithValidCredentials_ReturnsTokenAndUser()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LoginAsync_WithValidCredentials_ReturnsTokenAndUser(bool legacyHash)
     {
         var zoneId = Guid.NewGuid();
         var password = "Password@123";
@@ -23,7 +25,8 @@ public sealed class AuthServiceTests
             Code = "ZA01",
             Name = "Zone Admin",
             Email = "zone.z01@mdms.in",
-            PasswordHash = hasher.HashPassword(password),
+            PasswordHash = legacyHash ? Pbkdf2PasswordHasher.HashPassword(password, "seed-ZA01")
+                : hasher.HashPassword(password),
             Role = UserRole.ZoneAdmin,
             Status = UserStatus.Active,
             ZoneId = zoneId
@@ -32,6 +35,7 @@ public sealed class AuthServiceTests
 
         var db = new InMemoryAuthDbContext([user], [zone]);
         var service = CreateService(db, hasher, out _);
+        var originalHash = user.PasswordHash;
 
         var result = await service.LoginAsync(new LoginRequest("  ZONE.Z01@mdms.in ", password));
 
@@ -39,6 +43,9 @@ public sealed class AuthServiceTests
         Assert.Equal("ZoneAdmin", result.User.Role);
         Assert.Equal("Koramangala", result.User.ZoneName);
         Assert.Equal(zoneId, result.User.ZoneId);
+        Assert.Equal(legacyHash, originalHash != user.PasswordHash);
+        Assert.True(hasher.VerifyPassword(password, user.PasswordHash));
+        Assert.False(Pbkdf2PasswordHasher.VerifyPassword(password, user.PasswordHash));
     }
 
     [Fact]
@@ -84,18 +91,20 @@ public sealed class AuthServiceTests
         {
             Code = "U001",
             Email = "u001@customers.mdms.in",
-            PasswordHash = hasher.HashPassword("Password@123"),
+            PasswordHash = Pbkdf2PasswordHasher.HashPassword("Password@123", "seed-U001"),
             Role = UserRole.EndUser,
             Status = UserStatus.Active
         };
         var db = new InMemoryAuthDbContext([user], []);
         var service = CreateService(db, hasher, out _);
+        var originalHash = user.PasswordHash;
 
         var ex = await Assert.ThrowsAsync<AuthFailureException>(
             () => service.LoginAsync(new LoginRequest("u001@customers.mdms.in", "WrongPass@123")));
 
         Assert.Equal(AuthFailureReason.WrongPassword, ex.Reason);
         Assert.Equal(401, ex.StatusCode);
+        Assert.Equal(originalHash, user.PasswordHash);
     }
 
     [Fact]

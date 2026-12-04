@@ -612,6 +612,8 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
+                    b.HasIndex("Role");
+
                     b.HasIndex("ZoneId", "Role", "Status");
 
                     b.ToTable("Users", (string)null);
@@ -763,6 +765,50 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.ToTable("ZoneSettings", (string)null);
                 });
 
+            modelBuilder.Entity("MDMS.Infrastructure.Security.MdmsIdentityRole", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("IdentityRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "EndUser",
+                            Name = "EndUser",
+                            NormalizedName = "ENDUSER"
+                        },
+                        new
+                        {
+                            Id = "ZoneAdmin",
+                            Name = "ZoneAdmin",
+                            NormalizedName = "ZONEADMIN"
+                        },
+                        new
+                        {
+                            Id = "EnterpriseAdmin",
+                            Name = "EnterpriseAdmin",
+                            NormalizedName = "ENTERPRISEADMIN"
+                        });
+                });
+
             modelBuilder.Entity("MDMS.Domain.Entities.Alert", b =>
                 {
                     b.HasOne("MDMS.Domain.Entities.Meter", "Meter")
@@ -875,6 +921,12 @@ namespace MDMS.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MDMS.Domain.Entities.User", b =>
                 {
+                    b.HasOne("MDMS.Infrastructure.Security.MdmsIdentityRole", null)
+                        .WithMany()
+                        .HasForeignKey("Role")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("MDMS.Domain.Entities.Zone", "Zone")
                         .WithMany("Users")
                         .HasForeignKey("ZoneId")
