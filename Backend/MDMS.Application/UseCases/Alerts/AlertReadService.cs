@@ -1,6 +1,7 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
+using MDMS.Domain.Enums;
 
 namespace MDMS.Application.UseCases.Alerts;
 
@@ -32,6 +33,12 @@ public sealed class AlertReadService : IAlertReadService
         if (query.OwnerId.HasValue) alerts = alerts.Where(a => a.Meter != null && a.Meter.OwnerId == query.OwnerId.Value);
         if (query.Severity.HasValue) alerts = alerts.Where(a => a.Severity == query.Severity.Value);
         if (query.Status.HasValue) alerts = alerts.Where(a => a.Status == query.Status.Value);
+        if (query.IsRead.HasValue)
+        {
+            alerts = query.IsRead.Value
+                ? alerts.Where(a => a.AcknowledgedAtUtc != null || a.Status != AlertStatus.Pending)
+                : alerts.Where(a => a.AcknowledgedAtUtc == null && a.Status == AlertStatus.Pending);
+        }
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var term = query.Search.Trim().ToLowerInvariant();

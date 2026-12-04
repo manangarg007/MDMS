@@ -12,7 +12,13 @@ public sealed class AuditLogsController : ApiControllerBase
 {
     private readonly IAuditLogReadService _service;
 
-    public AuditLogsController(IAuditLogReadService service) => _service = service;
+    private readonly ICurrentUser _currentUser;
+
+    public AuditLogsController(IAuditLogReadService service, ICurrentUser currentUser)
+    {
+        _service = service;
+        _currentUser = currentUser;
+    }
 
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<AuditLogDto>), StatusCodes.Status200OK)]
@@ -26,10 +32,11 @@ public sealed class AuditLogsController : ApiControllerBase
         [FromQuery] int pageSize = 15,
         [FromQuery] string? sortBy = null,
         [FromQuery] string sortDirection = "desc",
+        [FromQuery] string? resource = null,
         CancellationToken cancellationToken = default)
     {
-        var roleError = RequireRole(UserRole.EnterpriseAdmin);
-        if (roleError is not null) return roleError;
+        if (!_currentUser.IsAuthenticated) return UnauthorizedProblem();
+        if (_currentUser.Role != UserRole.EnterpriseAdmin) return ForbiddenProblem();
 
         var error = ValidatePaginationAndSorting(page, pageSize, sortDirection, sortBy, AuditLogReadService.IsAllowedSortField);
         if (error is not null) return BadRequestProblem(error);
@@ -39,7 +46,7 @@ public sealed class AuditLogsController : ApiControllerBase
             return BadRequestProblem("Query parameter 'fromUtc' must be earlier than or equal to 'toUtc'.");
 
         return Ok(await _service.GetAuditLogsAsync(
-            new AuditLogQueryParams(userId, status, fromUtc, toUtc, page, pageSize, search, sortBy, sortDirection),
+            new AuditLogQueryParams(userId, status, fromUtc?.ToUniversalTime(), toUtc?.ToUniversalTime(), page, pageSize, search, sortBy, sortDirection, resource),
             cancellationToken));
     }
 }

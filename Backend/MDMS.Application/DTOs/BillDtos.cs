@@ -51,4 +51,6 @@ public sealed record BillQueryParams(
     string? SortBy = null,
     string SortDirection = "desc",
     Guid? ZoneId = null,
-    string? Search = null);
+    string? Search = null,
+    DateOnly? FromDate = null,
+    DateOnly? ToDate = null);

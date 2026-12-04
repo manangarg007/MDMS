@@ -14,11 +14,13 @@ public sealed class BillsController : ApiControllerBase
     private static readonly Regex BillingMonthPattern = new("^\\d{4}-(0[1-9]|1[0-2])$", RegexOptions.Compiled);
     private readonly IBillReadService _service;
     private readonly IMeterReadService _meterReadService;
+    private readonly ICurrentUser _currentUser;
 
-    public BillsController(IBillReadService service, IMeterReadService meterReadService)
+    public BillsController(IBillReadService service, IMeterReadService meterReadService, ICurrentUser currentUser)
     {
         _service = service;
         _meterReadService = meterReadService;
+        _currentUser = currentUser;
     }
 
     [HttpGet]
@@ -35,28 +37,28 @@ public sealed class BillsController : ApiControllerBase
         [FromQuery] int pageSize = 12,
         [FromQuery] string? sortBy = null,
         [FromQuery] string sortDirection = "desc",
+        [FromQuery] DateOnly? fromDate = null,
+        [FromQuery] DateOnly? toDate = null,
         CancellationToken cancellationToken = default)
     {
-        var authError = EnsureReadAuthorized();
+        var authError = EnsureScopedReadAuthorized();
         if (authError is not null) return authError;
 
         var effectiveUserId = userId;
         var effectiveZoneId = zoneId;
-        if (IsAuthenticated)
+        if (_currentUser.Role == UserRole.EndUser)
         {
-            if (CurrentUserRole == UserRole.EndUser)
-            {
-                if (!CurrentUserId.HasValue || (userId.HasValue && userId.Value != CurrentUserId.Value))
-                    return ForbiddenProblem("End users can only view their own bills.");
-                if (zoneId.HasValue)
-                    return ForbiddenProblem("End users cannot query bills by zone.");
-                effectiveUserId = CurrentUserId.Value;
-            }
-            else if (CurrentUserRole == UserRole.ZoneAdmin)
-            {
-                var scopeError = ScopeZoneAccess(zoneId, out effectiveZoneId);
-                if (scopeError is not null) return scopeError;
-            }
+            if (userId.HasValue && userId != _currentUser.UserId)
+                return ForbiddenProblem("End users can only view their own bills.");
+            if (zoneId.HasValue)
+                return ForbiddenProblem("End users cannot query bills by zone.");
+            effectiveUserId = _currentUser.UserId;
+        }
+        else if (_currentUser.Role == UserRole.ZoneAdmin)
+        {
+            if (zoneId.HasValue && zoneId != _currentUser.ZoneId)
+                return ForbiddenProblem("Zone administrators can only access data within their assigned zone.");
+            effectiveZoneId = _currentUser.ZoneId;
         }
 
         var error = ValidatePaginationAndSorting(page, pageSize, sortDirection, sortBy, BillReadService.IsAllowedSortField);
@@ -66,9 +68,11 @@ public sealed class BillsController : ApiControllerBase
             return BadRequestProblem("ID query parameters must not be empty GUIDs.");
         if (billingMonth is not null && !BillingMonthPattern.IsMatch(billingMonth))
             return BadRequestProblem("Query parameter 'billingMonth' must use YYYY-MM format.");
+        if (fromDate.HasValue && toDate.HasValue && fromDate.Value > toDate.Value)
+            return BadRequestProblem("Query parameter 'fromDate' must be earlier than or equal to 'toDate'.");
 
         return Ok(await _service.GetBillsAsync(
-            new BillQueryParams(effectiveUserId, meterId, status, billingMonth, page, pageSize, sortBy, sortDirection, effectiveZoneId, search),
+            new BillQueryParams(effectiveUserId, meterId, status, billingMonth, page, pageSize, sortBy, sortDirection, effectiveZoneId, search, fromDate, toDate),
             cancellationToken));
     }
 
@@ -77,30 +81,40 @@ public sealed class BillsController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetBill(Guid id, CancellationToken cancellationToken = default)
     {
-        var authError = EnsureReadAuthorized();
+        var authError = EnsureScopedReadAuthorized();
         if (authError is not null) return authError;
 
         if (id == Guid.Empty) return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
         var bill = await _service.GetBillByIdAsync(id, cancellationToken);
         if (bill is null) return NotFoundProblem($"Bill '{id}' was not found.");
 
-        if (IsAuthenticated)
+        if (_currentUser.Role == UserRole.EndUser && bill.UserId != _currentUser.UserId)
         {
-            if (CurrentUserRole == UserRole.EndUser && bill.UserId != CurrentUserId)
-            {
-                return ForbiddenProblem("End users can only view their own bills.");
-            }
+            return ForbiddenProblem("End users can only view their own bills.");
+        }
 
-            if (CurrentUserRole == UserRole.ZoneAdmin)
+        if (_currentUser.Role == UserRole.ZoneAdmin)
+        {
+            var meter = await _meterReadService.GetMeterByIdAsync(bill.MeterId, cancellationToken);
+            if (meter is null || meter.ZoneId != _currentUser.ZoneId)
             {
-                var meter = await _meterReadService.GetMeterByIdAsync(bill.MeterId, cancellationToken);
-                if (meter is null || meter.ZoneId != CurrentUserZoneId)
-                {
-                    return ForbiddenProblem("Zone administrators can only view bills within their assigned zone.");
-                }
+                return ForbiddenProblem("Zone administrators can only view bills within their assigned zone.");
             }
         }
 
         return Ok(bill);
+    }
+
+    private IActionResult? EnsureScopedReadAuthorized()
+    {
+        if (!_currentUser.IsAuthenticated) return UnauthorizedProblem();
+
+        return _currentUser.Role switch
+        {
+            UserRole.EndUser when _currentUser.UserId is Guid userId && userId != Guid.Empty => null,
+            UserRole.ZoneAdmin when _currentUser.ZoneId is Guid zoneId && zoneId != Guid.Empty => null,
+            UserRole.EnterpriseAdmin => null,
+            _ => ForbiddenProblem()
+        };
     }
 }

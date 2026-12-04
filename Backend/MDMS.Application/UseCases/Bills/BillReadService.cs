@@ -32,17 +32,21 @@ public sealed class BillReadService : IBillReadService
 
         if (query.UserId.HasValue) bills = bills.Where(b => b.UserId == query.UserId.Value);
         if (query.MeterId.HasValue) bills = bills.Where(b => b.MeterId == query.MeterId.Value);
-        if (query.ZoneId.HasValue) bills = bills.Where(b => b.User.ZoneId == query.ZoneId.Value);
+        if (query.ZoneId.HasValue) bills = bills.Where(b => b.Meter.ZoneId == query.ZoneId.Value);
         if (query.Status.HasValue) bills = bills.Where(b => b.Status == query.Status.Value);
         if (!string.IsNullOrWhiteSpace(query.BillingMonth))
         {
             var month = query.BillingMonth.Trim();
             bills = bills.Where(b => b.BillingMonth == month);
         }
+        if (query.FromDate.HasValue) bills = bills.Where(b => b.GeneratedDate >= query.FromDate.Value);
+        if (query.ToDate.HasValue) bills = bills.Where(b => b.GeneratedDate <= query.ToDate.Value);
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var term = query.Search.Trim().ToLowerInvariant();
-            bills = bills.Where(b => b.Code.ToLower().Contains(term) ||
+            Guid? billId = Guid.TryParse(term, out var id) ? id : null;
+            bills = bills.Where(b => b.Id == billId ||
+                                     b.Code.ToLower().Contains(term) ||
                                      b.User.Name.ToLower().Contains(term) ||
                                      b.Meter.MeterNumber.ToLower().Contains(term));
         }
