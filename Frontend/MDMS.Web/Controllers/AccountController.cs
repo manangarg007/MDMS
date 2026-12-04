@@ -50,8 +50,8 @@ public sealed class AccountController : Controller
                 new AuthLoginRequest(model.Email.Trim(), model.Password),
                 cancellationToken);
 
-            if (!Enum.TryParse(response.User.Role, ignoreCase: true, out DevelopmentRole role) ||
-                !Enum.IsDefined(role) || response.ExpiresAtUtc <= DateTimeOffset.UtcNow)
+            var role = RoleMenuConfiguration.ParseRole(response.User.Role);
+            if (!role.HasValue || response.ExpiresAtUtc <= DateTimeOffset.UtcNow)
             {
                 _logger.LogWarning("Authentication API returned an invalid role or expired token for a login attempt.");
                 ModelState.AddModelError(string.Empty, "The account could not be signed in. Please contact support.");
@@ -63,7 +63,7 @@ public sealed class AccountController : Controller
                 new(ClaimTypes.NameIdentifier, response.User.Id.ToString()),
                 new(ClaimTypes.Name, response.User.Name),
                 new(ClaimTypes.Email, response.User.Email),
-                new(ClaimTypes.Role, role.ToString()),
+                new(ClaimTypes.Role, role.Value.ToString()),
                 new("userCode", response.User.Code),
                 new("accountStatus", response.User.Status),
                 new(AuthSessionClaims.AccessToken, response.AccessToken)
@@ -93,7 +93,7 @@ public sealed class AccountController : Controller
                 return LocalRedirect(model.ReturnUrl);
             }
 
-            return Redirect(RoleMenuConfiguration.GetDashboardPath(role));
+            return Redirect(RoleMenuConfiguration.GetDashboardPath(role.Value));
         }
         catch (AuthApiException exception)
         {
@@ -232,15 +232,15 @@ public sealed class AccountController : Controller
     public async Task<IActionResult> Logout()
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        Response.Cookies.Delete(Services.DevContext.DevContext.CookieName);
         return Redirect("/login");
     }
 
     private IActionResult RedirectToRoleHome()
     {
         var roleValue = User.FindFirst(ClaimTypes.Role)?.Value;
-        return Enum.TryParse(roleValue, ignoreCase: true, out DevelopmentRole role) && Enum.IsDefined(role)
-            ? Redirect(RoleMenuConfiguration.GetDashboardPath(role))
+        var role = RoleMenuConfiguration.ParseRole(roleValue);
+        return role.HasValue
+            ? Redirect(RoleMenuConfiguration.GetDashboardPath(role.Value))
             : Redirect("/login");
     }
 

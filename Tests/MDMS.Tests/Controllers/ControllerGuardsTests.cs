@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using MDMS.API.Controllers;
-using MDMS.API.Security;
 using MDMS.API.Services;
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
@@ -9,7 +8,6 @@ using MDMS.Domain.Enums;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 namespace MDMS.Tests.Controllers;
 
@@ -19,7 +17,7 @@ public sealed class ControllerGuardsTests
     public async Task GetEnterpriseDashboard_WhenZoneAdmin_ReturnsForbidden()
     {
         var controller = new DashboardController(new StubDashboardReadService());
-        AttachPrincipal(controller, Guid.NewGuid(), UserRole.ZoneAdmin, Guid.NewGuid(), requireAuthForReads: true);
+        AttachPrincipal(controller, Guid.NewGuid(), UserRole.ZoneAdmin, Guid.NewGuid());
 
         var result = await controller.GetEnterpriseDashboard();
 
@@ -28,13 +26,13 @@ public sealed class ControllerGuardsTests
     }
 
     [Fact]
-    public async Task GetZones_WhenUnauthenticatedAndRequireAuthForReads_ReturnsUnauthorized()
+    public async Task GetZones_WhenUnauthenticated_ReturnsUnauthorized()
     {
         var controller = new ZonesController(
             new StubZoneReadService(),
             new StubZoneService(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ZonesController>.Instance);
-        AttachAnonymous(controller, requireAuthForReads: true);
+        AttachAnonymous(controller);
 
         var result = await controller.GetZones();
 
@@ -43,26 +41,12 @@ public sealed class ControllerGuardsTests
     }
 
     [Fact]
-    public async Task GetZones_WhenUnauthenticatedAndReadsOpen_AllowsPhase1Compat()
-    {
-        var controller = new ZonesController(
-            new StubZoneReadService(),
-            new StubZoneService(),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<ZonesController>.Instance);
-        AttachAnonymous(controller, requireAuthForReads: false);
-
-        var result = await controller.GetZones();
-
-        Assert.IsType<OkObjectResult>(result);
-    }
-
-    [Fact]
     public async Task GetZoneDashboard_WhenZoneAdminRequestsOtherZone_ReturnsForbidden()
     {
         var ownZoneId = Guid.NewGuid();
         var otherZoneId = Guid.NewGuid();
         var controller = new DashboardController(new StubDashboardReadService());
-        AttachPrincipal(controller, Guid.NewGuid(), UserRole.ZoneAdmin, ownZoneId, requireAuthForReads: true);
+        AttachPrincipal(controller, Guid.NewGuid(), UserRole.ZoneAdmin, ownZoneId);
 
         var result = await controller.GetZoneDashboard(otherZoneId);
 
@@ -79,7 +63,7 @@ public sealed class ControllerGuardsTests
             meterService,
             new StubMeterService(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<MetersController>.Instance);
-        AttachPrincipal(controller, Guid.NewGuid(), UserRole.ZoneAdmin, ownZoneId, requireAuthForReads: true);
+        AttachPrincipal(controller, Guid.NewGuid(), UserRole.ZoneAdmin, ownZoneId);
 
         var result = await controller.GetMeters(zoneId: null);
 
@@ -92,7 +76,7 @@ public sealed class ControllerGuardsTests
     {
         var accessor = new HttpContextAccessor();
         var controller = new AuditLogsController(new StubAuditLogReadService(), new HttpContextCurrentUser(accessor));
-        AttachPrincipal(controller, Guid.NewGuid(), UserRole.ZoneAdmin, Guid.NewGuid(), requireAuthForReads: true);
+        AttachPrincipal(controller, Guid.NewGuid(), UserRole.ZoneAdmin, Guid.NewGuid());
         accessor.HttpContext = controller.HttpContext;
 
         var result = await controller.GetAuditLogs();
@@ -105,8 +89,7 @@ public sealed class ControllerGuardsTests
         ControllerBase controller,
         Guid userId,
         UserRole role,
-        Guid? zoneId,
-        bool requireAuthForReads)
+        Guid? zoneId)
     {
         var claims = new List<Claim>
         {
@@ -119,21 +102,17 @@ public sealed class ControllerGuardsTests
         }
 
         var identity = new ClaimsIdentity(claims, "TestBearer");
-        SetHttpContext(controller, new ClaimsPrincipal(identity), requireAuthForReads);
+        SetHttpContext(controller, new ClaimsPrincipal(identity));
     }
 
-    private static void AttachAnonymous(ControllerBase controller, bool requireAuthForReads) =>
-        SetHttpContext(controller, new ClaimsPrincipal(new ClaimsIdentity()), requireAuthForReads);
+    private static void AttachAnonymous(ControllerBase controller) =>
+        SetHttpContext(controller, new ClaimsPrincipal(new ClaimsIdentity()));
 
-    private static void SetHttpContext(
-        ControllerBase controller,
-        ClaimsPrincipal user,
-        bool requireAuthForReads)
+    private static void SetHttpContext(ControllerBase controller, ClaimsPrincipal user)
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddControllers();
-        services.AddSingleton(Options.Create(new SecurityOptions { RequireAuthForReads = requireAuthForReads }));
         var provider = services.BuildServiceProvider();
 
         controller.ControllerContext = new ControllerContext

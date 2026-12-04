@@ -8,7 +8,6 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<MDMS.Web.Services.DevContext.IDevContext, MDMS.Web.Services.DevContext.DevContext>();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSingleton<ITicketStore, DistributedCacheTicketStore>();
 builder.Services.AddTransient<BearerTokenHandler>();

@@ -1,6 +1,6 @@
 namespace MDMS.Web.Configuration;
 
-public enum DevelopmentRole
+public enum AppRole
 {
     EndUser,
     ZoneAdmin,
@@ -11,17 +11,17 @@ public sealed record RoleMenuItem(string Label, string Controller, string Action
 
 public static class RoleMenuConfiguration
 {
-    private static readonly IReadOnlyDictionary<DevelopmentRole, IReadOnlyList<RoleMenuItem>> Menus =
-        new Dictionary<DevelopmentRole, IReadOnlyList<RoleMenuItem>>
+    private static readonly IReadOnlyDictionary<AppRole, IReadOnlyList<RoleMenuItem>> Menus =
+        new Dictionary<AppRole, IReadOnlyList<RoleMenuItem>>
         {
-            [DevelopmentRole.EndUser] =
+            [AppRole.EndUser] =
             [
                 new("Dashboard", "User", "Dashboard", "/user/dashboard"),
                 new("Bills & Payments", "User", "Bills", "/user/bills"),
                 new("Meter Data", "User", "MeterData", "/user/meter-data"),
                 new("Alerts", "User", "Alerts", "/user/alerts")
             ],
-            [DevelopmentRole.ZoneAdmin] =
+            [AppRole.ZoneAdmin] =
             [
                 new("Dashboard", "Zone", "Dashboard", "/zone/dashboard"),
                 new("Meter Management", "Zone", "Meters", "/zone/meters"),
@@ -30,7 +30,7 @@ public static class RoleMenuConfiguration
                 new("Alerts", "ZoneOperations", "Alerts", "/zone/alerts"),
                 new("Settings", "ZoneOperations", "Settings", "/zone/settings")
             ],
-            [DevelopmentRole.EnterpriseAdmin] =
+            [AppRole.EnterpriseAdmin] =
             [
                 new("Dashboard", "Enterprise", "Dashboard", "/enterprise/dashboard"),
                 new("Zone Management", "Enterprise", "Zones", "/enterprise/zones"),
@@ -43,15 +43,20 @@ public static class RoleMenuConfiguration
             ]
         };
 
-    public static IReadOnlyList<RoleMenuItem> GetItems(DevelopmentRole role) => Menus[role];
+    public static IReadOnlyList<RoleMenuItem> GetItems(AppRole role) => Menus[role];
 
-    public static string GetRoleName(DevelopmentRole role) => role switch
+    public static string GetRoleName(AppRole role) => role switch
     {
-        DevelopmentRole.EndUser => "End-user",
-        DevelopmentRole.ZoneAdmin => "Zone Admin",
-        DevelopmentRole.EnterpriseAdmin => "Enterprise Admin",
+        AppRole.EndUser => "End-user",
+        AppRole.ZoneAdmin => "Zone Admin",
+        AppRole.EnterpriseAdmin => "Enterprise Admin",
         _ => "End-user"
     };
 
-    public static string GetDashboardPath(DevelopmentRole role) => GetItems(role)[0].Path;
+    public static string GetDashboardPath(AppRole role) => GetItems(role)[0].Path;
+
+    public static AppRole? ParseRole(string? role) =>
+        Enum.TryParse(role, ignoreCase: true, out AppRole parsed) && Enum.IsDefined(parsed)
+            ? parsed
+            : null;
 }

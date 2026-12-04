@@ -1,13 +1,13 @@
 using System.Security.Claims;
-using MDMS.API.Security;
 using MDMS.Application.Common.Models;
 using MDMS.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 
 namespace MDMS.API.Controllers;
 
 [ApiController]
+[Authorize]
 public abstract class ApiControllerBase : ControllerBase
 {
     protected bool IsAuthenticated => User.Identity?.IsAuthenticated == true;
@@ -56,10 +56,7 @@ public abstract class ApiControllerBase : ControllerBase
             return null;
         }
 
-        var security = HttpContext.RequestServices.GetService<IOptions<SecurityOptions>>()?.Value;
-        return security is null || security.RequireAuthForReads
-            ? UnauthorizedProblem()
-            : null;
+        return UnauthorizedProblem();
     }
 
     protected IActionResult? RequireRole(params UserRole[] allowedRoles)
@@ -68,11 +65,6 @@ public abstract class ApiControllerBase : ControllerBase
         if (authError is not null)
         {
             return authError;
-        }
-
-        if (!IsAuthenticated)
-        {
-            return null;
         }
 
         if (!CurrentUserRole.HasValue || !allowedRoles.Contains(CurrentUserRole.Value))
@@ -91,11 +83,6 @@ public abstract class ApiControllerBase : ControllerBase
         if (authError is not null)
         {
             return authError;
-        }
-
-        if (!IsAuthenticated)
-        {
-            return null;
         }
 
         if (CurrentUserRole == UserRole.EnterpriseAdmin)

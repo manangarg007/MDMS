@@ -1,5 +1,5 @@
+using System.Security.Claims;
 using MDMS.Web.Configuration;
-using MDMS.Web.Services.DevContext;
 using MDMS.Web.ViewModels.Shared;
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,18 +7,12 @@ namespace MDMS.Web.ViewComponents;
 
 public sealed class SidebarMenuViewComponent : ViewComponent
 {
-    private readonly IDevContext _devContext;
-
-    public SidebarMenuViewComponent(IDevContext devContext)
-    {
-        _devContext = devContext;
-    }
-
     public IViewComponentResult Invoke()
     {
         var controller = Convert.ToString(ViewContext.RouteData.Values["controller"]);
         var action = NormalizeMenuAction(controller, Convert.ToString(ViewContext.RouteData.Values["action"]));
-        var role = _devContext.CurrentRole;
+        var role = RoleMenuConfiguration.ParseRole(HttpContext.User.FindFirst(ClaimTypes.Role)?.Value)
+            ?? AppRole.EndUser;
         var items = RoleMenuConfiguration.GetItems(role)
             .Select(item => new SidebarMenuItemViewModel(
                 item.Label,

@@ -16,8 +16,9 @@ public class HomeController : Controller
         }
 
         var roleValue = User.FindFirst(ClaimTypes.Role)?.Value;
-        return Enum.TryParse(roleValue, ignoreCase: true, out DevelopmentRole role) && Enum.IsDefined(role)
-            ? Redirect(RoleMenuConfiguration.GetDashboardPath(role))
+        var role = RoleMenuConfiguration.ParseRole(roleValue);
+        return role.HasValue
+            ? Redirect(RoleMenuConfiguration.GetDashboardPath(role.Value))
             : Redirect("/login");
     }
 

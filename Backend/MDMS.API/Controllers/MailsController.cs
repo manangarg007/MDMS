@@ -4,7 +4,6 @@ using MDMS.Application.DTOs;
 using MDMS.Infrastructure.Email;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 
 namespace MDMS.API.Controllers;
 
@@ -13,22 +12,16 @@ public sealed class MailsController : ApiControllerBase
 {
     private readonly IEmailService _emailService;
     private readonly IHostEnvironment _environment;
-    private readonly EmailOptions _emailOptions;
 
     public MailsController(
         IEmailService emailService,
-        IHostEnvironment environment,
-        IOptions<EmailOptions> emailOptions)
+        IHostEnvironment environment)
     {
         _emailService = emailService;
         _environment = environment;
-        _emailOptions = emailOptions.Value;
     }
 
-    private bool IsMailboxEnabled =>
-        _environment.IsDevelopment() ||
-        string.Equals(_emailOptions.Mode, "Mailbox", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(_emailOptions.Mode, "Both", StringComparison.OrdinalIgnoreCase);
+    private bool IsMailboxEnabled => _environment.IsDevelopment();
 
     [AllowAnonymous]
     [HttpGet]
