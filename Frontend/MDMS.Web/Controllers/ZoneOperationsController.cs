@@ -5,10 +5,12 @@ using MDMS.Web.Services.DevContext;
 using MDMS.Web.ViewModels.Shared;
 using MDMS.Web.ViewModels.Zone;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MDMS.Web.Controllers;
 
 [Route("zone")]
+[Authorize(Roles = "ZoneAdmin")]
 public sealed class ZoneOperationsController : Controller
 {
     private const int DefaultPageSize = 10;

@@ -3,9 +3,11 @@ using MDMS.Web.Services.DevContext;
 using MDMS.Web.ViewModels.EndUser;
 using MDMS.Web.ViewModels.Shared;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MDMS.Web.Controllers;
 
+[Authorize]
 public sealed class ProfileController : Controller
 {
     private readonly IUserProfileApiClient _userProfileApiClient;

@@ -1,5 +1,4 @@
 @model LoginViewModel
-@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
 @{
     ViewData["Title"] = "Log in";
 }
@@ -17,6 +16,7 @@
     }
 
     <form asp-controller="Account" asp-action="Login" method="post" novalidate>
+        <input asp-for="ReturnUrl" type="hidden" />
         <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
         <div class="account-field">
             <label asp-for="Email" class="form-label">Email address <span class="required-indicator" aria-hidden="true">*</span></label>
@@ -40,20 +40,6 @@
         <button class="btn btn-primary w-100" type="submit">Log in</button>
     </form>
 
-    <p class="phase-notice">Authentication arrives in Phase 2. This screen does not sign you in.</p>
-
-    @if (HostEnvironment.IsDevelopment())
-    {
-        <section class="dev-role-links" aria-labelledby="devRoleHeading">
-            <h2 id="devRoleHeading">Development only</h2>
-            <p>Open a role dashboard without signing in:</p>
-            <div class="dev-role-link-list">
-                <a href="/dev/login-role/EndUser">End-user</a>
-                <a href="/dev/login-role/ZoneAdmin">Zone Admin</a>
-                <a href="/dev/login-role/EnterpriseAdmin">Enterprise Admin</a>
-            </div>
-        </section>
-    }
 </section>
 
 @section Scripts {

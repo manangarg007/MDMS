@@ -16,6 +16,8 @@ public sealed class LoginViewModel
 
     [Display(Name = "Remember me")]
     public bool RememberMe { get; set; }
+
+    public string? ReturnUrl { get; set; }
 }
 
 public sealed class ForgotPasswordViewModel
@@ -29,6 +31,9 @@ public sealed class ForgotPasswordViewModel
 public sealed class ResetPasswordViewModel
 {
     public string Token { get; set; } = string.Empty;
+
+    public bool TokenIsValid { get; set; } = true;
+    public string? TokenErrorMessage { get; set; }
 
     [Required(ErrorMessage = "Enter a new password.")]
     [StringLength(100, MinimumLength = 8, ErrorMessage = "Use at least 8 characters.")]

@@ -55,8 +55,8 @@
 
             <div class="dropdown profile-dropdown">
                 <button class="profile-button dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    <span class="profile-avatar" aria-hidden="true">@RoleMenuConfiguration.GetRoleName(DevContext.CurrentRole)[0]</span>
-                    <span class="profile-button-text">Account</span>
+                    <span class="profile-avatar" aria-hidden="true">@(User.Identity?.Name?.FirstOrDefault().ToString() ?? "M")</span>
+                    <span class="profile-button-text">@(User.Identity?.Name ?? RoleMenuConfiguration.GetRoleName(DevContext.CurrentRole))</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><a class="dropdown-item" href="/profile">Profile &amp; Settings</a></li>
@@ -77,19 +77,6 @@
         <aside class="app-sidebar" id="appSidebar" aria-label="Main navigation">
             <div class="sidebar-role-label">@RoleMenuConfiguration.GetRoleName(DevContext.CurrentRole)</div>
             @await Component.InvokeAsync("SidebarMenu")
-            <environment include="Development">
-                <div class="sidebar-dev-switch">
-                    <label for="developmentRole" class="dev-switch-label">Development only, not security</label>
-                    <form action="/dev/role" method="post" class="dev-switch-form">
-                        @Html.AntiForgeryToken()
-                        <select id="developmentRole" name="role" class="form-select form-select-sm" aria-label="Development role">
-                            <option value="EndUser" selected="@(DevContext.CurrentRole == DevelopmentRole.EndUser)">End-user</option>
-                            <option value="ZoneAdmin" selected="@(DevContext.CurrentRole == DevelopmentRole.ZoneAdmin)">Zone Admin</option>
-                            <option value="EnterpriseAdmin" selected="@(DevContext.CurrentRole == DevelopmentRole.EnterpriseAdmin)">Enterprise Admin</option>
-                        </select>
-                    </form>
-                </div>
-            </environment>
             <div class="sidebar-footer">MDMS <span>v1.0</span></div>
         </aside>
 

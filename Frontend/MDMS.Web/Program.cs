@@ -1,11 +1,46 @@
 using System.Net.Http.Headers;
+using MDMS.Web.Services.Authentication;
 using MDMS.Web.Services.ApiClient;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<MDMS.Web.Services.DevContext.IDevContext, MDMS.Web.Services.DevContext.DevContext>();
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSingleton<ITicketStore, DistributedCacheTicketStore>();
+builder.Services.AddTransient<BearerTokenHandler>();
+
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "mdms.web.auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.LoginPath = "/login";
+        options.AccessDeniedPath = "/access-denied";
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
+        options.SlidingExpiration = false;
+        options.Events.OnRedirectToLogin = context =>
+        {
+            var returnUrl = context.Request.PathBase + context.Request.Path + context.Request.QueryString;
+            context.Response.Redirect($"/login?returnUrl={Uri.EscapeDataString(returnUrl)}");
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.Redirect("/access-denied");
+            return Task.CompletedTask;
+        };
+    });
+builder.Services
+    .AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme)
+    .Configure<ITicketStore>((options, ticketStore) => options.SessionStore = ticketStore);
+builder.Services.AddAuthorization();
 
 var apiBaseUrl = builder.Configuration["ApiSettings:BaseUrl"];
 if (string.IsNullOrWhiteSpace(apiBaseUrl) ||
@@ -23,17 +58,30 @@ void ConfigureMdmsApiClient(HttpClient client)
     client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 }
 
-builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>("MDMS.API", ConfigureMdmsApiClient);
-builder.Services.AddHttpClient<IDashboardApiClient, DashboardApiClient>(ConfigureMdmsApiClient);
-builder.Services.AddHttpClient<IBillsApiClient, BillsApiClient>(ConfigureMdmsApiClient);
-builder.Services.AddHttpClient<IMeterDataApiClient, MeterDataApiClient>(ConfigureMdmsApiClient);
-builder.Services.AddHttpClient<INotificationsApiClient, NotificationsApiClient>(ConfigureMdmsApiClient);
-builder.Services.AddHttpClient<IUserProfileApiClient, UserProfileApiClient>(ConfigureMdmsApiClient);
-builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>(ConfigureMdmsApiClient);
-builder.Services.AddHttpClient<ICustomersApiClient, CustomersApiClient>(ConfigureMdmsApiClient);
-builder.Services.AddHttpClient<IMetersApiClient, MetersApiClient>(ConfigureMdmsApiClient);
-builder.Services.AddHttpClient<IZoneOperationsApiClient, ZoneOperationsApiClient>(ConfigureMdmsApiClient);
-builder.Services.AddHttpClient<IEnterpriseOperationsApiClient, EnterpriseOperationsApiClient>(ConfigureMdmsApiClient);
+builder.Services.AddHttpClient<IAuthApiClient, AuthApiClient>(ConfigureMdmsApiClient);
+
+builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>("MDMS.API", ConfigureMdmsApiClient)
+    .AddHttpMessageHandler<BearerTokenHandler>();
+builder.Services.AddHttpClient<IDashboardApiClient, DashboardApiClient>(ConfigureMdmsApiClient)
+    .AddHttpMessageHandler<BearerTokenHandler>();
+builder.Services.AddHttpClient<IBillsApiClient, BillsApiClient>(ConfigureMdmsApiClient)
+    .AddHttpMessageHandler<BearerTokenHandler>();
+builder.Services.AddHttpClient<IMeterDataApiClient, MeterDataApiClient>(ConfigureMdmsApiClient)
+    .AddHttpMessageHandler<BearerTokenHandler>();
+builder.Services.AddHttpClient<INotificationsApiClient, NotificationsApiClient>(ConfigureMdmsApiClient)
+    .AddHttpMessageHandler<BearerTokenHandler>();
+builder.Services.AddHttpClient<IUserProfileApiClient, UserProfileApiClient>(ConfigureMdmsApiClient)
+    .AddHttpMessageHandler<BearerTokenHandler>();
+builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>(ConfigureMdmsApiClient)
+    .AddHttpMessageHandler<BearerTokenHandler>();
+builder.Services.AddHttpClient<ICustomersApiClient, CustomersApiClient>(ConfigureMdmsApiClient)
+    .AddHttpMessageHandler<BearerTokenHandler>();
+builder.Services.AddHttpClient<IMetersApiClient, MetersApiClient>(ConfigureMdmsApiClient)
+    .AddHttpMessageHandler<BearerTokenHandler>();
+builder.Services.AddHttpClient<IZoneOperationsApiClient, ZoneOperationsApiClient>(ConfigureMdmsApiClient)
+    .AddHttpMessageHandler<BearerTokenHandler>();
+builder.Services.AddHttpClient<IEnterpriseOperationsApiClient, EnterpriseOperationsApiClient>(ConfigureMdmsApiClient)
+    .AddHttpMessageHandler<BearerTokenHandler>();
 
 var app = builder.Build();
 
@@ -48,6 +96,7 @@ app.UseHttpsRedirection();
 app.UseStatusCodePagesWithReExecute("/utility/not-found");
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
