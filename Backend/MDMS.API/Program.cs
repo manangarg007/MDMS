@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
@@ -11,9 +10,7 @@ using MDMS.Domain.Enums;
 using MDMS.Infrastructure;
 using MDMS.Infrastructure.Persistence.Seed;
 using MDMS.Infrastructure.Security;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -41,7 +38,8 @@ else
 
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "MDMS.API";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "MDMS.Client";
-var jwtExpiryMinutes = int.TryParse(builder.Configuration["Jwt:ExpiryMinutes"], out var exp) ? exp : 480;
+var jwtExpiryMinutes = int.TryParse(builder.Configuration["Jwt:ExpiryMinutes"], out var exp)
+    ? exp : JwtOptions.DefaultExpiryMinutes;
 
 builder.Services.AddSingleton(Options.Create(new JwtOptions
 {
@@ -51,24 +49,7 @@ builder.Services.AddSingleton(Options.Create(new JwtOptions
     ExpiryMinutes = jwtExpiryMinutes
 }));
 
-builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = jwtIssuer,
-            ValidateAudience = true,
-            ValidAudience = jwtAudience,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(effectiveJwtKey)),
-            RoleClaimType = ClaimTypes.Role,
-            NameClaimType = ClaimTypes.NameIdentifier,
-            ClockSkew = TimeSpan.FromSeconds(30)
-        };
-    });
+builder.Services.AddAccountJwtAuthentication(effectiveJwtKey, jwtIssuer, jwtAudience);
 
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("EnterpriseOnly", policy => policy.RequireRole(nameof(UserRole.EnterpriseAdmin)))
@@ -140,6 +121,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors("FrontendPolicy");
 app.UseAuthentication();
+app.UseRejectedBearerHandling();
 app.UseAuthorization();
 app.MapControllers();
 

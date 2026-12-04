@@ -1,7 +1,9 @@
 using MDMS.Application.Common.Interfaces;
+using MDMS.Domain.Entities;
 using MDMS.Infrastructure.Email;
 using MDMS.Infrastructure.Persistence;
 using MDMS.Infrastructure.Security;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,7 +38,7 @@ public static class DependencyInjection
             SecretKey = jwtSection[nameof(JwtOptions.SecretKey)] ?? string.Empty,
             Issuer = jwtSection[nameof(JwtOptions.Issuer)] ?? "MDMS.API",
             Audience = jwtSection[nameof(JwtOptions.Audience)] ?? "MDMS.Client",
-            ExpiryMinutes = int.TryParse(jwtSection[nameof(JwtOptions.ExpiryMinutes)], out var exp) ? exp : 480
+            ExpiryMinutes = int.TryParse(jwtSection[nameof(JwtOptions.ExpiryMinutes)], out var exp) ? exp : JwtOptions.DefaultExpiryMinutes
         };
         services.AddSingleton(Options.Create(jwtOptions));
 
@@ -55,7 +57,14 @@ public static class DependencyInjection
         };
         services.AddSingleton(Options.Create(emailOptions));
 
-        services.AddSingleton<IPasswordHasher, PasswordHasherService>();
+        services.AddIdentityCore<User>()
+            .AddRoles<MdmsIdentityRole>()
+            .AddUserStore<IdentityUserStore>()
+            .AddRoleStore<IdentityRoleStore>();
+        services.AddScoped<IdentityUserStore>(sp =>
+            (IdentityUserStore)sp.GetRequiredService<IUserStore<User>>());
+        services.AddScoped<IPasswordHasher<User>, LegacyIdentityPasswordHasher>();
+        services.AddScoped<IPasswordHasher, PasswordHasherService>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IEmailService, EmailService>();
 

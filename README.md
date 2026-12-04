@@ -26,6 +26,14 @@ createdb -U postgres mdms_db
 
 In Development, API startup applies pending EF Core migrations and seeds the database. The seeder is idempotent, so it fills missing Phase 1 data on subsequent starts.
 
+To apply pending migrations explicitly to an existing database, use the connection string above and run this from the repository root:
+
+```powershell
+dotnet ef database update --project Backend/MDMS.Infrastructure --startup-project Backend/MDMS.API
+```
+
+The `IntegrateAspNetCoreIdentity` migration adds the Identity role catalogue and links it to existing user profiles. Existing password hashes stay in `Users.PasswordHash`. A successful login with a legacy PBKDF2 hash upgrades that hash in place. The development seeder creates missing password hashes and preserves existing ones.
+
 To add a migration after changing the EF model, install/use the EF tool and run this from the repository root:
 
 ```powershell

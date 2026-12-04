@@ -12,7 +12,7 @@
     "SecretKey": "SET_VIA_ENV_OR_USER_SECRETS_MIN_32_CHARS",
     "Issuer": "MDMS.API",
     "Audience": "MDMS.Client",
-    "ExpiryMinutes": 480
+    "ExpiryMinutes": 60
   },
   "Email": {
     "Mode": "Mailbox",
