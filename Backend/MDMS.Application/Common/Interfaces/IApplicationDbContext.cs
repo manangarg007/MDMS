@@ -24,4 +24,9 @@ public interface IApplicationDbContext
     void RemoveEntity<TEntity>(TEntity entity) where TEntity : class;
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    Task ExecuteInTransactionAsync(
+        Func<CancellationToken, Task> action,
+        CancellationToken cancellationToken = default) =>
+        action(cancellationToken);
 }

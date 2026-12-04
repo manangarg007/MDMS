@@ -71,3 +71,10 @@ public sealed record UpdateUserRequest(
     Guid? ZoneId);
 
 public sealed record SetUserStatusRequest(UserStatus Status);
+
+public sealed record CreateUserWithCredentialsRequest(
+    string Name,
+    string Email,
+    string? Phone,
+    UserRole Role,
+    Guid? ZoneId);

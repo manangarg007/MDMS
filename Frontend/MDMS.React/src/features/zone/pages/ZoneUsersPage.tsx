@@ -305,7 +305,7 @@ export default function ZoneUsersPage() {
     <section className="space-y-6">
       <PageHeader
         title="Zone User Management"
-        subtitle={`Manage customers assigned to zone ${zoneId}.`}
+        subtitle={`Manage customers assigned to zone ${user?.zoneName ?? zoneId}.`}
         actions={
           <button
             type="button"
@@ -476,7 +476,7 @@ export default function ZoneUsersPage() {
           if (!isCreating) setIsAddOpen(false);
         }}
         title="Add Customer"
-        description={`Create a new customer in zone ${zoneId} and send their login credentials email.`}
+        description={`Create a new customer in zone ${user?.zoneName ?? zoneId} and send their login credentials email.`}
         size="md"
         footer={(
           <>

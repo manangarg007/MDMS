@@ -380,7 +380,7 @@ export default function ZoneMetersPage() {
     <section className="space-y-6">
       <PageHeader
         title="Zone Meter Management"
-        subtitle={`Manage meters assigned to ${zoneId}.`}
+        subtitle={`Manage meters assigned to ${sessionUser?.zoneName ?? zoneId}.`}
         actions={(
           <button
             type="button"

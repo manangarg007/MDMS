@@ -18,12 +18,18 @@ public sealed class ZoneAndUserServiceTests
     {
         var db = new InMemoryZoneUserDbContext([], [], []);
         var emailService = new CapturingEmailService();
+        var currentUser = new TestCurrentUser(true, Guid.NewGuid(), "Enterprise", UserRole.EnterpriseAdmin, null);
+        var userService = new UserService(
+            db,
+            new InMemoryExecutor(),
+            currentUser,
+            new PasswordHasherService(),
+            emailService);
         var zoneService = new ZoneService(
             db,
             new InMemoryExecutor(),
-            new TestCurrentUser(true, Guid.NewGuid(), "Enterprise", UserRole.EnterpriseAdmin, null),
-            new PasswordHasherService(),
-            emailService);
+            currentUser,
+            userService);
 
         var created = await zoneService.CreateZoneAsync(new CreateZoneRequest(
             "Mangalore",
@@ -60,12 +66,18 @@ public sealed class ZoneAndUserServiceTests
                 new Meter(Guid.NewGuid()) { ZoneId = zoneId, Status = MeterStatus.Active },
                 new Meter(Guid.NewGuid()) { ZoneId = zoneId, Status = MeterStatus.Deactivated }
             ]);
+        var currentUser = new TestCurrentUser(true, Guid.NewGuid(), "Enterprise", UserRole.EnterpriseAdmin, null);
+        var userService = new UserService(
+            db,
+            new InMemoryExecutor(),
+            currentUser,
+            new PasswordHasherService(),
+            new CapturingEmailService());
         var zoneService = new ZoneService(
             db,
             new InMemoryExecutor(),
-            new TestCurrentUser(true, Guid.NewGuid(), "Enterprise", UserRole.EnterpriseAdmin, null),
-            new PasswordHasherService(),
-            new CapturingEmailService());
+            currentUser,
+            userService);
 
         var impact = await zoneService.GetDeactivationImpactAsync(zoneId);
 
@@ -91,7 +103,9 @@ public sealed class ZoneAndUserServiceTests
         var userService = new UserService(
             db,
             new InMemoryExecutor(),
-            new TestCurrentUser(true, selfId, "Enterprise", UserRole.EnterpriseAdmin, null));
+            new TestCurrentUser(true, selfId, "Enterprise", UserRole.EnterpriseAdmin, null),
+            new PasswordHasherService(),
+            new CapturingEmailService());
 
         await Assert.ThrowsAsync<DomainValidationException>(() =>
             userService.SetUserStatusAsync(selfId, new SetUserStatusRequest(UserStatus.Deactivated)));
