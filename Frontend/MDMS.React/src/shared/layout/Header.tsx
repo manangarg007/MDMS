@@ -312,7 +312,6 @@ export function Header({
                 {t('navigation.profileAndSettings')}
               </Link>
               <div className="my-1 border-t border-[var(--border-subtle)]" />
-              <div className="my-1 border-t border-[var(--border-subtle)]" />
               <button
                 type="button"
                 role="menuitem"
