@@ -28,8 +28,8 @@ export function Header({
   onOpenMobileMenu,
 }: HeaderProps) {
   const { user, logout } = useAuth();
-  const { t, i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? 'en';
+  const { t } = useTranslation();
+  const { language, setLanguage, isSaving } = useUserPreferences();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -263,7 +263,6 @@ export function Header({
             const selected = languages.find(({ code }) => code === event.target.value);
             if (selected) setLanguage(selected.code);
           }}
-          onChange={(event) => void i18n.changeLanguage(event.target.value)}
           className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-sm)] outline-none transition hover:bg-[var(--bg-subtle)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           title={t('navigation.language')}
         >
@@ -312,7 +311,6 @@ export function Header({
               >
                 {t('navigation.profileAndSettings')}
               </Link>
-              <div className="my-1 border-t border-[var(--border-subtle)]" />
               <div className="my-1 border-t border-[var(--border-subtle)]" />
               <button
                 type="button"
