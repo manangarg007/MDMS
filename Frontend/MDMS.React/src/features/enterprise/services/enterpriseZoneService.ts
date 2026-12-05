@@ -2,14 +2,14 @@ import { getConsumptionReport } from '../../../services/api/reportsApi';
 import { getZones, getZoneById } from '../../../services/api/zonesApi';
 import { getAllUsers, mapZoneDto } from '../../../services/listQuery';
 import { getConsumptionPeriod } from '../../../shared/utils/reporting';
-import type { JsonServerPage } from '../../../services/tableQuery';
+import type { ApiPage } from '../../../services/apiTableQuery';
 import type { TimeRange, Zone } from '../../../shared/types';
 import type { EnterpriseZoneDetails, EnterpriseZonesQuery } from '../types';
 
 export async function getEnterpriseZonesPage(
   query: EnterpriseZonesQuery = {},
   signal?: AbortSignal,
-): Promise<JsonServerPage<Zone>> {
+): Promise<ApiPage<Zone>> {
   const result = await getZones({
     page: query.page,
     pageSize: query.limit,

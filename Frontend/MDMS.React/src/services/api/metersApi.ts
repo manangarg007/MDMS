@@ -1,5 +1,5 @@
 import { getJson, getJsonOrNull, patchJson, postJson, putJson } from "../http";
-import { buildBackendTableParams, type JsonServerTableQuery } from "../tableQuery";
+import { buildBackendTableParams, type ApiTableQuery } from "../apiTableQuery";
 import type {
   CsvImportResult,
   CsvImportValidationResult,
@@ -23,7 +23,7 @@ export function getMeters(
 }
 
 export function exportMeters(
-  query: JsonServerTableQuery,
+  query: ApiTableQuery,
   zoneId: string,
   signal?: AbortSignal,
 ): Promise<readonly MeterDto[]> {

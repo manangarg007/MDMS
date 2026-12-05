@@ -259,7 +259,7 @@ export default function ZoneDashboardPage() {
         const message =
           err instanceof Error
             ? err.message
-            : 'Unable to load zone dashboard metrics. Check that JSON Server is running.';
+            : 'Unable to load zone dashboard metrics.';
         setOverviewError(message);
       } finally {
         if (!cancelled) {

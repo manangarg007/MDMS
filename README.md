@@ -1,6 +1,6 @@
 # Meter Data Management System (MDMS)
 
-MDMS is a Phase 1 read-only meter data application. Its active UI is the ASP.NET Core MVC/Razor application in `Frontend/MDMS.Web`; it calls the typed REST API in `Backend/MDMS.API`, which reads seeded PostgreSQL data through EF Core.
+MDMS is a meter data application with a React SPA in `Frontend/MDMS.React` and an ASP.NET Core MVC/Razor frontend in `Frontend/MDMS.Web`. Both frontends use the REST API in `Backend/MDMS.API`, which reads PostgreSQL data through EF Core.
 
 ## Prerequisites
 
@@ -8,7 +8,7 @@ MDMS is a Phase 1 read-only meter data application. Its active UI is the ASP.NET
 - PostgreSQL 14 or later and a local database (the examples below use `mdms_db`)
 - Git
 
-`Frontend/MDMS.React` is an earlier prototype. Use `Frontend/MDMS.Web` for the Razor UI walkthrough and development workflow below.
+`Frontend/MDMS.React` is the React single-page application. It uses the .NET API for application data, including development mailbox previews.
 
 ## Database, migrations, and seed data
 
@@ -41,6 +41,17 @@ dotnet ef migrations add <MigrationName> --project Backend/MDMS.Infrastructure -
 ```
 
 Do not commit real passwords, connection strings, API keys, or local configuration overrides. The checked-in appsettings templates contain placeholders only; use environment variables for local secrets.
+
+## Run the React application
+
+Start the API as described below, then open a second terminal in `Frontend/MDMS.React`:
+
+```powershell
+npm ci
+npm run dev
+```
+
+Vite serves the app at `http://localhost:5173`. The React app calls the API at `http://localhost:5000` by default. Set `VITE_BACKEND_API_BASE_URL` in a local `.env` file to use a different API URL. Optional map configuration uses `VITE_GOOGLE_MAPS_API_KEY`; the API-backed development mailbox is available at `/dev/mailbox`.
 
 ## Run the application
 
@@ -84,7 +95,7 @@ Backend/
   MDMS.API/             HTTP controllers, Swagger, and API startup
 Frontend/
   MDMS.Web/             ASP.NET Core MVC/Razor pages, API clients, and shared UI
-  MDMS.React/           Earlier frontend prototype
+  MDMS.React/           React SPA backed by the .NET API
 Tests/MDMS.Tests/       Automated tests
 ```
 

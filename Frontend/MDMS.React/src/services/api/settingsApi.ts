@@ -1,4 +1,4 @@
-﻿import { getJson, putJson } from '../http';
+import { getJson, putJson } from '../http';
 import type { EnterpriseSettings, ZoneSettings } from '../../shared/types';
 
 interface NotificationPreferenceDto {

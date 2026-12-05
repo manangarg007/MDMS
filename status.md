@@ -102,7 +102,7 @@ MDMS (Meter Data Management System) is a Phase 1 read-only meter data applicatio
 - **EnterpriseSettings**: DataRetentionDays=365, AutoLogoutMinutes=30, AuditLogRetentionDays=730, Timezone=Asia/Kolkata, DefaultLanguage=en-IN, Currency=INR
 - **ZoneSettings** per zone: High/Low consumption thresholds, voltage limits, tamper alerts, inactive meter duration
 - **UserNotificationPreferences** per user: Email/SMS toggles
-- **Deterministic seeding**: Fixed faker seed, SHA256-based deterministic GUIDs, identical data on re-runs
+- **Deterministic seeding**: Deterministic API seed data with stable GUIDs
 - **Anchor dates**: Month starts from 2026-12-01, UTC anchor at 2026-12-02 10:00:00Z
 
 ### Application Services Patterns
@@ -162,5 +162,4 @@ MDMS (Meter Data Management System) is a Phase 1 read-only meter data applicatio
 - Check all 15 use case services in `MDMS.Application/UseCases/`
 - Review seed data generation script patterns (deterministic GUIDs, fixed anchor dates)
 - Validate frontend page implementation against plan
-- Understand API pagination (`_page` / `_per_page` vs wrapper differences per JSON Server version)
 - Review application service patterns: validation exceptions, transaction scoping, role-based authorization

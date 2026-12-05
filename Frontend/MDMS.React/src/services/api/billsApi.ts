@@ -1,5 +1,5 @@
 import { getJson } from '../http';
-import type { JsonServerTableQuery } from '../tableQuery';
+import type { ApiTableQuery } from '../apiTableQuery';
 import type { Bill, BillStatus } from '../../shared/types';
 import type { BillListQuery, BillListSort, PagedResultDto } from './contracts';
 
@@ -16,7 +16,7 @@ const SORT_FIELDS: readonly BillListSort[] = [
   'code', 'billingMonth', 'units', 'amount', 'generatedDate', 'dueDate', 'status', 'userName',
 ];
 
-export async function loadBillsPage(query: JsonServerTableQuery, signal?: AbortSignal) {
+export async function loadBillsPage(query: ApiTableQuery, signal?: AbortSignal) {
   const { status, fromDate, toDate } = query.filters ?? {};
   const params: BillListQuery = {
     page: query.page,
