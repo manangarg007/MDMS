@@ -161,6 +161,59 @@ public sealed class AccountController : Controller
     [AllowAnonymous]
     public IActionResult CheckEmail() => View("~/Views/Account/CheckEmail.cshtml");
 
+    [HttpGet("/setup-password")]
+    [AllowAnonymous]
+    public IActionResult SetupPassword() =>
+        View("~/Views/Account/SetupPassword.cshtml", new ResetPasswordViewModel());
+
+    [HttpPost("/setup-password")]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetupPassword(
+        ResetPasswordViewModel model,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(model.Token))
+        {
+            model.TokenIsValid = false;
+            model.TokenErrorMessage = "This setup link is invalid. Request a new link.";
+            return View("~/Views/Account/SetupPassword.cshtml", model);
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View("~/Views/Account/SetupPassword.cshtml", model);
+        }
+
+        try
+        {
+            await _authApiClient.SetupPasswordAsync(model.Token, model.NewPassword, cancellationToken);
+            return RedirectToAction(nameof(PasswordUpdated), new { setup = true });
+        }
+        catch (AuthApiException exception)
+        {
+            if (exception.StatusCode == StatusCodes.Status400BadRequest &&
+                exception.Message.StartsWith("This setup link is invalid, expired, or already used.", StringComparison.Ordinal))
+            {
+                model.TokenIsValid = false;
+                model.TokenErrorMessage = exception.Message;
+            }
+            else
+            {
+                AddFieldErrors(exception.FieldErrors);
+                ModelState.AddModelError(string.Empty, exception.Message);
+            }
+
+            return View("~/Views/Account/SetupPassword.cshtml", model);
+        }
+        catch (HttpRequestException exception)
+        {
+            _logger.LogWarning("Authentication API could not be reached while setting up an account ({ExceptionType}).", exception.GetType().Name);
+            ModelState.AddModelError(string.Empty, "The account setup service is unavailable. Please try again.");
+            return View("~/Views/Account/SetupPassword.cshtml", model);
+        }
+    }
+
     [HttpGet("/reset-password/{token}")]
     [AllowAnonymous]
     public async Task<IActionResult> ResetPassword(string token, CancellationToken cancellationToken)
@@ -225,7 +278,11 @@ public sealed class AccountController : Controller
 
     [HttpGet("/password-updated")]
     [AllowAnonymous]
-    public IActionResult PasswordUpdated() => View("~/Views/Account/PasswordUpdated.cshtml");
+    public IActionResult PasswordUpdated([FromQuery] bool setup = false)
+    {
+        ViewData["IsAccountSetup"] = setup;
+        return View("~/Views/Account/PasswordUpdated.cshtml");
+    }
 
     [HttpPost("/logout")]
     [ValidateAntiForgeryToken]

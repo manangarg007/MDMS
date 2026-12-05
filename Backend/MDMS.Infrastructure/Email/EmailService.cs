@@ -6,6 +6,7 @@ using MDMS.Application.DTOs;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Http;
 using DomainMailMessage = MDMS.Domain.Entities.MailMessage;
 using NetMailAddress = System.Net.Mail.MailAddress;
 using NetMailMessage = System.Net.Mail.MailMessage;
@@ -19,19 +20,22 @@ public sealed class EmailService : IEmailService
     private readonly EmailOptions _options;
     private readonly ILogger<EmailService> _logger;
     private readonly IHostEnvironment _environment;
+    private readonly IHttpContextAccessor? _httpContextAccessor;
 
     public EmailService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
         IOptions<EmailOptions> options,
         ILogger<EmailService> logger,
-        IHostEnvironment environment)
+        IHostEnvironment environment,
+        IHttpContextAccessor? httpContextAccessor = null)
     {
         _db = db;
         _executor = executor;
         _options = options.Value;
         _logger = logger;
         _environment = environment;
+        _httpContextAccessor = httpContextAccessor;
     }
 
     public string BuildPasswordResetUrl(string rawToken)
@@ -46,7 +50,7 @@ public sealed class EmailService : IEmailService
         string setupToken,
         CancellationToken cancellationToken = default)
     {
-        var baseUrl = (_options.AppBaseUrl ?? "http://localhost:5173").TrimEnd('/');
+        var baseUrl = GetAccountSetupBaseUrl();
         var setupUrl = $"{baseUrl}/setup-password#{setupToken}";
         const string subject = "Welcome to MDMS - Set up your account";
         var body =
@@ -55,6 +59,22 @@ public sealed class EmailService : IEmailService
             $"Open this single-use link within 24 hours to set your password:\n{setupUrl}";
 
         return DispatchAsync(toEmail, subject, body, "account-setup", cancellationToken);
+    }
+
+    private string GetAccountSetupBaseUrl()
+    {
+        var frontend = _httpContextAccessor?.HttpContext?.Request.Headers["X-MDMS-Frontend"].ToString();
+        if (string.Equals(frontend, "Razor", StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(_options.RazorAppBaseUrl))
+            {
+                throw new InvalidOperationException("Email:RazorAppBaseUrl must be configured for Razor onboarding.");
+            }
+
+            return _options.RazorAppBaseUrl.TrimEnd('/');
+        }
+
+        return (_options.AppBaseUrl ?? "http://localhost:5173").TrimEnd('/');
     }
 
     public Task SendPasswordResetEmailAsync(
