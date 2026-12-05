@@ -19,7 +19,8 @@ export function LoginRedirect({ children }: { children?: ReactNode }) {
       ? state.from
       : ROLE_META[user.role].defaultPath;
   const safeDestination =
-    destination.startsWith('/') && !destination.startsWith('//') && !destination.startsWith('/login')
+    destination.startsWith('/') && !destination.startsWith('//') && !destination.includes('\\') &&
+    !/^\/(login|session-expired)([/?#]|$)/i.test(destination)
       ? destination
       : ROLE_META[user.role].defaultPath;
   return <Navigate to={safeDestination} replace />;
