@@ -198,6 +198,7 @@ export default function ZoneUsersPage() {
       const updatedUser = await updateZoneUserStatus(
         pendingStatusChange.user.id,
         pendingStatusChange.nextStatus,
+        pendingStatusChange.user.concurrencyToken,
       );
       setSelectedUser((current) => current?.id === updatedUser.id ? updatedUser : current);
       setUserDetails((current) => current?.user.id === updatedUser.id

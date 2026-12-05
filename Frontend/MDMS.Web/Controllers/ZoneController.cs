@@ -431,7 +431,7 @@ public sealed class ZoneController : Controller
                 return NotFound();
             }
 
-            await _metersApiClient.SetMeterStatusAsync(id, new SetMeterStatusApiRequest(requestedStatus), cancellationToken);
+            await _metersApiClient.SetMeterStatusAsync(id, new SetMeterStatusApiRequest(requestedStatus, meter.ConcurrencyToken), cancellationToken);
             TempData["ZoneSuccessMessage"] = $"Meter {meter.MeterNumber} is now {requestedStatus.ToLowerInvariant()}.";
         }
         catch (ApiClientException ex)
@@ -461,7 +461,8 @@ public sealed class ZoneController : Controller
                 Address = meter.Address,
                 InstalledDate = meter.InstalledDate,
                 TariffCategory = meter.TariffCategory,
-                LastReading = meter.LastReading
+                LastReading = meter.LastReading,
+                ConcurrencyToken = meter.ConcurrencyToken
             };
 
             return View("~/Views/Zone/EditMeter.cshtml", new EditMeterPageViewModel(id, form, owners));
@@ -524,7 +525,8 @@ public sealed class ZoneController : Controller
                     form.Address.Trim(),
                     form.InstalledDate!.Value,
                     form.TariffCategory,
-                    form.LastReading),
+                    form.LastReading,
+                    form.ConcurrencyToken),
                 cancellationToken);
 
             TempData["ZoneSuccessMessage"] = $"Meter {form.MeterNumber.Trim()} was updated.";
@@ -782,7 +784,7 @@ public sealed class ZoneController : Controller
             var customer = await _customersApiClient.GetCustomerByIdAsync(id, cancellationToken);
             if (customer is null || customer.ZoneId != zoneId) return NotFound();
             return View("~/Views/Zone/CustomerForm.cshtml", new CustomerFormPageViewModel(
-                new CustomerFormInput { Name = customer.Name, Email = customer.Email, Phone = customer.Phone },
+                new CustomerFormInput { Name = customer.Name, Email = customer.Email, Phone = customer.Phone, ConcurrencyToken = customer.ConcurrencyToken },
                 id));
         }
         catch (ApiClientException ex)
@@ -820,7 +822,7 @@ public sealed class ZoneController : Controller
         {
             await _customersApiClient.UpdateCustomerAsync(
                 id,
-                new UpdateCustomerApiRequest(form.Name.Trim(), form.Email.Trim(), form.Phone?.Trim()),
+                new UpdateCustomerApiRequest(form.Name.Trim(), form.Email.Trim(), form.Phone?.Trim(), form.ConcurrencyToken),
                 cancellationToken);
             TempData["ZoneSuccessMessage"] = $"Customer {form.Name.Trim()} was updated.";
             return RedirectToAction(nameof(Users));
@@ -854,7 +856,7 @@ public sealed class ZoneController : Controller
             var customer = await _customersApiClient.GetCustomerByIdAsync(id, cancellationToken);
             if (customer is null || customer.ZoneId != zoneId) return NotFound();
 
-            await _customersApiClient.SetCustomerStatusAsync(id, new SetCustomerStatusApiRequest(requestedStatus), cancellationToken);
+            await _customersApiClient.SetCustomerStatusAsync(id, new SetCustomerStatusApiRequest(requestedStatus, customer.ConcurrencyToken), cancellationToken);
             TempData["ZoneSuccessMessage"] = $"Customer {customer.Name} is now {requestedStatus.ToLowerInvariant()}.";
         }
         catch (ApiClientException ex)

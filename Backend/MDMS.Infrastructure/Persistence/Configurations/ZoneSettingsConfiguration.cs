@@ -11,6 +11,7 @@ public sealed class ZoneSettingsConfiguration : IEntityTypeConfiguration<ZoneSet
         builder.ToTable("ZoneSettings");
 
         builder.HasKey(s => s.Id);
+        builder.Property(x => x.ConcurrencyToken).IsConcurrencyToken().HasDefaultValue(Guid.Empty);
 
         builder.Property(s => s.HighConsumptionThreshold).HasPrecision(18, 2);
         builder.Property(s => s.LowConsumptionThreshold).HasPrecision(18, 2);

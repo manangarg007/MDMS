@@ -138,12 +138,12 @@ public sealed partial class EnterpriseController : Controller
 
     [HttpPost("zones/{id:guid}/status")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ChangeZoneStatus(Guid id, [FromForm] string? status, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> ChangeZoneStatus(Guid id, [FromForm] string? status, [FromForm] Guid concurrencyToken, CancellationToken cancellationToken = default)
     {
         if (status is not ("Active" or "Deactivated"))
             return BadRequest();
 
-        var result = await _zonesApiClient.SetZoneStatusAsync(id, new(status), cancellationToken);
+        var result = await _zonesApiClient.SetZoneStatusAsync(id, new(status, concurrencyToken), cancellationToken);
         if (!result.Success)
             return await LoadZoneStatusAsync(id, status, result.Message, cancellationToken);
 

@@ -113,7 +113,7 @@ public sealed class ZoneAndUserServiceTests
         await Assert.ThrowsAsync<DomainValidationException>(() =>
             userService.SetUserStatusAsync(selfId, new SetUserStatusRequest(UserStatus.Deactivated)));
 
-        var updated = await userService.SetUserStatusAsync(otherId, new SetUserStatusRequest(UserStatus.Deactivated));
+        var updated = await userService.SetUserStatusAsync(otherId, new SetUserStatusRequest(UserStatus.Deactivated, other.ConcurrencyToken));
         Assert.Equal(UserStatus.Deactivated, updated.Status);
         Assert.NotNull(updated.DeactivatedAtUtc);
         var log = Assert.Single(db.AuditLogStore);

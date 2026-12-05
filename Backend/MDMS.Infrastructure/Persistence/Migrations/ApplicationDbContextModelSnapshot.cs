@@ -28,6 +28,11 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(Guid.Empty);
+
                     b.Property<DateTimeOffset?>("AcknowledgedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -253,6 +258,11 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(Guid.Empty);
+
                     b.Property<int>("AuditLogRetentionDays")
                         .HasColumnType("integer");
 
@@ -350,6 +360,11 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(Guid.Empty);
 
                     b.Property<string>("Address")
                         .IsRequired()
@@ -548,6 +563,11 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(Guid.Empty);
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -654,6 +674,11 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(Guid.Empty);
+
                     b.Property<Guid?>("AdminId")
                         .HasColumnType("uuid");
 
@@ -716,6 +741,11 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(Guid.Empty);
 
                     b.Property<int>("AbnormalFrequencyMinutes")
                         .HasColumnType("integer");

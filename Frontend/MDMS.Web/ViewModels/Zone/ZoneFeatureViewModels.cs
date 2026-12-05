@@ -185,6 +185,8 @@ public sealed class EditMeterInput : IValidatableObject
         if (!new[] { "Residential", "Commercial", "Industrial", "Agricultural" }.Contains(TariffCategory, StringComparer.OrdinalIgnoreCase))
             yield return new ValidationResult("Select a valid tariff category.", [nameof(TariffCategory)]);
     }
+    public Guid ConcurrencyToken { get; set; }
+
 }
 
 public sealed record EditMeterPageViewModel(
@@ -212,6 +214,8 @@ public sealed class CustomerFormInput : IValidatableObject
         if (!string.IsNullOrWhiteSpace(Phone) && Phone.Trim().Length > 32)
             yield return new ValidationResult("Phone number must be 32 characters or fewer.", [nameof(Phone)]);
     }
+    public Guid ConcurrencyToken { get; set; }
+
 }
 
 public sealed record CustomerFormPageViewModel(
@@ -307,7 +311,7 @@ public sealed class ZoneSettingsInput : IValidatableObject
 
     public UpdateZoneSettingsApiRequest ToRequest() => new(
         HighConsumptionThreshold!.Value, LowConsumptionThreshold!.Value, LowVoltageThreshold, HighVoltageThreshold,
-        TamperAlertsEnabled, AbnormalFrequencyMinutes!.Value, InactiveMeterHours!.Value, EmailNotifications, SmsNotifications);
+        TamperAlertsEnabled, AbnormalFrequencyMinutes!.Value, InactiveMeterHours!.Value, EmailNotifications, SmsNotifications, ConcurrencyToken);
 
     public static ZoneSettingsInput FromSaved(ZoneSettingsApiDto settings) => new()
     {
@@ -319,8 +323,11 @@ public sealed class ZoneSettingsInput : IValidatableObject
         AbnormalFrequencyMinutes = settings.AbnormalFrequencyMinutes,
         InactiveMeterHours = settings.InactiveMeterHours,
         EmailNotifications = settings.EmailNotifications,
-        SmsNotifications = settings.SmsNotifications
+        SmsNotifications = settings.SmsNotifications,
+        ConcurrencyToken = settings.ConcurrencyToken
     };
+    public Guid ConcurrencyToken { get; set; }
+
 }
 
 public sealed class GenerateZoneReportInput : IValidatableObject

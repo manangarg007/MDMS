@@ -6,7 +6,7 @@ namespace MDMS.Domain.Entities;
 /// <summary>
 /// Smart meter entity. Domain rule: every meter belongs to exactly one owner and one zone.
 /// </summary>
-public sealed class Meter : BaseEntity
+public sealed class Meter : BaseEntity, IConcurrencyTracked
 {
     public Meter()
     {
@@ -17,6 +17,7 @@ public sealed class Meter : BaseEntity
         Id = id;
     }
 
+    public Guid ConcurrencyToken { get; set; }
     public string Code { get; set; } = string.Empty;
     public string MeterNumber { get; set; } = string.Empty;
     public Guid OwnerId { get; set; }

@@ -1,4 +1,6 @@
 import axios, { AxiosError, CanceledError, type AxiosInstance, type AxiosRequestConfig } from "axios";
+import { createElement } from "react";
+import { toast } from "react-toastify";
 import { readSessionToken, tokenExpiry } from "./authSession";
 
 export const BACKEND_API_BASE_URL =
@@ -73,6 +75,15 @@ backendHttp.interceptors.request.use((config) => {
 backendHttp.interceptors.response.use(undefined, (error: unknown) => {
   if (axios.isAxiosError(error) && !isPublicAuthRequest(error.config?.url)) {
     const status = error.response?.status;
+    if (status === 409) {
+      toast.error(createElement("div", { role: "alert" },
+        createElement("p", null, "Another administrator changed this record. Reload the latest data before retrying."),
+        createElement("button", {
+          type: "button",
+          className: "mt-2 rounded border border-current px-2 py-1 font-semibold",
+          onClick: () => window.location.reload(),
+        }, "Reload latest data")), { autoClose: false });
+    }
     if (status === 401 || status === 403) {
       // A response from a previous session must have no effect on the current session.
       const token = readSessionToken();

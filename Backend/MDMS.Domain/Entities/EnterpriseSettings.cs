@@ -2,7 +2,7 @@ using MDMS.Domain.Common;
 
 namespace MDMS.Domain.Entities;
 
-public sealed class EnterpriseSettings : BaseEntity
+public sealed class EnterpriseSettings : BaseEntity, IConcurrencyTracked
 {
     public EnterpriseSettings()
     {
@@ -13,6 +13,7 @@ public sealed class EnterpriseSettings : BaseEntity
         Id = id;
     }
 
+    public Guid ConcurrencyToken { get; set; }
     public int DataRetentionDays { get; set; } = 365;
     public int AutoLogoutMinutes { get; set; } = 30;
     public int AuditLogRetentionDays { get; set; } = 730;

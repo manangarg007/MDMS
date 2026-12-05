@@ -17,6 +17,7 @@ else
 {
     <form class="profile-card component-form-grid" method="post" action="/zone/meters/@Model.MeterId.ToString("D")/edit" data-disable-submit="true">
         @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Form.ConcurrencyToken" />
         <div asp-validation-summary="ModelOnly" class="validation-summary" style="grid-column: 1 / -1;"></div>
 
         <div class="component-form-field">
@@ -64,7 +65,8 @@ else
             <button class="btn btn-primary" type="submit">Save meter</button>
             <a class="btn btn-outline-secondary" href="/zone/meters">Cancel</a>
         </div>
-    </form>
+    <a class="btn btn-outline-secondary" href="/zone/meters/@Model.MeterId.ToString("D")/edit">Reload latest data</a>
+        </form>
 }
 
 @section Scripts {

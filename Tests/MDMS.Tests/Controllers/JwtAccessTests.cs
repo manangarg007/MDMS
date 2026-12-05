@@ -66,6 +66,20 @@ public sealed class JwtAccessTests : IAsyncLifetime
             await _app.DisposeAsync();
     }
 
+    [Fact]
+    public void GeneratedToken_HasUniqueJtiAndOnlyNecessaryIdentityClaims()
+    {
+        var generator = new JwtTokenGenerator(Options.Create(_jwt));
+        var first = new JwtSecurityTokenHandler().ReadJwtToken(generator.GenerateToken(_account).AccessToken);
+        var second = new JwtSecurityTokenHandler().ReadJwtToken(generator.GenerateToken(_account).AccessToken);
+
+        var jti = Assert.Single(first.Claims, claim => claim.Type == JwtRegisteredClaimNames.Jti).Value;
+        Assert.False(string.IsNullOrWhiteSpace(jti));
+        Assert.NotEqual(jti, Assert.Single(second.Claims, claim => claim.Type == JwtRegisteredClaimNames.Jti).Value);
+        Assert.DoesNotContain(first.Claims, claim => claim.Type is "email" or "name" or "userCode");
+        Assert.Contains(first.Claims, claim => claim.Type == ClaimTypes.Role);
+    }
+
     [Theory]
     [InlineData("missing")]
     [InlineData("expired")]

@@ -15,7 +15,8 @@ public sealed record ZoneDto(
     string? AdminName,
     int TotalMeters,
     int CustomerCount,
-    ZoneStatus Status);
+    ZoneStatus Status,
+    Guid ConcurrencyToken = default);
 
 public sealed record ZoneDetailsDto(
     Guid Id,
@@ -34,7 +35,8 @@ public sealed record ZoneDetailsDto(
     int OpenAlerts,
     ZoneStatus Status,
     IReadOnlyList<MeterDto> Meters,
-    IReadOnlyList<CustomerDto> Customers);
+    IReadOnlyList<CustomerDto> Customers,
+    Guid ConcurrencyToken = default);
 
 public sealed record ZoneQueryParams(
     int Page = 1,
@@ -64,9 +66,10 @@ public sealed record UpdateZoneRequest(
     string? Description,
     double? Latitude,
     double? Longitude,
-    Guid? AdminId);
+    Guid? AdminId,
+    Guid? ConcurrencyToken = null);
 
-public sealed record SetZoneStatusRequest(ZoneStatus Status);
+public sealed record SetZoneStatusRequest(ZoneStatus Status, Guid? ConcurrencyToken = null);
 
 public sealed record ZoneImpactDto(
     Guid ZoneId,

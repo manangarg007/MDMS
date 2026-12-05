@@ -2,7 +2,7 @@ using MDMS.Domain.Common;
 
 namespace MDMS.Domain.Entities;
 
-public sealed class ZoneSettings : BaseEntity
+public sealed class ZoneSettings : BaseEntity, IConcurrencyTracked
 {
     public ZoneSettings()
     {
@@ -13,6 +13,7 @@ public sealed class ZoneSettings : BaseEntity
         Id = id;
     }
 
+    public Guid ConcurrencyToken { get; set; }
     public Guid ZoneId { get; set; }
     public decimal HighConsumptionThreshold { get; set; }
     public decimal LowConsumptionThreshold { get; set; }

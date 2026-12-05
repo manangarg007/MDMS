@@ -252,6 +252,7 @@ public sealed class CustomerService : ICustomerService
 
         var existing = await FindCustomerOrThrowAsync(id, cancellationToken);
         EnsureZoneAccess(existing);
+        ConcurrencyGuard.EnsureCurrent(existing.ConcurrencyToken, request.ConcurrencyToken, "Customer");
 
         var errors = ValidateCustomerFields(request.Name, request.Email, request.Phone);
         var normalizedEmail = NormalizeEmail(request.Email);
@@ -305,6 +306,7 @@ public sealed class CustomerService : ICustomerService
 
         var existing = await FindCustomerOrThrowAsync(id, cancellationToken);
         EnsureZoneAccess(existing);
+        ConcurrencyGuard.EnsureCurrent(existing.ConcurrencyToken, request.ConcurrencyToken, "Customer");
 
         existing.Status = request.Status;
         existing.DeactivatedAtUtc = request.Status == UserStatus.Deactivated
@@ -476,5 +478,6 @@ public sealed class CustomerService : ICustomerService
             user.ZoneId,
             zoneName,
             meterCount,
-            user.CreatedAtUtc);
+            user.CreatedAtUtc,
+            user.ConcurrencyToken);
 }

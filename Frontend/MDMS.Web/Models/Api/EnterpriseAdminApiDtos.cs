@@ -2,11 +2,14 @@ namespace MDMS.Web.Models.Api;
 
 public sealed record UpdateEnterpriseMeterApiRequest(
     string MeterNumber, Guid OwnerId, Guid? ZoneId, string Address,
-    DateOnly InstalledDate, string TariffCategory, decimal LastReading);
+    DateOnly InstalledDate, string TariffCategory, decimal LastReading,
+    Guid? ConcurrencyToken = null);
 
-public sealed record UpdateEnterpriseUserApiRequest(string Name, string Email, string? Phone, Guid? ZoneId);
+public sealed record UpdateEnterpriseUserApiRequest(string Name, string Email, string? Phone, Guid? ZoneId,
+    Guid? ConcurrencyToken = null);
 
-public sealed record SetEnterpriseStatusApiRequest(string Status);
+public sealed record SetEnterpriseStatusApiRequest(string Status,
+    Guid? ConcurrencyToken = null);
 
 public sealed record EnterpriseAuditLogApiDto(
     Guid Id,
@@ -29,7 +32,8 @@ public sealed record EnterpriseSettingsApiDto(
     string DefaultLanguage,
     string Currency,
     bool DefaultEmailNotifications,
-    bool DefaultSmsNotifications);
+    bool DefaultSmsNotifications,
+    Guid ConcurrencyToken = default);
 
 public sealed record UpdateEnterpriseSettingsApiRequest(
     int DataRetentionDays,
@@ -39,4 +43,5 @@ public sealed record UpdateEnterpriseSettingsApiRequest(
     string DefaultLanguage,
     string Currency,
     bool DefaultEmailNotifications,
-    bool DefaultSmsNotifications);
+    bool DefaultSmsNotifications,
+    Guid? ConcurrencyToken = null);

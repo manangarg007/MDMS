@@ -23,6 +23,7 @@ export interface Meter {
   lastReadingAt?: string;
   installedDate: string;
   tariffCategory: TariffCategory;
+  concurrencyToken?: string;
 }
 
 export interface MeterReading {

@@ -25,7 +25,7 @@ public sealed class SettingsServiceTests
 
         var result = await service.UpdateZoneSettingsAsync(
             zoneId,
-            new UpdateZoneSettingsRequest(800m, 20m, 210m, 245m, true, 10, 12, true, true));
+            new UpdateZoneSettingsRequest(800m, 20m, 210m, 245m, true, 10, 12, true, true, existing.ConcurrencyToken));
 
         Assert.Equal(800m, result.HighConsumptionThreshold);
         Assert.True(result.SmsNotifications);
@@ -71,7 +71,8 @@ public sealed class SettingsServiceTests
     [Fact]
     public async Task UpdateEnterpriseSettingsAsync_UpdatesAndAudits()
     {
-        var db = new InMemorySettingsDbContext([], [], [new EnterpriseSettings(Guid.NewGuid())], [], []);
+        var settings = new EnterpriseSettings(Guid.NewGuid());
+        var db = new InMemorySettingsDbContext([], [], [settings], [], []);
         var service = new SettingsService(
             db,
             new InMemoryExecutor(),
@@ -79,7 +80,7 @@ public sealed class SettingsServiceTests
             new UnusedPreferenceStore());
 
         var result = await service.UpdateEnterpriseSettingsAsync(
-            new UpdateEnterpriseSettingsRequest(180, 15, 365, "Asia/Kolkata", "hi-IN", "inr", false, true));
+            new UpdateEnterpriseSettingsRequest(180, 15, 365, "Asia/Kolkata", "hi-IN", "inr", false, true, settings.ConcurrencyToken));
 
         Assert.Equal(15, result.AutoLogoutMinutes);
         Assert.Equal("INR", result.Currency);

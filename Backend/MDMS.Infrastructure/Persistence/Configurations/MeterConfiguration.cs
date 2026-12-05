@@ -11,6 +11,7 @@ public sealed class MeterConfiguration : IEntityTypeConfiguration<Meter>
         builder.ToTable("Meters");
 
         builder.HasKey(m => m.Id);
+        builder.Property(x => x.ConcurrencyToken).IsConcurrencyToken().HasDefaultValue(Guid.Empty);
 
         builder.Property(m => m.Code).IsRequired().HasMaxLength(32);
         builder.Property(m => m.MeterNumber).IsRequired().HasMaxLength(64);

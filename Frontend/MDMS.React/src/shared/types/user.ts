@@ -30,6 +30,7 @@ export interface User {
   deactivatedAt?: string | null;
   emailNotifications?: boolean;
   smsNotifications?: boolean;
+  concurrencyToken?: string;
 }
 
 export interface UserQueryParams extends ListQueryParams {

@@ -3,7 +3,7 @@ using MDMS.Domain.Enums;
 
 namespace MDMS.Domain.Entities;
 
-public sealed class User : BaseEntity
+public sealed class User : BaseEntity, IConcurrencyTracked
 {
     public User()
     {
@@ -20,6 +20,7 @@ public sealed class User : BaseEntity
         CreatedAtUtc = createdAtUtc;
     }
 
+    public Guid ConcurrencyToken { get; set; }
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;

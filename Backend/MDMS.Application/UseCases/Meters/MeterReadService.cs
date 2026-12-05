@@ -113,7 +113,8 @@ public sealed class MeterReadService : IMeterReadService
             m.LastReading,
             m.LastReadingAtUtc,
             m.InstalledDate,
-            m.TariffCategory));
+            m.TariffCategory,
+            m.ConcurrencyToken));
     }
 
     public async Task<MeterDetailsDto?> GetMeterByIdAsync(
@@ -138,7 +139,8 @@ public sealed class MeterReadService : IMeterReadService
                     m.LastReading,
                     m.LastReadingAtUtc,
                     m.InstalledDate,
-                    m.TariffCategory
+                    m.TariffCategory,
+                    m.ConcurrencyToken
                 }),
             cancellationToken);
 
@@ -177,7 +179,8 @@ public sealed class MeterReadService : IMeterReadService
             meter.LastReadingAtUtc,
             meter.InstalledDate,
             meter.TariffCategory,
-            recentReadings);
+            recentReadings,
+            meter.ConcurrencyToken);
     }
 
     public async Task<PagedResult<MeterReadingDto>> GetMeterReadingsAsync(

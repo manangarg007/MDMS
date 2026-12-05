@@ -10,7 +10,8 @@ public sealed record CustomerApiDto(
     Guid? ZoneId,
     string? ZoneName,
     int MeterCount,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    Guid ConcurrencyToken = default);
 
 public sealed record CustomerDetailsApiDto(
     Guid Id,
@@ -22,7 +23,8 @@ public sealed record CustomerDetailsApiDto(
     Guid? ZoneId,
     string? ZoneName,
     DateTimeOffset CreatedAtUtc,
-    IReadOnlyList<MeterApiDto> Meters);
+    IReadOnlyList<MeterApiDto> Meters,
+    Guid ConcurrencyToken = default);
 
 public sealed record CustomerQueryRequest(
     Guid? ZoneId = null,
@@ -35,6 +37,8 @@ public sealed record CustomerQueryRequest(
 
 public sealed record CreateCustomerApiRequest(string Name, string Email, string? Phone);
 
-public sealed record UpdateCustomerApiRequest(string Name, string Email, string? Phone);
+public sealed record UpdateCustomerApiRequest(string Name, string Email, string? Phone,
+    Guid? ConcurrencyToken = null);
 
-public sealed record SetCustomerStatusApiRequest(string Status);
+public sealed record SetCustomerStatusApiRequest(string Status,
+    Guid? ConcurrencyToken = null);

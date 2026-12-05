@@ -198,6 +198,8 @@ public sealed class ZoneService : IZoneService
             throw new ResourceNotFoundException($"Zone '{id}' was not found.");
         }
 
+        ConcurrencyGuard.EnsureCurrent(existing.ConcurrencyToken, request.ConcurrencyToken, "Zone");
+
         var errors = ValidateZoneFields(
             request.Name,
             request.Location,
@@ -309,6 +311,8 @@ public sealed class ZoneService : IZoneService
             throw new ResourceNotFoundException($"Zone '{id}' was not found.");
         }
 
+        ConcurrencyGuard.EnsureCurrent(existing.ConcurrencyToken, request.ConcurrencyToken, "Zone");
+
         existing.Status = request.Status;
 
         string? adminName = null;
@@ -415,7 +419,8 @@ public sealed class ZoneService : IZoneService
             adminName,
             totalMeters,
             customerCount,
-            zone.Status);
+            zone.Status,
+            zone.ConcurrencyToken);
     }
 
     private static Dictionary<string, string[]> ValidateZoneFields(

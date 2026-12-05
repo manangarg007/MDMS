@@ -1,5 +1,7 @@
 namespace MDMS.Web.Models.Api;
 
+public sealed record ZoneMarkerApiDto(Guid Id, string Name, double? Latitude, double? Longitude, int CustomerCount, decimal MonthlyConsumptionKwh, int CriticalAlertCount);
+
 public sealed record ZoneApiDto(
     Guid Id,
     string Code,
@@ -13,7 +15,8 @@ public sealed record ZoneApiDto(
     string? AdminName,
     int TotalMeters,
     int CustomerCount,
-    string Status);
+    string Status,
+    Guid ConcurrencyToken = default);
 
 public sealed record ZoneDetailsApiDto(
     Guid Id,
@@ -32,7 +35,8 @@ public sealed record ZoneDetailsApiDto(
     int OpenAlerts,
     string Status,
     IReadOnlyList<MeterApiDto> Meters,
-    IReadOnlyList<CustomerApiDto> Customers);
+    IReadOnlyList<CustomerApiDto> Customers,
+    Guid ConcurrencyToken = default);
 
 public sealed record ZoneQueryRequest(
     int Page = 1,
@@ -49,8 +53,10 @@ public sealed record CreateZoneApiRequest(
 
 public sealed record UpdateZoneApiRequest(
     string Name, string Location, string Pincode, string? Description,
-    double? Latitude, double? Longitude, Guid? AdminId);
+    double? Latitude, double? Longitude, Guid? AdminId,
+    Guid? ConcurrencyToken = null);
 
-public sealed record SetZoneStatusApiRequest(string Status);
+public sealed record SetZoneStatusApiRequest(string Status,
+    Guid? ConcurrencyToken = null);
 
 public sealed record ZoneImpactApiDto(Guid ZoneId, string ZoneName, int TotalMeters, int ActiveMeters, int CustomerCount);
