@@ -102,13 +102,12 @@ public sealed class CustomerServiceTests
         var db = new InMemoryCustomerDbContext(
             [new Zone(zoneId) { Code = "Z01", Name = "Koramangala", Status = ZoneStatus.Active }],
             []);
-        var emailService = new CapturingEmailService();
+        var accountSetup = new RecordingAccountSetup();
         var service = new CustomerService(
             db,
             new InMemoryExecutor(),
             new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId),
-            new PasswordHasherService(),
-            emailService);
+            accountSetup);
         var request = new CsvImportValidationRequest<CustomerCsvRow>([
             new("New Customer", "new@example.com", "1234567890"),
             new("", "invalid-email", null)
@@ -121,7 +120,7 @@ public sealed class CustomerServiceTests
         Assert.Equal(1, result.ImportedCount);
         Assert.Equal(1, result.SkippedCount);
         Assert.Single(db.UserStore);
-        Assert.Single(emailService.CredentialsSent);
+        Assert.Single(accountSetup.InvitedUsers);
     }
 
     [Fact]
@@ -134,13 +133,12 @@ public sealed class CustomerServiceTests
         {
             FailOnSaveChanges = true
         };
-        var emailService = new CapturingEmailService();
+        var accountSetup = new RecordingAccountSetup();
         var service = new CustomerService(
             db,
             new InMemoryExecutor(),
             new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId),
-            new PasswordHasherService(),
-            emailService);
+            accountSetup);
         var request = new CsvImportValidationRequest<CustomerCsvRow>([
             new("First Customer", "first@example.com", null),
             new("Second Customer", "second@example.com", null)
@@ -151,7 +149,7 @@ public sealed class CustomerServiceTests
         Assert.Empty(db.UserStore);
         Assert.Empty(db.PreferenceStore);
         Assert.Empty(db.AuditLogStore);
-        Assert.Empty(emailService.CredentialsSent);
+        Assert.Empty(accountSetup.InvitedUsers);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using MDMS.API.Reports;
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
@@ -81,28 +82,51 @@ public sealed class BillsController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetBill(Guid id, CancellationToken cancellationToken = default)
     {
-        var authError = EnsureScopedReadAuthorized();
-        if (authError is not null) return authError;
+        var (bill, _, error) = await GetScopedBillAsync(id, includeMeter: false, cancellationToken);
+        return error ?? Ok(bill);
+    }
 
-        if (id == Guid.Empty) return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+    [HttpGet("{id:guid}/pdf")]
+    public async Task<IActionResult> GetBillPdf(Guid id, CancellationToken cancellationToken = default)
+    {
+        var (bill, meter, error) = await GetScopedBillAsync(id, includeMeter: true, cancellationToken);
+        if (error is not null) return error;
+
+        return File(ReportDocuments.BillPdf(bill!, meter!, DateTimeOffset.UtcNow),
+            "application/pdf", $"bill-{id:D}.pdf");
+    }
+
+    private async Task<(BillDetailsDto? Bill, MeterDetailsDto? Meter, IActionResult? Error)> GetScopedBillAsync(
+        Guid id, bool includeMeter, CancellationToken cancellationToken)
+    {
+        var authError = EnsureScopedReadAuthorized();
+        if (authError is not null) return (null, null, authError);
+
+        if (id == Guid.Empty) return (null, null, BadRequestProblem("Route parameter 'id' must be a non-empty GUID."));
         var bill = await _service.GetBillByIdAsync(id, cancellationToken);
-        if (bill is null) return NotFoundProblem($"Bill '{id}' was not found.");
+        if (bill is null) return (null, null, NotFoundProblem($"Bill '{id}' was not found."));
 
         if (_currentUser.Role == UserRole.EndUser && bill.UserId != _currentUser.UserId)
         {
-            return ForbiddenProblem("End users can only view their own bills.");
+            return (null, null, ForbiddenProblem("End users can only view their own bills."));
         }
+
+        MeterDetailsDto? meter = null;
+        if (includeMeter || _currentUser.Role == UserRole.ZoneAdmin)
+            meter = await _meterReadService.GetMeterByIdAsync(bill.MeterId, cancellationToken);
 
         if (_currentUser.Role == UserRole.ZoneAdmin)
         {
-            var meter = await _meterReadService.GetMeterByIdAsync(bill.MeterId, cancellationToken);
             if (meter is null || meter.ZoneId != _currentUser.ZoneId)
             {
-                return ForbiddenProblem("Zone administrators can only view bills within their assigned zone.");
+                return (null, null, ForbiddenProblem("Zone administrators can only view bills within their assigned zone."));
             }
         }
 
-        return Ok(bill);
+        if (includeMeter && meter is null)
+            return (null, null, NotFoundProblem("The bill's meter was not found."));
+
+        return (bill, meter, null);
     }
 
     private IActionResult? EnsureScopedReadAuthorized()

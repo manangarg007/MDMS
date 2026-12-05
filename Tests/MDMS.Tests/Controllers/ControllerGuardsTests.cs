@@ -176,6 +176,10 @@ public sealed class ControllerGuardsTests
     {
         public Task<PagedResult<AuditLogDto>> GetAuditLogsAsync(AuditLogQueryParams query, CancellationToken cancellationToken = default) =>
             Task.FromResult(new PagedResult<AuditLogDto>([], 0, query.Page, query.PageSize));
+
+        public Task<IReadOnlyList<AuditLogDto>> GetAuditLogExportAsync(
+            AuditLogQueryParams query, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 
     private sealed class StubMeterService : IMeterService

@@ -1,6 +1,7 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
+using MDMS.Domain.Entities;
 
 namespace MDMS.Application.UseCases.AuditLogs;
 
@@ -27,6 +28,22 @@ public sealed class AuditLogReadService : IAuditLogReadService
         AuditLogQueryParams query, CancellationToken cancellationToken = default)
     {
         var (page, pageSize) = PaginationBounds.Clamp(query.Page, query.PageSize);
+        var sorted = FilterAndSort(query);
+        var total = await _executor.CountAsync(sorted, cancellationToken);
+        var items = await _executor.ToListAsync(Project(sorted.Skip((page - 1) * pageSize).Take(pageSize)), cancellationToken);
+        return new PagedResult<AuditLogDto>(items, total, page, pageSize);
+    }
+
+    public async Task<IReadOnlyList<AuditLogDto>> GetAuditLogExportAsync(
+        AuditLogQueryParams query, CancellationToken cancellationToken = default) =>
+        await _executor.ToListAsync(Project(FilterAndSort(query).ThenBy(log => log.Id)), cancellationToken);
+
+    private static IQueryable<AuditLogDto> Project(IQueryable<AuditLog> logs) =>
+        logs.Select(log => new AuditLogDto(log.Id, log.Code, log.TimestampUtc, log.UserId, log.UserName,
+            log.Action, log.Resource, log.ResourceId, log.Status, log.Details));
+
+    private IOrderedQueryable<AuditLog> FilterAndSort(AuditLogQueryParams query)
+    {
         var logs = _db.AuditLogs;
         if (query.UserId.HasValue) logs = logs.Where(l => l.UserId == query.UserId.Value);
         if (query.Status.HasValue) logs = logs.Where(l => l.Status == query.Status.Value);
@@ -48,7 +65,7 @@ public sealed class AuditLogReadService : IAuditLogReadService
 
         var desc = PaginationBounds.IsDescending(query.SortDirection);
         var sort = query.SortBy?.Trim().ToLowerInvariant() ?? "timestamputc";
-        var sorted = sort switch
+        return sort switch
         {
             "code" => desc ? logs.OrderByDescending(l => l.Code) : logs.OrderBy(l => l.Code),
             "username" => desc ? logs.OrderByDescending(l => l.UserName) : logs.OrderBy(l => l.UserName),
@@ -57,11 +74,5 @@ public sealed class AuditLogReadService : IAuditLogReadService
             "status" => desc ? logs.OrderByDescending(l => l.Status) : logs.OrderBy(l => l.Status),
             _ => desc ? logs.OrderByDescending(l => l.TimestampUtc) : logs.OrderBy(l => l.TimestampUtc)
         };
-
-        var total = await _executor.CountAsync(sorted, cancellationToken);
-        var items = await _executor.ToListAsync(sorted.Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(l => new AuditLogDto(l.Id, l.Code, l.TimestampUtc, l.UserId, l.UserName,
-                l.Action, l.Resource, l.ResourceId, l.Status, l.Details)), cancellationToken);
-        return new PagedResult<AuditLogDto>(items, total, page, pageSize);
     }
 }

@@ -1,6 +1,7 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
+using MDMS.Application.UseCases.Reports;
 using MDMS.Domain.Enums;
 
 namespace MDMS.Application.UseCases.Dashboards;
@@ -139,7 +140,7 @@ public sealed class DashboardReadService : IDashboardReadService
                         r.ReadingTimestampUtc < readingsRangeEnd)
             .Select(r => new { ZoneId = r.Meter.ZoneId, r.Consumption, r.ReadingTimestampUtc, r.Notes }), cancellationToken);
 
-        var nonHourlyReadings = zoneReadings.Where(r => !IsHourlySnapshot(r.Notes)).ToArray();
+        var nonHourlyReadings = zoneReadings.Where(r => !ConsumptionBuckets.IsHourlySnapshot(r.Notes)).ToArray();
 
         var monthConsumptionByZone = nonHourlyReadings
             .Where(r => r.ReadingTimestampUtc >= monthStart && r.ReadingTimestampUtc < monthEnd)
@@ -232,63 +233,19 @@ public sealed class DashboardReadService : IDashboardReadService
             .Where(r => meterIds.Contains(r.MeterId) && r.ReadingTimestampUtc >= fromUtc && r.ReadingTimestampUtc <= now)
             .Select(r => new TrendReading(r.Consumption, r.ReadingTimestampUtc, r.Notes)), cancellationToken);
 
+        IEnumerable<TrendReading> selected = points.Where(p => !ConsumptionBuckets.IsHourlySnapshot(p.Notes));
         if (range == ChartTimeRange.Day)
         {
             var date = points.Count == 0 ? now.Date : points.Max(p => p.TimestampUtc).Date;
             var day = points.Where(p => p.TimestampUtc.Date == date).ToArray();
-            var hourly = day.Where(p => IsHourlySnapshot(p.Notes)).ToArray();
-            var selected = hourly.Length > 0 ? hourly : day.Where(p => !IsHourlySnapshot(p.Notes)).ToArray();
-            var consumptionByHour = selected
-                .GroupBy(p => p.TimestampUtc.Hour)
-                .ToDictionary(g => g.Key, g => g.Sum(p => p.Consumption));
-            return Enumerable.Range(0, 24)
-                .Select(hour => new ChartSeriesPointDto(
-                    $"{hour:D2}:00",
-                    consumptionByHour.GetValueOrDefault(hour)))
-                .ToArray();
+            var hourly = day.Where(p => ConsumptionBuckets.IsHourlySnapshot(p.Notes)).ToArray();
+            selected = hourly.Length > 0 ? hourly : day;
         }
 
-        var daily = points.Where(p => !IsHourlySnapshot(p.Notes));
-        if (range == ChartTimeRange.Week)
-        {
-            var consumptionByDate = daily
-                .GroupBy(p => DateOnly.FromDateTime(p.TimestampUtc.UtcDateTime))
-                .ToDictionary(g => g.Key, g => g.Sum(p => p.Consumption));
-            return Enumerable.Range(0, 7)
-                .Select(offset =>
-                {
-                    var date = DateOnly.FromDateTime(fromUtc.AddDays(offset).UtcDateTime);
-                    return new ChartSeriesPointDto(
-                        date.ToDateTime(TimeOnly.MinValue).ToString("ddd"),
-                        consumptionByDate.GetValueOrDefault(date));
-                })
-                .ToArray();
-        }
-
-        if (range == ChartTimeRange.Year)
-        {
-            var consumptionByMonth = daily
-                .GroupBy(p => p.TimestampUtc.Month)
-                .ToDictionary(g => g.Key, g => g.Sum(p => p.Consumption));
-            return Enumerable.Range(1, 12)
-                .Select(month => new ChartSeriesPointDto(
-                    new DateTime(2000, month, 1).ToString("MMM"),
-                    consumptionByMonth.GetValueOrDefault(month)))
-                .ToArray();
-        }
-
-        var consumptionByWeek = daily
-            .GroupBy(p => ((p.TimestampUtc.Day - 1) / 7) + 1)
-            .ToDictionary(g => g.Key, g => g.Sum(p => p.Consumption));
-        return Enumerable.Range(1, 5)
-            .Select(week => new ChartSeriesPointDto(
-                $"Week {week}",
-                consumptionByWeek.GetValueOrDefault(week)))
-            .ToArray();
+        return ConsumptionBuckets.Aggregate(
+            selected.Select(p => (p.TimestampUtc, p.Consumption)), range,
+            DateOnly.FromDateTime(fromUtc.UtcDateTime));
     }
-
-    private static bool IsHourlySnapshot(string? notes) =>
-        string.Equals(notes, "Hourly interval snapshot", StringComparison.OrdinalIgnoreCase);
 
     private sealed record TrendReading(decimal Consumption, DateTimeOffset TimestampUtc, string? Notes);
 }
