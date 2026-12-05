@@ -3,6 +3,7 @@ using System.Net.Mail;
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using DomainMailMessage = MDMS.Domain.Entities.MailMessage;
@@ -17,17 +18,20 @@ public sealed class EmailService : IEmailService
     private readonly IAsyncQueryableExecutor _executor;
     private readonly EmailOptions _options;
     private readonly ILogger<EmailService> _logger;
+    private readonly IHostEnvironment _environment;
 
     public EmailService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
         IOptions<EmailOptions> options,
-        ILogger<EmailService> logger)
+        ILogger<EmailService> logger,
+        IHostEnvironment environment)
     {
         _db = db;
         _executor = executor;
         _options = options.Value;
         _logger = logger;
+        _environment = environment;
     }
 
     public string BuildPasswordResetUrl(string rawToken)
@@ -36,21 +40,21 @@ public sealed class EmailService : IEmailService
         return $"{baseUrl}/reset-password/{Uri.EscapeDataString(rawToken)}";
     }
 
-    public Task SendCredentialsEmailAsync(
+    public Task SendAccountSetupEmailAsync(
         string toEmail,
         string userName,
-        string temporaryPassword,
+        string setupToken,
         CancellationToken cancellationToken = default)
     {
-        var subject = "Welcome to MDMS - Your Login Credentials";
+        var baseUrl = (_options.AppBaseUrl ?? "http://localhost:5173").TrimEnd('/');
+        var setupUrl = $"{baseUrl}/setup-password#{setupToken}";
+        const string subject = "Welcome to MDMS - Set up your account";
         var body =
             $"Hello {userName},\n\n" +
-            "Your MDMS account has been created.\n" +
-            $"Login Email: {toEmail}\n" +
-            $"Temporary Password: {temporaryPassword}\n\n" +
-            "Please sign in and change your password from your Profile page.";
+            $"Login email: {toEmail}\n\n" +
+            $"Open this single-use link within 24 hours to set your password:\n{setupUrl}";
 
-        return DispatchAsync(toEmail, subject, body, "credentials", null, cancellationToken);
+        return DispatchAsync(toEmail, subject, body, "account-setup", cancellationToken);
     }
 
     public Task SendPasswordResetEmailAsync(
@@ -67,7 +71,7 @@ public sealed class EmailService : IEmailService
             $"{resetUrl}\n\n" +
             "If you did not request this, you can safely ignore this email.";
 
-        return DispatchAsync(toEmail, subject, body, "password-reset", resetUrl, cancellationToken);
+        return DispatchAsync(toEmail, subject, body, "password-reset", cancellationToken);
     }
 
     public async Task<PagedResult<MailMessageDto>> GetMailMessagesAsync(
@@ -157,7 +161,6 @@ public sealed class EmailService : IEmailService
         string subject,
         string body,
         string type,
-        string? resetUrl,
         CancellationToken cancellationToken)
     {
         var mode = (_options.Mode ?? "Mailbox").Trim();
@@ -166,16 +169,15 @@ public sealed class EmailService : IEmailService
         var sendSmtp = mode.Equals("Smtp", StringComparison.OrdinalIgnoreCase) ||
                        mode.Equals("Both", StringComparison.OrdinalIgnoreCase);
 
-        if (saveMailbox)
+        if (saveMailbox && _environment.IsDevelopment())
         {
             var now = DateTimeOffset.UtcNow;
             var preview = new DomainMailMessage(Guid.NewGuid(), now)
             {
                 ToEmail = toEmail,
                 Subject = subject,
-                Body = body,
+                Body = "Sensitive content was redacted from this preview.",
                 Type = type,
-                ResetUrl = resetUrl,
                 SentAtUtc = now,
                 IsRead = false
             };

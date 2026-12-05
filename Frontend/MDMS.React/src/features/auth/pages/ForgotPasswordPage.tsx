@@ -87,7 +87,7 @@ export default function ForgotPasswordPage() {
             <span className="font-medium text-slate-900 dark:text-slate-100">
               {sentToEmail}
             </span>
-            , we&apos;ve sent a password reset link that expires in 30 minutes.
+            , we&apos;ve sent a link to set or reset your password.
           </p>
         </div>
 
@@ -101,12 +101,14 @@ export default function ForgotPasswordPage() {
             {secondsLeft > 0 ? `Resend (${secondsLeft}s)` : 'Resend'}
           </button>
 
-          <Link
-            to="/dev/mailbox"
-            className="block w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-indigo-700"
-          >
-            Open Dev Mailbox
-          </Link>
+          {import.meta.env.DEV && (
+            <Link
+              to="/dev/mailbox"
+              className="block w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-indigo-700"
+            >
+              Open Dev Mailbox
+            </Link>
+          )}
 
           <Link
             to="/login"
@@ -124,7 +126,7 @@ export default function ForgotPasswordPage() {
       <div className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Forgot Password</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Enter your account email and we&apos;ll send you a reset link.
+          Enter your account email to request a link to set or reset your password.
         </p>
       </div>
 
@@ -154,7 +156,7 @@ export default function ForgotPasswordPage() {
           disabled={isSubmitting}
           className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-slate-900"
         >
-          {isSubmitting ? 'Sending…' : 'Send reset link'}
+          {isSubmitting ? 'Sending…' : 'Send link'}
         </button>
       </form>
 

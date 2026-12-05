@@ -191,13 +191,32 @@ public sealed class AuthServiceTests
         Assert.True(hasher.VerifyPassword("Updated@123", user.PasswordHash));
     }
 
+    [Fact]
+    public async Task ForgotPassword_ForPendingAccount_SendsSetupLinkInsteadOfResetToken()
+    {
+        var user = new User(Guid.NewGuid()) { Email = "pending@example.test", Role = UserRole.EndUser };
+        var db = new InMemoryAuthDbContext([user], []);
+        var setup = new RecordingAccountSetup();
+        var service = CreateService(db, new PasswordHasherService(), out var email, setup);
+
+        var response = await service.ForgotPasswordAsync(new ForgotPasswordRequest(user.Email));
+        var unknown = await service.ForgotPasswordAsync(new ForgotPasswordRequest("unknown@example.test"));
+
+        Assert.Equal(unknown.Message, response.Message);
+        Assert.Equal(user.Id, Assert.Single(setup.InvitedUsers));
+        Assert.Empty(email.ResetUrls);
+        Assert.Empty(db.TokenStore);
+    }
+
     private static AuthService CreateService(
         InMemoryAuthDbContext db,
         IPasswordHasher hasher,
-        out FakeEmailService fakeEmail)
+        out FakeEmailService fakeEmail,
+        IAccountSetupService? accountSetup = null)
     {
         fakeEmail = new FakeEmailService();
-        return new AuthService(db, new InMemoryExecutor(), hasher, new FakeJwtGenerator(), fakeEmail);
+        return new AuthService(db, new InMemoryExecutor(), hasher, new FakeJwtGenerator(), fakeEmail,
+            accountSetup ?? new RecordingAccountSetup());
     }
 
     private sealed class FakeJwtGenerator : IJwtTokenGenerator
@@ -213,10 +232,10 @@ public sealed class AuthServiceTests
         public string BuildPasswordResetUrl(string rawToken) =>
             $"http://localhost:5173/reset-password/{rawToken}";
 
-        public Task SendCredentialsEmailAsync(
+        public Task SendAccountSetupEmailAsync(
             string toEmail,
             string userName,
-            string temporaryPassword,
+            string setupToken,
             CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         public Task SendPasswordResetEmailAsync(
@@ -243,11 +262,12 @@ public sealed class AuthServiceTests
             Task.FromResult(false);
     }
 
-    private sealed class InMemoryAuthDbContext : IApplicationDbContext
+    internal sealed class InMemoryAuthDbContext : IApplicationDbContext
     {
         public List<User> UserStore { get; }
         public List<Zone> ZoneStore { get; }
         public List<PasswordResetToken> TokenStore { get; }
+        public List<MailMessage> MailStore { get; } = [];
 
         public InMemoryAuthDbContext(
             List<User> users,
@@ -273,12 +293,13 @@ public sealed class AuthServiceTests
         public IQueryable<UserNotificationPreference> UserNotificationPreferences =>
             Array.Empty<UserNotificationPreference>().AsQueryable();
         public IQueryable<PasswordResetToken> PasswordResetTokens => TokenStore.AsQueryable();
-        public IQueryable<MailMessage> MailMessages => Array.Empty<MailMessage>().AsQueryable();
+        public IQueryable<MailMessage> MailMessages => MailStore.AsQueryable();
 
         public void AddEntity<TEntity>(TEntity entity) where TEntity : class
         {
             if (entity is PasswordResetToken token) TokenStore.Add(token);
             else if (entity is User user) UserStore.Add(user);
+            else if (entity is MailMessage mail) MailStore.Add(mail);
         }
 
         public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class { }
@@ -286,7 +307,7 @@ public sealed class AuthServiceTests
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(1);
     }
 
-    private sealed class InMemoryExecutor : IAsyncQueryableExecutor
+    internal sealed class InMemoryExecutor : IAsyncQueryableExecutor
     {
         public Task<int> CountAsync<T>(IQueryable<T> query, CancellationToken cancellationToken = default) =>
             Task.FromResult(query.Count());

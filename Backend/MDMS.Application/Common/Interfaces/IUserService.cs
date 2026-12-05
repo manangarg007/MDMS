@@ -4,8 +4,8 @@ namespace MDMS.Application.Common.Interfaces;
 
 public interface IUserService
 {
-    Task<UserDto> CreateUserWithCredentialsAsync(
-        CreateUserWithCredentialsRequest request,
+    Task<UserDto> CreateUserAsync(
+        CreateUserRequest request,
         CancellationToken cancellationToken = default);
 
     Task<UserDto> UpdateUserAsync(

@@ -414,7 +414,7 @@ export default function EnterpriseZonesPage() {
         description={
           editingZone
             ? `Update configuration for ${editingZone.name} (${editingZone.code}).`
-            : 'Register a new distribution zone and create its zone administrator.'
+            : 'Register a new distribution zone and email an account setup link if you create a new zone administrator.'
         }
         size="lg"
         footer={

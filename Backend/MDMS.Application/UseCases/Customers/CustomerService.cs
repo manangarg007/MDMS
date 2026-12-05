@@ -17,21 +17,18 @@ public sealed class CustomerService : ICustomerService
     private readonly IApplicationDbContext _db;
     private readonly IAsyncQueryableExecutor _executor;
     private readonly ICurrentUser _currentUser;
-    private readonly IPasswordHasher _passwordHasher;
-    private readonly IEmailService _emailService;
+    private readonly IAccountSetupService _accountSetup;
 
     public CustomerService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
         ICurrentUser currentUser,
-        IPasswordHasher passwordHasher,
-        IEmailService emailService)
+        IAccountSetupService accountSetup)
     {
         _db = db;
         _executor = executor;
         _currentUser = currentUser;
-        _passwordHasher = passwordHasher;
-        _emailService = emailService;
+        _accountSetup = accountSetup;
     }
 
     public async Task<CustomerDto> CreateCustomerAsync(
@@ -52,8 +49,7 @@ public sealed class CustomerService : ICustomerService
             throw new DomainValidationException("Customer validation failed.", errors);
         }
 
-        var tempPassword = TemporaryPasswordGenerator.Generate();
-        var customer = BuildCustomerEntity(request, normalizedEmail, zone.Id, tempPassword);
+        var customer = BuildCustomerEntity(request, normalizedEmail, zone.Id);
         var preferences = new UserNotificationPreference(Guid.NewGuid())
         {
             UserId = customer.Id,
@@ -77,11 +73,7 @@ public sealed class CustomerService : ICustomerService
             await _db.SaveChangesAsync(ct);
         }, cancellationToken);
 
-        await _emailService.SendCredentialsEmailAsync(
-            customer.Email,
-            customer.Name,
-            tempPassword,
-            cancellationToken);
+        await _accountSetup.SendSetupLinkAsync(customer.Id, cancellationToken);
 
         return MapToDto(customer, zone.Name, 0);
     }
@@ -210,14 +202,13 @@ public sealed class CustomerService : ICustomerService
             throw new DomainValidationException("One or more customer import rows failed validation.", errors);
         }
 
-        var created = new List<(User User, string TempPassword)>(items.Count);
+        var created = new List<User>(items.Count);
         await _db.ExecuteInTransactionAsync(async ct =>
         {
             var codes = await _db.AllocateDisplayCodesAsync("U", 3, items.Count, ct);
             foreach (var item in items)
             {
-                var tempPassword = TemporaryPasswordGenerator.Generate();
-                var customer = BuildCustomerEntity(item, NormalizeEmail(item.Email), zone.Id, tempPassword);
+                var customer = BuildCustomerEntity(item, NormalizeEmail(item.Email), zone.Id);
                 customer.Code = codes[created.Count];
                 var preferences = new UserNotificationPreference(Guid.NewGuid())
                 {
@@ -228,7 +219,7 @@ public sealed class CustomerService : ICustomerService
 
                 _db.AddEntity(customer);
                 _db.AddEntity(preferences);
-                created.Add((customer, tempPassword));
+                created.Add(customer);
             }
 
             var auditLog = AuditLogFactory.Create(
@@ -242,17 +233,13 @@ public sealed class CustomerService : ICustomerService
             await _db.SaveChangesAsync(ct);
         }, cancellationToken);
 
-        foreach (var (user, tempPassword) in created)
+        foreach (var user in created)
         {
-            await _emailService.SendCredentialsEmailAsync(
-                user.Email,
-                user.Name,
-                tempPassword,
-                cancellationToken);
+            await _accountSetup.SendSetupLinkAsync(user.Id, cancellationToken);
         }
 
         var dtos = created
-            .Select(entry => MapToDto(entry.User, zone.Name, 0))
+            .Select(entry => MapToDto(entry, zone.Name, 0))
             .ToList();
 
         return new BatchImportResultDto<CustomerDto>(dtos.Count, dtos);
@@ -426,18 +413,16 @@ public sealed class CustomerService : ICustomerService
             cancellationToken);
     }
 
-    private User BuildCustomerEntity(
+    private static User BuildCustomerEntity(
         CreateCustomerRequest request,
         string normalizedEmail,
-        Guid zoneId,
-        string tempPassword)
+        Guid zoneId)
     {
         var now = DateTimeOffset.UtcNow;
         return new User(Guid.NewGuid(), now)
         {
             Name = request.Name.Trim(),
             Email = normalizedEmail,
-            PasswordHash = _passwordHasher.HashPassword(tempPassword),
             Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim(),
             Role = UserRole.EndUser,
             Status = UserStatus.Active,

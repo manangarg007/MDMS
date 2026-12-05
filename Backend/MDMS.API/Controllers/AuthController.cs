@@ -9,8 +9,23 @@ namespace MDMS.API.Controllers;
 public sealed class AuthController : ApiControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly IAccountSetupService _accountSetup;
 
-    public AuthController(IAuthService authService) => _authService = authService;
+    public AuthController(IAuthService authService, IAccountSetupService accountSetup)
+    {
+        _authService = authService;
+        _accountSetup = accountSetup;
+    }
+
+    [AllowAnonymous]
+    [HttpPost("setup-password")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> SetupPassword(SetupPasswordRequest request, CancellationToken cancellationToken)
+    {
+        var completed = await _accountSetup.CompleteAsync(request.Token, request.NewPassword, cancellationToken);
+        return completed ? NoContent() : BadRequestProblem("This setup link is invalid, expired, or already used.");
+    }
 
     [AllowAnonymous]
     [HttpPost("login")]

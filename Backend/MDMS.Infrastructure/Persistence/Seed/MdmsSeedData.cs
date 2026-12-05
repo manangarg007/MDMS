@@ -707,9 +707,11 @@ internal static class MdmsSeedData
         ILogger logger,
         CancellationToken cancellationToken)
     {
-        var usersWithoutHash = await context.Users
+        var usersWithoutHash = (await context.Users
             .Where(u => u.PasswordHash == string.Empty)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken))
+            .Where(user => user.Id == DeterministicGuid($"user:{user.Code}"))
+            .ToList();
 
         if (usersWithoutHash.Count == 0)
         {
@@ -740,9 +742,9 @@ internal static class MdmsSeedData
         var welcomeMail = new MailMessage(DeterministicGuid("mail:M001"), AnchorUtc.AddDays(-5))
         {
             ToEmail = sampleCustomer.Email,
-            Subject = "Welcome to MDMS - Your Login Credentials",
-            Body = $"Hello {sampleCustomer.Name},\n\nYour MDMS account is ready.\nEmail: {sampleCustomer.Email}\nTemporary Password: {DemoPassword}\n\nPlease sign in and update your password from your Profile page.",
-            Type = "credentials",
+            Subject = "Welcome to MDMS - Account setup preview",
+            Body = "Sensitive content was redacted from this preview.",
+            Type = "account-setup",
             ResetUrl = null,
             SentAtUtc = AnchorUtc.AddDays(-5),
             IsRead = false

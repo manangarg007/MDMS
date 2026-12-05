@@ -76,6 +76,14 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: 'setup-password',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <ResetPasswordPage mode="setup" />
+          </Suspense>
+        ),
+      },
+      {
         path: 'session-expired',
         element: (
           <Suspense fallback={<PageLoader />}>
