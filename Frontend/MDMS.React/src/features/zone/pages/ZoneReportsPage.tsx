@@ -24,6 +24,8 @@ import {
 } from "../../../shared/components";
 import { BillsTable } from "../../../shared/components/BillsTable";
 import type { ChartSeriesPoint, Meter, TimeRange } from "../../../shared/types";
+import { downloadCsv, toCsv } from "../../../shared/utils/csv";
+import { getConsumptionPeriod, isValidConsumptionPeriod } from "../../../shared/utils/reporting";
 import { useAuth } from "../../auth/AuthContext";
 import { useZoneDisplayName } from "../hooks/useZoneDisplayName";
 import {
@@ -51,20 +53,9 @@ interface DateRange {
   to: string;
 }
 
-function localDateString(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 function getDateRange(range: TimeRange): DateRange {
-  const end = new Date();
-  const start = new Date(end);
-  if (range === "week") start.setDate(start.getDate() - 6);
-  else if (range === "month") start.setDate(1);
-  else if (range === "year") start.setMonth(0, 1);
-  return { from: localDateString(start), to: localDateString(end) };
+  const period = getConsumptionPeriod(range);
+  return { from: period.fromDate, to: period.toDate };
 }
 
 function formatKwh(value: number): string {
@@ -77,10 +68,6 @@ function formatCurrency(value: number): string {
     currency: "INR",
     maximumFractionDigits: 0,
   }).format(value);
-}
-
-function escapeCsvCell(value: string | number): string {
-  return `"${String(value).replaceAll('"', '""')}"`;
 }
 
 function saveDownload(fileName: string, content: string, mimeType: string) {
@@ -267,9 +254,7 @@ export default function ZoneReportsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
-  const invalidDateRange = Boolean(
-    dateRange.from && dateRange.to && dateRange.from > dateRange.to,
-  );
+  const invalidDateRange = !isValidConsumptionPeriod(range, dateRange.from, dateRange.to);
 
   const handleRangeChange = useCallback((nextRange: TimeRange) => {
     setRange(nextRange);
@@ -311,6 +296,11 @@ export default function ZoneReportsPage() {
     async function loadReport() {
       if (!zoneId) {
         setError("Your account does not have an assigned zone.");
+        setLoading(false);
+        return;
+      }
+      if (invalidDateRange) {
+        setError("Choose dates matching the selected day, week, month, or year period.");
         setLoading(false);
         return;
       }
@@ -356,6 +346,7 @@ export default function ZoneReportsPage() {
     allMetersSelected,
     dateRange.from,
     dateRange.to,
+    invalidDateRange,
     meterIds,
     range,
     reloadCount,
@@ -441,17 +432,17 @@ export default function ZoneReportsPage() {
       return;
     }
 
+    const headers = [
+      "Meter ID",
+      "Meter number",
+      "Owner",
+      "Tariff",
+      "Consumption (kWh)",
+      "Average (kWh)",
+      "Last reading (kWh)",
+      "Status",
+    ];
     const rows: Array<Array<string | number>> = [
-      [
-        "Meter ID",
-        "Meter number",
-        "Owner",
-        "Tariff",
-        "Consumption (kWh)",
-        "Average (kWh)",
-        "Last reading (kWh)",
-        "Status",
-      ],
       ...report.summaryRows.map((row) => [
         row.meterId,
         row.meterNumber,
@@ -468,10 +459,8 @@ export default function ZoneReportsPage() {
       ["Collected", billing.paidAmount],
       ["Outstanding", billing.outstandingAmount],
     ];
-    const csv = rows
-      .map((row) => row.map(escapeCsvCell).join(","))
-      .join("\r\n");
-    saveDownload(filename, csv, "text/csv;charset=utf-8");
+    const columns = headers.map((header, index) => ({ header, value: (row: Array<string | number>) => row[index] ?? '' }));
+    downloadCsv(filename, toCsv(rows, columns));
   }
 
   const activeTab = searchParams.get("reportView") === "billing" ? "billing" : "consumption";
@@ -655,7 +644,7 @@ export default function ZoneReportsPage() {
                 role="alert"
                 className="text-sm text-[var(--status-danger-text)]"
               >
-                The start date must be on or before the end date.
+                Choose dates matching the selected day, week, month, or year period.
               </p>
             ) : (
               <p className="text-xs text-[var(--text-secondary)]">

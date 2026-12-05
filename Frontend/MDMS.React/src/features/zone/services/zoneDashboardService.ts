@@ -1,6 +1,8 @@
-import { getZoneDashboard, mapDashboardChart } from '../../../services/api/dashboardApi';
+import { getZoneDashboard } from '../../../services/api/dashboardApi';
+import { getConsumptionReport } from '../../../services/api/reportsApi';
 import { getZoneById as fetchZoneById } from '../../../services/api/zonesApi';
 import { getAllAlerts, getAllMeters, mapZoneDto } from '../../../services/listQuery';
+import { getConsumptionPeriod } from '../../../shared/utils/reporting';
 import type { Alert, ChartSeriesPoint, TimeRange, Zone } from '../../../shared/types';
 import type {
   ZoneDashboardOverview,
@@ -23,7 +25,11 @@ export async function getZoneConsumptionTrend(
   range: TimeRange = 'month',
   signal?: AbortSignal,
 ): Promise<ChartSeriesPoint[]> {
-  return mapDashboardChart((await getZoneDashboard(zoneId, range, signal)).consumptionTrend);
+  return getConsumptionReport({
+    ...getConsumptionPeriod(range),
+    range,
+    zoneId,
+  }, signal);
 }
 
 export async function getZoneKpiSummary(

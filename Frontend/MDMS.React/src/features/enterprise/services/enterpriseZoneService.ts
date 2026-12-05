@@ -1,6 +1,7 @@
-import { getZoneDashboard, mapDashboardChart } from '../../../services/api/dashboardApi';
+import { getConsumptionReport } from '../../../services/api/reportsApi';
 import { getZones, getZoneById } from '../../../services/api/zonesApi';
 import { getAllUsers, mapZoneDto } from '../../../services/listQuery';
+import { getConsumptionPeriod } from '../../../shared/utils/reporting';
 import type { JsonServerPage } from '../../../services/tableQuery';
 import type { TimeRange, Zone } from '../../../shared/types';
 import type { EnterpriseZoneDetails, EnterpriseZonesQuery } from '../types';
@@ -26,10 +27,10 @@ export async function getEnterpriseZoneDetails(
   range: TimeRange = 'month',
   signal?: AbortSignal,
 ): Promise<EnterpriseZoneDetails> {
-  const [zone, users, dashboard] = await Promise.all([
+  const [zone, users, consumptionTrend] = await Promise.all([
     getZoneById(zoneId, signal),
     getAllUsers({ zoneId }, signal),
-    getZoneDashboard(zoneId, range, signal),
+    getConsumptionReport({ ...getConsumptionPeriod(range), range, zoneId }, signal),
   ]);
   if (!zone) throw new Error('Zone was not found.');
 
@@ -40,6 +41,6 @@ export async function getEnterpriseZoneDetails(
     usersCount: users.length,
     openAlertsCount: zone.openAlerts,
     admin: users.find((user) => user.id === zone.adminId),
-    consumptionTrend: mapDashboardChart(dashboard.consumptionTrend),
+    consumptionTrend,
   };
 }

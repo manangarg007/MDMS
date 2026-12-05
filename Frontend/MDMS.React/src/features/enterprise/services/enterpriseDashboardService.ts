@@ -1,6 +1,8 @@
-import { getEnterpriseDashboard, getZoneDashboard, mapDashboardChart } from '../../../services/api/dashboardApi';
+import { getEnterpriseDashboard } from '../../../services/api/dashboardApi';
+import { getConsumptionReport } from '../../../services/api/reportsApi';
 import { mapAlertDto } from '../../../services/api/alertsApi';
 import { getAllAlerts, getAllBills, getAllMeters, getAllUsers, getAllZones } from '../../../services/listQuery';
+import { getConsumptionPeriod } from '../../../shared/utils/reporting';
 import type {
   Alert,
   Bill,
@@ -67,7 +69,7 @@ export async function getEnterpriseConsumptionTrend(
   range: TimeRange = "month",
   signal?: AbortSignal,
 ): Promise<ChartSeriesPoint[]> {
-  return mapDashboardChart((await getEnterpriseDashboard(range, signal)).consumptionTrend);
+  return getConsumptionReport({ ...getConsumptionPeriod(range), range }, signal);
 }
 
 export async function getEnterpriseKpiSummary(
@@ -172,6 +174,7 @@ export async function getEnterpriseZoneComparison(
   ]);
   const consumptionByZone = new Map(dashboard.zoneConsumption.map((zone) => [zone.zoneId, zone]));
 
+  const period = getConsumptionPeriod(range);
   return Promise.all(zones.map(async (zone) => {
     const zoneMeters = meters.filter(
       (meter) => meter.zoneId === zone.id,
@@ -190,13 +193,8 @@ export async function getEnterpriseZoneComparison(
     );
     const zoneConsumption = consumptionByZone.get(zone.id);
     const monthlyConsumptionKwh = zoneConsumption?.totalConsumptionKwh ?? 0;
-    let consumptionKwh = monthlyConsumptionKwh;
-    if (range === 'year') {
-      consumptionKwh = zoneConsumption?.yearConsumptionKwh ?? 0;
-    } else if (range === 'day' || range === 'week') {
-      const zoneDashboard = await getZoneDashboard(zone.id, range, signal);
-      consumptionKwh = zoneDashboard.consumptionTrend.reduce((sum, point) => sum + point.value, 0);
-    }
+    const consumptionPoints = await getConsumptionReport({ ...period, range, zoneId: zone.id }, signal);
+    const consumptionKwh = consumptionPoints.reduce((sum, point) => sum + point.value, 0);
 
     return {
       zoneId: zone.id,
@@ -220,7 +218,21 @@ export async function getEnterpriseZoneComparison(
 export async function getEnterpriseZoneConsumptionHeatmap(
   signal?: AbortSignal,
 ): Promise<Record<ZoneConsumptionPeriod, ZoneConsumptionTotal[]>> {
-  const { zoneConsumption } = await getEnterpriseDashboard('month', signal);
+  const zones = await getAllZones(undefined, signal);
+  const monthPeriod = getConsumptionPeriod('month');
+  const yearPeriod = getConsumptionPeriod('year');
+  const zoneConsumption = await Promise.all(zones.map(async (zone) => {
+    const [monthPoints, yearPoints] = await Promise.all([
+      getConsumptionReport({ ...monthPeriod, range: 'month', zoneId: zone.id }, signal),
+      getConsumptionReport({ ...yearPeriod, range: 'year', zoneId: zone.id }, signal),
+    ]);
+    return {
+      zoneId: zone.id,
+      zoneName: zone.name,
+      totalConsumptionKwh: monthPoints.reduce((sum, point) => sum + point.value, 0),
+      yearConsumptionKwh: yearPoints.reduce((sum, point) => sum + point.value, 0),
+    };
+  }));
   return {
     month: zoneConsumption.map(({ zoneId, zoneName, totalConsumptionKwh }) => ({
       zoneId, zoneName, consumptionKwh: totalConsumptionKwh,
@@ -235,15 +247,16 @@ export async function getEnterpriseDashboardOverview(
   range: TimeRange = "month",
   signal?: AbortSignal,
 ): Promise<EnterpriseDashboardOverview> {
-  const [kpis, dashboard, zoneComparison] = await Promise.all([
+  const [kpis, dashboard, zoneComparison, consumptionTrend] = await Promise.all([
     getEnterpriseKpiSummary(signal),
     getEnterpriseDashboard(range, signal),
     getEnterpriseZoneComparison(range, signal),
+    getEnterpriseConsumptionTrend(range, signal),
   ]);
 
   return {
     kpis,
-    consumptionTrend: mapDashboardChart(dashboard.consumptionTrend),
+    consumptionTrend,
     zoneComparison,
     recentCriticalAlerts: dashboard.recentCriticalAlerts.slice(0, 5).map(mapAlertDto),
   };
