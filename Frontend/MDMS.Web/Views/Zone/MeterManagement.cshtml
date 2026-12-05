@@ -8,6 +8,40 @@
     "Manage meters assigned to your zone.",
     [new("Add Meter", "/zone/meters/add", "btn-primary")]))
 
+@if (TempData["ZoneSuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success" role="status">@successMessage</div>
+}
+@if (TempData["ZoneErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+@if (Model.BulkError is not null)
+{
+    <div class="alert alert-danger" role="alert">@Model.BulkError</div>
+}
+@if (Model.BulkOutcomes is { Count: > 0 } outcomes)
+{
+    <section class="alert alert-info" aria-labelledby="bulk-result-heading">
+        <h2 class="h5" id="bulk-result-heading">Bulk deactivation results</h2>
+        <ul class="mb-0">
+        @foreach (var outcome in outcomes)
+        {
+            <li><strong>@outcome.MeterNumber</strong>: @outcome.Outcome</li>
+        }
+        </ul>
+    </section>
+}
+
+@if (Model.MeterImport is not null)
+{
+    @await Html.PartialAsync("~/Views/Zone/_MeterCsvImport.cshtml", Model.MeterImport)
+}
+else
+{
+    @await Html.PartialAsync("~/Views/Zone/_MeterCsvImport.cshtml", new MeterCsvImportPanelViewModel(new MeterCsvImportInput(), []))
+}
+
 <div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone meters", SkeletonRows: 4))
 </div>
@@ -18,7 +52,37 @@
 }
 else if (Model.Table is not null)
 {
+    <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+        <form method="get" action="/zone/meters/export">
+            <input type="hidden" name="search" value="@Model.Table.Pagination.Search" />
+            <input type="hidden" name="status" value="@(Model.Table.Pagination.Filters?.GetValueOrDefault("status"))" />
+            <input type="hidden" name="sortBy" value="@Model.Table.Pagination.Sort" />
+            <input type="hidden" name="sortDirection" value="@Model.Table.Pagination.Direction" />
+            <button class="btn btn-outline-primary" type="submit">Export filtered meters CSV</button>
+        </form>
+        @if (Model.Table.Rows.Count > 0)
+        {
+            <button class="btn btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#confirm-bulk-deactivate">Deactivate selected</button>
+        }
+    </div>
+    <form id="bulk-deactivate-form" method="post" action="/zone/meters/bulk-deactivate">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="search" value="@Model.Table.Pagination.Search" />
+        <input type="hidden" name="status" value="@(Model.Table.Pagination.Filters?.GetValueOrDefault("status"))" />
+        <input type="hidden" name="sort" value="@Model.Table.Pagination.Sort" />
+        <input type="hidden" name="direction" value="@Model.Table.Pagination.Direction" />
+    </form>
     @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
+    @if (Model.Table.Rows.Count > 0)
+    {
+        <div class="modal fade" id="confirm-bulk-deactivate" tabindex="-1" aria-labelledby="confirm-bulk-deactivate-title" aria-hidden="true">
+            <div class="modal-dialog"><div class="modal-content">
+                <div class="modal-header"><h2 class="modal-title fs-5" id="confirm-bulk-deactivate-title">Confirm bulk deactivation</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                <div class="modal-body">Deactivate all selected meters? Already deactivated meters will be reported as skipped.</div>
+                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" form="bulk-deactivate-form" class="btn btn-danger">Confirm deactivation</button></div>
+            </div></div>
+        </div>
+    }
 }
 else
 {

@@ -93,7 +93,8 @@ public sealed record DataTableViewModel(
     bool IsLoading = false,
     string EmptyMessage = "No rows to display.",
     bool EnableSearch = true,
-    bool ShowApplyButton = true);
+    bool ShowApplyButton = true,
+    string? SelectionFormId = null);
 
 public sealed record TabItemViewModel(string Label, string Url, bool IsActive = false);
 
@@ -117,7 +118,11 @@ public sealed record ModalViewModel(
     string CloseLabel = "Close",
     string? ConfirmLabel = null,
     string? ConfirmEvent = null,
-    string Size = "");
+    string Size = "",
+    string? FormAction = null,
+    string? FormFieldName = null,
+    string? FormFieldValue = null,
+    string ConfirmButtonCssClass = "btn-primary");
 
 public sealed record ConfirmDialogViewModel(
     string TriggerLabel,

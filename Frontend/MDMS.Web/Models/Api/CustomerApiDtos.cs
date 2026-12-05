@@ -32,3 +32,9 @@ public sealed record CustomerQueryRequest(
     string? Status = null,
     string? SortBy = null,
     string SortDirection = "asc");
+
+public sealed record CreateCustomerApiRequest(string Name, string Email, string? Phone);
+
+public sealed record UpdateCustomerApiRequest(string Name, string Email, string? Phone);
+
+public sealed record SetCustomerStatusApiRequest(string Status);

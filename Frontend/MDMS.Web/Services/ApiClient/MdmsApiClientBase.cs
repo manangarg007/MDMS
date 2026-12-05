@@ -71,6 +71,72 @@ public abstract class MdmsApiClientBase
         }
     }
 
+    protected async Task<TResponse> SendAsync<TRequest, TResponse>(
+        HttpMethod method,
+        string relativePath,
+        TRequest requestBody,
+        CancellationToken cancellationToken = default)
+        where TResponse : class
+    {
+        var normalizedPath = relativePath.TrimStart('/');
+
+        try
+        {
+            using var request = new HttpRequestMessage(method, normalizedPath)
+            {
+                Content = JsonContent.Create(requestBody, options: JsonOptions)
+            };
+            using var response = await _httpClient.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var problem = await ReadApiProblemAsync(response, cancellationToken);
+                var message = problem?.Detail ?? problem?.Title ??
+                    $"Backend API returned HTTP {(int)response.StatusCode}.";
+                _logger.LogWarning(
+                    "Backend API {Method} {Path} failed with status {StatusCode}.",
+                    method.Method,
+                    normalizedPath,
+                    (int)response.StatusCode);
+                throw new ApiClientException(
+                    message,
+                    response.StatusCode,
+                    fieldErrors: problem?.Errors);
+            }
+
+            var value = await response.Content.ReadFromJsonAsync<TResponse>(JsonOptions, cancellationToken);
+            if (value is null)
+            {
+                _logger.LogWarning("Backend API {Method} {Path} returned an empty response body.", method.Method, normalizedPath);
+                throw new ApiClientException("The Backend returned an empty response.", response.StatusCode);
+            }
+
+            return value;
+        }
+        catch (ApiClientException)
+        {
+            throw;
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning("Backend API {Method} {Path} timed out ({ExceptionType}).", method.Method, normalizedPath, exception.GetType().Name);
+            throw new ApiClientException("The Backend API request timed out.", HttpStatusCode.GatewayTimeout, exception);
+        }
+        catch (HttpRequestException exception)
+        {
+            _logger.LogWarning("Backend API {Method} {Path} could not be reached ({ExceptionType}).", method.Method, normalizedPath, exception.GetType().Name);
+            throw new ApiClientException("Unable to reach the MDMS Backend API.", exception.StatusCode, exception);
+        }
+        catch (JsonException exception)
+        {
+            _logger.LogWarning("Backend API {Method} {Path} returned invalid JSON ({ExceptionType}).", method.Method, normalizedPath, exception.GetType().Name);
+            throw new ApiClientException("Received an unexpected response format from the Backend API.", null, exception);
+        }
+    }
+
     protected static string BuildUrl(string basePath, IEnumerable<KeyValuePair<string, string?>> queryParameters)
     {
         var filtered = new Dictionary<string, string?>(StringComparer.Ordinal);
@@ -110,5 +176,24 @@ public abstract class MdmsApiClientBase
         }
 
         return $"Backend API returned HTTP {(int)response.StatusCode}.";
+    }
+
+    private static async Task<ApiProblemDetails?> ReadApiProblemAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<ApiProblemDetails>(JsonOptions, cancellationToken);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private sealed class ApiProblemDetails : ProblemDetails
+    {
+        public Dictionary<string, string[]>? Errors { get; init; }
     }
 }

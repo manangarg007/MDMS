@@ -1,0 +1,78 @@
+@model CustomerCsvImportPanelViewModel
+<section class="component-card mb-4" aria-labelledby="customer-import-heading">
+    <div class="component-card-body">
+        <h2 class="h4" id="customer-import-heading">Import customers from CSV</h2>
+        @if (Model.ImportedCount is int imported && Model.SkippedCount is int skipped)
+        {
+            <div class="alert alert-success" role="status">Import complete: @imported imported, @skipped skipped.</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Message))
+        {
+            <div class="alert alert-danger" role="alert">@Model.Message</div>
+        }
+        @if (Model.Errors.Count > 0)
+        {
+            <div class="alert alert-warning" role="alert">
+                <strong>@Model.Errors.Count issue(s) found</strong>
+                <ul class="mb-0">
+                    @foreach (var error in Model.Errors)
+                    {
+                        <li>Row @error.Row, @error.Column: @error.Message</li>
+                    }
+                </ul>
+            </div>
+        }
+        @if (Model.Input.Rows.Count == 0)
+        {
+            <form method="post" action="/zone/users/import/preview" enctype="multipart/form-data" class="d-flex flex-wrap align-items-end gap-2">
+                @Html.AntiForgeryToken()
+                <div>
+                    <label class="form-label" for="customerCsvFile">CSV file</label>
+                    <input class="form-control" id="customerCsvFile" type="file" name="file" accept=".csv,text/csv" required />
+                </div>
+                <button class="btn btn-outline-primary" type="submit">Upload and preview</button>
+            </form>
+            <p class="small text-body-secondary mt-2 mb-0">Headers: name, email. Optional: phone.</p>
+        }
+        else
+        {
+            <p>Preview: <strong>@Model.Input.FileName</strong> · @Model.Input.Rows.Count data row(s). Valid rows will be imported; invalid rows will be skipped.</p>
+            <div class="table-responsive mb-3">
+                <table class="table table-sm align-middle"><thead><tr><th>Row</th><th>Name</th><th>Email</th><th>Phone</th></tr></thead><tbody>
+                @for (var index = 0; index < Model.Input.Rows.Count; index++)
+                {
+                    var row = Model.Input.Rows[index];
+                    <tr><td>@(index + 2)</td><td>@row.Name</td><td>@row.Email</td><td>@row.Phone</td></tr>
+                }
+                </tbody></table>
+            </div>
+            @if (Model.CanImport)
+            {
+                <form method="post" action="/zone/users/import/csv">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="CustomerImport.FileName" value="@Model.Input.FileName" />
+                    @for (var index = 0; index < Model.Input.Rows.Count; index++)
+                    {
+                        var row = Model.Input.Rows[index];
+                        <input type="hidden" name="CustomerImport.Rows[@index].Name" value="@row.Name" />
+                        <input type="hidden" name="CustomerImport.Rows[@index].Email" value="@row.Email" />
+                        <input type="hidden" name="CustomerImport.Rows[@index].Phone" value="@row.Phone" />
+                    }
+                    <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#confirm-customer-import">Review and confirm import</button>
+                    <a class="btn btn-outline-secondary" href="/zone/users">Cancel</a>
+                    <div class="modal fade" id="confirm-customer-import" tabindex="-1" aria-labelledby="confirm-customer-import-title" aria-hidden="true">
+                        <div class="modal-dialog"><div class="modal-content">
+                            <div class="modal-header"><h2 class="modal-title fs-5" id="confirm-customer-import-title">Confirm customer import</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                            <div class="modal-body">Import the valid rows from this file now? Invalid rows will be skipped and included in the summary.</div>
+                            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Go back</button><button type="submit" class="btn btn-primary">Confirm import</button></div>
+                        </div></div>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <a class="btn btn-outline-secondary" href="/zone/users">Choose another file</a>
+            }
+        }
+    </div>
+</section>

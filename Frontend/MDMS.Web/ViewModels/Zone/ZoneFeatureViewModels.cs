@@ -58,7 +58,39 @@ public sealed record ZoneDashboardDataViewModel(
 
 public sealed record ZoneMetersPageViewModel(
     DataTableViewModel? Table = null,
-    ErrorStateViewModel? Error = null);
+    ErrorStateViewModel? Error = null,
+    MeterCsvImportPanelViewModel? MeterImport = null,
+    IReadOnlyList<BulkMeterOutcomeViewModel>? BulkOutcomes = null,
+    string? BulkError = null);
+
+public sealed class MeterCsvImportInput
+{
+    public string FileName { get; set; } = string.Empty;
+    public List<MeterCsvImportRowInput> Rows { get; set; } = [];
+}
+
+public sealed class MeterCsvImportRowInput
+{
+    public string? MeterNumber { get; set; }
+    public string? OwnerId { get; set; }
+    public string? Address { get; set; }
+    public string? InstalledDate { get; set; }
+    public string? TariffCategory { get; set; }
+    public string? LastReading { get; set; }
+    public string? Status { get; set; }
+}
+
+public sealed record CsvImportRowErrorViewModel(int Row, string Column, string Message);
+
+public sealed record MeterCsvImportPanelViewModel(
+    MeterCsvImportInput Input,
+    IReadOnlyList<CsvImportRowErrorViewModel> Errors,
+    bool CanImport = true,
+    int? ImportedCount = null,
+    int? SkippedCount = null,
+    string? Message = null);
+
+public sealed record BulkMeterOutcomeViewModel(Guid MeterId, string MeterNumber, string Outcome, bool Succeeded);
 
 public sealed class AddMeterInput : IValidatableObject
 {
@@ -119,6 +151,74 @@ public sealed record AddMeterPageViewModel(
     string? NoticeMessage = null,
     ErrorStateViewModel? Error = null);
 
+public sealed class EditMeterInput : IValidatableObject
+{
+    [Required(ErrorMessage = "Meter number is required.")]
+    [StringLength(40, MinimumLength = 3, ErrorMessage = "Meter number must be between 3 and 40 characters.")]
+    public string MeterNumber { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Please select a customer in this zone.")]
+    public Guid? OwnerId { get; set; }
+
+    [Required(ErrorMessage = "Installation address is required.")]
+    [StringLength(200, MinimumLength = 5, ErrorMessage = "Address must be between 5 and 200 characters.")]
+    public string Address { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Installed date is required.")]
+    [DataType(DataType.Date)]
+    public DateOnly? InstalledDate { get; set; }
+
+    [Required(ErrorMessage = "Please select a tariff category.")]
+    public string TariffCategory { get; set; } = "Residential";
+
+    [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "Last reading cannot be negative.")]
+    public decimal LastReading { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (OwnerId is null || OwnerId == Guid.Empty)
+            yield return new ValidationResult("Please select a customer in this zone.", [nameof(OwnerId)]);
+
+        if (InstalledDate is DateOnly installed && installed > DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)))
+            yield return new ValidationResult("Installed date cannot be in the future.", [nameof(InstalledDate)]);
+
+        if (!new[] { "Residential", "Commercial", "Industrial", "Agricultural" }.Contains(TariffCategory, StringComparer.OrdinalIgnoreCase))
+            yield return new ValidationResult("Select a valid tariff category.", [nameof(TariffCategory)]);
+    }
+}
+
+public sealed record EditMeterPageViewModel(
+    Guid MeterId,
+    EditMeterInput Form,
+    IReadOnlyList<SelectOptionViewModel> OwnerOptions,
+    ErrorStateViewModel? Error = null);
+
+public sealed class CustomerFormInput : IValidatableObject
+{
+    [Required(ErrorMessage = "Customer name is required.")]
+    [StringLength(150, ErrorMessage = "Name must be 150 characters or fewer.")]
+    public string Name { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Email address is required.")]
+    [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [StringLength(200, ErrorMessage = "Email must be 200 characters or fewer.")]
+    public string Email { get; set; } = string.Empty;
+
+    [StringLength(32, ErrorMessage = "Phone number must be 32 characters or fewer.")]
+    public string? Phone { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!string.IsNullOrWhiteSpace(Phone) && Phone.Trim().Length > 32)
+            yield return new ValidationResult("Phone number must be 32 characters or fewer.", [nameof(Phone)]);
+    }
+}
+
+public sealed record CustomerFormPageViewModel(
+    CustomerFormInput Form,
+    Guid? CustomerId = null,
+    ErrorStateViewModel? Error = null);
+
 public sealed record MeterDetailsPageViewModel(
     MeterDetailsApiDto? Meter = null,
     ChartCardViewModel? UsageChart = null,
@@ -127,7 +227,29 @@ public sealed record MeterDetailsPageViewModel(
 
 public sealed record ZoneUsersPageViewModel(
     DataTableViewModel? Table = null,
-    ErrorStateViewModel? Error = null);
+    ErrorStateViewModel? Error = null,
+    CustomerCsvImportPanelViewModel? CustomerImport = null);
+
+public sealed class CustomerCsvImportInput
+{
+    public string FileName { get; set; } = string.Empty;
+    public List<CustomerCsvImportRowInput> Rows { get; set; } = [];
+}
+
+public sealed class CustomerCsvImportRowInput
+{
+    public string? Name { get; set; }
+    public string? Email { get; set; }
+    public string? Phone { get; set; }
+}
+
+public sealed record CustomerCsvImportPanelViewModel(
+    CustomerCsvImportInput Input,
+    IReadOnlyList<CsvImportRowErrorViewModel> Errors,
+    bool CanImport = true,
+    int? ImportedCount = null,
+    int? SkippedCount = null,
+    string? Message = null);
 
 public sealed record ZoneReportsPageViewModel(
     DateOnly FromDate,

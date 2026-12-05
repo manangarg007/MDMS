@@ -1,0 +1,49 @@
+@model CustomerFormPageViewModel
+@{
+    var isEdit = Model.CustomerId.HasValue;
+    var title = isEdit ? "Edit Customer" : "Add Customer";
+    var action = isEdit ? $"/zone/users/{Model.CustomerId:D}/edit" : "/zone/users/add";
+    ViewData["Title"] = title;
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    title,
+    "Customer details are saved through the authenticated Zone Admin API.",
+    [new("Back to users", "/zone/users", "btn-outline-primary")]))
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else
+{
+    <form class="profile-card component-form-grid" method="post" action="@action" data-disable-submit="true">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation-summary" style="grid-column: 1 / -1;"></div>
+
+        <div class="component-form-field">
+            <label class="form-label" asp-for="Form.Name">Customer name <span class="required-indicator" aria-hidden="true">*</span></label>
+            <input class="form-control" asp-for="Form.Name" autocomplete="name" />
+            <span asp-validation-for="Form.Name" class="field-validation-error"></span>
+        </div>
+        <div class="component-form-field">
+            <label class="form-label" asp-for="Form.Email">Email <span class="required-indicator" aria-hidden="true">*</span></label>
+            <input class="form-control" asp-for="Form.Email" type="email" autocomplete="email" />
+            <span asp-validation-for="Form.Email" class="field-validation-error"></span>
+        </div>
+        <div class="component-form-field">
+            <label class="form-label" asp-for="Form.Phone">Phone</label>
+            <input class="form-control" asp-for="Form.Phone" type="tel" autocomplete="tel" />
+            <span asp-validation-for="Form.Phone" class="field-validation-error"></span>
+        </div>
+        <p class="text-muted">The customer is assigned to your signed-in zone automatically.</p>
+        <div class="profile-form-actions">
+            <button class="btn btn-primary" type="submit">@(isEdit ? "Save customer" : "Create customer")</button>
+            <a class="btn btn-outline-secondary" href="/zone/users">Cancel</a>
+        </div>
+    </form>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

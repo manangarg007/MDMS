@@ -126,7 +126,7 @@
                         <tr class="@row.CssClass">
                             @if (Model.EnableSelection)
                             {
-                                <td class="selection-cell"><input class="form-check-input" type="checkbox" name="selectedIds" value="@row.Key" data-row-select aria-label="Select row @row.Key" /></td>
+                                <td class="selection-cell"><input class="form-check-input" type="checkbox" name="selectedIds" value="@row.Key" form="@Model.SelectionFormId" data-row-select aria-label="Select row @row.Key" /></td>
                             }
                             @foreach (var column in Model.Columns)
                             {

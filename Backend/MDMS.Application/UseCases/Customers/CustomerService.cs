@@ -130,24 +130,22 @@ public sealed class CustomerService : ICustomerService
         var validation = await ValidateImportAsync(request, cancellationToken);
         var invalidRows = validation.Errors.Select(error => error.Row).ToHashSet();
         var rows = request.Rows ?? [];
-        var importedCount = 0;
+        var accepted = new List<CreateCustomerRequest>(rows.Count - invalidRows.Count);
 
         for (var index = 0; index < rows.Count; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (rows[index] is not { } row || invalidRows.Contains(index + 2)) continue;
 
-            try
-            {
-                await CreateCustomerAsync(new CreateCustomerRequest(
-                    row.Name ?? string.Empty, row.Email ?? string.Empty, row.Phone), cancellationToken);
-                importedCount++;
-            }
-            catch (Exception error) when (error is DomainValidationException or ResourceNotFoundException)
-            {
-                // The row can become invalid between preview validation and the write.
-            }
+            accepted.Add(new CreateCustomerRequest(
+                row.Name ?? string.Empty,
+                row.Email ?? string.Empty,
+                row.Phone));
         }
+
+        var importedCount = accepted.Count == 0
+            ? 0
+            : (await ImportCustomersAsync(new BatchImportCustomersRequest(accepted), cancellationToken)).ImportedCount;
 
         return new CsvImportResult(importedCount, rows.Count - importedCount);
     }

@@ -195,6 +195,60 @@ public sealed class MeterServiceTests
         Assert.Equal(2, db.MeterStore.Count);
     }
 
+    [Fact]
+    public async Task ImportCsvAsync_ImportsValidRowsAndReportsInvalidRowsAsSkipped()
+    {
+        var zoneId = Guid.NewGuid();
+        var ownerId = Guid.NewGuid();
+        var db = new InMemoryMeterDbContext(
+            [new Zone(zoneId) { Code = "Z01", Name = "Zone A", Status = ZoneStatus.Active }],
+            [new User(ownerId) { Name = "Customer", Role = UserRole.EndUser, Status = UserStatus.Active, ZoneId = zoneId }],
+            []);
+        var service = new MeterService(
+            db,
+            new InMemoryExecutor(),
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId));
+        var request = new CsvImportValidationRequest<MeterCsvRow>([
+            new("MTR-CSV-1", ownerId.ToString(), "10 Main Street", "2026-12-01", "Residential", "12.5", "Active"),
+            new("", ownerId.ToString(), "", "not-a-date", "Invalid", "bad", "Invalid")
+        ]);
+
+        var validation = await service.ValidateImportAsync(request);
+        var result = await service.ImportCsvAsync(request);
+
+        Assert.Contains(validation.Errors, error => error.Row == 3 && error.Column == "meterNumber");
+        Assert.Equal(1, result.ImportedCount);
+        Assert.Equal(1, result.SkippedCount);
+        Assert.Single(db.MeterStore);
+    }
+
+    [Fact]
+    public async Task ImportCsvAsync_RollsBackEveryAcceptedMeterWhenBatchSaveFails()
+    {
+        var zoneId = Guid.NewGuid();
+        var ownerId = Guid.NewGuid();
+        var db = new InMemoryMeterDbContext(
+            [new Zone(zoneId) { Code = "Z01", Name = "Zone A", Status = ZoneStatus.Active }],
+            [new User(ownerId) { Name = "Customer", Role = UserRole.EndUser, Status = UserStatus.Active, ZoneId = zoneId }],
+            [])
+        {
+            FailOnSaveChanges = true
+        };
+        var service = new MeterService(
+            db,
+            new InMemoryExecutor(),
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId));
+        var request = new CsvImportValidationRequest<MeterCsvRow>([
+            new("MTR-CSV-1", ownerId.ToString(), "10 Main Street", "2026-12-01", "Residential", "12.5", "Active"),
+            new("MTR-CSV-2", ownerId.ToString(), "11 Main Street", "2026-12-01", "Residential", "14.5", "Active")
+        ]);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ImportCsvAsync(request));
+
+        Assert.Empty(db.MeterStore);
+        Assert.Empty(db.AuditLogStore);
+    }
+
     private sealed record TestCurrentUser(
         bool IsAuthenticated,
         Guid? UserId,
@@ -211,6 +265,7 @@ public sealed class MeterServiceTests
         public List<User> UserStore { get; } = users;
         public List<Meter> MeterStore { get; } = meters;
         public List<AuditLog> AuditLogStore { get; } = [];
+        public bool FailOnSaveChanges { get; init; }
 
         public IQueryable<User> Users => UserStore.AsQueryable();
         public IQueryable<Zone> Zones => ZoneStore.AsQueryable();
@@ -236,7 +291,29 @@ public sealed class MeterServiceTests
 
         public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class { }
         public void RemoveEntity<TEntity>(TEntity entity) where TEntity : class { }
-        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(1);
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            if (FailOnSaveChanges) throw new InvalidOperationException("Injected transaction failure.");
+            return Task.FromResult(1);
+        }
+
+        public async Task ExecuteInTransactionAsync(
+            Func<CancellationToken, Task> action,
+            CancellationToken cancellationToken = default)
+        {
+            var meterCount = MeterStore.Count;
+            var auditLogCount = AuditLogStore.Count;
+            try
+            {
+                await action(cancellationToken);
+            }
+            catch
+            {
+                MeterStore.RemoveRange(meterCount, MeterStore.Count - meterCount);
+                AuditLogStore.RemoveRange(auditLogCount, AuditLogStore.Count - auditLogCount);
+                throw;
+            }
+        }
     }
 
     private sealed class InMemoryExecutor : IAsyncQueryableExecutor

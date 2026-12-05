@@ -194,15 +194,27 @@
             return;
         }
         form.dataset.mdmsSubmitting = "true";
-        const submitter = event.submitter instanceof HTMLElement
-            ? event.submitter
-            : form.querySelector('button[type="submit"], input[type="submit"]');
-        submitter?.classList.add("is-submitting");
+        const submitButtons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+        submitButtons.forEach((button) => {
+            if (button instanceof HTMLButtonElement || button instanceof HTMLInputElement) {
+                if (!button.disabled) {
+                    button.dataset.mdmsWasEnabled = "true";
+                    button.disabled = true;
+                }
+                button.classList.add("is-submitting");
+            }
+        });
     });
 
     window.addEventListener("pageshow", () => {
         document.querySelectorAll('form[data-mdms-submitting="true"]').forEach((form) => {
             delete form.dataset.mdmsSubmitting;
+        });
+        document.querySelectorAll("button[data-mdms-was-enabled], input[data-mdms-was-enabled]").forEach((element) => {
+            if (element instanceof HTMLButtonElement || element instanceof HTMLInputElement) {
+                element.disabled = false;
+                delete element.dataset.mdmsWasEnabled;
+            }
         });
         document.querySelectorAll(".is-submitting").forEach((element) => {
             element.classList.remove("is-submitting");

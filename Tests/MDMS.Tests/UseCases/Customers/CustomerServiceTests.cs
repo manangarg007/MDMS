@@ -96,6 +96,65 @@ public sealed class CustomerServiceTests
     }
 
     [Fact]
+    public async Task ImportCsvAsync_ImportsValidRowsAndReportsInvalidRowsAsSkipped()
+    {
+        var zoneId = Guid.NewGuid();
+        var db = new InMemoryCustomerDbContext(
+            [new Zone(zoneId) { Code = "Z01", Name = "Koramangala", Status = ZoneStatus.Active }],
+            []);
+        var emailService = new CapturingEmailService();
+        var service = new CustomerService(
+            db,
+            new InMemoryExecutor(),
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId),
+            new PasswordHasherService(),
+            emailService);
+        var request = new CsvImportValidationRequest<CustomerCsvRow>([
+            new("New Customer", "new@example.com", "1234567890"),
+            new("", "invalid-email", null)
+        ]);
+
+        var validation = await service.ValidateImportAsync(request);
+        var result = await service.ImportCsvAsync(request);
+
+        Assert.Contains(validation.Errors, error => error.Row == 3 && error.Column == "email");
+        Assert.Equal(1, result.ImportedCount);
+        Assert.Equal(1, result.SkippedCount);
+        Assert.Single(db.UserStore);
+        Assert.Single(emailService.CredentialsSent);
+    }
+
+    [Fact]
+    public async Task ImportCsvAsync_RollsBackEveryAcceptedCustomerWhenBatchSaveFails()
+    {
+        var zoneId = Guid.NewGuid();
+        var db = new InMemoryCustomerDbContext(
+            [new Zone(zoneId) { Code = "Z01", Name = "Koramangala", Status = ZoneStatus.Active }],
+            [])
+        {
+            FailOnSaveChanges = true
+        };
+        var emailService = new CapturingEmailService();
+        var service = new CustomerService(
+            db,
+            new InMemoryExecutor(),
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId),
+            new PasswordHasherService(),
+            emailService);
+        var request = new CsvImportValidationRequest<CustomerCsvRow>([
+            new("First Customer", "first@example.com", null),
+            new("Second Customer", "second@example.com", null)
+        ]);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ImportCsvAsync(request));
+
+        Assert.Empty(db.UserStore);
+        Assert.Empty(db.PreferenceStore);
+        Assert.Empty(db.AuditLogStore);
+        Assert.Empty(emailService.CredentialsSent);
+    }
+
+    [Fact]
     public async Task SetCustomerStatusAsync_UpdatesDeactivatedAtAndWritesAuditLog()
     {
         var zoneId = Guid.NewGuid();
@@ -133,6 +192,7 @@ public sealed class CustomerServiceTests
         public List<User> UserStore { get; } = users;
         public List<UserNotificationPreference> PreferenceStore { get; } = [];
         public List<AuditLog> AuditLogStore { get; } = [];
+        public bool FailOnSaveChanges { get; init; }
 
         public IQueryable<User> Users => UserStore.AsQueryable();
         public IQueryable<Zone> Zones => ZoneStore.AsQueryable();
@@ -158,7 +218,31 @@ public sealed class CustomerServiceTests
 
         public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class { }
         public void RemoveEntity<TEntity>(TEntity entity) where TEntity : class { }
-        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(1);
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            if (FailOnSaveChanges) throw new InvalidOperationException("Injected transaction failure.");
+            return Task.FromResult(1);
+        }
+
+        public async Task ExecuteInTransactionAsync(
+            Func<CancellationToken, Task> action,
+            CancellationToken cancellationToken = default)
+        {
+            var userCount = UserStore.Count;
+            var preferenceCount = PreferenceStore.Count;
+            var auditLogCount = AuditLogStore.Count;
+            try
+            {
+                await action(cancellationToken);
+            }
+            catch
+            {
+                UserStore.RemoveRange(userCount, UserStore.Count - userCount);
+                PreferenceStore.RemoveRange(preferenceCount, PreferenceStore.Count - preferenceCount);
+                AuditLogStore.RemoveRange(auditLogCount, AuditLogStore.Count - auditLogCount);
+                throw;
+            }
+        }
     }
 
     private sealed class InMemoryExecutor : IAsyncQueryableExecutor
