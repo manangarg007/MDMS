@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ZoneComparisonItem } from '../types';
+import { getZoneMarkers, type ZoneMarkerDto } from '../../../services/api/zoneMarkersApi';
 
 interface MapPosition {
   lat: number;
@@ -92,18 +92,18 @@ function loadGoogleMaps(apiKey: string): Promise<GoogleMapsApi> {
   return mapsApiPromise;
 }
 
-function createInfoContent(zone: ZoneComparisonItem): HTMLElement {
+function createInfoContent(zone: ZoneMarkerDto): HTMLElement {
   const content = document.createElement('div');
   content.className = 'space-y-1 p-1 text-sm';
 
   const heading = document.createElement('strong');
-  heading.textContent = `${zone.zoneName} (${zone.zoneId})`;
+  heading.textContent = `${zone.name} (${zone.id})`;
   content.append(heading);
 
   for (const detail of [
-    `${zone.totalUsers} users`,
+    `${zone.customerCount} users`,
     `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(zone.monthlyConsumptionKwh)} kWh this month`,
-    `${zone.criticalAlerts} critical alerts`,
+    `${zone.criticalAlertCount} critical alerts`,
   ]) {
     const line = document.createElement('div');
     line.textContent = detail;
@@ -113,23 +113,40 @@ function createInfoContent(zone: ZoneComparisonItem): HTMLElement {
   return content;
 }
 
-function isLocated(zone: ZoneComparisonItem): zone is ZoneComparisonItem & {
+function isLocated(zone: ZoneMarkerDto): zone is ZoneMarkerDto & {
   latitude: number;
   longitude: number;
 } {
-  return Number.isFinite(zone.latitude) && Number.isFinite(zone.longitude);
+  return typeof zone.latitude === 'number'
+    && Number.isFinite(zone.latitude)
+    && typeof zone.longitude === 'number'
+    && Number.isFinite(zone.longitude);
 }
 
-export interface EnterpriseZoneMapProps {
-  zones: ZoneComparisonItem[];
-}
-
-export function EnterpriseZoneMap({ zones }: EnterpriseZoneMapProps) {
+export function EnterpriseZoneMap() {
   const mapElement = useRef<HTMLDivElement>(null);
+  const [zones, setZones] = useState<ZoneMarkerDto[]>([]);
+  const [markersLoading, setMarkersLoading] = useState(true);
+  const [markersError, setMarkersError] = useState<string | null>(null);
   const [mapsApi, setMapsApi] = useState<GoogleMapsApi | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
   const locatedZones = useMemo(() => zones.filter(isLocated), [zones]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getZoneMarkers(controller.signal)
+      .then((markers) => setZones(markers))
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setMarkersError(error instanceof Error ? error.message : 'Unable to load zone markers.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setMarkersLoading(false);
+      });
+
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -173,7 +190,7 @@ export function EnterpriseZoneMap({ zones }: EnterpriseZoneMapProps) {
       const marker = new mapsApi.maps.Marker({
         map,
         position,
-        title: zone.zoneName,
+        title: zone.name,
         icon: {
           path: 'M 0,0 C -2,-4 -7,-8 -7,-12 A 7,7 0 1,1 7,-12 C 7,-8 2,-4 0,0 Z',
           fillColor: '#dc2626',
@@ -201,13 +218,21 @@ export function EnterpriseZoneMap({ zones }: EnterpriseZoneMapProps) {
     };
   }, [locatedZones, mapsApi]);
 
-  const visibleLoadError = loadError
+  const visibleLoadError = markersError ?? loadError
     ?? (!apiKey ? 'Add VITE_GOOGLE_MAPS_API_KEY to your local .env file to load the enterprise map.' : null);
 
   if (visibleLoadError) {
     return (
       <div role="status" className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-6 text-sm text-[var(--text-secondary)]">
         {visibleLoadError}
+      </div>
+    );
+  }
+
+  if (markersLoading) {
+    return (
+      <div role="status" className="flex h-[420px] items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-sm text-[var(--text-secondary)]">
+        Loading zone markers...
       </div>
     );
   }

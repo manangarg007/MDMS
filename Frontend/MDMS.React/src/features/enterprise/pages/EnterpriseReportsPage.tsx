@@ -25,6 +25,7 @@ import {
 } from '../../../shared/components';
 import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
 import type { ChartSeriesPoint, TimeRange, Zone } from '../../../shared/types';
+import { downloadCsv, toCsv } from '../../../shared/utils/csv';
 import { getEnterpriseReportOverview, getEnterpriseZonesPage } from '../services';
 import type {
   EnterpriseBillingMonthPoint,
@@ -50,10 +51,6 @@ function formatInr(value: number): string {
     currency: 'INR',
     maximumFractionDigits: 0,
   }).format(value);
-}
-
-function escapeCsvCell(value: string | number): string {
-  return `"${String(value).replaceAll('"', '""')}"`;
 }
 
 function saveDownload(fileName: string, content: string, mimeType: string) {
@@ -335,38 +332,20 @@ export default function EnterpriseReportsPage() {
   function handleExportCsv() {
     if (!overview) return;
 
-    const header = [
-      'Zone ID',
-      'Zone Name',
-      'Status',
-      'Total Meters',
-      'Active Meters',
-      'Consumption (kWh)',
-      'Billed (INR)',
-      'Paid (INR)',
-      'Outstanding (INR)',
-      'Open Alerts',
-    ].join(',');
-
-    const rows = overview.zoneRows.map((row) =>
-      [
-        escapeCsvCell(row.zoneId),
-        escapeCsvCell(row.zoneName),
-        escapeCsvCell(row.status),
-        row.totalMeters,
-        row.activeMeters,
-        row.totalConsumptionKwh,
-        row.billedAmount,
-        row.paidAmount,
-        row.outstandingAmount,
-        row.openAlerts,
-      ].join(','),
-    );
-
-    saveDownload(
+    downloadCsv(
       `enterprise-report-${selectedZoneId}-${range}.csv`,
-      [header, ...rows].join('\n'),
-      'text/csv;charset=utf-8',
+      toCsv(overview.zoneRows, [
+        { header: 'Zone ID', value: (row) => row.zoneId },
+        { header: 'Zone Name', value: (row) => row.zoneName },
+        { header: 'Status', value: (row) => row.status },
+        { header: 'Total Meters', value: (row) => row.totalMeters },
+        { header: 'Active Meters', value: (row) => row.activeMeters },
+        { header: 'Consumption (kWh)', value: (row) => row.totalConsumptionKwh },
+        { header: 'Billed (INR)', value: (row) => row.billedAmount },
+        { header: 'Paid (INR)', value: (row) => row.paidAmount },
+        { header: 'Outstanding (INR)', value: (row) => row.outstandingAmount },
+        { header: 'Open Alerts', value: (row) => row.openAlerts },
+      ]),
     );
     showToast({ type: 'success', message: 'Exported enterprise report as CSV.' });
   }
