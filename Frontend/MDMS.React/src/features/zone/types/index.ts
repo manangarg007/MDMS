@@ -9,8 +9,6 @@ import type {
   TariffCategory,
   TimeRange,
   User,
-  UserRole,
-  UserStatus,
   Zone,
   ZoneSettings,
 } from '../../../shared/types';
@@ -79,17 +77,6 @@ export interface CreateZoneMeterInput {
 }
 
 export type UpdateZoneMeterInput = Partial<Omit<Meter, 'id'>>;
-
-export interface ZoneUsersQuery {
-  zoneId: string;
-  page?: number;
-  limit?: number;
-  sortBy?: string;
-  sortOrder?: SortOrder;
-  search?: string;
-  status?: UserStatus;
-  role?: UserRole;
-}
 
 export type UpdateZoneUserInput = Partial<
   Pick<User, 'name' | 'email' | 'phone' | 'status' | 'zoneId' | 'zoneName'>

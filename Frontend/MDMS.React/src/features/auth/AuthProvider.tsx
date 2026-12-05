@@ -1,16 +1,14 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { User } from '../../shared/types';
 import { setStoredRole } from '../../shared/routes';
+import { clearSession, readSessionToken, saveSession, SESSION_KEY, tokenExpiry } from '../../services/authSession';
 import { authenticate } from './services/authService';
 import { AuthContext } from './AuthContext';
-
-const SESSION_STORAGE_KEY = 'mdms_auth_session';
-const TOKEN_STORAGE_KEY = 'mdms_auth_token';
 
 function readSession(): User | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY) ?? window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    const raw = window.localStorage.getItem(SESSION_KEY) ?? window.sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (
@@ -29,18 +27,19 @@ function readSession(): User | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(readSession);
+  const [expiresAt, setExpiresAt] = useState(() => tokenExpiry(readSessionToken()));
 
   const updateUser = useCallback((updatedUser: User) => {
     setUser((current) => current?.id === updatedUser.id ? updatedUser : current);
     try {
-      const storage = window.localStorage.getItem(SESSION_STORAGE_KEY) !== null
+      const storage = window.localStorage.getItem(SESSION_KEY) !== null
         ? window.localStorage
         : window.sessionStorage;
-      const raw = storage.getItem(SESSION_STORAGE_KEY);
+      const raw = storage.getItem(SESSION_KEY);
       if (!raw) return;
       const current: unknown = JSON.parse(raw);
       if (typeof current === 'object' && current !== null && 'id' in current && current.id === updatedUser.id) {
-        storage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updatedUser));
+        storage.setItem(SESSION_KEY, JSON.stringify(updatedUser));
       }
     } catch {
       // Keep the in-memory session usable when browser storage is unavailable.
@@ -49,27 +48,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string, rememberMe: boolean) => {
     const { user: authenticatedUser, accessToken } = await authenticate(email, password);
-    const storage = rememberMe ? window.localStorage : window.sessionStorage;
-    window.localStorage.removeItem(SESSION_STORAGE_KEY);
-    window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-    window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
-    storage.setItem(SESSION_STORAGE_KEY, JSON.stringify(authenticatedUser));
-    storage.setItem(TOKEN_STORAGE_KEY, accessToken);
+    const deadline = tokenExpiry(accessToken);
+    if (deadline === null || deadline <= Date.now()) throw new Error('The access token has expired.');
+    saveSession(authenticatedUser, accessToken, rememberMe);
+    setExpiresAt(deadline);
     setStoredRole(authenticatedUser.role);
     setUser(authenticatedUser);
     return authenticatedUser;
   }, []);
 
   const logout = useCallback(() => {
-    window.localStorage.removeItem(SESSION_STORAGE_KEY);
-    window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-    window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    clearSession();
+    setExpiresAt(null);
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, login, updateUser, logout }), [user, login, updateUser, logout]);
+  const value = useMemo(() => ({ user, expiresAt, login, updateUser, logout }), [user, expiresAt, login, updateUser, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

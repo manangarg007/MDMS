@@ -14,25 +14,19 @@ public sealed class UserService : IUserService
     private readonly IApplicationDbContext _db;
     private readonly IAsyncQueryableExecutor _executor;
     private readonly ICurrentUser _currentUser;
-    private readonly IPasswordHasher _passwordHasher;
-    private readonly IEmailService _emailService;
 
     public UserService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
-        ICurrentUser currentUser,
-        IPasswordHasher passwordHasher,
-        IEmailService emailService)
+        ICurrentUser currentUser)
     {
         _db = db;
         _executor = executor;
         _currentUser = currentUser;
-        _passwordHasher = passwordHasher;
-        _emailService = emailService;
     }
 
-    public async Task<UserDto> CreateUserWithCredentialsAsync(
-        CreateUserWithCredentialsRequest request,
+    public async Task<UserDto> CreateUserAsync(
+        CreateUserRequest request,
         CancellationToken cancellationToken = default)
     {
         EnsureEnterpriseAdmin();
@@ -103,7 +97,6 @@ public sealed class UserService : IUserService
             throw new DomainValidationException("User validation failed.", errors);
         }
 
-        var tempPassword = TemporaryPasswordGenerator.Generate();
         var codePrefix = request.Role switch
         {
             UserRole.ZoneAdmin => "ZA",
@@ -115,7 +108,6 @@ public sealed class UserService : IUserService
         {
             Name = request.Name.Trim(),
             Email = normalizedEmail,
-            PasswordHash = _passwordHasher.HashPassword(tempPassword),
             Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim(),
             Role = request.Role,
             Status = UserStatus.Active,
@@ -145,12 +137,6 @@ public sealed class UserService : IUserService
             _db.AddEntity(auditLog);
             await _db.SaveChangesAsync(ct);
         }, cancellationToken);
-
-        await _emailService.SendCredentialsEmailAsync(
-            user.Email,
-            user.Name,
-            tempPassword,
-            cancellationToken);
 
         return MapToDto(user, zoneName, 0);
     }

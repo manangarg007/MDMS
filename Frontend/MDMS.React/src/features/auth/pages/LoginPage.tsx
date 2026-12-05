@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { FormField, Input, PasswordField, useToast } from '../../../shared/components';
 import { isEmail, required } from '../../../shared/utils/validators';
-import { ROLE_META } from '../../../shared/routes';
 import { useAuth } from '../AuthContext';
 import { AuthError } from '../services/authService';
 import { AuthCardShell } from '../components';
@@ -32,8 +31,6 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { login } = useAuth();
   const { showToast } = useToast();
-  const navigate = useNavigate();
-  const location = useLocation();
 
   const handleBlur = (field: keyof LoginErrors) => {
     const fieldError =
@@ -56,17 +53,8 @@ export default function LoginPage() {
 
     setIsSubmitting(true);
     try {
-      const signedInUser = await login(form.email, form.password, form.rememberMe);
+      await login(form.email, form.password, form.rememberMe);
       showToast({ type: 'success', message: 'Signed in successfully.' });
-      const state = location.state;
-      const from =
-        typeof state === 'object' && state !== null && 'from' in state && typeof state.from === 'string'
-          ? state.from
-          : undefined;
-      const destination = from?.startsWith('/') && !from.startsWith('//') && !from.startsWith('/login')
-        ? from
-        : undefined;
-      navigate(destination ?? ROLE_META[signedInUser.role].defaultPath, { replace: true });
     } catch (error) {
       setAuthError(error instanceof AuthError ? error.message : 'Unable to sign in. Check your connection and try again.');
     } finally {

@@ -9,6 +9,11 @@
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading enterprise meters", SkeletonRows: 5))
 </div>
 
+@if (TempData["MeterNotice"] is string notice)
+{
+    <div class="alert alert-success" role="status">@notice</div>
+}
+
 @if (Model.Error is not null)
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)

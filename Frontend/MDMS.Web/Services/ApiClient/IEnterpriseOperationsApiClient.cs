@@ -4,6 +4,13 @@ namespace MDMS.Web.Services.ApiClient;
 
 public interface IEnterpriseOperationsApiClient
 {
+    Task<ApiResult<EnterpriseSettingsApiDto>> UpdateEnterpriseSettingsAsync(
+        UpdateEnterpriseSettingsApiRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<MeterDetailsApiDto>> GetMeterAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<ApiResult<MeterApiDto>> UpdateMeterAsync(Guid id, UpdateEnterpriseMeterApiRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<MeterApiDto>> SetMeterStatusAsync(Guid id, SetEnterpriseStatusApiRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<EnterpriseUserApiDto>> UpdateUserAsync(Guid id, UpdateEnterpriseUserApiRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<EnterpriseUserApiDto>> SetUserStatusAsync(Guid id, SetEnterpriseStatusApiRequest request, CancellationToken cancellationToken = default);
     Task<ApiResult<PagedResultDto<MeterApiDto>>> GetMetersAsync(
         int page, int pageSize, string? search, Guid? zoneId, string? status,
         string? sortBy, string sortDirection, CancellationToken cancellationToken = default);

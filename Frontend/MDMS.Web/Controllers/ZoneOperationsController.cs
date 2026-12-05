@@ -315,7 +315,28 @@ public sealed class ZoneOperationsController : Controller
     }
 
     [HttpGet("settings")]
-    public async Task<IActionResult> Settings(CancellationToken cancellationToken = default)
+    public Task<IActionResult> Settings(CancellationToken cancellationToken = default) =>
+        LoadZoneSettingsAsync(null, cancellationToken);
+
+    [HttpPost("settings")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveSettings([Bind(Prefix = "Form")] ZoneSettingsInput form, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid || !TryGetZoneId(out var zoneId))
+            return await LoadZoneSettingsAsync(form, cancellationToken);
+
+        var result = await _apiClient.UpdateZoneSettingsAsync(zoneId, form.ToRequest(), cancellationToken);
+        if (!result.Success)
+        {
+            ModelState.AddSettingsErrors<ZoneSettingsInput, ZoneSettingsApiDto>(result);
+            return await LoadZoneSettingsAsync(form, cancellationToken);
+        }
+
+        TempData["ZoneSettingsNotice"] = "Zone settings saved.";
+        return RedirectToAction(nameof(Settings));
+    }
+
+    private async Task<IActionResult> LoadZoneSettingsAsync(ZoneSettingsInput? form, CancellationToken cancellationToken)
     {
         if (!TryGetZoneId(out var zoneId))
         {
@@ -324,13 +345,15 @@ public sealed class ZoneOperationsController : Controller
         }
 
         var result = await _apiClient.GetZoneSettingsAsync(zoneId, cancellationToken);
-        if (result.Error)
+        if (result.Error && form is null)
         {
             return View("~/Views/Zone/Settings.cshtml", new ZoneSettingsPageViewModel(
                 Error: CreateError(result.Message ?? "Zone settings could not be loaded.", "/zone/settings")));
         }
 
-        return View("~/Views/Zone/Settings.cshtml", new ZoneSettingsPageViewModel(result.Value));
+        var settings = result.Value;
+        form ??= settings is null ? new ZoneSettingsInput() : ZoneSettingsInput.FromSaved(settings);
+        return View("~/Views/Zone/Settings.cshtml", new ZoneSettingsPageViewModel(form, settings?.ZoneName));
     }
 
     private bool TryGetZoneId(out Guid zoneId)

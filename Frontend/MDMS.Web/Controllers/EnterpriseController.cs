@@ -114,13 +114,14 @@ public sealed partial class EnterpriseController : Controller
         LoadZoneDetailsAsync(id, tab, cancellationToken);
 
     [HttpGet("zones/add")]
-    public Task<IActionResult> AddZone(CancellationToken cancellationToken = default) =>
-        LoadZoneFormAsync(new ZoneFormInput(), "Add Zone", "/enterprise/zones/add", cancellationToken);
+    public IActionResult AddZone() =>
+        View("~/Views/Enterprise/ZoneForm.cshtml", new ZoneFormPageViewModel(
+            new ZoneFormInput(), [], "Add Zone", "/enterprise/zones/add", IsCreate: true));
 
     [HttpPost("zones/add")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> AddZone([Bind(Prefix = "Form")] ZoneFormInput form, CancellationToken cancellationToken = default) =>
-        SubmitZoneFormAsync(form, "Add Zone", "/enterprise/zones/add", cancellationToken);
+        SubmitZoneFormAsync(null, form, cancellationToken);
 
     [HttpGet("zones/{id:guid}/edit")]
     public Task<IActionResult> EditZone(Guid id, CancellationToken cancellationToken = default) =>
@@ -129,7 +130,26 @@ public sealed partial class EnterpriseController : Controller
     [HttpPost("zones/{id:guid}/edit")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> EditZone(Guid id, [Bind(Prefix = "Form")] ZoneFormInput form, CancellationToken cancellationToken = default) =>
-        SubmitZoneFormAsync(form, "Edit Zone", $"/enterprise/zones/{id:D}/edit", cancellationToken);
+        SubmitZoneFormAsync(id, form, cancellationToken);
+
+    [HttpGet("zones/{id:guid}/status")]
+    public Task<IActionResult> ConfirmZoneStatus(Guid id, [FromQuery] string? status, CancellationToken cancellationToken = default) =>
+        LoadZoneStatusAsync(id, status, null, cancellationToken);
+
+    [HttpPost("zones/{id:guid}/status")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeZoneStatus(Guid id, [FromForm] string? status, CancellationToken cancellationToken = default)
+    {
+        if (status is not ("Active" or "Deactivated"))
+            return BadRequest();
+
+        var result = await _zonesApiClient.SetZoneStatusAsync(id, new(status), cancellationToken);
+        if (!result.Success)
+            return await LoadZoneStatusAsync(id, status, result.Message, cancellationToken);
+
+        TempData["ZoneNotice"] = status == "Active" ? "Zone activated." : "Zone deactivated.";
+        return RedirectToAction(nameof(Zones));
+    }
 
     [HttpGet("meter-management")]
     [HttpGet("meters")]
@@ -156,4 +176,9 @@ public sealed partial class EnterpriseController : Controller
     [HttpGet("settings")]
     public Task<IActionResult> Settings(CancellationToken cancellationToken = default) =>
         LoadEnterpriseSettingsAsync(cancellationToken);
+
+    [HttpPost("settings")]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> SaveSettings([Bind(Prefix = "Form")] EnterpriseSettingsInput form, CancellationToken cancellationToken) =>
+        SaveEnterpriseSettingsAsync(form, cancellationToken);
 }

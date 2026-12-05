@@ -1,0 +1,52 @@
+@model EnterpriseUserEditPageViewModel
+@{
+    ViewData["Title"] = "Edit User";
+    var backUrl = Model.Role == "EndUser" ? "/enterprise/user-role-management?role=EndUser" : "/enterprise/user-role-management";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Edit User", Model.Role == "EndUser" ? "Customer" : "Zone administrator",
+    [new("Back to users", backUrl, "btn-outline-primary")]))
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else
+{
+    <form method="post" asp-action="EditManagedUser" asp-route-id="@Model.Id" asp-route-code="@Model.Code"
+          class="component-card" data-management-write novalidate>
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <label asp-for="Form.Name" class="form-label">Name</label>
+                <input asp-for="Form.Name" class="form-control" />
+                <span asp-validation-for="Form.Name" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form.Email" class="form-label">Email</label>
+                <input asp-for="Form.Email" class="form-control" />
+                <span asp-validation-for="Form.Email" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form.Phone" class="form-label">Phone</label>
+                <input asp-for="Form.Phone" class="form-control" type="tel" />
+                <span asp-validation-for="Form.Phone" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form.ZoneId" class="form-label">Zone</label>
+                <select asp-for="Form.ZoneId" class="form-select"
+                        asp-items="@(Model.Zones.Select(option => new SelectListItem(option.Label, option.Value)))">
+                    <option value="">Unassigned</option>
+                </select>
+                <span asp-validation-for="Form.ZoneId" class="field-validation-error"></span>
+            </div>
+        </div>
+        <button class="btn btn-primary mt-3" type="submit">Save changes</button>
+    </form>
+}
+
+@section Scripts {
+    <partial name="~/Views/Shared/_ValidationScriptsPartial.cshtml" />
+    <script src="~/js/enterprise-zones.js" asp-append-version="true"></script>
+}

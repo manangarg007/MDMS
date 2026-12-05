@@ -306,7 +306,7 @@
     "meterUpdated": "Meter updated successfully.",
     "zoneCreated": "Zone created successfully.",
     "zoneUpdated": "Zone updated successfully.",
-    "customerAdded": "Customer added and credentials email sent.",
+    "customerAdded": "Customer added and account setup email sent.",
     "preferenceSaved": "Notification preference saved.",
     "billHeading": "Bill {{month}}",
     "csvRecheck": "The server will validate the rows again before saving.",

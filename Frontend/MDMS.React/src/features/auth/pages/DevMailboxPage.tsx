@@ -103,7 +103,7 @@ export default function DevMailboxPage() {
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
       <PageHeader
         title="Dev Mailbox"
-        subtitle="Local email preview inbox backed by db.json /mails for credentials and password-reset testing."
+        subtitle="Development previews for account setup and password reset emails. Sensitive content is redacted."
         metadataBadge={<StatusBadge status="info" label={`${messages.length} messages`} />}
         actions={
           <>
@@ -151,7 +151,7 @@ export default function DevMailboxPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge
                       status={mail.type === 'password-reset' ? 'warning' : 'info'}
-                      label={mail.type === 'password-reset' ? 'Password Reset' : 'Credentials'}
+                      label={mail.type === 'password-reset' ? 'Password Reset' : 'Account Setup'}
                       size="sm"
                     />
                     {!mail.read ? (
@@ -195,19 +195,6 @@ export default function DevMailboxPage() {
                 {mail.body}
               </pre>
 
-              {mail.resetUrl ? (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <Link
-                    to={mail.resetUrl}
-                    className="inline-flex items-center rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
-                  >
-                    Open Reset Link
-                  </Link>
-                  <span className="font-mono text-xs text-[var(--text-muted)]">
-                    {mail.resetUrl}
-                  </span>
-                </div>
-              ) : null}
             </li>
           ))}
         </ul>

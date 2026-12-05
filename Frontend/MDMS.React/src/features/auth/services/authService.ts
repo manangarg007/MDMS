@@ -263,3 +263,15 @@ export async function resetPasswordWithToken(
     throw err;
   }
 }
+
+export async function setupPasswordWithToken(token: string, newPassword: string): Promise<void> {
+  try {
+    await backendHttp.post('/api/auth/setup-password', { token, newPassword });
+  } catch (err: unknown) {
+    const problem = readProblemDetails(err);
+    if (problem?.detail) {
+      throw new Error(problem.detail, { cause: err });
+    }
+    throw err;
+  }
+}

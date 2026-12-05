@@ -34,7 +34,7 @@ public sealed record AlertsPageViewModel(
 public sealed class ProfileDetailsInput
 {
     [Required]
-    [StringLength(120)]
+    [StringLength(150)]
     public string Name { get; set; } = string.Empty;
 
     [Required]
@@ -43,7 +43,7 @@ public sealed class ProfileDetailsInput
     public string Email { get; set; } = string.Empty;
 
     [Phone]
-    [StringLength(40)]
+    [StringLength(32)]
     public string? Phone { get; set; }
 }
 
@@ -54,7 +54,6 @@ public sealed class ProfileSecurityInput
     public string CurrentPassword { get; set; } = string.Empty;
 
     [Required]
-    [MinLength(8)]
     [DataType(DataType.Password)]
     public string NewPassword { get; set; } = string.Empty;
 

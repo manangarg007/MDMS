@@ -11,6 +11,11 @@
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zones", SkeletonRows: 5))
 </div>
 
+@if (TempData["ZoneNotice"] is string notice)
+{
+    <div class="alert alert-success" role="status">@notice</div>
+}
+
 @switch (Model.State)
 {
     case ZonesPageState.Loading:

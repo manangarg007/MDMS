@@ -286,7 +286,24 @@ public sealed partial class EnterpriseController
                 Error: Error(result.Message ?? "Enterprise settings could not be loaded.", "/enterprise/settings")));
         }
 
-        return View("~/Views/Enterprise/Settings.cshtml", new EnterpriseSettingsPageViewModel(result.Value));
+        var form = result.Value is { } settings ? EnterpriseSettingsInput.FromSaved(settings) : new EnterpriseSettingsInput();
+        return View("~/Views/Enterprise/Settings.cshtml", new EnterpriseSettingsPageViewModel(form));
+    }
+
+    private async Task<IActionResult> SaveEnterpriseSettingsAsync(EnterpriseSettingsInput form, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return View("~/Views/Enterprise/Settings.cshtml", new EnterpriseSettingsPageViewModel(form));
+
+        var result = await _enterpriseApiClient.UpdateEnterpriseSettingsAsync(form.ToRequest(), cancellationToken);
+        if (!result.Success)
+        {
+            ModelState.AddSettingsErrors<EnterpriseSettingsInput, EnterpriseSettingsApiDto>(result);
+            return View("~/Views/Enterprise/Settings.cshtml", new EnterpriseSettingsPageViewModel(form));
+        }
+
+        TempData["EnterpriseSettingsNotice"] = "Enterprise settings saved.";
+        return RedirectToAction(nameof(Settings));
     }
 
     private async Task<ApiResult<IReadOnlyList<MeterApiDto>>> LoadAllEnterpriseMetersAsync(CancellationToken cancellationToken)

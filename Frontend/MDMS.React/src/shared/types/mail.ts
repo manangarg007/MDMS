@@ -1,4 +1,4 @@
-export type MailType = 'credentials' | 'password-reset';
+export type MailType = 'account-setup' | 'password-reset';
 
 export interface MailMessage {
   id: string;
@@ -7,7 +7,6 @@ export interface MailMessage {
   subject: string;
   body: string;
   type: MailType;
-  resetUrl?: string;
   createdAt: string;
   read: boolean;
 }

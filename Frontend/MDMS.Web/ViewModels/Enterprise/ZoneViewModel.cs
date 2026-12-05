@@ -33,6 +33,7 @@ public sealed record ZoneViewModel(
     {
         var isActive = string.Equals(Status, "Active", StringComparison.OrdinalIgnoreCase);
         var toggleAction = isActive ? "Deactivate" : "Activate";
+        var targetStatus = isActive ? "Deactivated" : "Active";
 
         var badges = StatusBadge is null
             ? null
@@ -51,12 +52,8 @@ public sealed record ZoneViewModel(
             [
                 new DataTableActionViewModel("View", $"/enterprise/zones/{Id:D}", "btn btn-sm btn-link"),
                 new DataTableActionViewModel("Edit", $"/enterprise/zones/{Id:D}/edit", "btn btn-sm btn-outline-secondary"),
-                new DataTableActionViewModel(toggleAction, string.Empty, "btn-sm btn-outline-secondary", ConfirmDialog: new ConfirmDialogViewModel(
-                    toggleAction,
-                    "btn-sm btn-outline-secondary",
-                    new ModalViewModel($"zone-status-{Id:N}", $"{toggleAction} {Name}?",
-                        "This is a confirmation placeholder. Zone status will not change in Phase 1.",
-                        ConfirmLabel: "Understood", ConfirmEvent: "zone-status-placeholder")))
+                new DataTableActionViewModel(toggleAction, $"/enterprise/zones/{Id:D}/status?status={targetStatus}",
+                    "btn btn-sm btn-outline-secondary")
             ],
             badges);
     }

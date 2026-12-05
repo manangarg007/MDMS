@@ -1,4 +1,5 @@
-import axios, { AxiosError, type AxiosInstance, type AxiosRequestConfig } from "axios";
+import axios, { AxiosError, CanceledError, type AxiosInstance, type AxiosRequestConfig } from "axios";
+import { readSessionToken, tokenExpiry } from "./authSession";
 
 export const BACKEND_API_BASE_URL =
   import.meta.env.VITE_BACKEND_API_BASE_URL || "http://localhost:5000";
@@ -32,40 +33,21 @@ export function createHttpClient(baseURL: string): AxiosInstance {
   });
 }
 
-const AUTH_SESSION_STORAGE_KEY = "mdms_auth_session";
-const AUTH_TOKEN_STORAGE_KEY = "mdms_auth_token";
+type SessionFailure = 401 | 403 | "expired";
+let handleSessionFailure: ((failure: SessionFailure) => void) | undefined;
 
-function readSessionToken(): string | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-  try {
-    const directToken =
-      window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY) ??
-      window.sessionStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
-    if (directToken && directToken.trim().length > 0) {
-      return directToken.trim();
-    }
+export function subscribeToSessionFailures(handler: (failure: SessionFailure) => void): () => void {
+  handleSessionFailure = handler;
+  return () => {
+    if (handleSessionFailure === handler) handleSessionFailure = undefined;
+  };
+}
 
-    const rawSession =
-      window.localStorage.getItem(AUTH_SESSION_STORAGE_KEY) ??
-      window.sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY);
-    if (!rawSession) {
-      return null;
-    }
-
-    const parsed: unknown = JSON.parse(rawSession);
-    if (typeof parsed === "object" && parsed !== null) {
-      const record = parsed as Record<string, unknown>;
-      const candidate = record.accessToken ?? record.token;
-      if (typeof candidate === "string" && candidate.trim().length > 0) {
-        return candidate.trim();
-      }
-    }
-  } catch {
-    // Storage may be unavailable in restricted contexts.
-  }
-  return null;
+function isPublicAuthRequest(url?: string): boolean {
+  const path = url?.split("?")[0];
+  return path === "/api/auth/login" || path === "/api/auth/forgot-password" ||
+    path === "/api/auth/setup-password" || path === "/api/auth/reset-password" ||
+    !!path?.startsWith("/api/auth/reset-password/");
 }
 
 /**
@@ -74,12 +56,32 @@ function readSessionToken(): string | null {
 export const backendHttp = createHttpClient(BACKEND_API_BASE_URL);
 
 backendHttp.interceptors.request.use((config) => {
+  if (isPublicAuthRequest(config.url)) return config;
+
   const token = readSessionToken();
   if (token) {
-    config.headers = config.headers ?? {};
-    config.headers.Authorization = `Bearer ${token}`;
+    if ((tokenExpiry(token) ?? 0) <= Date.now()) {
+      handleSessionFailure?.("expired");
+      throw new CanceledError("The session has expired.");
+    }
+    config.headers.set("Authorization", `Bearer ${token}`);
   }
   return config;
+});
+
+backendHttp.interceptors.response.use(undefined, (error: unknown) => {
+  if (axios.isAxiosError(error) && !isPublicAuthRequest(error.config?.url)) {
+    const status = error.response?.status;
+    if (status === 401 || status === 403) {
+      // A response from a previous session must have no effect on the current session.
+      const token = readSessionToken();
+      const sentAuthorization = error.config?.headers.get("Authorization");
+      if (token ? sentAuthorization === `Bearer ${token}` : !sentAuthorization) {
+        handleSessionFailure?.(token && (tokenExpiry(token) ?? 0) <= Date.now() ? "expired" : status);
+      }
+    }
+  }
+  return Promise.reject(error);
 });
 
 interface ProblemDetailsBody {

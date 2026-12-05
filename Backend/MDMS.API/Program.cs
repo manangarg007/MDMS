@@ -15,6 +15,8 @@ using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
+// Request-start diagnostics include the raw URL, including legacy reset tokens in route segments.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);

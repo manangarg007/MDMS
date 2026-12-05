@@ -35,6 +35,11 @@ public sealed class ZoneOperationsApiClient : ApiClientBase, IZoneOperationsApiC
         CancellationToken cancellationToken = default) =>
         GetAsync<ZoneSettingsApiDto>($"api/settings/zones/{zoneId:D}", "zone settings", cancellationToken);
 
+    public Task<ApiResult<ZoneSettingsApiDto>> UpdateZoneSettingsAsync(
+        Guid zoneId, UpdateZoneSettingsApiRequest request, CancellationToken cancellationToken = default) =>
+        SendJsonAsync<ZoneSettingsApiDto>(HttpMethod.Put, $"api/settings/zones/{zoneId:D}", request,
+            "update zone settings", cancellationToken);
+
     public Task<ApiResult<PagedResultDto<MeterApiDto>>> GetMetersAsync(
         Guid zoneId,
         int page,

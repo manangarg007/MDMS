@@ -57,16 +57,19 @@ public static class DependencyInjection
         };
         services.AddSingleton(Options.Create(emailOptions));
 
+        services.AddDataProtection();
         services.AddIdentityCore<User>()
             .AddRoles<MdmsIdentityRole>()
             .AddUserStore<IdentityUserStore>()
-            .AddRoleStore<IdentityRoleStore>();
+            .AddRoleStore<IdentityRoleStore>()
+            .AddTokenProvider<AccountSetupTokenProvider>(AccountSetupService.Provider);
         services.AddScoped<IdentityUserStore>(sp =>
             (IdentityUserStore)sp.GetRequiredService<IUserStore<User>>());
         services.AddScoped<IPasswordHasher<User>, LegacyIdentityPasswordHasher>();
         services.AddScoped<IPasswordHasher, PasswordHasherService>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IEmailService, EmailService>();
+        services.AddScoped<IAccountSetupService, AccountSetupService>();
 
         return services;
     }

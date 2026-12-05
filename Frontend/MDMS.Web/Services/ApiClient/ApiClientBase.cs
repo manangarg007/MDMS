@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace MDMS.Web.Services.ApiClient;
 
 /// <summary>
-/// Shared GET pattern for typed API clients: derive from this class and call GetAsync&lt;T&gt; with a relative endpoint and a stable operation name.
+/// Shared request handling for typed API clients. Use a relative endpoint and a stable operation name.
 /// Query strings and response bodies are deliberately omitted from logs.
 /// </summary>
 public abstract class ApiClientBase
@@ -22,48 +22,80 @@ public abstract class ApiClientBase
         _logger = logger;
     }
 
-    protected async Task<ApiResult<T>> GetAsync<T>(
+    protected Task<ApiResult<T>> GetAsync<T>(
         string relativeUri,
         string operation,
         CancellationToken cancellationToken = default)
+        where T : class =>
+        SendAsync<T>(HttpMethod.Get, relativeUri, null, operation, cancellationToken);
+
+    protected Task<ApiResult<T>> SendJsonAsync<T>(
+        HttpMethod method,
+        string relativeUri,
+        object payload,
+        string operation,
+        CancellationToken cancellationToken = default)
+        where T : class =>
+        SendAsync<T>(method, relativeUri, payload, operation, cancellationToken);
+
+    protected Task<ApiResult<object>> SendJsonForNoContentAsync(
+        HttpMethod method, string relativeUri, object payload, string operation, CancellationToken cancellationToken) =>
+        SendAsync(method, relativeUri, payload, operation, cancellationToken, new object());
+
+    private async Task<ApiResult<T>> SendAsync<T>(
+        HttpMethod method,
+        string relativeUri,
+        object? payload,
+        string operation,
+        CancellationToken cancellationToken,
+        T? noContentResult = null)
         where T : class
     {
         try
         {
-            using var response = await _httpClient.GetAsync(
-                relativeUri,
+            using var request = new HttpRequestMessage(method, relativeUri);
+            if (payload is not null)
+                request.Content = JsonContent.Create(payload, options: SerializerOptions);
+            using var response = await _httpClient.SendAsync(
+                request,
                 HttpCompletionOption.ResponseHeadersRead,
                 cancellationToken);
 
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
-                _logger.LogWarning("GET {Operation} returned HTTP 404.", operation);
+                _logger.LogWarning("{Method} {Operation} returned HTTP 404.", method, operation);
                 return ApiResult<T>.FromNotFound("The requested Backend resource was not found.");
             }
 
             if (response.StatusCode == HttpStatusCode.BadRequest)
             {
                 var problem = await ReadProblemDetailsAsync(response, cancellationToken);
-                _logger.LogWarning("GET {Operation} was rejected with HTTP 400.", operation);
-                return ApiResult<T>.FromError("The Backend rejected the request. Check the search and filters.", problem);
+                _logger.LogWarning("{Method} {Operation} was rejected with HTTP 400.", method, operation);
+                var message = method == HttpMethod.Get
+                    ? "The Backend rejected the request. Check the search and filters."
+                    : problem?.Detail ?? "The Backend rejected the changes. Check the form and try again.";
+                return ApiResult<T>.FromError(message, problem);
             }
 
             if ((int)response.StatusCode >= 500)
             {
-                _logger.LogError("GET {Operation} returned HTTP {StatusCode}.", operation, (int)response.StatusCode);
+                _logger.LogError("{Method} {Operation} returned HTTP {StatusCode}.", method, operation, (int)response.StatusCode);
                 return ApiResult<T>.FromError("The Backend is temporarily unavailable. Try again.");
             }
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("GET {Operation} returned HTTP {StatusCode}.", operation, (int)response.StatusCode);
+                _logger.LogWarning("{Method} {Operation} returned HTTP {StatusCode}.", method, operation, (int)response.StatusCode);
                 return ApiResult<T>.FromError("The Backend could not complete the request.");
             }
+
+            if (noContentResult is not null && response.StatusCode == HttpStatusCode.NoContent)
+                return ApiResult<T>.FromSuccess(noContentResult);
 
             var value = await response.Content.ReadFromJsonAsync<T>(SerializerOptions, cancellationToken);
             if (value is null)
             {
-                _logger.LogError("GET {Operation} returned an empty response body.", operation);
+                _logger.LogError("{Method} {Operation} returned an empty response body.", method, operation);
                 return ApiResult<T>.FromError("The Backend returned an empty response.");
             }
 
@@ -72,24 +104,24 @@ public abstract class ApiClientBase
         catch (OperationCanceledException exception)
         {
             var timedOut = !cancellationToken.IsCancellationRequested;
-            _logger.LogError("GET {Operation} was canceled or timed out ({ExceptionType}).", operation, exception.GetType().Name);
+            _logger.LogError("{Method} {Operation} was canceled or timed out ({ExceptionType}).", method, operation, exception.GetType().Name);
             return ApiResult<T>.FromError(timedOut
                 ? "The Backend request timed out. Try again."
                 : "The Backend request was canceled.");
         }
         catch (HttpRequestException exception)
         {
-            _logger.LogError("GET {Operation} could not connect to the Backend ({ExceptionType}).", operation, exception.GetType().Name);
+            _logger.LogError("{Method} {Operation} could not connect to the Backend ({ExceptionType}).", method, operation, exception.GetType().Name);
             return ApiResult<T>.FromError("The Backend could not be reached. Check that it is running, then retry.");
         }
         catch (JsonException exception)
         {
-            _logger.LogError("GET {Operation} returned invalid JSON ({ExceptionType}).", operation, exception.GetType().Name);
+            _logger.LogError("{Method} {Operation} returned invalid JSON ({ExceptionType}).", method, operation, exception.GetType().Name);
             return ApiResult<T>.FromError("The Backend returned data in an unexpected format.");
         }
         catch (Exception exception)
         {
-            _logger.LogError("GET {Operation} failed unexpectedly ({ExceptionType}).", operation, exception.GetType().Name);
+            _logger.LogError("{Method} {Operation} failed unexpectedly ({ExceptionType}).", method, operation, exception.GetType().Name);
             return ApiResult<T>.FromError("The Backend request failed. Try again.");
         }
     }
@@ -100,7 +132,7 @@ public abstract class ApiClientBase
     {
         try
         {
-            return await response.Content.ReadFromJsonAsync<ProblemDetails>(SerializerOptions, cancellationToken);
+            return await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(SerializerOptions, cancellationToken);
         }
         catch (JsonException)
         {
