@@ -30,7 +30,6 @@ public sealed class JwtAccessTests : IAsyncLifetime
         SecretKey = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N")
     };
     private readonly User _account = new(Guid.NewGuid()) { Role = UserRole.EndUser, ZoneId = Guid.NewGuid() };
-    private readonly SecurityOptions _security = new();
     private readonly QueryExecutor _executor = new();
     private AccountDatabase _database = null!;
     private WebApplication _app = null!;
@@ -46,7 +45,6 @@ public sealed class JwtAccessTests : IAsyncLifetime
         builder.Services.AddAccountJwtAuthentication(_jwt.SecretKey, _jwt.Issuer, _jwt.Audience);
         builder.Services.AddAuthorization();
         builder.Services.AddControllers().AddApplicationPart(typeof(DashboardController).Assembly);
-        builder.Services.AddSingleton(Options.Create(_security));
         builder.Services.AddSingleton<IApplicationDbContext>(_database);
         builder.Services.AddSingleton<IAsyncQueryableExecutor>(_executor);
         builder.Services.AddSingleton<IDashboardReadService, DashboardData>();
@@ -139,19 +137,19 @@ public sealed class JwtAccessTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task OpenReads_AllowAnonymousRequestsButRejectInvalidAndStaleTokens()
+    public async Task ProtectedReads_RequireAuthenticationAndRejectInvalidAndStaleTokens()
     {
-        _security.RequireAuthForReads = false;
         _account.Role = UserRole.EnterpriseAdmin;
         var token = IssueToken();
         using var authenticated = await GetAsync(EnterpriseDashboard, token);
         Assert.Equal(HttpStatusCode.OK, authenticated.StatusCode);
 
-        _account.Role = UserRole.EndUser;
         using var anonymous = await GetAsync(EnterpriseDashboard);
-        Assert.Equal(HttpStatusCode.OK, anonymous.StatusCode);
+        AssertProblem(anonymous, HttpStatusCode.Unauthorized);
         using var invalid = await GetAsync(EnterpriseDashboard, "invalid-token");
         AssertProblem(invalid, HttpStatusCode.Unauthorized);
+
+        _account.Role = UserRole.EndUser;
         using var stale = await GetAsync(EnterpriseDashboard, token);
         AssertProblem(stale, HttpStatusCode.Forbidden);
     }
