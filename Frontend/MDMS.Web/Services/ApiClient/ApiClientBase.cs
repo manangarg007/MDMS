@@ -82,6 +82,14 @@ public abstract class ApiClientBase
         where T : class =>
         SendAsync<T>(method, relativeUri, payload, operation, cancellationToken);
 
+    protected Task<ApiResult<T>> SendEmptyAsync<T>(
+        HttpMethod method,
+        string relativeUri,
+        string operation,
+        CancellationToken cancellationToken = default)
+        where T : class =>
+        SendAsync<T>(method, relativeUri, null, operation, cancellationToken);
+
     protected Task<ApiResult<object>> SendJsonForNoContentAsync(
         HttpMethod method, string relativeUri, object payload, string operation, CancellationToken cancellationToken) =>
         SendAsync(method, relativeUri, payload, operation, cancellationToken, new object());
