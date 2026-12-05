@@ -1,24 +1,23 @@
+using System.Security.Claims;
 using MDMS.Web.Services.ApiClient;
-using MDMS.Web.Services.DevContext;
 using MDMS.Web.ViewModels.EndUser;
 using MDMS.Web.ViewModels.Shared;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MDMS.Web.Controllers;
 
+[Authorize]
 public sealed class ProfileController : Controller
 {
     private readonly IUserProfileApiClient _userProfileApiClient;
-    private readonly IDevContext _devContext;
     private readonly ILogger<ProfileController> _logger;
 
     public ProfileController(
         IUserProfileApiClient userProfileApiClient,
-        IDevContext devContext,
         ILogger<ProfileController> logger)
     {
         _userProfileApiClient = userProfileApiClient;
-        _devContext = devContext;
         _logger = logger;
     }
 
@@ -145,11 +144,11 @@ public sealed class ProfileController : Controller
     private async Task<ApiResult<Models.Api.UserProfileApiDto>> LoadProfileAsync(
         CancellationToken cancellationToken)
     {
-        if (!Guid.TryParse(_devContext.DevelopmentCustomerId, out var userId) || userId == Guid.Empty)
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) || userId == Guid.Empty)
         {
-            _logger.LogError("Profile cannot load because Development:CustomerId is missing or invalid.");
+            _logger.LogError("Profile cannot load because the authenticated user ID claim is missing or invalid.");
             return ApiResult<Models.Api.UserProfileApiDto>.FromError(
-                "The development customer ID is not configured. Set Development:CustomerId to a seeded user's GUID.");
+                "Your authenticated account could not be identified. Please sign in again.");
         }
 
         return await _userProfileApiClient.GetUserProfileAsync(userId, cancellationToken);

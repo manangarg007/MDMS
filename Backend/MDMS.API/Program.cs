@@ -3,7 +3,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
 using MDMS.API.Middleware;
-using MDMS.API.Security;
 using MDMS.API.Services;
 using MDMS.Application;
 using MDMS.Application.Common.Interfaces;
@@ -20,10 +19,6 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
-
-var securityOptions = new SecurityOptions();
-builder.Configuration.GetSection(SecurityOptions.SectionName).Bind(securityOptions);
-builder.Services.AddSingleton(Options.Create(securityOptions));
 
 var configuredJwtKey = builder.Configuration["Jwt:SecretKey"];
 string effectiveJwtKey;

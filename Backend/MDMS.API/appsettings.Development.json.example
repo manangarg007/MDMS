@@ -8,9 +8,6 @@
   "ConnectionStrings": {
     "DefaultConnection": "Host=localhost;Port=5432;Database=mdms_db;Username=postgres;Password=YOUR_LOCAL_PASSWORD"
   },
-  "Security": {
-    "RequireAuthForReads": false
-  },
   "Jwt": {
     "SecretKey": "SET_VIA_ENV_OR_USER_SECRETS_MIN_32_CHARS",
     "Issuer": "MDMS.API",

@@ -1,4 +1,4 @@
-@inject IDevContext DevContext
+@using System.Security.Claims
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -43,7 +43,10 @@
                 <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.6 8.6 0 1 0 20.2 15.1Z" /></svg>
             </button>
             @{
-                var alertsPath = RoleMenuConfiguration.GetItems(DevContext.CurrentRole)
+                var currentRole = RoleMenuConfiguration.ParseRole(User.FindFirst(ClaimTypes.Role)?.Value)
+                    ?? AppRole.EndUser;
+                var currentRoleName = RoleMenuConfiguration.GetRoleName(currentRole);
+                var alertsPath = RoleMenuConfiguration.GetItems(currentRole)
                     .FirstOrDefault(item => item.Action == "Alerts")?.Path;
             }
             @if (alertsPath is not null)
@@ -55,8 +58,8 @@
 
             <div class="dropdown profile-dropdown">
                 <button class="profile-button dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    <span class="profile-avatar" aria-hidden="true">@RoleMenuConfiguration.GetRoleName(DevContext.CurrentRole)[0]</span>
-                    <span class="profile-button-text">Account</span>
+                    <span class="profile-avatar" aria-hidden="true">@(User.Identity?.Name?.FirstOrDefault().ToString() ?? "M")</span>
+                    <span class="profile-button-text">@(User.Identity?.Name ?? currentRoleName)</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><a class="dropdown-item" href="/profile">Profile &amp; Settings</a></li>
@@ -75,21 +78,8 @@
     <div class="app-frame">
         <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
         <aside class="app-sidebar" id="appSidebar" aria-label="Main navigation">
-            <div class="sidebar-role-label">@RoleMenuConfiguration.GetRoleName(DevContext.CurrentRole)</div>
+            <div class="sidebar-role-label">@currentRoleName</div>
             @await Component.InvokeAsync("SidebarMenu")
-            <environment include="Development">
-                <div class="sidebar-dev-switch">
-                    <label for="developmentRole" class="dev-switch-label">Development only, not security</label>
-                    <form action="/dev/role" method="post" class="dev-switch-form">
-                        @Html.AntiForgeryToken()
-                        <select id="developmentRole" name="role" class="form-select form-select-sm" aria-label="Development role">
-                            <option value="EndUser" selected="@(DevContext.CurrentRole == DevelopmentRole.EndUser)">End-user</option>
-                            <option value="ZoneAdmin" selected="@(DevContext.CurrentRole == DevelopmentRole.ZoneAdmin)">Zone Admin</option>
-                            <option value="EnterpriseAdmin" selected="@(DevContext.CurrentRole == DevelopmentRole.EnterpriseAdmin)">Enterprise Admin</option>
-                        </select>
-                    </form>
-                </div>
-            </environment>
             <div class="sidebar-footer">MDMS <span>v1.0</span></div>
         </aside>
 

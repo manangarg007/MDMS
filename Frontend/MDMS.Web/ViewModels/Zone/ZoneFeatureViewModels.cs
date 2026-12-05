@@ -21,7 +21,7 @@ public sealed record ZoneDashboardPageViewModel(
                 new("Pending alerts", "—", LinkUrl: "/zone/alerts", LinkLabel: "View alerts", Icon: "alerts")
             ],
             new("zone-consumption-range", [new("week", "Week"), new("month", "Month")], initialRange),
-            new("zone-consumption-chart", "Zone consumption", ChartKind.Line, [], [], "Consumption for the development zone."));
+            new("zone-consumption-chart", "Zone consumption", ChartKind.Line, [], [], "Consumption for your zone."));
 }
 
 public sealed record ZoneDashboardDataViewModel(

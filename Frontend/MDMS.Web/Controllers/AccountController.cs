@@ -1,51 +1,199 @@
+using System.Security.Claims;
+using MDMS.Web.Configuration;
+using MDMS.Web.Services.ApiClient;
+using MDMS.Web.Services.Authentication;
 using MDMS.Web.ViewModels.Account;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.Web.Controllers;
 
+[Authorize]
 public sealed class AccountController : Controller
 {
+    private readonly IAuthApiClient _authApiClient;
+    private readonly ILogger<AccountController> _logger;
+
+    public AccountController(IAuthApiClient authApiClient, ILogger<AccountController> logger)
+    {
+        _authApiClient = authApiClient;
+        _logger = logger;
+    }
+
     [HttpGet("/login")]
-    public IActionResult Login() => View("~/Views/Account/Login.cshtml", new LoginViewModel());
+    [AllowAnonymous]
+    public IActionResult Login([FromQuery] string? returnUrl = null)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return RedirectToRoleHome();
+        }
+
+        return View("~/Views/Account/Login.cshtml", new LoginViewModel { ReturnUrl = returnUrl });
+    }
 
     [HttpPost("/login")]
+    [AllowAnonymous]
     [ValidateAntiForgeryToken]
-    public IActionResult Login(LoginViewModel model)
+    public async Task<IActionResult> Login(LoginViewModel model, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
         {
             return View("~/Views/Account/Login.cshtml", model);
         }
 
-        ViewData["LocalValidationNotice"] = "Local validation passed. Authentication arrives in Phase 2; no sign-in occurred.";
-        return View("~/Views/Account/Login.cshtml", model);
+        try
+        {
+            var response = await _authApiClient.LoginAsync(
+                new AuthLoginRequest(model.Email.Trim(), model.Password),
+                cancellationToken);
+
+            var role = RoleMenuConfiguration.ParseRole(response.User.Role);
+            if (!role.HasValue || response.ExpiresAtUtc <= DateTimeOffset.UtcNow)
+            {
+                _logger.LogWarning("Authentication API returned an invalid role or expired token for a login attempt.");
+                ModelState.AddModelError(string.Empty, "The account could not be signed in. Please contact support.");
+                return View("~/Views/Account/Login.cshtml", model);
+            }
+
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier, response.User.Id.ToString()),
+                new(ClaimTypes.Name, response.User.Name),
+                new(ClaimTypes.Email, response.User.Email),
+                new(ClaimTypes.Role, role.Value.ToString()),
+                new("userCode", response.User.Code),
+                new("accountStatus", response.User.Status),
+                new(AuthSessionClaims.AccessToken, response.AccessToken)
+            };
+
+            if (response.User.ZoneId.HasValue)
+            {
+                claims.Add(new Claim("zoneId", response.User.ZoneId.Value.ToString()));
+            }
+
+            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            var principal = new ClaimsPrincipal(identity);
+            var properties = new AuthenticationProperties
+            {
+                IsPersistent = model.RememberMe,
+                ExpiresUtc = response.ExpiresAtUtc,
+                AllowRefresh = false
+            };
+
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                principal,
+                properties);
+
+            if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
+            {
+                return LocalRedirect(model.ReturnUrl);
+            }
+
+            return Redirect(RoleMenuConfiguration.GetDashboardPath(role.Value));
+        }
+        catch (AuthApiException exception)
+        {
+            if (exception.StatusCode is 401 or 403)
+            {
+                ModelState.AddModelError(string.Empty,
+                    exception.StatusCode == 403
+                        ? "This account is deactivated. Contact your administrator."
+                        : "The email address or password is incorrect.");
+            }
+            else
+            {
+                ModelState.AddModelError(string.Empty, exception.Message);
+            }
+
+            return View("~/Views/Account/Login.cshtml", model);
+        }
+        catch (HttpRequestException exception)
+        {
+            _logger.LogWarning("Authentication API could not be reached during login ({ExceptionType}).", exception.GetType().Name);
+            ModelState.AddModelError(string.Empty, "The sign-in service is unavailable. Please try again.");
+            return View("~/Views/Account/Login.cshtml", model);
+        }
     }
 
     [HttpGet("/forgot-password")]
-    public IActionResult ForgotPassword() => View("~/Views/Account/ForgotPassword.cshtml", new ForgotPasswordViewModel());
+    [AllowAnonymous]
+    public IActionResult ForgotPassword() =>
+        View("~/Views/Account/ForgotPassword.cshtml", new ForgotPasswordViewModel());
 
     [HttpPost("/forgot-password")]
+    [AllowAnonymous]
     [ValidateAntiForgeryToken]
-    public IActionResult ForgotPassword(ForgotPasswordViewModel model)
+    public async Task<IActionResult> ForgotPassword(
+        ForgotPasswordViewModel model,
+        CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
         {
             return View("~/Views/Account/ForgotPassword.cshtml", model);
         }
 
-        return RedirectToAction(nameof(CheckEmail));
+        try
+        {
+            TempData["CheckEmailMessage"] = await _authApiClient.RequestPasswordResetAsync(
+                model.Email.Trim(),
+                cancellationToken);
+            return RedirectToAction(nameof(CheckEmail));
+        }
+        catch (AuthApiException exception)
+        {
+            AddFieldErrors(exception.FieldErrors);
+            ModelState.AddModelError(string.Empty, exception.Message);
+            return View("~/Views/Account/ForgotPassword.cshtml", model);
+        }
+        catch (HttpRequestException exception)
+        {
+            _logger.LogWarning("Authentication API could not be reached during password reset request ({ExceptionType}).", exception.GetType().Name);
+            ModelState.AddModelError(string.Empty, "The password reset service is unavailable. Please try again.");
+            return View("~/Views/Account/ForgotPassword.cshtml", model);
+        }
     }
 
     [HttpGet("/check-email")]
+    [AllowAnonymous]
     public IActionResult CheckEmail() => View("~/Views/Account/CheckEmail.cshtml");
 
     [HttpGet("/reset-password/{token}")]
-    public IActionResult ResetPassword(string token) =>
-        View("~/Views/Account/ResetPassword.cshtml", new ResetPasswordViewModel { Token = token });
+    [AllowAnonymous]
+    public async Task<IActionResult> ResetPassword(string token, CancellationToken cancellationToken)
+    {
+        var model = new ResetPasswordViewModel { Token = token };
+        try
+        {
+            var validation = await _authApiClient.ValidateResetTokenAsync(token, cancellationToken);
+            model.TokenIsValid = validation.Valid;
+            model.TokenErrorMessage = validation.Valid ? null : GetResetTokenMessage(validation.Reason);
+        }
+        catch (AuthApiException exception)
+        {
+            model.TokenIsValid = false;
+            model.TokenErrorMessage = exception.Message;
+        }
+        catch (HttpRequestException exception)
+        {
+            _logger.LogWarning("Authentication API could not be reached while validating a reset token ({ExceptionType}).", exception.GetType().Name);
+            model.TokenIsValid = false;
+            model.TokenErrorMessage = "The password reset service is unavailable. Please try again later.";
+        }
+
+        return View("~/Views/Account/ResetPassword.cshtml", model);
+    }
 
     [HttpPost("/reset-password/{token}")]
+    [AllowAnonymous]
     [ValidateAntiForgeryToken]
-    public IActionResult ResetPassword(string token, ResetPasswordViewModel model)
+    public async Task<IActionResult> ResetPassword(
+        string token,
+        ResetPasswordViewModel model,
+        CancellationToken cancellationToken)
     {
         model.Token = token;
         if (!ModelState.IsValid)
@@ -53,24 +201,64 @@ public sealed class AccountController : Controller
             return View("~/Views/Account/ResetPassword.cshtml", model);
         }
 
-        return RedirectToAction(nameof(PasswordUpdated));
+        try
+        {
+            await _authApiClient.ResetPasswordAsync(token, model.NewPassword, cancellationToken);
+            return RedirectToAction(nameof(PasswordUpdated));
+        }
+        catch (AuthApiException exception)
+        {
+            AddFieldErrors(exception.FieldErrors);
+            model.TokenIsValid = exception.StatusCode != 403;
+            model.TokenErrorMessage = exception.StatusCode == 403
+                ? GetResetTokenMessage("expired")
+                : exception.Message;
+            return View("~/Views/Account/ResetPassword.cshtml", model);
+        }
+        catch (HttpRequestException exception)
+        {
+            _logger.LogWarning("Authentication API could not be reached while resetting a password ({ExceptionType}).", exception.GetType().Name);
+            ModelState.AddModelError(string.Empty, "The password reset service is unavailable. Please try again.");
+            return View("~/Views/Account/ResetPassword.cshtml", model);
+        }
     }
 
     [HttpGet("/password-updated")]
+    [AllowAnonymous]
     public IActionResult PasswordUpdated() => View("~/Views/Account/PasswordUpdated.cshtml");
 
     [HttpPost("/logout")]
     [ValidateAntiForgeryToken]
-    public IActionResult Logout()
+    public async Task<IActionResult> Logout()
     {
-        Response.Cookies.Delete(Services.DevContext.DevContext.CookieName);
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return Redirect("/login");
     }
 
-    [HttpGet("/logout")]
-    public IActionResult LogoutGet()
+    private IActionResult RedirectToRoleHome()
     {
-        Response.Cookies.Delete(Services.DevContext.DevContext.CookieName);
-        return Redirect("/login");
+        var roleValue = User.FindFirst(ClaimTypes.Role)?.Value;
+        var role = RoleMenuConfiguration.ParseRole(roleValue);
+        return role.HasValue
+            ? Redirect(RoleMenuConfiguration.GetDashboardPath(role.Value))
+            : Redirect("/login");
     }
+
+    private void AddFieldErrors(IReadOnlyDictionary<string, string[]> errors)
+    {
+        foreach (var (field, messages) in errors)
+        {
+            foreach (var message in messages)
+            {
+                ModelState.AddModelError(field, message);
+            }
+        }
+    }
+
+    private static string GetResetTokenMessage(string? reason) => reason?.ToLowerInvariant() switch
+    {
+        "used" => "This password reset link has already been used.",
+        "expired" => "This password reset link has expired. Request a new link.",
+        _ => "This password reset link is invalid. Request a new link."
+    };
 }

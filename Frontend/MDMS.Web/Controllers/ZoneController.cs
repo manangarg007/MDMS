@@ -1,34 +1,33 @@
 using System.Globalization;
+using System.Security.Claims;
 using MDMS.Web.Models.Api;
 using MDMS.Web.Services.ApiClient;
-using MDMS.Web.Services.DevContext;
 using MDMS.Web.ViewModels.Shared;
 using MDMS.Web.ViewModels.Zone;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MDMS.Web.Controllers;
 
 [Route("zone")]
+[Authorize(Roles = "ZoneAdmin")]
 public sealed class ZoneController : Controller
 {
     private const int DefaultPageSize = 10;
     private readonly IDashboardApiClient _dashboardApiClient;
     private readonly IMetersApiClient _metersApiClient;
     private readonly ICustomersApiClient _customersApiClient;
-    private readonly IDevContext _devContext;
     private readonly ILogger<ZoneController> _logger;
 
     public ZoneController(
         IDashboardApiClient dashboardApiClient,
         IMetersApiClient metersApiClient,
         ICustomersApiClient customersApiClient,
-        IDevContext devContext,
         ILogger<ZoneController> logger)
     {
         _dashboardApiClient = dashboardApiClient;
         _metersApiClient = metersApiClient;
         _customersApiClient = customersApiClient;
-        _devContext = devContext;
         _logger = logger;
     }
 
@@ -53,7 +52,7 @@ public sealed class ZoneController : Controller
         {
             return StatusCode(503, new
             {
-                message = "The development zone ID is not configured. Set Development:ZoneId to a seeded zone's GUID."
+                message = "Your assigned zone could not be identified. Please sign in again."
             });
         }
 
@@ -93,7 +92,7 @@ public sealed class ZoneController : Controller
         if (!TryGetZoneId(out var zoneId))
         {
             return View("~/Views/Zone/MeterManagement.cshtml", new ZoneMetersPageViewModel(
-                Error: CreatePageError("The development zone ID is not configured. Set Development:ZoneId to a seeded zone's GUID.")));
+                Error: CreatePageError("Your assigned zone could not be identified. Please sign in again.")));
         }
 
         var sortBy = NormalizeMeterSort(sort);
@@ -202,7 +201,7 @@ public sealed class ZoneController : Controller
             return View("~/Views/Zone/AddMeter.cshtml", new AddMeterPageViewModel(
                 new AddMeterInput(),
                 [],
-                Error: CreatePageError("The development zone ID is not configured. Set Development:ZoneId to a seeded zone's GUID.")));
+                Error: CreatePageError("Your assigned zone could not be identified. Please sign in again.")));
         }
 
         try
@@ -231,7 +230,7 @@ public sealed class ZoneController : Controller
             return View("~/Views/Zone/AddMeter.cshtml", new AddMeterPageViewModel(
                 form,
                 [],
-                Error: CreatePageError("The development zone ID is not configured. Set Development:ZoneId to a seeded zone's GUID.")));
+                Error: CreatePageError("Your assigned zone could not be identified. Please sign in again.")));
         }
 
         IReadOnlyList<SelectOptionViewModel> owners;
@@ -250,7 +249,7 @@ public sealed class ZoneController : Controller
 
         if (form.OwnerId is Guid ownerId && owners.All(option => !string.Equals(option.Value, ownerId.ToString("D"), StringComparison.OrdinalIgnoreCase)))
         {
-            ModelState.AddModelError("Form.OwnerId", "Selected customer does not belong to the development zone.");
+            ModelState.AddModelError("Form.OwnerId", "Selected customer does not belong to your assigned zone.");
         }
 
         var notice = ModelState.IsValid
@@ -266,7 +265,7 @@ public sealed class ZoneController : Controller
         if (!TryGetZoneId(out var zoneId))
         {
             return View("~/Views/Zone/MeterDetails.cshtml", new MeterDetailsPageViewModel(
-                Error: CreatePageError("The development zone ID is not configured. Set Development:ZoneId to a seeded zone's GUID.")));
+                Error: CreatePageError("Your assigned zone could not be identified. Please sign in again.")));
         }
 
         try
@@ -349,7 +348,7 @@ public sealed class ZoneController : Controller
         if (!TryGetZoneId(out var zoneId))
         {
             return View("~/Views/Zone/UserManagement.cshtml", new ZoneUsersPageViewModel(
-                Error: CreatePageError("The development zone ID is not configured. Set Development:ZoneId to a seeded zone's GUID.")));
+                Error: CreatePageError("Your assigned zone could not be identified. Please sign in again.")));
         }
 
         var sortBy = NormalizeUserSort(sort);
@@ -432,7 +431,7 @@ public sealed class ZoneController : Controller
         if (!TryGetZoneId(out var zoneId))
         {
             return View("~/Views/Zone/UserDetails.cshtml", new ZoneUserDetailsPageViewModel(
-                Error: CreatePageError("The development zone ID is not configured. Set Development:ZoneId to a seeded zone's GUID.")));
+                Error: CreatePageError("Your assigned zone could not be identified. Please sign in again.")));
         }
 
         try
@@ -494,12 +493,12 @@ public sealed class ZoneController : Controller
 
     private bool TryGetZoneId(out Guid zoneId)
     {
-        if (Guid.TryParse(_devContext.DevelopmentZoneId, out zoneId) && zoneId != Guid.Empty)
+        if (Guid.TryParse(User.FindFirstValue("zoneId"), out zoneId) && zoneId != Guid.Empty)
         {
             return true;
         }
 
-        _logger.LogError("Zone page cannot load because Development:ZoneId is missing or invalid.");
+        _logger.LogError("Zone page cannot load because the authenticated zone ID claim is missing or invalid.");
         zoneId = Guid.Empty;
         return false;
     }

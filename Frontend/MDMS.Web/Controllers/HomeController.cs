@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using MDMS.Web.Models;
+using System.Security.Claims;
+using MDMS.Web.Configuration;
 
 namespace MDMS.Web.Controllers;
 
@@ -8,7 +10,16 @@ public class HomeController : Controller
 {
     public IActionResult Index()
     {
-        return Redirect("/login");
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return Redirect("/login?returnUrl=%2F");
+        }
+
+        var roleValue = User.FindFirst(ClaimTypes.Role)?.Value;
+        var role = RoleMenuConfiguration.ParseRole(roleValue);
+        return role.HasValue
+            ? Redirect(RoleMenuConfiguration.GetDashboardPath(role.Value))
+            : Redirect("/login");
     }
 
     public IActionResult Privacy()

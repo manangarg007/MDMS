@@ -1,14 +1,16 @@
 using System.Globalization;
+using System.Security.Claims;
 using MDMS.Web.Models.Api;
 using MDMS.Web.Services.ApiClient;
-using MDMS.Web.Services.DevContext;
 using MDMS.Web.ViewModels.EndUser;
 using MDMS.Web.ViewModels.Shared;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MDMS.Web.Controllers;
 
 [Route("user")]
+[Authorize(Roles = "EndUser")]
 public sealed class UserController : Controller
 {
     private const int DefaultPageSize = 10;
@@ -17,7 +19,6 @@ public sealed class UserController : Controller
     private readonly IBillsApiClient _billsApiClient;
     private readonly IMeterDataApiClient _meterDataApiClient;
     private readonly INotificationsApiClient _notificationsApiClient;
-    private readonly IDevContext _devContext;
     private readonly ILogger<UserController> _logger;
 
     public UserController(
@@ -25,14 +26,12 @@ public sealed class UserController : Controller
         IBillsApiClient billsApiClient,
         IMeterDataApiClient meterDataApiClient,
         INotificationsApiClient notificationsApiClient,
-        IDevContext devContext,
         ILogger<UserController> logger)
     {
         _dashboardApiClient = dashboardApiClient;
         _billsApiClient = billsApiClient;
         _meterDataApiClient = meterDataApiClient;
         _notificationsApiClient = notificationsApiClient;
-        _devContext = devContext;
         _logger = logger;
     }
 
@@ -57,7 +56,7 @@ public sealed class UserController : Controller
         {
             return StatusCode(503, new
             {
-                message = "The development customer ID is not configured. Set Development:CustomerId to a seeded customer's GUID."
+                message = "Your authenticated account could not be identified. Please sign in again."
             });
         }
 
@@ -95,7 +94,7 @@ public sealed class UserController : Controller
         if (!TryGetUserId(out var userId))
         {
             return View("~/Views/EndUser/Bills.cshtml", new BillsPageViewModel(
-                Error: CreatePageError("The development customer ID is not configured.")));
+                Error: CreatePageError("Your authenticated account could not be identified. Please sign in again.")));
         }
 
         var sortBy = NormalizeBillSort(sort);
@@ -256,7 +255,7 @@ public sealed class UserController : Controller
         if (!TryGetUserId(out var userId))
         {
             return View("~/Views/EndUser/MeterData.cshtml", CreateMeterError(startDate, endDate, selectedRange, meterId, emptyMeters,
-                "The development customer ID is not configured."));
+                "Your authenticated account could not be identified. Please sign in again."));
         }
 
         var metersResult = await _meterDataApiClient.GetCustomerMetersAsync(
@@ -383,7 +382,7 @@ public sealed class UserController : Controller
         if (!TryGetUserId(out var userId))
         {
             return View("~/Views/EndUser/Alerts.cshtml", new AlertsPageViewModel(
-                Error: CreatePageError("The development customer ID is not configured.")));
+                Error: CreatePageError("Your authenticated account could not be identified. Please sign in again.")));
         }
 
         var unreadOnly = unreadFilter == "unread";
@@ -454,12 +453,12 @@ public sealed class UserController : Controller
 
     private bool TryGetUserId(out Guid userId)
     {
-        if (Guid.TryParse(_devContext.DevelopmentCustomerId, out userId) && userId != Guid.Empty)
+        if (Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId) && userId != Guid.Empty)
         {
             return true;
         }
 
-        _logger.LogError("End-user page cannot load because Development:CustomerId is missing or invalid.");
+        _logger.LogError("End-user page cannot load because the authenticated user ID claim is missing or invalid.");
         userId = Guid.Empty;
         return false;
     }

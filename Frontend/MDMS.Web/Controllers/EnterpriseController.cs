@@ -2,10 +2,12 @@ using MDMS.Web.Services.ApiClient;
 using MDMS.Web.ViewModels.Enterprise;
 using MDMS.Web.ViewModels.Shared;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MDMS.Web.Controllers;
 
 [Route("enterprise")]
+[Authorize(Roles = "EnterpriseAdmin")]
 public sealed partial class EnterpriseController : Controller
 {
     private readonly IZonesApiClient _zonesApiClient;

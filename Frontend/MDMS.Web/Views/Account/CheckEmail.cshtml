@@ -7,8 +7,7 @@
     <div class="account-card-heading">
         <span class="account-eyebrow">Password help</span>
         <h1>Check your email</h1>
-        <p>This is an informational prototype screen. No email was sent. Email delivery will be added in a later phase.</p>
+        <p>@(TempData["CheckEmailMessage"] as string ?? "If an account with that email exists, a password reset link has been sent.")</p>
     </div>
-    <button class="btn btn-outline-secondary w-100" type="button" disabled>Resend</button>
     <a class="account-back-link" href="/login">Back to Login</a>
 </section>
