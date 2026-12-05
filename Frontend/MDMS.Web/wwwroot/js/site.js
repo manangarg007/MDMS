@@ -106,6 +106,9 @@
     }
 
     const pageLoading = document.querySelector("[data-page-loading]");
+    const isFileDownload = (event) =>
+        event.target instanceof HTMLFormElement &&
+        (event.target.hasAttribute("data-file-download") || event.submitter?.hasAttribute("data-file-download"));
     if (pageLoading instanceof HTMLElement) {
         const showPageLoading = () => {
             pageLoading.hidden = false;
@@ -113,13 +116,13 @@
         };
 
         document.addEventListener("submit", (event) => {
-            if (event.target instanceof HTMLFormElement) showPageLoading();
+            if (event.target instanceof HTMLFormElement && !event.defaultPrevented && !isFileDownload(event)) showPageLoading();
         });
 
         document.addEventListener("click", (event) => {
             if (!(event.target instanceof Element)) return;
             const link = event.target.closest("a[href]");
-            if (!(link instanceof HTMLAnchorElement)) return;
+            if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("data-file-download")) return;
 
             const destination = new URL(link.href, window.location.href);
             const current = new URL(window.location.href);
@@ -188,7 +191,7 @@
 
     document.addEventListener("submit", (event) => {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement) || event.defaultPrevented) return;
+        if (!(form instanceof HTMLFormElement) || event.defaultPrevented || isFileDownload(event)) return;
         if (form.dataset.mdmsSubmitting === "true") {
             event.preventDefault();
             return;

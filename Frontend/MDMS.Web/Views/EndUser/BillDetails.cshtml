@@ -16,6 +16,11 @@
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading bill details", SkeletonRows: 3))
 </div>
 
+@if (TempData["BillDownloadError"] is string downloadError)
+{
+    <div class="alert alert-danger" role="alert">@downloadError</div>
+}
+
 @if (Model.Error is not null)
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
@@ -63,7 +68,7 @@ else if (Model.Bill is not null)
 
     <div class="bill-detail-actions">
         <button class="btn btn-primary" type="button" onclick="window.print()">Print</button>
-        <button class="btn btn-outline-secondary" type="button" disabled title="Available in a later phase">Download PDF</button>
+        <a class="btn btn-outline-secondary" asp-action="DownloadBillPdf" asp-route-billId="@Model.Bill.Id" data-file-download>Download PDF</a>
         <button class="btn btn-outline-secondary" type="button" disabled title="Available in a later phase">Pay Now</button>
     </div>
 }

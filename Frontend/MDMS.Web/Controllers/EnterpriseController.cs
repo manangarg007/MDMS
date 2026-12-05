@@ -173,6 +173,10 @@ public sealed partial class EnterpriseController : Controller
     public Task<IActionResult> AuditLogs(CancellationToken cancellationToken = default) =>
         LoadEnterpriseAuditLogsAsync(cancellationToken);
 
+    [HttpGet("audit-logs/export")]
+    public Task<IActionResult> ExportAuditLogs([FromQuery] string? format, CancellationToken cancellationToken = default) =>
+        LoadEnterpriseAuditLogsAsync(cancellationToken, format ?? string.Empty);
+
     [HttpGet("settings")]
     public Task<IActionResult> Settings(CancellationToken cancellationToken = default) =>
         LoadEnterpriseSettingsAsync(cancellationToken);

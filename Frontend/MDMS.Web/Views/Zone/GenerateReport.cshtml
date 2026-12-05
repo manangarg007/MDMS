@@ -5,7 +5,7 @@
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Generate Zone Report",
-    "Validate a report request. File generation and export are not part of Phase 1.",
+    "Download daily consumption for the selected meters and UTC date range.",
     [new("Back to Reports", "/zone/reports", "btn-outline-primary")]))
 
 <div data-page-loading hidden>
@@ -23,12 +23,7 @@ else if (Model.MeterOptions.Count == 0)
 }
 else
 {
-    @if (!string.IsNullOrWhiteSpace(Model.NoticeMessage))
-    {
-        <div class="alert alert-info" role="status">@Model.NoticeMessage</div>
-    }
-
-    <form method="post" action="/zone/reports/generate" class="component-card" novalidate>
+    <form method="post" action="/zone/reports/generate" class="component-card" data-file-download novalidate>
         @Html.AntiForgeryToken()
         <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
         <div class="row g-3">
@@ -43,18 +38,23 @@ else
                 <span asp-validation-for="Form.ToDate" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-4">
-                <label class="form-label" for="form-meter">Meter</label>
-                <select class="form-select" id="form-meter" name="Form.MeterId">
-                    @foreach (var option in Model.MeterOptions)
-                    {
-                        <option value="@option.Value" selected="@(option.Value == (Model.Form.MeterId?.ToString("D") ?? string.Empty))">@option.Label</option>
-                    }
+                <label class="form-label" asp-for="Form.MeterIds">Meters</label>
+                <select class="form-select" asp-for="Form.MeterIds" multiple aria-describedby="report-meter-help"
+                        asp-items="@(Model.MeterOptions.Select(option => new SelectListItem(option.Label, option.Value)))">
                 </select>
-                <span asp-validation-for="Form.MeterId" class="field-validation-error"></span>
+                <div id="report-meter-help" class="form-text">Leave the selection empty to include all meters in your zone.</div>
+                <span asp-validation-for="Form.MeterIds" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label" asp-for="Form.Format">File format</label>
+                <select class="form-select" asp-for="Form.Format">
+                    <option value="csv">CSV</option>
+                    <option value="pdf">PDF</option>
+                </select>
+                <span asp-validation-for="Form.Format" class="field-validation-error"></span>
             </div>
         </div>
-        <p class="section-note mt-3">This Phase 1 flow validates the selections only. It does not create, download, or save a report.</p>
-        <button class="btn btn-primary" type="submit">Validate report request</button>
+        <button class="btn btn-primary mt-3" type="submit">Download report</button>
     </form>
 }
 

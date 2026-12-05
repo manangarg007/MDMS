@@ -331,7 +331,10 @@ public sealed class GenerateZoneReportInput : IValidatableObject
     [Required(ErrorMessage = "Choose an end date.")]
     public DateOnly? ToDate { get; set; }
 
-    public Guid? MeterId { get; set; }
+    public List<Guid> MeterIds { get; set; } = [];
+
+    [Required, RegularExpression("csv|pdf", ErrorMessage = "Choose CSV or PDF.")]
+    public string Format { get; set; } = "csv";
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -342,9 +345,9 @@ public sealed class GenerateZoneReportInput : IValidatableObject
                 [nameof(FromDate), nameof(ToDate)]);
         }
 
-        if (MeterId == Guid.Empty)
+        if (MeterIds.Contains(Guid.Empty))
         {
-            yield return new ValidationResult("Select a valid meter or all meters.", [nameof(MeterId)]);
+            yield return new ValidationResult("Select meters assigned to this zone.", [nameof(MeterIds)]);
         }
     }
 }
@@ -352,7 +355,6 @@ public sealed class GenerateZoneReportInput : IValidatableObject
 public sealed record GenerateZoneReportPageViewModel(
     GenerateZoneReportInput Form,
     IReadOnlyList<SelectOptionViewModel> MeterOptions,
-    string? NoticeMessage = null,
     ErrorStateViewModel? Error = null);
 
 public sealed record ZoneUserDetailsPageViewModel(

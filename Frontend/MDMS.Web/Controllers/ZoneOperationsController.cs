@@ -117,7 +117,7 @@ public sealed class ZoneOperationsController : Controller
         var fromUtc = new DateTimeOffset(selectedFrom.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var toUtc = new DateTimeOffset(selectedTo.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddTicks(-1);
         var readingResults = await Task.WhenAll(trendMeters.Select(meter =>
-            LoadMeterReadingsAsync(meter.Id, fromUtc, toUtc, cancellationToken)));
+            _apiClient.GetAllMeterReadingsAsync(meter.Id, fromUtc, toUtc, cancellationToken)));
 
         var readingsByMeter = new Dictionary<Guid, IReadOnlyList<MeterReadingApiDto>>();
         for (var index = 0; index < trendMeters.Count; index++)
@@ -199,8 +199,8 @@ public sealed class ZoneOperationsController : Controller
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var form = new GenerateZoneReportInput { FromDate = today.AddDays(-30), ToDate = today };
-        var options = await LoadGenerateMeterOptionsAsync(cancellationToken);
-        return View("~/Views/Zone/GenerateReport.cshtml", new GenerateZoneReportPageViewModel(form, options.Options, Error: options.Error));
+        var meters = await LoadGenerateMetersAsync(cancellationToken);
+        return GenerateReportView(form, meters.Items, meters.Error);
     }
 
     [HttpPost("reports/generate")]
@@ -209,28 +209,36 @@ public sealed class ZoneOperationsController : Controller
         [Bind(Prefix = "Form")] GenerateZoneReportInput form,
         CancellationToken cancellationToken = default)
     {
-        var options = await LoadGenerateMeterOptionsAsync(cancellationToken);
-        if (options.Error is not null)
-        {
-            return View("~/Views/Zone/GenerateReport.cshtml", new GenerateZoneReportPageViewModel(form, options.Options, Error: options.Error));
-        }
+        var meters = await LoadGenerateMetersAsync(cancellationToken);
+        if (meters.Error is not null)
+            return GenerateReportView(form, meters.Items, meters.Error);
 
-        if (form.MeterId is Guid selectedMeterId &&
-            options.Options.All(option => !string.Equals(option.Value, selectedMeterId.ToString("D"), StringComparison.OrdinalIgnoreCase)))
-        {
-            ModelState.AddModelError("Form.MeterId", "Select a meter assigned to this zone.");
-        }
-
+        var ids = form.MeterIds.ToHashSet();
+        var selected = ids.Count == 0 ? meters.Items : meters.Items.Where(meter => ids.Contains(meter.Id)).ToArray();
+        if (ids.Count > 0 && selected.Count != ids.Count)
+            ModelState.AddModelError("Form.MeterIds", "Select meters assigned to this zone.");
+        if (meters.Items.Count == 0)
+            ModelState.AddModelError("Form.MeterIds", "This zone has no meters to report on.");
         if (!ModelState.IsValid)
+            return GenerateReportView(form, meters.Items);
+
+        var result = await _apiClient.DownloadZoneReportAsync(
+            form.Format, form.FromDate!.Value, form.ToDate!.Value, selected, cancellationToken);
+        if (result.Value is not { } download)
         {
-            return View("~/Views/Zone/GenerateReport.cshtml", new GenerateZoneReportPageViewModel(form, options.Options));
+            ModelState.AddModelError(string.Empty, result.Message ?? "The report could not be generated.");
+            return GenerateReportView(form, meters.Items);
         }
 
-        return View("~/Views/Zone/GenerateReport.cshtml", new GenerateZoneReportPageViewModel(
-            form,
-            options.Options,
-            "Your report request is valid. Report generation and saving are not available in Phase 1."));
+        Response.RegisterForDispose(download);
+        return File(download.Content, download.ContentType, download.FileName);
     }
+
+    private IActionResult GenerateReportView(GenerateZoneReportInput form, IReadOnlyList<MeterApiDto> meters,
+        ErrorStateViewModel? error = null) =>
+        View("~/Views/Zone/GenerateReport.cshtml", new GenerateZoneReportPageViewModel(
+            form, meters.Select(meter => new SelectOptionViewModel(
+                meter.Id.ToString("D"), meter.MeterNumber)).ToArray(), Error: error));
 
     [HttpGet("alerts")]
     public async Task<IActionResult> Alerts(
@@ -364,7 +372,7 @@ public sealed class ZoneOperationsController : Controller
         return false;
     }
 
-    private async Task<(IReadOnlyList<SelectOptionViewModel> Options, ErrorStateViewModel? Error)> LoadGenerateMeterOptionsAsync(
+    private async Task<(IReadOnlyList<MeterApiDto> Items, ErrorStateViewModel? Error)> LoadGenerateMetersAsync(
         CancellationToken cancellationToken)
     {
         if (!TryGetZoneId(out var zoneId))
@@ -374,7 +382,7 @@ public sealed class ZoneOperationsController : Controller
 
         var result = await LoadAllZoneMetersAsync(zoneId, cancellationToken);
         return result.Success && result.Value is not null
-            ? (ToMeterOptions(result.Value), null)
+            ? (result.Value, null)
             : ([], CreateError(result.Message ?? "Zone meters could not be loaded.", "/zone/reports/generate"));
     }
 
@@ -414,37 +422,6 @@ public sealed class ZoneOperationsController : Controller
         }
 
         return ApiResult<IReadOnlyList<MeterApiDto>>.FromSuccess(meters);
-    }
-
-    private async Task<ApiResult<IReadOnlyList<MeterReadingApiDto>>> LoadMeterReadingsAsync(
-        Guid meterId,
-        DateTimeOffset fromUtc,
-        DateTimeOffset toUtc,
-        CancellationToken cancellationToken)
-    {
-        var first = await _apiClient.GetMeterReadingsAsync(meterId, fromUtc, toUtc, 1, ApiPageSize, cancellationToken);
-        if (!first.Success || first.Value is null)
-        {
-            return first.NotFound
-                ? ApiResult<IReadOnlyList<MeterReadingApiDto>>.FromNotFound(first.Message ?? "Meter readings were not found.")
-                : ApiResult<IReadOnlyList<MeterReadingApiDto>>.FromError(first.Message ?? "Meter readings could not be loaded.");
-        }
-
-        var readings = first.Value.Items.ToList();
-        for (var currentPage = 2; currentPage <= first.Value.TotalPages; currentPage++)
-        {
-            var next = await _apiClient.GetMeterReadingsAsync(meterId, fromUtc, toUtc, currentPage, ApiPageSize, cancellationToken);
-            if (!next.Success || next.Value is null)
-            {
-                return next.NotFound
-                    ? ApiResult<IReadOnlyList<MeterReadingApiDto>>.FromNotFound(next.Message ?? "Meter readings were not found.")
-                    : ApiResult<IReadOnlyList<MeterReadingApiDto>>.FromError(next.Message ?? "Meter readings could not be loaded.");
-            }
-
-            readings.AddRange(next.Value.Items);
-        }
-
-        return ApiResult<IReadOnlyList<MeterReadingApiDto>>.FromSuccess(readings);
     }
 
     private static IReadOnlyList<SelectOptionViewModel> ToMeterOptions(IEnumerable<MeterApiDto> meters) =>

@@ -150,7 +150,10 @@ public sealed record EnterpriseAuditLogsPageViewModel(
     string? SelectedStatus = null,
     string? ValidationMessage = null,
     ErrorStateViewModel? Error = null,
-    bool IsLoading = false);
+    bool IsLoading = false,
+    string? Search = null,
+    string? Sort = null,
+    string? SortDirection = null);
 
 public sealed record EnterpriseSettingsPageViewModel(
     EnterpriseSettingsInput? Form = null,

@@ -80,4 +80,55 @@ public sealed class ZoneOperationsApiClient : ApiClientBase, IZoneOperationsApiC
 
         return GetAsync<PagedResultDto<MeterReadingApiDto>>(requestUri, "meter consumption readings", cancellationToken);
     }
+
+    public async Task<ApiResult<IReadOnlyList<MeterReadingApiDto>>> GetAllMeterReadingsAsync(
+        Guid meterId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken = default)
+    {
+        const int pageSize = 100;
+        var readings = new List<MeterReadingApiDto>();
+        for (var page = 1; ; page++)
+        {
+            var result = await GetMeterReadingsAsync(meterId, fromUtc, toUtc, page, pageSize, cancellationToken);
+            if (!result.Success || result.Value is not { } batch)
+                return result.NotFound
+                    ? ApiResult<IReadOnlyList<MeterReadingApiDto>>.FromNotFound(result.Message ?? "Meter readings were not found.")
+                    : ApiResult<IReadOnlyList<MeterReadingApiDto>>.FromError(
+                        result.Message ?? "Meter readings could not be loaded.", result.Problem);
+
+            readings.AddRange(batch.Items);
+            if (page >= batch.TotalPages)
+                return ApiResult<IReadOnlyList<MeterReadingApiDto>>.FromSuccess(readings);
+        }
+    }
+
+    public async Task<ApiResult<ApiFileDownload>> DownloadZoneReportAsync(
+        string format, DateOnly fromDate, DateOnly toDate, IReadOnlyList<MeterApiDto> meters,
+        CancellationToken cancellationToken = default)
+    {
+        if (format is not ("csv" or "pdf") || fromDate > toDate || meters.Count == 0)
+            return ApiResult<ApiFileDownload>.FromError("Choose a format, date range, and at least one meter.");
+
+        var fromUtc = new DateTimeOffset(fromDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var toUtc = new DateTimeOffset(toDate.ToDateTime(TimeOnly.MaxValue), TimeSpan.Zero);
+        var rows = new List<ZoneReportRow>();
+        foreach (var meter in meters)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var result = await GetAllMeterReadingsAsync(meter.Id, fromUtc, toUtc, cancellationToken);
+            if (!result.Success || result.Value is not { } readings)
+                return ApiResult<ApiFileDownload>.FromError(result.Message ?? "Meter readings could not be loaded.", result.Problem);
+
+            foreach (var day in readings.GroupBy(reading => DateOnly.FromDateTime(reading.ReadingTimestampUtc.UtcDateTime))
+                         .OrderBy(group => group.Key))
+            {
+                var daily = day.Where(reading =>
+                    !string.Equals(reading.Notes, "Hourly interval snapshot", StringComparison.OrdinalIgnoreCase)).ToArray();
+                rows.Add(new(day.Key, meter.MeterNumber,
+                    daily.Length > 0 ? daily.Sum(reading => reading.Consumption) : day.Sum(reading => reading.Consumption)));
+            }
+        }
+
+        return ApiResult<ApiFileDownload>.FromSuccess(
+            ZoneReportFiles.Create(format, fromDate, toDate, meters, rows, DateTimeOffset.UtcNow));
+    }
 }
