@@ -29,6 +29,17 @@ public sealed record ZoneSettingsApiDto(
     bool EmailNotifications,
     bool SmsNotifications);
 
+public sealed record UpdateZoneSettingsApiRequest(
+    decimal HighConsumptionThreshold,
+    decimal LowConsumptionThreshold,
+    decimal? LowVoltageThreshold,
+    decimal? HighVoltageThreshold,
+    bool TamperAlertsEnabled,
+    int AbnormalFrequencyMinutes,
+    int InactiveMeterHours,
+    bool EmailNotifications,
+    bool SmsNotifications);
+
 public sealed record ZoneAlertsQuery(
     int Page = 1,
     int PageSize = 10,

@@ -1,49 +1,34 @@
 using System.Security.Claims;
+using System.Text.Json;
+using MDMS.Web.Models.Api;
 using MDMS.Web.Services.ApiClient;
 using MDMS.Web.ViewModels.EndUser;
 using MDMS.Web.ViewModels.Shared;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.Web.Controllers;
 
 [Authorize]
-public sealed class ProfileController : Controller
+public sealed class ProfileController(
+    IUserProfileApiClient userProfileApiClient,
+    ILogger<ProfileController> logger) : Controller
 {
-    private readonly IUserProfileApiClient _userProfileApiClient;
-    private readonly ILogger<ProfileController> _logger;
-
-    public ProfileController(
-        IUserProfileApiClient userProfileApiClient,
-        ILogger<ProfileController> logger)
+    private static readonly HashSet<string> PasswordPolicyMessages = new(StringComparer.Ordinal)
     {
-        _userProfileApiClient = userProfileApiClient;
-        _logger = logger;
-    }
+        "Password must be at least 8 characters long.",
+        "Password must include at least one uppercase letter.",
+        "Password must include at least one lowercase letter.",
+        "Password must include at least one number.",
+        "Password must include at least one special character."
+    };
 
     [HttpGet("/profile")]
-    public async Task<IActionResult> Index(
+    public Task<IActionResult> Index(
         [FromQuery] string? tab = "profile",
         [FromQuery] string? message = null,
-        CancellationToken cancellationToken = default)
-    {
-        var profile = await LoadProfileAsync(cancellationToken);
-        if (!profile.Success || profile.Value is null)
-        {
-            return View("~/Views/Profile/Index.cshtml", new ProfilePageViewModel(
-                SelectedTab: NormalizeTab(tab),
-                Error: CreateError(profile.Message ?? "Profile could not be loaded.")));
-        }
-
-        return View("~/Views/Profile/Index.cshtml", new ProfilePageViewModel(
-            profile.Value,
-            NormalizeTab(tab),
-            ToDetailsInput(profile.Value),
-            new ProfileSecurityInput(),
-            profile.Value.NotificationPreferences.EmailEnabled,
-            profile.Value.NotificationPreferences.SmsEnabled,
-            message == "not-saved" ? "Changes are not saved in Phase 1." : null));
-    }
+        CancellationToken cancellationToken = default) =>
+        RenderProfileAsync(NormalizeTab(tab), cancellationToken, message: TempData["ProfileNotice"] as string);
 
     [HttpPost("/profile")]
     [ValidateAntiForgeryToken]
@@ -51,27 +36,17 @@ public sealed class ProfileController : Controller
         [Bind(Prefix = "Details")] ProfileDetailsInput details,
         CancellationToken cancellationToken = default)
     {
-        var profile = await LoadProfileAsync(cancellationToken);
-        if (!profile.Success || profile.Value is null)
+        if (ModelState.IsValid && TryGetUserId(out var userId))
         {
-            return View("~/Views/Profile/Index.cshtml", new ProfilePageViewModel(
-                SelectedTab: "profile",
-                Details: details,
-                Error: CreateError(profile.Message ?? "Profile could not be loaded.")));
+            var result = await userProfileApiClient.UpdateUserProfileAsync(userId,
+                new(details.Name, details.Email, details.Phone), cancellationToken);
+            if (result.Success)
+                return Saved("profile", "Profile saved.");
+
+            AddProfileErrors(result);
         }
 
-        var message = ModelState.IsValid
-            ? "Validation passed. Profile changes are not saved in Phase 1."
-            : null;
-
-        return View("~/Views/Profile/Index.cshtml", new ProfilePageViewModel(
-            profile.Value,
-            "profile",
-            details,
-            new ProfileSecurityInput(),
-            profile.Value.NotificationPreferences.EmailEnabled,
-            profile.Value.NotificationPreferences.SmsEnabled,
-            message));
+        return await RenderProfileAsync("profile", cancellationToken, details: details);
     }
 
     [HttpGet("/settings")]
@@ -83,27 +58,19 @@ public sealed class ProfileController : Controller
         [Bind(Prefix = "Security")] ProfileSecurityInput security,
         CancellationToken cancellationToken = default)
     {
-        var profile = await LoadProfileAsync(cancellationToken);
-        if (!profile.Success || profile.Value is null)
+        var valid = ModelState.IsValid;
+        RemovePasswordValues();
+        if (valid && TryGetUserId(out _))
         {
-            return View("~/Views/Profile/Index.cshtml", new ProfilePageViewModel(
-                SelectedTab: "security",
-                Security: security,
-                Error: CreateError(profile.Message ?? "Profile could not be loaded.")));
+            var result = await userProfileApiClient.ChangePasswordAsync(
+                new(security.CurrentPassword, security.NewPassword), cancellationToken);
+            if (result.Success)
+                return Saved("security", "Password changed.");
+
+            AddPasswordError(result.Problem);
         }
 
-        var message = ModelState.IsValid
-            ? "Validation passed. Password changes are not saved in Phase 1."
-            : null;
-
-        return View("~/Views/Profile/Index.cshtml", new ProfilePageViewModel(
-            profile.Value,
-            "security",
-            ToDetailsInput(profile.Value),
-            security,
-            profile.Value.NotificationPreferences.EmailEnabled,
-            profile.Value.NotificationPreferences.SmsEnabled,
-            message));
+        return await RenderProfileAsync("security", cancellationToken);
     }
 
     [HttpPost("/profile/notifications")]
@@ -113,54 +80,112 @@ public sealed class ProfileController : Controller
         [FromForm] bool smsEnabled,
         CancellationToken cancellationToken = default)
     {
-        var profile = await LoadProfileAsync(cancellationToken);
-        if (!profile.Success || profile.Value is null)
+        if (ModelState.IsValid && TryGetUserId(out var userId))
         {
-            return View("~/Views/Profile/Index.cshtml", new ProfilePageViewModel(
-                SelectedTab: "notifications",
-                EmailEnabled: emailEnabled,
-                SmsEnabled: smsEnabled,
-                Error: CreateError(profile.Message ?? "Profile could not be loaded.")));
+            var result = await userProfileApiClient.UpdateNotificationPreferencesAsync(userId,
+                new(emailEnabled, smsEnabled), cancellationToken);
+            if (result.Success)
+                return Saved("notifications", "Notification preferences saved.");
+
+            ModelState.AddModelError(string.Empty, result.Message ?? "Notification preferences could not be saved.");
         }
 
-        return View("~/Views/Profile/Index.cshtml", new ProfilePageViewModel(
-            profile.Value,
-            "notifications",
-            ToDetailsInput(profile.Value),
-            new ProfileSecurityInput(),
-            emailEnabled,
-            smsEnabled,
-            "Preferences are not saved in Phase 1."));
+        return await RenderProfileAsync("notifications", cancellationToken, emailEnabled: emailEnabled, smsEnabled: smsEnabled);
     }
 
-    private static ProfileDetailsInput ToDetailsInput(Models.Api.UserProfileApiDto profile) =>
-        new()
-        {
-            Name = profile.Name,
-            Email = profile.Email,
-            Phone = profile.Phone
-        };
-
-    private async Task<ApiResult<Models.Api.UserProfileApiDto>> LoadProfileAsync(
-        CancellationToken cancellationToken)
+    private IActionResult Saved(string tab, string message)
     {
-        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) || userId == Guid.Empty)
+        TempData["ProfileNotice"] = message;
+        return RedirectToAction(nameof(Index), new { tab });
+    }
+
+    private async Task<IActionResult> RenderProfileAsync(string tab, CancellationToken cancellationToken,
+        ProfileDetailsInput? details = null, bool? emailEnabled = null, bool? smsEnabled = null, string? message = null)
+    {
+        if (!TryGetUserId(out var userId))
+            return View("~/Views/Profile/Index.cshtml", new ProfilePageViewModel(SelectedTab: tab,
+                Error: CreateError("Your authenticated account could not be identified. Please sign in again.", tab)));
+
+        var result = await userProfileApiClient.GetUserProfileAsync(userId, cancellationToken);
+        if (result.Value is not { } profile)
+            return View("~/Views/Profile/Index.cshtml", new ProfilePageViewModel(SelectedTab: tab,
+                Error: CreateError(result.Message ?? "Profile could not be loaded.", tab)));
+
+        return View("~/Views/Profile/Index.cshtml", new ProfilePageViewModel(
+            profile, tab,
+            details ?? new ProfileDetailsInput { Name = profile.Name, Email = profile.Email, Phone = profile.Phone },
+            new ProfileSecurityInput(),
+            emailEnabled ?? profile.NotificationPreferences.EmailEnabled,
+            smsEnabled ?? profile.NotificationPreferences.SmsEnabled,
+            message));
+    }
+
+    private bool TryGetUserId(out Guid userId)
+    {
+        if (Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId) && userId != Guid.Empty)
+            return true;
+
+        logger.LogError("Profile cannot load because the authenticated user ID claim is missing or invalid.");
+        return false;
+    }
+
+    private void AddProfileErrors(ApiResult<UserProfileApiDto> result)
+    {
+        if (result.Problem is not ValidationProblemDetails { Errors.Count: > 0 } validation)
         {
-            _logger.LogError("Profile cannot load because the authenticated user ID claim is missing or invalid.");
-            return ApiResult<Models.Api.UserProfileApiDto>.FromError(
-                "Your authenticated account could not be identified. Please sign in again.");
+            ModelState.AddModelError(string.Empty, result.Message ?? "Profile could not be saved.");
+            return;
         }
 
-        return await _userProfileApiClient.GetUserProfileAsync(userId, cancellationToken);
+        foreach (var (field, errors) in validation.Errors)
+        {
+            var key = field.ToLowerInvariant() switch
+            {
+                "name" => "Details.Name",
+                "email" => "Details.Email",
+                "phone" => "Details.Phone",
+                _ => string.Empty
+            };
+            foreach (var error in errors)
+                ModelState.AddModelError(key, error);
+        }
+    }
+
+    private void AddPasswordError(ProblemDetails? problem)
+    {
+        if (problem?.Extensions.TryGetValue("code", out var code) == true &&
+            code is JsonElement { ValueKind: JsonValueKind.String } value && value.GetString() == "invalid-current-password")
+        {
+            ModelState.AddModelError("Security.CurrentPassword", "Current password is incorrect.");
+            return;
+        }
+
+        // Only render the API's known policy messages. Arbitrary error text could contain submitted input.
+        if (problem?.Detail is { } detail && PasswordPolicyMessages.Contains(detail))
+        {
+            ModelState.AddModelError("Security.NewPassword", detail);
+            return;
+        }
+
+        ModelState.AddModelError(string.Empty, "Password could not be changed. Try again.");
+    }
+
+    private void RemovePasswordValues()
+    {
+        foreach (var key in new[] { "Security.CurrentPassword", "Security.NewPassword", "Security.ConfirmPassword" })
+        {
+            var errors = ModelState.TryGetValue(key, out var entry)
+                ? entry.Errors.Select(error => error.ErrorMessage).ToArray()
+                : [];
+            ModelState.Remove(key);
+            foreach (var error in errors)
+                ModelState.AddModelError(key, string.IsNullOrEmpty(error) ? "Check this password field." : error);
+        }
     }
 
     private static string NormalizeTab(string? tab) =>
-        tab?.Trim().ToLowerInvariant() is "security" or "notifications"
-            ? tab.Trim().ToLowerInvariant()
-            : "profile";
+        tab?.Trim().ToLowerInvariant() is "security" or "notifications" ? tab.Trim().ToLowerInvariant() : "profile";
 
-    private static ErrorStateViewModel CreateError(string message) =>
-        new(message, "Unable to load profile", [
-            new("Retry", "/profile", "btn-outline-primary")
-        ]);
+    private static ErrorStateViewModel CreateError(string message, string tab) =>
+        new(message, "Unable to load profile", [new("Retry", $"/profile?tab={tab}", "btn-outline-primary")]);
 }

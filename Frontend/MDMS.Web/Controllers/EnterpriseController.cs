@@ -176,4 +176,9 @@ public sealed partial class EnterpriseController : Controller
     [HttpGet("settings")]
     public Task<IActionResult> Settings(CancellationToken cancellationToken = default) =>
         LoadEnterpriseSettingsAsync(cancellationToken);
+
+    [HttpPost("settings")]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> SaveSettings([Bind(Prefix = "Form")] EnterpriseSettingsInput form, CancellationToken cancellationToken) =>
+        SaveEnterpriseSettingsAsync(form, cancellationToken);
 }

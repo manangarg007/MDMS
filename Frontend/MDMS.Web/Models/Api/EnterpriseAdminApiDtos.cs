@@ -30,3 +30,13 @@ public sealed record EnterpriseSettingsApiDto(
     string Currency,
     bool DefaultEmailNotifications,
     bool DefaultSmsNotifications);
+
+public sealed record UpdateEnterpriseSettingsApiRequest(
+    int DataRetentionDays,
+    int AutoLogoutMinutes,
+    int AuditLogRetentionDays,
+    string Timezone,
+    string DefaultLanguage,
+    string Currency,
+    bool DefaultEmailNotifications,
+    bool DefaultSmsNotifications);

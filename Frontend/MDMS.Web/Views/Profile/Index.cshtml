@@ -37,14 +37,14 @@ else if (Model.Profile is not null)
     <div class="profile-content">
         @if (!string.IsNullOrWhiteSpace(Model.Message))
         {
-            <div class="alert alert-info" role="status">@Model.Message</div>
+            <div class="alert alert-success" role="status">@Model.Message</div>
         }
 
         @if (Model.SelectedTab == "profile")
         {
-            <form class="profile-card component-form-grid profile-details-form" method="post" action="/profile">
+            <form class="profile-card component-form-grid profile-details-form" data-management-write method="post" action="/profile">
                 @Html.AntiForgeryToken()
-                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
                 <h2 class="section-title profile-form-title">Personal details</h2>
                 <div class="component-form-field">
                     <label class="form-label" asp-for="Details!.Name">Name</label>
@@ -62,64 +62,57 @@ else if (Model.Profile is not null)
                     <span asp-validation-for="Details!.Phone" class="field-validation-error"></span>
                 </div>
                 <div class="profile-form-actions">
-                    <button class="btn btn-primary" type="submit">Validate</button>
+                    <button class="btn btn-primary" type="submit">Save profile</button>
                 </div>
             </form>
         }
         else if (Model.SelectedTab == "security")
         {
-            <form class="profile-card component-form-grid profile-security-form" method="post" action="/profile/security">
+            <form class="profile-card component-form-grid profile-security-form" data-management-write method="post" action="/profile/security">
                 @Html.AntiForgeryToken()
-                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
                 <h2 class="section-title profile-form-title">Change password</h2>
                 <div class="component-form-field">
                     <label class="form-label" asp-for="Security!.CurrentPassword">Current password</label>
-                    <div class="component-password-control">
-                        <input class="form-control" id="Security_CurrentPassword" asp-for="Security!.CurrentPassword" type="password" autocomplete="current-password" />
-                        <button class="btn btn-outline-secondary" type="button" data-password-toggle="Security_CurrentPassword" aria-label="Show password">Show</button>
-                    </div>
+                    <input class="form-control" id="Security_CurrentPassword" asp-for="Security!.CurrentPassword" type="password" autocomplete="current-password" />
                     <span asp-validation-for="Security!.CurrentPassword" class="field-validation-error"></span>
                 </div>
                 <div class="component-form-field">
                     <label class="form-label" asp-for="Security!.NewPassword">New password</label>
-                    <div class="component-password-control">
-                        <input class="form-control" id="Security_NewPassword" asp-for="Security!.NewPassword" type="password" autocomplete="new-password" />
-                        <button class="btn btn-outline-secondary" type="button" data-password-toggle="Security_NewPassword" aria-label="Show password">Show</button>
-                    </div>
+                    <input class="form-control" id="Security_NewPassword" asp-for="Security!.NewPassword" type="password" autocomplete="new-password" />
                     <span asp-validation-for="Security!.NewPassword" class="field-validation-error"></span>
                 </div>
                 <div class="component-form-field">
                     <label class="form-label" asp-for="Security!.ConfirmPassword">Confirm new password</label>
-                    <div class="component-password-control">
-                        <input class="form-control" id="Security_ConfirmPassword" asp-for="Security!.ConfirmPassword" type="password" autocomplete="new-password" />
-                        <button class="btn btn-outline-secondary" type="button" data-password-toggle="Security_ConfirmPassword" aria-label="Show password">Show</button>
-                    </div>
+                    <input class="form-control" id="Security_ConfirmPassword" asp-for="Security!.ConfirmPassword" type="password" autocomplete="new-password" />
                     <span asp-validation-for="Security!.ConfirmPassword" class="field-validation-error"></span>
                 </div>
                 <div class="profile-form-actions">
-                    <button class="btn btn-primary" type="submit">Validate</button>
+                    <button class="btn btn-primary" type="submit">Change password</button>
                 </div>
             </form>
         }
         else
         {
-            <form class="profile-card profile-notification-form" method="post" action="/profile/notifications">
+            <form class="profile-card profile-notification-form" data-management-write method="post" action="/profile/notifications">
                 @Html.AntiForgeryToken()
                 <h2 class="section-title">Notification preferences</h2>
-                <p class="section-note">Current preferences are loaded from your account. Changes are not persisted in Phase 1.</p>
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
                 <div class="profile-toggle-list">
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" id="emailEnabled" name="emailEnabled" value="true" checked="@Model.EmailEnabled" />
                         <input type="hidden" name="emailEnabled" value="false" />
                         <label class="form-check-label" for="emailEnabled">Email notifications</label>
+                        <span asp-validation-for="EmailEnabled" class="field-validation-error"></span>
                     </div>
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" id="smsEnabled" name="smsEnabled" value="true" checked="@Model.SmsEnabled" />
                         <input type="hidden" name="smsEnabled" value="false" />
                         <label class="form-check-label" for="smsEnabled">SMS notifications</label>
+                        <span asp-validation-for="SmsEnabled" class="field-validation-error"></span>
                     </div>
                 </div>
-                <button class="btn btn-primary" type="submit">Validate preferences</button>
+                <button class="btn btn-primary" type="submit">Save preferences</button>
             </form>
         }
     </div>
@@ -128,10 +121,11 @@ else
 {
     <div class="profile-content">
         @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
-            "Profile unavailable", "No profile information is available for this development account."))
+            "Profile unavailable", "No profile information is available for this account."))
     </div>
 }
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/enterprise-zones.js" asp-append-version="true"></script>
 }

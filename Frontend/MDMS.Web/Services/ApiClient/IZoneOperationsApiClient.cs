@@ -4,6 +4,8 @@ namespace MDMS.Web.Services.ApiClient;
 
 public interface IZoneOperationsApiClient
 {
+    Task<ApiResult<ZoneSettingsApiDto>> UpdateZoneSettingsAsync(
+        Guid zoneId, UpdateZoneSettingsApiRequest request, CancellationToken cancellationToken = default);
     Task<ApiResult<PagedResultDto<ZoneAlertApiDto>>> GetAlertsAsync(
         Guid? zoneId,
         ZoneAlertsQuery query,

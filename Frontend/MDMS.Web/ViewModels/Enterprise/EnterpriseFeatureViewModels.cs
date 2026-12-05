@@ -153,7 +153,40 @@ public sealed record EnterpriseAuditLogsPageViewModel(
     bool IsLoading = false);
 
 public sealed record EnterpriseSettingsPageViewModel(
-    EnterpriseSettingsApiDto? Settings = null,
-    ErrorStateViewModel? Error = null,
-    bool IsLoading = false);
+    EnterpriseSettingsInput? Form = null,
+    ErrorStateViewModel? Error = null);
+
+public sealed class EnterpriseSettingsInput
+{
+    [Required, Range(30, 3650)]
+    public int? DataRetentionDays { get; set; }
+    [Required, Range(1, 1440)]
+    public int? AutoLogoutMinutes { get; set; }
+    [Required, Range(30, 3650)]
+    public int? AuditLogRetentionDays { get; set; }
+    [Required, StringLength(64)]
+    public string Timezone { get; set; } = string.Empty;
+    [Required, StringLength(16)]
+    public string DefaultLanguage { get; set; } = string.Empty;
+    [Required, StringLength(16)]
+    public string Currency { get; set; } = string.Empty;
+    public bool DefaultEmailNotifications { get; set; } = true;
+    public bool DefaultSmsNotifications { get; set; }
+
+    public UpdateEnterpriseSettingsApiRequest ToRequest() => new(
+        DataRetentionDays!.Value, AutoLogoutMinutes!.Value, AuditLogRetentionDays!.Value,
+        Timezone, DefaultLanguage, Currency, DefaultEmailNotifications, DefaultSmsNotifications);
+
+    public static EnterpriseSettingsInput FromSaved(EnterpriseSettingsApiDto settings) => new()
+    {
+        DataRetentionDays = settings.DataRetentionDays,
+        AutoLogoutMinutes = settings.AutoLogoutMinutes,
+        AuditLogRetentionDays = settings.AuditLogRetentionDays,
+        Timezone = settings.Timezone,
+        DefaultLanguage = settings.DefaultLanguage,
+        Currency = settings.Currency,
+        DefaultEmailNotifications = settings.DefaultEmailNotifications,
+        DefaultSmsNotifications = settings.DefaultSmsNotifications
+    };
+}
 

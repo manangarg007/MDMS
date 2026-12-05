@@ -65,4 +65,8 @@ public sealed class EnterpriseOperationsApiClient : ApiClientBase, IEnterpriseOp
         CancellationToken cancellationToken = default) =>
         GetAsync<EnterpriseSettingsApiDto>("api/settings/enterprise", "enterprise settings", cancellationToken);
 
+    public Task<ApiResult<EnterpriseSettingsApiDto>> UpdateEnterpriseSettingsAsync(
+        UpdateEnterpriseSettingsApiRequest request, CancellationToken cancellationToken = default) =>
+        SendJsonAsync<EnterpriseSettingsApiDto>(HttpMethod.Put, "api/settings/enterprise", request,
+            "update enterprise settings", cancellationToken);
 }
