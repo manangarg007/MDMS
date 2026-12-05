@@ -1,5 +1,9 @@
 namespace MDMS.Web.Models.Api;
 
+public sealed record UpdateOwnProfileApiRequest(string Name, string Email, string? Phone);
+public sealed record UpdateOwnNotificationPreferencesApiRequest(bool EmailEnabled, bool SmsEnabled);
+public sealed record ChangeOwnPasswordApiRequest(string CurrentPassword, string NewPassword);
+
 public sealed record BillApiDto(
     Guid Id,
     string Code,

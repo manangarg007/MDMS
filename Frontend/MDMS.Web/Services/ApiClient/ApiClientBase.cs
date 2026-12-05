@@ -38,12 +38,17 @@ public abstract class ApiClientBase
         where T : class =>
         SendAsync<T>(method, relativeUri, payload, operation, cancellationToken);
 
+    protected Task<ApiResult<object>> SendJsonForNoContentAsync(
+        HttpMethod method, string relativeUri, object payload, string operation, CancellationToken cancellationToken) =>
+        SendAsync(method, relativeUri, payload, operation, cancellationToken, new object());
+
     private async Task<ApiResult<T>> SendAsync<T>(
         HttpMethod method,
         string relativeUri,
         object? payload,
         string operation,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        T? noContentResult = null)
         where T : class
     {
         try
@@ -83,6 +88,9 @@ public abstract class ApiClientBase
                 _logger.LogWarning("{Method} {Operation} returned HTTP {StatusCode}.", method, operation, (int)response.StatusCode);
                 return ApiResult<T>.FromError("The Backend could not complete the request.");
             }
+
+            if (noContentResult is not null && response.StatusCode == HttpStatusCode.NoContent)
+                return ApiResult<T>.FromSuccess(noContentResult);
 
             var value = await response.Content.ReadFromJsonAsync<T>(SerializerOptions, cancellationToken);
             if (value is null)
