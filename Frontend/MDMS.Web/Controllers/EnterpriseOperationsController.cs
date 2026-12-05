@@ -105,41 +105,96 @@ public sealed partial class EnterpriseController
             selectedTab));
     }
 
-    private async Task<IActionResult> LoadZoneFormAsync(ZoneFormInput form, string title, string actionUrl, CancellationToken cancellationToken)
+    private async Task<IActionResult> LoadZoneFormAsync(
+        ZoneFormInput form, Guid? id, CancellationToken cancellationToken)
     {
+        if (id is null)
+            return View("~/Views/Enterprise/ZoneForm.cshtml", new ZoneFormPageViewModel(
+                form, [], "Add Zone", "/enterprise/zones/add", IsCreate: true));
+
+        var actionUrl = $"/enterprise/zones/{id.Value:D}/edit";
         var admins = await LoadAllUsersAsync("ZoneAdmin", cancellationToken);
         if (!admins.Success || admins.Value is null)
         {
             return View("~/Views/Enterprise/ZoneForm.cshtml", new ZoneFormPageViewModel(
-                form, [], title, actionUrl, Error: Error(admins.Message ?? "Zone administrators could not be loaded.", actionUrl)));
+                form, [], "Edit Zone", actionUrl,
+                Error: Error(admins.Message ?? "Zone administrators could not be loaded.", actionUrl)));
         }
 
         return View("~/Views/Enterprise/ZoneForm.cshtml", new ZoneFormPageViewModel(
-            form, ToUserOptions(admins.Value), title, actionUrl));
+            form, ToUserOptions(admins.Value), "Edit Zone", actionUrl));
     }
 
-    private async Task<IActionResult> SubmitZoneFormAsync(ZoneFormInput form, string title, string actionUrl, CancellationToken cancellationToken)
+    private async Task<IActionResult> SubmitZoneFormAsync(
+        Guid? id, ZoneFormInput form, CancellationToken cancellationToken)
     {
+        if (id is null)
+        {
+            if (string.IsNullOrWhiteSpace(form.AdminName))
+                ModelState.AddModelError("Form.AdminName", "Enter the zone administrator's name.");
+            if (string.IsNullOrWhiteSpace(form.AdminEmail))
+                ModelState.AddModelError("Form.AdminEmail", "Enter the zone administrator's email.");
+        }
+
         if (!ModelState.IsValid)
+            return await LoadZoneFormAsync(form, id, cancellationToken);
+
+        var result = id is Guid zoneId
+            ? await _zonesApiClient.UpdateZoneAsync(zoneId, new(form.Name, form.Location, form.Pincode,
+                form.Description, form.Latitude, form.Longitude, form.AdminId), cancellationToken)
+            : await _zonesApiClient.CreateZoneAsync(new(form.Name, form.Location, form.Pincode,
+                form.Description, form.Latitude, form.Longitude, form.AdminName, form.AdminEmail, form.AdminPhone),
+                cancellationToken);
+
+        if (!result.Success)
         {
-            return await LoadZoneFormAsync(form, title, actionUrl, cancellationToken);
+            AddZoneFormErrors(result, isCreate: id is null);
+            return await LoadZoneFormAsync(form, id, cancellationToken);
         }
 
-        var admins = await LoadAllUsersAsync("ZoneAdmin", cancellationToken);
-        if (!admins.Success || admins.Value is null)
+        TempData["ZoneNotice"] = id is null
+            ? "Zone and administrator created."
+            : "Zone updated.";
+        return RedirectToAction(nameof(Zones));
+    }
+
+    private void AddZoneFormErrors(ApiResult<ZoneDto> result, bool isCreate)
+    {
+        if (result.Problem is not ValidationProblemDetails { Errors.Count: > 0 } problem)
         {
-            return View("~/Views/Enterprise/ZoneForm.cshtml", new ZoneFormPageViewModel(
-                form, [], title, actionUrl, Error: Error(admins.Message ?? "Zone administrators could not be loaded.", actionUrl)));
+            ModelState.AddModelError(string.Empty, result.Message ?? "The zone could not be saved.");
+            return;
         }
 
-        if (form.AdminId is Guid adminId && admins.Value.All(admin => admin.Id != adminId))
+        var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ModelState.AddModelError("Form.AdminId", "Select an existing zone administrator.");
-            return View("~/Views/Enterprise/ZoneForm.cshtml", new ZoneFormPageViewModel(form, ToUserOptions(admins.Value), title, actionUrl));
+            ["name"] = "Form.Name",
+            ["location"] = "Form.Location",
+            ["pincode"] = "Form.Pincode",
+            ["description"] = "Form.Description",
+            ["latitude"] = "Form.Latitude",
+            ["longitude"] = "Form.Longitude"
+        };
+
+        if (isCreate)
+        {
+            fields["adminName"] = "Form.AdminName";
+            fields["adminEmail"] = "Form.AdminEmail";
+            fields["adminPhone"] = "Form.AdminPhone";
+            fields["email"] = "Form.AdminEmail";
+            fields["phone"] = "Form.AdminPhone";
+        }
+        else
+        {
+            fields["adminId"] = "Form.AdminId";
         }
 
-        var notice = $"{title} details passed validation. Changes are not saved in Phase 1.";
-        return View("~/Views/Enterprise/ZoneForm.cshtml", new ZoneFormPageViewModel(form, ToUserOptions(admins.Value), title, actionUrl, notice));
+        foreach (var (field, errors) in problem.Errors)
+        {
+            var key = fields.GetValueOrDefault(field, string.Empty);
+            foreach (var error in errors)
+                ModelState.AddModelError(key, error);
+        }
     }
 
     private async Task<IActionResult> LoadZoneEditFormAsync(Guid id, CancellationToken cancellationToken)
@@ -147,8 +202,10 @@ public sealed partial class EnterpriseController
         var zoneResult = await _zonesApiClient.GetZoneAsync(id, cancellationToken);
         if (!zoneResult.Success || zoneResult.Value is null)
         {
+            var actionUrl = $"/enterprise/zones/{id:D}/edit";
             return View("~/Views/Enterprise/ZoneForm.cshtml", new ZoneFormPageViewModel(
-                new ZoneFormInput(), [], "Edit Zone", $"/enterprise/zones/{id:D}/edit", Error: Error(zoneResult.Message ?? "Zone could not be loaded.", $"/enterprise/zones/{id:D}/edit")));
+                new ZoneFormInput(), [], "Edit Zone", actionUrl,
+                Error: Error(zoneResult.Message ?? "Zone could not be loaded.", actionUrl)));
         }
 
         var zone = zoneResult.Value;
@@ -158,8 +215,21 @@ public sealed partial class EnterpriseController
             AdminId = zone.AdminId,
             Location = zone.Location,
             Pincode = zone.Pincode,
-            Description = zone.Description
-        }, "Edit Zone", $"/enterprise/zones/{id:D}/edit", cancellationToken);
+            Description = zone.Description,
+            Latitude = zone.Latitude,
+            Longitude = zone.Longitude
+        }, id, cancellationToken);
+    }
+
+    private async Task<IActionResult> LoadZoneStatusAsync(
+        Guid id, string? status, string? message, CancellationToken cancellationToken)
+    {
+        if (status is not ("Active" or "Deactivated"))
+            return BadRequest();
+
+        var impact = await _zonesApiClient.GetDeactivationImpactAsync(id, cancellationToken);
+        return View("~/Views/Enterprise/ZoneStatus.cshtml", new ZoneStatusPageViewModel(
+            id, status, impact.Value, impact.Success ? message : impact.Message ?? "The meter count could not be loaded."));
     }
 
     private async Task<IActionResult> LoadEnterpriseMetersAsync(CancellationToken cancellationToken)
@@ -215,6 +285,7 @@ public sealed partial class EnterpriseController
                 ["lastReading"] = meter.LastReading.ToString("N2", CultureInfo.CurrentCulture),
                 ["installed"] = meter.InstalledDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             },
+            Actions: ManagementActions($"{MeterListUrl}/{meter.Id:D}", meter.Status),
             Badges: new Dictionary<string, StatusBadgeViewModel> { ["status"] = MeterBadge(meter.Status) })).ToArray();
         var filters = new Dictionary<string, string>
         {
@@ -281,6 +352,7 @@ public sealed partial class EnterpriseController
                 ["zone"] = user.ZoneName ?? "Unassigned",
                 ["status"] = user.Status
             },
+            Actions: ManagementActions($"{UserListUrl}/{user.Id:D}", user.Status, user.Code),
             Badges: new Dictionary<string, StatusBadgeViewModel> { ["status"] = UserBadge(user.Status) })).ToArray();
         var statusOptions = new[]
         {
@@ -359,7 +431,9 @@ public sealed partial class EnterpriseController
             EmptyMessage: emptyMessage, EnableSearch: false);
 
     private static IReadOnlyList<SelectOptionViewModel> ToUserOptions(IEnumerable<EnterpriseUserApiDto> users) =>
-        [new(string.Empty, "Select an administrator"), .. users.Select(user => new SelectOptionViewModel(user.Id.ToString("D"), user.Name))];
+        [new(string.Empty, "Keep current administrator"),
+            .. users.Where(user => string.Equals(user.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                .Select(user => new SelectOptionViewModel(user.Id.ToString("D"), user.Name))];
 
     private static IReadOnlyList<int> AvailableYears() =>
         Enumerable.Range(Math.Max(2000, DateTime.UtcNow.Year - 5), Math.Min(6, DateTime.UtcNow.Year - 2000 + 1)).Reverse().ToArray();

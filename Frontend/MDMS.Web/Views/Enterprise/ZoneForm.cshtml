@@ -5,7 +5,7 @@
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     Model.Title,
-    "Validate zone details. The form does not persist data in Phase 1.",
+    Model.IsCreate ? "Create a zone and email setup instructions to its administrator." : "Update this zone's details.",
     [new("Back to zones", "/enterprise/zones", "btn-outline-primary")]))
 
 <div data-page-loading hidden>
@@ -16,40 +16,20 @@
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
 }
-else if (Model.AdminOptions.Count <= 1)
-{
-    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
-        "No zone administrators available", "The Backend did not return any zone administrators for this form."))
-}
 else
 {
-    @if (!string.IsNullOrWhiteSpace(Model.NoticeMessage))
-    {
-        <div class="alert alert-info" role="status">@Model.NoticeMessage</div>
-    }
-
-    <form method="post" action="@Model.ActionUrl" class="component-card" novalidate>
+    <form method="post" action="@Model.ActionUrl" class="component-card" data-zone-write novalidate>
         @Html.AntiForgeryToken()
         <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
         <div class="row g-3">
             <div class="col-12 col-md-6">
                 <label class="form-label" for="zone-name">Zone name</label>
-                <input asp-for="Form.Name" class="form-control" id="zone-name" required maxlength="100" />
+                <input asp-for="Form.Name" class="form-control" id="zone-name" required maxlength="150" />
                 <span asp-validation-for="Form.Name" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label class="form-label" for="zone-admin">Zone administrator</label>
-                <select asp-for="Form.AdminId" class="form-select" id="zone-admin" required>
-                    @foreach (var option in Model.AdminOptions)
-                    {
-                        <option value="@option.Value" selected="@(option.Value == (Model.Form.AdminId?.ToString("D") ?? string.Empty))">@option.Label</option>
-                    }
-                </select>
-                <span asp-validation-for="Form.AdminId" class="field-validation-error"></span>
-            </div>
-            <div class="col-12 col-md-6">
                 <label class="form-label" for="zone-location">Location</label>
-                <input asp-for="Form.Location" class="form-control" id="zone-location" required maxlength="150" />
+                <input asp-for="Form.Location" class="form-control" id="zone-location" required maxlength="200" />
                 <span asp-validation-for="Form.Location" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
@@ -62,12 +42,49 @@ else
                 <textarea asp-for="Form.Description" class="form-control" id="zone-description" rows="3" maxlength="500"></textarea>
                 <span asp-validation-for="Form.Description" class="field-validation-error"></span>
             </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form.Latitude" class="form-label">Latitude</label>
+                <input asp-for="Form.Latitude" class="form-control" inputmode="decimal" />
+                <span asp-validation-for="Form.Latitude" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form.Longitude" class="form-label">Longitude</label>
+                <input asp-for="Form.Longitude" class="form-control" inputmode="decimal" />
+                <span asp-validation-for="Form.Longitude" class="field-validation-error"></span>
+            </div>
+            @if (Model.IsCreate)
+            {
+                <div class="col-12 col-md-6">
+                    <label asp-for="Form.AdminName" class="form-label">Administrator name</label>
+                    <input asp-for="Form.AdminName" class="form-control" required />
+                    <span asp-validation-for="Form.AdminName" class="field-validation-error"></span>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label asp-for="Form.AdminEmail" class="form-label">Administrator email</label>
+                    <input asp-for="Form.AdminEmail" class="form-control" required />
+                    <span asp-validation-for="Form.AdminEmail" class="field-validation-error"></span>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label asp-for="Form.AdminPhone" class="form-label">Administrator phone</label>
+                    <input asp-for="Form.AdminPhone" class="form-control" type="tel" />
+                    <span asp-validation-for="Form.AdminPhone" class="field-validation-error"></span>
+                </div>
+            }
+            else
+            {
+                <div class="col-12 col-md-6">
+                    <label asp-for="Form.AdminId" class="form-label">Zone administrator</label>
+                    <select asp-for="Form.AdminId" class="form-select"
+                            asp-items="@(Model.AdminOptions.Select(option => new SelectListItem(option.Label, option.Value)))"></select>
+                    <span asp-validation-for="Form.AdminId" class="field-validation-error"></span>
+                </div>
+            }
         </div>
-        <p class="section-note mt-3">Validation only: adding or editing a zone is not saved in Phase 1.</p>
-        <button class="btn btn-primary" type="submit">Validate details</button>
+        <button class="btn btn-primary mt-3" type="submit">@(Model.IsCreate ? "Create zone" : "Save changes")</button>
     </form>
 }
 
 @section Scripts {
     <partial name="~/Views/Shared/_ValidationScriptsPartial.cshtml" />
+    <script src="~/js/enterprise-zones.js" asp-append-version="true"></script>
 }

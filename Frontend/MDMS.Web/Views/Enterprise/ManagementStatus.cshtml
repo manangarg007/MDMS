@@ -1,0 +1,35 @@
+@model EnterpriseManagementStatusPageViewModel
+@{
+    ViewData["Title"] = $"{Model.ActionLabel} {Model.Resource}";
+}
+
+<dialog open data-management-status-dialog class="component-card border rounded shadow" aria-labelledby="management-status-title">
+    <h1 id="management-status-title" class="h4">@(Model.Name is null ? ViewData["Title"] : $"{Model.ActionLabel} {Model.Name}?")</h1>
+    @if (Model.Error is not null)
+    {
+        <div class="alert alert-danger" role="alert">@Model.Error</div>
+    }
+    @if (Model.Name is not null)
+    {
+        @if (Model.Resource == "user" && Model.Status == "Deactivated")
+        {
+            <p>This user will be unable to sign in while their account is deactivated.</p>
+        }
+        <form method="post" action="@Model.ActionUrl" class="d-flex gap-2" data-management-write>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="status" value="@Model.Status" />
+            <a href="@Model.ListUrl" class="btn btn-outline-secondary" autofocus>Cancel</a>
+            <button type="submit" class="btn @(Model.Status == "Deactivated" ? "btn-danger" : "btn-primary")">
+                @Model.ActionLabel @Model.Resource
+            </button>
+        </form>
+    }
+    else
+    {
+        <a href="@Model.ListUrl" class="btn btn-outline-secondary" autofocus>Back to list</a>
+    }
+</dialog>
+
+@section Scripts {
+    <script src="~/js/enterprise-zones.js" asp-append-version="true"></script>
+}

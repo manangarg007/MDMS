@@ -10,6 +10,21 @@ public sealed class EnterpriseOperationsApiClient : ApiClientBase, IEnterpriseOp
     {
     }
 
+    public Task<ApiResult<MeterDetailsApiDto>> GetMeterAsync(Guid id, CancellationToken cancellationToken = default) =>
+        GetAsync<MeterDetailsApiDto>($"api/meters/{id:D}", "meter details", cancellationToken);
+
+    public Task<ApiResult<MeterApiDto>> UpdateMeterAsync(Guid id, UpdateEnterpriseMeterApiRequest request, CancellationToken cancellationToken = default) =>
+        SendJsonAsync<MeterApiDto>(HttpMethod.Put, $"api/meters/{id:D}", request, "update meter", cancellationToken);
+
+    public Task<ApiResult<MeterApiDto>> SetMeterStatusAsync(Guid id, SetEnterpriseStatusApiRequest request, CancellationToken cancellationToken = default) =>
+        SendJsonAsync<MeterApiDto>(HttpMethod.Patch, $"api/meters/{id:D}/status", request, "update meter status", cancellationToken);
+
+    public Task<ApiResult<EnterpriseUserApiDto>> UpdateUserAsync(Guid id, UpdateEnterpriseUserApiRequest request, CancellationToken cancellationToken = default) =>
+        SendJsonAsync<EnterpriseUserApiDto>(HttpMethod.Put, $"api/users/{id:D}", request, "update user", cancellationToken);
+
+    public Task<ApiResult<EnterpriseUserApiDto>> SetUserStatusAsync(Guid id, SetEnterpriseStatusApiRequest request, CancellationToken cancellationToken = default) =>
+        SendJsonAsync<EnterpriseUserApiDto>(HttpMethod.Patch, $"api/users/{id:D}/status", request, "update user status", cancellationToken);
+
     public Task<ApiResult<PagedResultDto<MeterApiDto>>> GetMetersAsync(
         int page, int pageSize, string? search, Guid? zoneId, string? status,
         string? sortBy, string sortDirection, CancellationToken cancellationToken = default) =>

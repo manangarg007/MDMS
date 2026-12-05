@@ -1,0 +1,72 @@
+@model EnterpriseMeterEditPageViewModel
+@{
+    ViewData["Title"] = "Edit Meter";
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Edit Meter", "Update the meter and its assignment.",
+    [new("Back to meters", "/enterprise/meters", "btn-outline-primary")]))
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else
+{
+    <form method="post" asp-action="EditMeter" asp-route-id="@Model.Id" class="component-card" data-management-write novalidate>
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <label asp-for="Form.MeterNumber" class="form-label">Meter number</label>
+                <input asp-for="Form.MeterNumber" class="form-control" />
+                <span asp-validation-for="Form.MeterNumber" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form.ZoneId" class="form-label">Zone</label>
+                <select asp-for="Form.ZoneId" class="form-select"
+                        asp-items="@(Model.Zones.Select(option => new SelectListItem(option.Label, option.Value)))">
+                    <option value="">Select a zone</option>
+                </select>
+                <span asp-validation-for="Form.ZoneId" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form.OwnerId" class="form-label">Customer</label>
+                <select asp-for="Form.OwnerId" class="form-select"
+                        asp-items="@(Model.Owners.Select(option => new SelectListItem(option.Label, option.Value)))">
+                    <option value="">Select a customer</option>
+                </select>
+                <span asp-validation-for="Form.OwnerId" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form.Address" class="form-label">Installation address</label>
+                <input asp-for="Form.Address" class="form-control" />
+                <span asp-validation-for="Form.Address" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form.InstalledDate" class="form-label">Installation date</label>
+                <input asp-for="Form.InstalledDate" class="form-control" type="date" asp-format="{0:yyyy-MM-dd}" />
+                <span asp-validation-for="Form.InstalledDate" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form.TariffCategory" class="form-label">Tariff category</label>
+                <select asp-for="Form.TariffCategory" class="form-select">
+                    <option value="Residential">Residential</option>
+                    <option value="Commercial">Commercial</option>
+                    <option value="Industrial">Industrial</option>
+                </select>
+                <span asp-validation-for="Form.TariffCategory" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form.LastReading" class="form-label">Last reading (kWh)</label>
+                <input asp-for="Form.LastReading" class="form-control" inputmode="decimal" />
+                <span asp-validation-for="Form.LastReading" class="field-validation-error"></span>
+            </div>
+        </div>
+        <button class="btn btn-primary mt-3" type="submit">Save changes</button>
+    </form>
+}
+
+@section Scripts {
+    <partial name="~/Views/Shared/_ValidationScriptsPartial.cshtml" />
+    <script src="~/js/enterprise-zones.js" asp-append-version="true"></script>
+}
