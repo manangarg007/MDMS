@@ -92,7 +92,11 @@ The Razor request path is: **browser → MVC controller → typed API client →
 
 ## Phase 1 scope
 
-Phase 1 is a read-only demonstration. Pages can search, filter, sort, and paginate through API data. Forms validate input and explain when a change is not saved in Phase 1. No bill payment, meter/zone mutation, settings persistence, authentication, or report-file generation is performed by the Razor UI.
+Most Phase 1 pages are read-focused and support server-side search, filters, sorting, and pagination. Zone Admin meter and customer create/edit/status endpoints are available; other forms and settings remain read-only or placeholders. CSV import behavior is described below.
+
+### Zone Admin CSV imports
+
+For meters and customers, call the matching `/api/meters/import/validate` or `/api/customers/import/validate` endpoint to get per-row validation errors before importing. The matching `/import/csv` route imports valid rows, skips invalid rows, and returns the existing `importedCount` and `skippedCount` response. Validation errors remain available from the validation route. The accepted rows are saved together in one database transaction: if the batch transaction fails, none of those accepted rows are committed. The request and response shapes are unchanged. Imports use the Zone Admin's assigned zone from authenticated claims; clients do not select a zone in CSV data.
 
 ## Demo walkthrough
 

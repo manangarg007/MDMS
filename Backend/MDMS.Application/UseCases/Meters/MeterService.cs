@@ -364,24 +364,20 @@ public sealed class MeterService : IMeterService
         var validation = await ValidateImportAsync(request, cancellationToken);
         var invalidRows = validation.Errors.Select(error => error.Row).ToHashSet();
         var rows = request.Rows ?? [];
-        var importedCount = 0;
+        var accepted = new List<CreateMeterRequest>(rows.Count - invalidRows.Count);
 
         for (var index = 0; index < rows.Count; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (rows[index] is not { } row || invalidRows.Contains(index + 2)) continue;
 
-            try
-            {
-                ValidateMeterCsvFields(row, out var meterRequest);
-                await CreateMeterAsync(meterRequest, cancellationToken);
-                importedCount++;
-            }
-            catch (Exception error) when (error is DomainValidationException or ResourceNotFoundException)
-            {
-                // The row can become invalid between preview validation and the write.
-            }
+            ValidateMeterCsvFields(row, out var meterRequest);
+            accepted.Add(meterRequest with { ZoneId = null });
         }
+
+        var importedCount = accepted.Count == 0
+            ? 0
+            : (await ImportMetersAsync(new BatchImportMetersRequest(accepted), cancellationToken)).ImportedCount;
 
         return new CsvImportResult(importedCount, rows.Count - importedCount);
     }

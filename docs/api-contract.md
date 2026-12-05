@@ -106,6 +106,8 @@ Response shape:
   { "items": [CreateMeterRequest, ...] }
   ```
   Validates all rows before saving; returns `400 ValidationProblemDetails` with `items[i].field` keys if any row fails.
+- `POST /api/meters/import/validate` accepts `{ "rows": [MeterCsvRow, ...] }` and returns the existing `CsvImportValidationResult` with per-row errors. It does not save records.
+- `POST /api/meters/import/csv` accepts the same request and returns the existing `CsvImportResult` (`importedCount`, `skippedCount`). Valid rows are imported; invalid rows are skipped and listed by the validation route. All accepted meters are saved in one database transaction; if that transaction fails, none of the accepted meters are committed. A Zone Admin's assigned zone is taken from the authenticated claims.
 
 ---
 
@@ -122,6 +124,8 @@ Response shape:
   ```json
   { "items": [{ "name": "...", "email": "...", "phone": "..." }] }
   ```
+- `POST /api/customers/import/validate` accepts `{ "rows": [CustomerCsvRow, ...] }` and returns the existing `CsvImportValidationResult` with per-row errors. It does not save records.
+- `POST /api/customers/import/csv` accepts the same request and returns the existing `CsvImportResult` (`importedCount`, `skippedCount`). Valid rows are imported; invalid rows are skipped and listed by the validation route. All accepted customers are saved in one database transaction; if that transaction fails, none of the accepted customers are committed. The Zone Admin's assigned zone is taken from the authenticated claims.
 - `PUT /api/customers/{id}` (`ZoneAdmin` or `EnterpriseAdmin`) -> `200 OK` (`CustomerDto`)
 - `PATCH /api/customers/{id}/status` (`ZoneAdmin` or `EnterpriseAdmin`) -> `200 OK` (`CustomerDto`)
   ```json
