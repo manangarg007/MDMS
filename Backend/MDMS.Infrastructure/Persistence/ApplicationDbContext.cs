@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MDMS.Infrastructure.Persistence;
 
-public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
+public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPasswordResetTokenRedemption
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
         : base(options)
@@ -73,6 +73,16 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public Task<IReadOnlyList<string>> AllocateDisplayCodesAsync(
         string prefix, int minimumDigits, int count, CancellationToken cancellationToken = default) =>
         DisplayCodeAllocator.AllocateAsync(this, prefix, minimumDigits, count, cancellationToken);
+
+    public async Task<bool> TryMarkUsedAsync(
+        string tokenHash,
+        DateTimeOffset usedAtUtc,
+        CancellationToken cancellationToken = default) =>
+        await PasswordResetTokens
+            .Where(token => token.TokenHash == tokenHash && token.UsedAtUtc == null)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(token => token.UsedAtUtc, usedAtUtc),
+                cancellationToken) == 1;
 
     public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)

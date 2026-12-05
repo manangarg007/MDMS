@@ -17,6 +17,7 @@ public sealed class AuthService : IAuthService
         "If an account with that email exists, a password reset link has been sent.";
 
     private readonly IApplicationDbContext _db;
+    private readonly IPasswordResetTokenRedemption _resetTokenRedemption;
     private readonly IAsyncQueryableExecutor _executor;
     private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtTokenGenerator _jwtTokenGenerator;
@@ -25,6 +26,7 @@ public sealed class AuthService : IAuthService
 
     public AuthService(
         IApplicationDbContext db,
+        IPasswordResetTokenRedemption resetTokenRedemption,
         IAsyncQueryableExecutor executor,
         IPasswordHasher passwordHasher,
         IJwtTokenGenerator jwtTokenGenerator,
@@ -32,6 +34,7 @@ public sealed class AuthService : IAuthService
         IAccountSetupService accountSetup)
     {
         _db = db;
+        _resetTokenRedemption = resetTokenRedemption;
         _executor = executor;
         _passwordHasher = passwordHasher;
         _jwtTokenGenerator = jwtTokenGenerator;
@@ -210,12 +213,32 @@ public sealed class AuthService : IAuthService
                 "This account is deactivated. Contact your administrator.");
         }
 
-        _db.UpdateEntity(user);
-        user.PasswordHash = _passwordHasher.HashPassword(request.NewPassword);
-        record.UsedAtUtc = now;
+        var newPasswordHash = _passwordHasher.HashPassword(request.NewPassword);
+        var tokenRedeemed = false;
+        await _db.ExecuteInTransactionAsync(async transactionCancellationToken =>
+        {
+            tokenRedeemed = await _resetTokenRedemption.TryMarkUsedAsync(
+                record.TokenHash,
+                now,
+                transactionCancellationToken);
+            if (!tokenRedeemed)
+            {
+                return;
+            }
 
-        _db.UpdateEntity(record);
-        await _db.SaveChangesAsync(cancellationToken);
+            _db.UpdateEntity(user);
+            user.PasswordHash = newPasswordHash;
+            await _db.SaveChangesAsync(transactionCancellationToken);
+        }, cancellationToken);
+
+        if (!tokenRedeemed)
+        {
+            throw new AuthFailureException(
+                AuthFailureReason.TokenUsed,
+                "used",
+                400,
+                "This password reset link has already been used.");
+        }
     }
 
     public async Task ChangePasswordAsync(

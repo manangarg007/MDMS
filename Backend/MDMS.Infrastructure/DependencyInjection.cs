@@ -29,6 +29,8 @@ public static class DependencyInjection
 
         services.AddScoped<IApplicationDbContext>(sp =>
             sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<IPasswordResetTokenRedemption>(sp =>
+            sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<IAsyncQueryableExecutor, EfAsyncQueryableExecutor>();
         services.AddScoped<IUserPreferenceStore, UserPreferenceStore>();
 
