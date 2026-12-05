@@ -4,6 +4,8 @@ namespace MDMS.Web.Services.ApiClient;
 
 public interface IEnterpriseOperationsApiClient
 {
+    Task<ApiResult<EnterpriseSettingsApiDto>> UpdateEnterpriseSettingsAsync(
+        UpdateEnterpriseSettingsApiRequest request, CancellationToken cancellationToken = default);
     Task<ApiResult<MeterDetailsApiDto>> GetMeterAsync(Guid id, CancellationToken cancellationToken = default);
     Task<ApiResult<MeterApiDto>> UpdateMeterAsync(Guid id, UpdateEnterpriseMeterApiRequest request, CancellationToken cancellationToken = default);
     Task<ApiResult<MeterApiDto>> SetMeterStatusAsync(Guid id, SetEnterpriseStatusApiRequest request, CancellationToken cancellationToken = default);

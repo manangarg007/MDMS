@@ -146,9 +146,60 @@ public sealed record ZoneAlertsPageViewModel(
     bool IsLoading = false);
 
 public sealed record ZoneSettingsPageViewModel(
-    ZoneSettingsApiDto? Settings = null,
-    ErrorStateViewModel? Error = null,
-    bool IsLoading = false);
+    ZoneSettingsInput? Form = null,
+    string? ZoneName = null,
+    ErrorStateViewModel? Error = null);
+
+public sealed class ZoneSettingsInput : IValidatableObject
+{
+    [Required]
+    public decimal? HighConsumptionThreshold { get; set; }
+    [Required]
+    public decimal? LowConsumptionThreshold { get; set; }
+    public decimal? LowVoltageThreshold { get; set; }
+    public decimal? HighVoltageThreshold { get; set; }
+    public bool TamperAlertsEnabled { get; set; } = true;
+    [Required, Range(1, 1440)]
+    public int? AbnormalFrequencyMinutes { get; set; }
+    [Required, Range(1, 720)]
+    public int? InactiveMeterHours { get; set; }
+    public bool EmailNotifications { get; set; } = true;
+    public bool SmsNotifications { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (HighConsumptionThreshold is <= 0)
+            yield return new("High consumption threshold must be greater than zero.", [nameof(HighConsumptionThreshold)]);
+        if (LowConsumptionThreshold is < 0)
+            yield return new("Low consumption threshold cannot be negative.", [nameof(LowConsumptionThreshold)]);
+        else if (LowConsumptionThreshold >= HighConsumptionThreshold)
+            yield return new("Low consumption threshold must be below the high threshold.", [nameof(LowConsumptionThreshold)]);
+
+        if (LowVoltageThreshold is <= 0)
+            yield return new("Low voltage threshold must be greater than zero.", [nameof(LowVoltageThreshold)]);
+        else if (LowVoltageThreshold >= HighVoltageThreshold)
+            yield return new("Low voltage threshold must be below the high threshold.", [nameof(LowVoltageThreshold)]);
+        if (HighVoltageThreshold is <= 0)
+            yield return new("High voltage threshold must be greater than zero.", [nameof(HighVoltageThreshold)]);
+    }
+
+    public UpdateZoneSettingsApiRequest ToRequest() => new(
+        HighConsumptionThreshold!.Value, LowConsumptionThreshold!.Value, LowVoltageThreshold, HighVoltageThreshold,
+        TamperAlertsEnabled, AbnormalFrequencyMinutes!.Value, InactiveMeterHours!.Value, EmailNotifications, SmsNotifications);
+
+    public static ZoneSettingsInput FromSaved(ZoneSettingsApiDto settings) => new()
+    {
+        HighConsumptionThreshold = settings.HighConsumptionThreshold,
+        LowConsumptionThreshold = settings.LowConsumptionThreshold,
+        LowVoltageThreshold = settings.LowVoltageThreshold,
+        HighVoltageThreshold = settings.HighVoltageThreshold,
+        TamperAlertsEnabled = settings.TamperAlertsEnabled,
+        AbnormalFrequencyMinutes = settings.AbnormalFrequencyMinutes,
+        InactiveMeterHours = settings.InactiveMeterHours,
+        EmailNotifications = settings.EmailNotifications,
+        SmsNotifications = settings.SmsNotifications
+    };
+}
 
 public sealed class GenerateZoneReportInput : IValidatableObject
 {
