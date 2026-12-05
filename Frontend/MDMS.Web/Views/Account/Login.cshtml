@@ -1,13 +1,15 @@
 @model LoginViewModel
+@using MDMS.Web.Resources
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> T
 @{
-    ViewData["Title"] = "Log in";
+    ViewData["Title"] = T["Log in"];
 }
 
 <section class="account-card">
     <div class="account-card-heading">
-        <span class="account-eyebrow">MDMS account</span>
-        <h1>Log in</h1>
-        <p>Enter your details to continue.</p>
+        <span class="account-eyebrow">@T["MDMS account"]</span>
+        <h1>@T["Log in"]</h1>
+        <p>@T["Enter your details to continue."]</p>
     </div>
 
     @if (ViewData["LocalValidationNotice"] is string notice)
@@ -19,25 +21,25 @@
         <input asp-for="ReturnUrl" type="hidden" />
         <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
         <div class="account-field">
-            <label asp-for="Email" class="form-label">Email address <span class="required-indicator" aria-hidden="true">*</span></label>
+            <label asp-for="Email" class="form-label">@T["Email address"] <span class="required-indicator" aria-hidden="true">*</span></label>
             <input asp-for="Email" class="form-control" type="email" autocomplete="username" placeholder="name@example.com" />
             <span asp-validation-for="Email" class="field-validation-error"></span>
         </div>
         <div class="account-field">
-            <label asp-for="Password" class="form-label">Password <span class="required-indicator" aria-hidden="true">*</span></label>
+            <label asp-for="Password" class="form-label">@T["Password"] <span class="required-indicator" aria-hidden="true">*</span></label>
             <div class="account-password-control">
                 <input asp-for="Password" class="form-control" type="password" autocomplete="current-password" data-password-input />
-                <button class="btn btn-outline-secondary" type="button" data-password-toggle="Password" aria-label="Show password">Show</button>
+                <button class="btn btn-outline-secondary" type="button" data-password-toggle="Password" data-show-label="@T["Show"]" data-hide-label="@T["Hide"]" data-show-aria="@T["Show password"]" data-hide-aria="@T["Hide password"]" aria-label="@T["Show password"]">@T["Show"]</button>
             </div>
             <span asp-validation-for="Password" class="field-validation-error"></span>
         </div>
         <div class="account-form-options">
             <label class="form-check-label" for="RememberMe">
-                <input asp-for="RememberMe" class="form-check-input me-1" /> Remember me
+                <input asp-for="RememberMe" class="form-check-input me-1" /> @T["Remember me"]
             </label>
-            <a href="/forgot-password">Forgot password?</a>
+            <a href="/forgot-password">@T["Forgot password?"]</a>
         </div>
-        <button class="btn btn-primary w-100" type="submit">Log in</button>
+        <button class="btn btn-primary w-100" type="submit">@T["Log in"]</button>
     </form>
 
 </section>

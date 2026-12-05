@@ -13,6 +13,12 @@ public sealed class SavedPreferenceRequestCultureProvider(IUserPreferencesApiCli
     public override async Task<ProviderCultureResult?> DetermineProviderCultureResult(HttpContext httpContext)
     {
         var language = DefaultLanguage;
+        if (Path.HasExtension(httpContext.Request.Path))
+        {
+            httpContext.Items[PreferenceItemKey] = language;
+            return new ProviderCultureResult(language, language);
+        }
+
         if (httpContext.User.Identity?.IsAuthenticated == true)
         {
             try

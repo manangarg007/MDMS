@@ -1,8 +1,11 @@
 @* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", a DataTableViewModel; search and links issue GET query parameters for server-side processing) *@
 @using Microsoft.AspNetCore.WebUtilities
+@using MDMS.Web.Resources
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> T
 @model DataTableViewModel
 @{
     var filters = Model.Pagination.Filters ?? new Dictionary<string, string>();
+    var localize = ViewData["LocalizeDataTable"] as bool? == true;
 }
 @functions {
     private string QueryUrl(int page, string? sort = null, string? direction = null)
@@ -36,7 +39,7 @@
     }
 }
 
-<section class="component-data-table" aria-label="Data table">
+<section class="component-data-table" aria-label="@(localize ? T["Data table"] : "Data table")">
     @if (Model.EnableSearch || (Model.FilterFields is { Count: > 0 }))
     {
         <form class="component-table-toolbar" method="get" action="@Model.ActionUrl">
@@ -47,8 +50,8 @@
             @if (Model.EnableSearch)
             {
                 <label class="component-search-field">
-                    <span class="visually-hidden">Search rows</span>
-                    <input class="form-control form-control-sm" type="search" name="search" value="@Model.Pagination.Search" placeholder="Search" />
+                    <span class="visually-hidden">@(localize ? T["Search rows"] : "Search rows")</span>
+                    <input class="form-control form-control-sm" type="search" name="search" value="@Model.Pagination.Search" placeholder="@(localize ? T["Search"] : "Search")" />
                 </label>
             }
             @if (Model.FilterFields is not null)
@@ -56,11 +59,11 @@
                 @foreach (var filter in Model.FilterFields)
                 {
                     <label class="component-filter-field">
-                        <span class="visually-hidden">@filter.Label</span>
-                        <select class="form-select form-select-sm" name="@($"filters[{filter.Name}]")" aria-label="@filter.Label">
+                        <span class="visually-hidden">@(localize ? T[filter.Label] : filter.Label)</span>
+                        <select class="form-select form-select-sm" name="@($"filters[{filter.Name}]")" aria-label="@(localize ? T[filter.Label] : filter.Label)">
                             @foreach (var option in filter.Options)
                             {
-                                <option value="@option.Value" selected="@(option.Value == filter.SelectedValue)">@option.Label</option>
+                                <option value="@option.Value" selected="@(option.Value == filter.SelectedValue)">@(localize ? T[option.Label] : option.Label)</option>
                             }
                         </select>
                     </label>
@@ -72,18 +75,18 @@
             }
             @if (Model.ShowApplyButton)
             {
-                <button class="btn btn-sm btn-outline-primary" type="submit">Apply</button>
+                <button class="btn btn-sm btn-outline-primary" type="submit">@(localize ? T["Apply"] : "Apply")</button>
             }
         </form>
     }
 
     @if (Model.IsLoading)
     {
-        @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading rows", SkeletonRows: 4))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel(localize ? T["Loading rows"].Value : "Loading rows", SkeletonRows: 4))
     }
     else if (Model.Rows.Count == 0)
     {
-        @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel("No results", Model.EmptyMessage))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(localize ? T["No results"].Value : "No results", localize ? T[Model.EmptyMessage].Value : Model.EmptyMessage))
     }
     else
     {
@@ -101,7 +104,7 @@
                                 @if (column.Sortable)
                                 {
                                     <a class="component-sort-link" href="@SortUrl(column.Key)">
-                                        @column.Label
+                                        @(localize ? T[column.Label] : column.Label)
                                         @if (string.Equals(Model.Pagination.Sort, column.Key, StringComparison.OrdinalIgnoreCase))
                                         {
                                             <span aria-hidden="true">@(string.Equals(Model.Pagination.Direction, "desc", StringComparison.OrdinalIgnoreCase) ? "↓" : "↑")</span>
@@ -110,13 +113,13 @@
                                 }
                                 else
                                 {
-                                    @column.Label
+                                    @(localize ? T[column.Label] : column.Label)
                                 }
                             </th>
                         }
                         @if (Model.Rows.Any(row => row.Actions is { Count: > 0 }))
                         {
-                            <th scope="col">Actions</th>
+                            <th scope="col">@(localize ? T["Actions"] : "Actions")</th>
                         }
                     </tr>
                 </thead>
@@ -130,7 +133,7 @@
                             }
                             @foreach (var column in Model.Columns)
                             {
-                                <td class="@column.CssClass" data-label="@column.Label">
+                                <td class="@column.CssClass" data-label="@(localize ? T[column.Label] : column.Label)">
                                     @if (row.Badges is not null && row.Badges.TryGetValue(column.Key, out var badge))
                                     {
                                         @await Html.PartialAsync("~/Views/Shared/Partials/_StatusBadge.cshtml", badge)

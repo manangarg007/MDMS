@@ -1,19 +1,22 @@
-﻿@model ZoneAlertsPageViewModel
+@model ZoneAlertsPageViewModel
+@using MDMS.Web.Resources
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> T
 @{
-    ViewData["Title"] = "Zone Alerts";
+    ViewData["LocalizeDataTable"] = true;
+    ViewData["Title"] = T["Alerts"];
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    "Alerts",
-    "Review alerts for your assigned zone. Filter by severity and status."))
+    T["Alerts"].Value,
+    T["Review alerts for your assigned zone. Filter by severity and status."].Value))
 
 <div data-page-loading hidden>
-    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone alerts", SkeletonRows: 5))
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel(T["Loading zone alerts"].Value, SkeletonRows: 5))
 </div>
 
 @if (Model.IsLoading)
 {
-    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone alerts", SkeletonRows: 5))
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel(T["Loading zone alerts"].Value, SkeletonRows: 5))
 }
 
 else if (Model.Error is not null)
@@ -27,5 +30,5 @@ else if (Model.Table is not null)
 else
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
-        "No alerts", "No alerts are available for this zone."))
+        T["No alerts"].Value, T["No alerts are available for this zone."].Value))
 }
