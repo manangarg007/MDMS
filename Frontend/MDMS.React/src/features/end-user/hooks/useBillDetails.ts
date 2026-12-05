@@ -55,7 +55,7 @@ export function useBillDetails(billId?: string) {
           notFound: is404,
           error: is404
             ? null
-            : 'Unable to load bill details. Make sure JSON Server is running on port 3000.',
+            : 'Unable to load bill details.',
         });
       });
 

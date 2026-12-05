@@ -1,14 +1,14 @@
 import { getMeters } from '../../../services/api/metersApi';
 import type { MeterQueryParams } from '../../../services/api/contracts';
 import { getAllAlerts, getAllMeters, mapMeterDto } from '../../../services/listQuery';
-import type { JsonServerPage } from '../../../services/tableQuery';
+import type { TablePage } from '../../../services/tableQuery';
 import type { Meter } from '../../../shared/types';
 import type { EnterpriseMetersQuery } from '../types';
 
 export async function getEnterpriseMetersPage(
   query: EnterpriseMetersQuery = {},
   signal?: AbortSignal,
-): Promise<JsonServerPage<Meter>> {
+): Promise<TablePage<Meter>> {
   const page = query.page ?? 1;
   const pageSize = Math.min(query.limit ?? 10, 100);
   const params: MeterQueryParams = {

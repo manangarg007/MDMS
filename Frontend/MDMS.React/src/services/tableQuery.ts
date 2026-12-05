@@ -3,7 +3,7 @@ import type { PagedResultDto } from './api/contracts';
 import type { FilterParams, FilterValue, SortOrder } from '../shared/types';
 
 /** Query state used by paged tables. */
-export interface JsonServerTableQuery<TFilters extends FilterParams = FilterParams> {
+export interface ServerTableQuery<TFilters extends FilterParams = FilterParams> {
   page: number;
   limit: number;
   sortBy?: string;
@@ -12,23 +12,23 @@ export interface JsonServerTableQuery<TFilters extends FilterParams = FilterPara
   filters?: TFilters;
 }
 
-export type JsonServerQueryValue = string | number | boolean;
-export type JsonServerQueryParams = Record<string, JsonServerQueryValue | undefined>;
+export type TableQueryValue = string | number | boolean;
+export type TableQueryParams = Record<string, TableQueryValue | undefined>;
 
-export interface JsonServerPage<T> {
+export interface TablePage<T> {
   data: T[];
   total: number;
 }
 
 interface BackendTableOptions {
-  scope?: Record<string, JsonServerQueryValue>;
+  scope?: Record<string, TableQueryValue>;
 }
 
 function positiveInteger(value: number): number | undefined {
   return Number.isFinite(value) ? Math.max(1, Math.trunc(value)) : undefined;
 }
 
-function normalizeFilterValue(value: FilterValue): JsonServerQueryValue | undefined {
+function normalizeFilterValue(value: FilterValue): TableQueryValue | undefined {
   if (value === undefined) return undefined;
   if (typeof value === 'string') return value.trim() || undefined;
   return value;
@@ -46,10 +46,10 @@ function resolveBackendResourcePath(resource: string): string {
 
 /** Build parameters in the ASP.NET Core API contract format. Scope always wins filter collisions. */
 export function buildBackendTableParams<TFilters extends FilterParams>(
-  query: JsonServerTableQuery<TFilters>,
-  scope: Record<string, JsonServerQueryValue> = {},
-): JsonServerQueryParams {
-  const params: JsonServerQueryParams = {};
+  query: ServerTableQuery<TFilters>,
+  scope: Record<string, TableQueryValue> = {},
+): TableQueryParams {
+  const params: TableQueryParams = {};
   const page = positiveInteger(query.page);
   const pageSize = positiveInteger(query.limit);
   if (page !== undefined) params.page = page;
@@ -80,10 +80,10 @@ export function buildBackendTableParams<TFilters extends FilterParams>(
 /** Fetch a paged list from the ASP.NET Core API and normalize it for useServerTable. */
 export async function fetchBackendTablePage<T>(
   resource: string,
-  query: JsonServerTableQuery,
+  query: ServerTableQuery,
   signal?: AbortSignal,
   options: BackendTableOptions = {},
-): Promise<JsonServerPage<T>> {
+): Promise<TablePage<T>> {
   const params = buildBackendTableParams(query, options.scope);
   const result = await getJson<PagedResultDto<T>>(
     resolveBackendResourcePath(resource),

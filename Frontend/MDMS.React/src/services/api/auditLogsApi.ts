@@ -1,5 +1,5 @@
-﻿import { getJson } from '../http';
-import type { JsonServerTableQuery } from '../tableQuery';
+import { getJson } from '../http';
+import type { ServerTableQuery } from '../tableQuery';
 import type { AuditLog, AuditLogStatus } from '../../shared/types';
 import type { AuditLogListQuery, AuditLogListSort, PagedResultDto } from './contracts';
 
@@ -14,7 +14,7 @@ export type AuditLogTableRow = AuditLog & { code: string };
 
 const SORT_FIELDS: readonly AuditLogListSort[] = ['code', 'timestampUtc', 'userName', 'action', 'resource', 'status'];
 
-export async function loadAuditLogsPage(query: JsonServerTableQuery, signal?: AbortSignal) {
+export async function loadAuditLogsPage(query: ServerTableQuery, signal?: AbortSignal) {
   const { userId, resource, status, fromDate, toDate } = query.filters ?? {};
   const params: AuditLogListQuery = {
     page: query.page,

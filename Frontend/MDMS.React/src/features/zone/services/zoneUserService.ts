@@ -5,7 +5,7 @@ import {
   setCustomerStatus,
 } from '../../../services/api/customersApi';
 import type { CreateCustomerRequest, CustomerDto } from '../../../services/api/contracts';
-import type { JsonServerPage, JsonServerTableQuery } from '../../../services/tableQuery';
+import type { TablePage, ServerTableQuery } from '../../../services/tableQuery';
 import type { Meter, User, UserStatus } from '../../../shared/types';
 import type { ZoneUserDetails } from '../types';
 
@@ -28,9 +28,9 @@ function mapCustomer(dto: CustomerDto): User {
 }
 
 export async function getZoneUsersPage(
-  query: JsonServerTableQuery,
+  query: ServerTableQuery,
   signal?: AbortSignal,
-): Promise<JsonServerPage<User>> {
+): Promise<TablePage<User>> {
   const status = query.filters?.status;
   const sortField = query.sortBy === 'id' ? 'code' : query.sortBy;
   const result = await getCustomers({

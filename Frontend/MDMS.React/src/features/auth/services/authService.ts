@@ -80,34 +80,6 @@ export class ResetTokenError extends Error {
   }
 }
 
-const PASSWORD_ITERATIONS = 120_000;
-
-function createRandomToken(): string {
-  if (typeof window !== 'undefined' && window.crypto?.randomUUID) {
-    return window.crypto.randomUUID();
-  }
-  return `prt-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
-/** Used by legacy json-server user creation services until migrated to MDMS.API. */
-export async function hashPassword(password: string, customSalt?: string): Promise<string> {
-  const salt = customSalt ?? createRandomToken();
-  const key = await window.crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(password),
-    'PBKDF2',
-    false,
-    ['deriveBits'],
-  );
-  const bits = await window.crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: PASSWORD_ITERATIONS },
-    key,
-    256,
-  );
-  const hex = Array.from(new Uint8Array(bits), (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return `pbkdf2-sha256$${PASSWORD_ITERATIONS}$${salt}$${hex}`;
-}
-
 function mapRole(role: string): UserRole {
   switch (role) {
     case 'EnterpriseAdmin':

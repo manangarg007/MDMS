@@ -11,7 +11,7 @@ import type {
   MeterStatus as ApiMeterStatus,
   TariffCategory as ApiTariffCategory,
 } from '../../../services/api/contracts';
-import type { JsonServerPage } from '../../../services/tableQuery';
+import type { TablePage } from '../../../services/tableQuery';
 import type { Meter, MeterStatus, TariffCategory, User } from '../../../shared/types';
 
 export type MeterActivationStatus = Extract<Meter['status'], 'active' | 'deactivated'>;
@@ -101,7 +101,7 @@ function toOptionalApiStatus(value: string | number | boolean | undefined): ApiM
 }
 
 export const meterService = {
-  async getPage(sessionZoneId: string, query: MeterListQuery, signal?: AbortSignal): Promise<JsonServerPage<Meter>> {
+  async getPage(sessionZoneId: string, query: MeterListQuery, signal?: AbortSignal): Promise<TablePage<Meter>> {
     const result = await getMeters(
       {
         zoneId: sessionZoneId || undefined,

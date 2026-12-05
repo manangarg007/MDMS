@@ -1,5 +1,5 @@
 import { getJson, patchJson } from '../http';
-import type { JsonServerTableQuery } from '../tableQuery';
+import type { ServerTableQuery } from '../tableQuery';
 import type { Alert, AlertSeverity, AlertStatus } from '../../shared/types';
 import type { AlertListQuery, AlertListSort, PagedResultDto } from './contracts';
 
@@ -25,7 +25,7 @@ const SORT_FIELDS: readonly AlertListSort[] = ['code', 'title', 'severity', 'sta
 
 async function loadAlertsPage(
   role: 'user' | 'zone' | 'enterprise',
-  query: JsonServerTableQuery,
+  query: ServerTableQuery,
   signal?: AbortSignal,
 ) {
   const { zoneId, severity, status, isRead } = query.filters ?? {};
@@ -70,15 +70,15 @@ export function mapAlertDto(alert: AlertDto): AlertTableRow {
   };
 }
 
-export function loadEndUserAlertsPage(query: JsonServerTableQuery, signal?: AbortSignal) {
+export function loadEndUserAlertsPage(query: ServerTableQuery, signal?: AbortSignal) {
   return loadAlertsPage('user', query, signal);
 }
 
-export function loadZoneAlertsPage(query: JsonServerTableQuery, signal?: AbortSignal) {
+export function loadZoneAlertsPage(query: ServerTableQuery, signal?: AbortSignal) {
   return loadAlertsPage('zone', query, signal);
 }
 
-export function loadEnterpriseAlertsPage(query: JsonServerTableQuery, signal?: AbortSignal) {
+export function loadEnterpriseAlertsPage(query: ServerTableQuery, signal?: AbortSignal) {
   return loadAlertsPage('enterprise', query, signal);
 }
 

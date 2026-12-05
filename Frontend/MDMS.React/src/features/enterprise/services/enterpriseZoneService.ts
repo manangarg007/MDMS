@@ -1,14 +1,14 @@
 import { getZoneDashboard, mapDashboardChart } from '../../../services/api/dashboardApi';
 import { getZones, getZoneById } from '../../../services/api/zonesApi';
 import { getAllUsers, mapZoneDto } from '../../../services/listQuery';
-import type { JsonServerPage } from '../../../services/tableQuery';
+import type { TablePage } from '../../../services/tableQuery';
 import type { TimeRange, Zone } from '../../../shared/types';
 import type { EnterpriseZoneDetails, EnterpriseZonesQuery } from '../types';
 
 export async function getEnterpriseZonesPage(
   query: EnterpriseZonesQuery = {},
   signal?: AbortSignal,
-): Promise<JsonServerPage<Zone>> {
+): Promise<TablePage<Zone>> {
   const result = await getZones({
     page: query.page,
     pageSize: query.limit,

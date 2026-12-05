@@ -2,14 +2,14 @@ import { getEnterpriseDashboard } from '../../../services/api/dashboardApi';
 import type { UserQueryParams } from '../../../services/api/contracts';
 import { getUsers } from '../../../services/api/usersApi';
 import { API_ROLES, getAllUsers, mapUserDto } from '../../../services/listQuery';
-import type { JsonServerPage } from '../../../services/tableQuery';
+import type { TablePage } from '../../../services/tableQuery';
 import type { User } from '../../../shared/types';
 import type { EnterpriseUsersQuery } from '../types';
 
 export async function getEnterpriseUsersPage(
   query: EnterpriseUsersQuery = {},
   signal?: AbortSignal,
-): Promise<JsonServerPage<User>> {
+): Promise<TablePage<User>> {
   const page = query.page ?? 1;
   const pageSize = Math.min(query.limit ?? 10, 100);
   const role = query.roleGroup === 'consumers' ? 'end-user' : query.role;
