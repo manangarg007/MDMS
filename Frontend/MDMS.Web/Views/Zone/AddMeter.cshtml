@@ -7,7 +7,7 @@
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Add Meter",
-    "Validate new meter details for your zone. Meters are not persisted in Phase 1.",
+    "Create a meter assigned to your signed-in zone.",
     [new("Back to meters", "/zone/meters", "btn-outline-primary")]))
 
 <div data-page-loading hidden>
@@ -30,7 +30,7 @@ else
         <div class="alert alert-info" role="status">@Model.NoticeMessage</div>
     }
 
-    <form class="profile-card component-form-grid" method="post" action="/zone/meters/add" novalidate>
+    <form class="profile-card component-form-grid" method="post" action="/zone/meters/add" data-disable-submit="true">
         @Html.AntiForgeryToken()
         <div asp-validation-summary="ModelOnly" class="validation-summary" style="grid-column: 1 / -1;"></div>
 
@@ -87,7 +87,7 @@ else
         </div>
 
         <div class="profile-form-actions">
-            <button class="btn btn-primary" type="submit">Validate meter</button>
+            <button class="btn btn-primary" type="submit">Create meter</button>
             <a class="btn btn-outline-secondary" href="/zone/meters">Cancel</a>
         </div>
     </form>

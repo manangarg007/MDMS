@@ -6,7 +6,9 @@
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Customer Details",
     Model.Customer is null ? "Customer profile and associated meters." : $"{Model.Customer.Name} ({Model.Customer.Code})",
-    [new("Back to users", "/zone/users", "btn-outline-primary")]))
+    Model.Customer is null
+        ? [new("Back to users", "/zone/users", "btn-outline-primary")]
+        : [new("Edit customer", $"/zone/users/{Model.Customer.Id:D}/edit", "btn-primary"), new("Back to users", "/zone/users", "btn-outline-secondary")]))
 
 <div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading customer details", SkeletonRows: 3))

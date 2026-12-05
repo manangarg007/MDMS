@@ -4,6 +4,12 @@ namespace MDMS.Web.Services.ApiClient;
 
 public interface ICustomersApiClient
 {
+    Task<CustomerApiDto> CreateCustomerAsync(CreateCustomerApiRequest request, CancellationToken cancellationToken = default);
+
+    Task<CustomerApiDto> UpdateCustomerAsync(Guid id, UpdateCustomerApiRequest request, CancellationToken cancellationToken = default);
+
+    Task<CustomerApiDto> SetCustomerStatusAsync(Guid id, SetCustomerStatusApiRequest request, CancellationToken cancellationToken = default);
+
     Task<PagedResultDto<CustomerApiDto>> GetCustomersAsync(
         CustomerQueryRequest? query = null,
         CancellationToken cancellationToken = default);
@@ -19,6 +25,23 @@ public sealed class CustomersApiClient : MdmsApiClientBase, ICustomersApiClient
         : base(httpClient, logger)
     {
     }
+
+    public Task<CustomerApiDto> CreateCustomerAsync(
+        CreateCustomerApiRequest request,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<CreateCustomerApiRequest, CustomerApiDto>(HttpMethod.Post, "api/customers", request, cancellationToken);
+
+    public Task<CustomerApiDto> UpdateCustomerAsync(
+        Guid id,
+        UpdateCustomerApiRequest request,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<UpdateCustomerApiRequest, CustomerApiDto>(HttpMethod.Put, $"api/customers/{id:D}", request, cancellationToken);
+
+    public Task<CustomerApiDto> SetCustomerStatusAsync(
+        Guid id,
+        SetCustomerStatusApiRequest request,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<SetCustomerStatusApiRequest, CustomerApiDto>(HttpMethod.Patch, $"api/customers/{id:D}/status", request, cancellationToken);
 
     public async Task<PagedResultDto<CustomerApiDto>> GetCustomersAsync(
         CustomerQueryRequest? query = null,

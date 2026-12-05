@@ -5,7 +5,17 @@
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "User Management",
-    "Customers assigned to your zone and their meter counts."))
+    "Customers assigned to your zone and their meter counts.",
+    [new("Add Customer", "/zone/users/add", "btn-primary")]))
+
+@if (TempData["ZoneSuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success" role="status">@successMessage</div>
+}
+@if (TempData["ZoneErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
 
 <div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone users", SkeletonRows: 4))

@@ -6,7 +6,9 @@
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Meter Details",
     Model.Meter is null ? "Meter specification and recent readings." : $"Meter {Model.Meter.MeterNumber} ({Model.Meter.Code})",
-    [new("Back to meters", "/zone/meters", "btn-outline-primary")]))
+    Model.Meter is null
+        ? [new("Back to meters", "/zone/meters", "btn-outline-primary")]
+        : [new("Edit meter", $"/zone/meters/{Model.Meter.Id:D}/edit", "btn-primary"), new("Back to meters", "/zone/meters", "btn-outline-secondary")]))
 
 <div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading meter details", SkeletonRows: 3))

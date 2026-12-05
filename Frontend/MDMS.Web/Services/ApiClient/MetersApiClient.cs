@@ -4,6 +4,12 @@ namespace MDMS.Web.Services.ApiClient;
 
 public interface IMetersApiClient
 {
+    Task<MeterApiDto> CreateMeterAsync(CreateMeterApiRequest request, CancellationToken cancellationToken = default);
+
+    Task<MeterApiDto> UpdateMeterAsync(Guid id, UpdateMeterApiRequest request, CancellationToken cancellationToken = default);
+
+    Task<MeterApiDto> SetMeterStatusAsync(Guid id, SetMeterStatusApiRequest request, CancellationToken cancellationToken = default);
+
     Task<PagedResultDto<MeterApiDto>> GetMetersAsync(
         MeterQueryRequest? query = null,
         CancellationToken cancellationToken = default);
@@ -24,6 +30,23 @@ public sealed class MetersApiClient : MdmsApiClientBase, IMetersApiClient
         : base(httpClient, logger)
     {
     }
+
+    public Task<MeterApiDto> CreateMeterAsync(
+        CreateMeterApiRequest request,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<CreateMeterApiRequest, MeterApiDto>(HttpMethod.Post, "api/meters", request, cancellationToken);
+
+    public Task<MeterApiDto> UpdateMeterAsync(
+        Guid id,
+        UpdateMeterApiRequest request,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<UpdateMeterApiRequest, MeterApiDto>(HttpMethod.Put, $"api/meters/{id:D}", request, cancellationToken);
+
+    public Task<MeterApiDto> SetMeterStatusAsync(
+        Guid id,
+        SetMeterStatusApiRequest request,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<SetMeterStatusApiRequest, MeterApiDto>(HttpMethod.Patch, $"api/meters/{id:D}/status", request, cancellationToken);
 
     public async Task<PagedResultDto<MeterApiDto>> GetMetersAsync(
         MeterQueryRequest? query = null,

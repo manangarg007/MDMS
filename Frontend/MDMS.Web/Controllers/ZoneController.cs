@@ -122,17 +122,7 @@ public sealed class ZoneController : Controller
                     },
                     [
                         new DataTableActionViewModel("View Details", $"/zone/meters/{meter.Id:D}", "btn btn-sm btn-outline-primary"),
-                        new DataTableActionViewModel(
-                            "Edit",
-                            "#",
-                            ConfirmDialog: new ConfirmDialogViewModel(
-                                "Edit",
-                                "btn-sm btn-outline-secondary",
-                                new ModalViewModel(
-                                    $"edit-meter-{keyToken}",
-                                    $"Edit {meter.MeterNumber}",
-                                    "Editing meter details is not available in Phase 1. No changes will be saved.",
-                                    "Close"))),
+                        new DataTableActionViewModel("Edit", $"/zone/meters/{meter.Id:D}/edit", "btn btn-sm btn-outline-secondary"),
                         new DataTableActionViewModel(
                             toggleLabel,
                             "#",
@@ -142,9 +132,13 @@ public sealed class ZoneController : Controller
                                 new ModalViewModel(
                                     $"toggle-meter-{keyToken}",
                                     $"{toggleLabel} {meter.MeterNumber}",
-                                    $"Changing meter status to {(isActive ? "Deactivated" : "Active")} is not available in Phase 1. No changes will be saved.",
+                                    $"Change the status of meter {meter.MeterNumber} to {(isActive ? "Deactivated" : "Active")}?",
                                     "Cancel",
-                                    "Confirm (no-op)")))
+                                    toggleLabel,
+                                    FormAction: $"/zone/meters/{meter.Id:D}/status",
+                                    FormFieldName: "Status",
+                                    FormFieldValue: isActive ? "Deactivated" : "Active",
+                                    ConfirmButtonCssClass: isActive ? "btn-danger" : "btn-success")))
                     ],
                     new Dictionary<string, StatusBadgeViewModel>
                     {
@@ -252,11 +246,165 @@ public sealed class ZoneController : Controller
             ModelState.AddModelError("Form.OwnerId", "Selected customer does not belong to your assigned zone.");
         }
 
-        var notice = ModelState.IsValid
-            ? $"Validation passed for meter {form.MeterNumber.Trim()}. New meters are not saved in Phase 1."
-            : null;
+        if (!ModelState.IsValid)
+        {
+            return View("~/Views/Zone/AddMeter.cshtml", new AddMeterPageViewModel(form, owners));
+        }
 
-        return View("~/Views/Zone/AddMeter.cshtml", new AddMeterPageViewModel(form, owners, NoticeMessage: notice));
+        try
+        {
+            await _metersApiClient.CreateMeterAsync(
+                new CreateMeterApiRequest(
+                    form.MeterNumber.Trim(),
+                    form.OwnerId!.Value,
+                    ZoneId: null,
+                    form.Address.Trim(),
+                    form.InstalledDate!.Value,
+                    form.TariffCategory,
+                    LastReading: 0m,
+                    form.Status),
+                cancellationToken);
+
+            TempData["ZoneSuccessMessage"] = $"Meter {form.MeterNumber.Trim()} was created.";
+            return RedirectToAction(nameof(Meters));
+        }
+        catch (ApiClientException ex)
+        {
+            AddApiErrorsToModelState(ex, "meterNumber", "ownerId", "address", "installedDate", "tariffCategory", "lastReading");
+            _logger.LogWarning(ex, "Failed to create a meter for zone {ZoneId}.", zoneId);
+            return View("~/Views/Zone/AddMeter.cshtml", new AddMeterPageViewModel(form, owners));
+        }
+    }
+
+    [HttpPost("meters/{id:guid}/status")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetMeterStatus(
+        Guid id,
+        [FromForm] string status,
+        CancellationToken cancellationToken = default)
+    {
+        var requestedStatus = NormalizeMeterStatus(status);
+        if (!TryGetZoneId(out var zoneId) || requestedStatus is null)
+        {
+            TempData["ZoneErrorMessage"] = requestedStatus is null
+                ? "Select a valid meter status."
+                : "Your assigned zone could not be identified. Please sign in again.";
+            return RedirectToAction(nameof(Meters));
+        }
+
+        try
+        {
+            var meter = await _metersApiClient.GetMeterByIdAsync(id, cancellationToken);
+            if (meter is null || meter.ZoneId != zoneId)
+            {
+                return NotFound();
+            }
+
+            await _metersApiClient.SetMeterStatusAsync(id, new SetMeterStatusApiRequest(requestedStatus), cancellationToken);
+            TempData["ZoneSuccessMessage"] = $"Meter {meter.MeterNumber} is now {requestedStatus.ToLowerInvariant()}.";
+        }
+        catch (ApiClientException ex)
+        {
+            _logger.LogWarning(ex, "Failed to change meter {MeterId} status in zone {ZoneId}.", id, zoneId);
+            TempData["ZoneErrorMessage"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Meters));
+    }
+
+    [HttpGet("meters/{id:guid}/edit")]
+    public async Task<IActionResult> EditMeter(Guid id, CancellationToken cancellationToken = default)
+    {
+        if (!TryGetZoneId(out var zoneId)) return Forbid();
+
+        try
+        {
+            var meter = await _metersApiClient.GetMeterByIdAsync(id, cancellationToken);
+            if (meter is null || meter.ZoneId != zoneId) return NotFound();
+
+            var owners = await LoadZoneOwnerOptionsAsync(zoneId, cancellationToken);
+            var form = new EditMeterInput
+            {
+                MeterNumber = meter.MeterNumber,
+                OwnerId = meter.OwnerId,
+                Address = meter.Address,
+                InstalledDate = meter.InstalledDate,
+                TariffCategory = meter.TariffCategory,
+                LastReading = meter.LastReading
+            };
+
+            return View("~/Views/Zone/EditMeter.cshtml", new EditMeterPageViewModel(id, form, owners));
+        }
+        catch (ApiClientException ex)
+        {
+            _logger.LogWarning(ex, "Failed to load meter {MeterId} for editing in zone {ZoneId}.", id, zoneId);
+            return View("~/Views/Zone/EditMeter.cshtml", new EditMeterPageViewModel(
+                id,
+                new EditMeterInput(),
+                [],
+                CreatePageError(ex.Message)));
+        }
+    }
+
+    [HttpPost("meters/{id:guid}/edit")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditMeter(
+        Guid id,
+        [Bind(Prefix = "Form")] EditMeterInput form,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetZoneId(out var zoneId)) return Forbid();
+
+        IReadOnlyList<SelectOptionViewModel> owners;
+        try
+        {
+            var meter = await _metersApiClient.GetMeterByIdAsync(id, cancellationToken);
+            if (meter is null || meter.ZoneId != zoneId) return NotFound();
+            owners = await LoadZoneOwnerOptionsAsync(zoneId, cancellationToken);
+        }
+        catch (ApiClientException ex)
+        {
+            _logger.LogWarning(ex, "Failed to load meter edit dependencies for {MeterId} in zone {ZoneId}.", id, zoneId);
+            return View("~/Views/Zone/EditMeter.cshtml", new EditMeterPageViewModel(
+                id,
+                form,
+                [],
+                CreatePageError(ex.Message)));
+        }
+
+        if (form.OwnerId is Guid ownerId && owners.All(option => !string.Equals(option.Value, ownerId.ToString("D"), StringComparison.OrdinalIgnoreCase)))
+        {
+            ModelState.AddModelError("Form.OwnerId", "Select a customer assigned to your zone.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View("~/Views/Zone/EditMeter.cshtml", new EditMeterPageViewModel(id, form, owners));
+        }
+
+        try
+        {
+            await _metersApiClient.UpdateMeterAsync(
+                id,
+                new UpdateMeterApiRequest(
+                    form.MeterNumber.Trim(),
+                    form.OwnerId!.Value,
+                    ZoneId: null,
+                    form.Address.Trim(),
+                    form.InstalledDate!.Value,
+                    form.TariffCategory,
+                    form.LastReading),
+                cancellationToken);
+
+            TempData["ZoneSuccessMessage"] = $"Meter {form.MeterNumber.Trim()} was updated.";
+            return RedirectToAction(nameof(Meters));
+        }
+        catch (ApiClientException ex)
+        {
+            AddApiErrorsToModelState(ex, "meterNumber", "ownerId", "address", "installedDate", "tariffCategory", "lastReading");
+            _logger.LogWarning(ex, "Failed to update meter {MeterId} in zone {ZoneId}.", id, zoneId);
+            return View("~/Views/Zone/EditMeter.cshtml", new EditMeterPageViewModel(id, form, owners));
+        }
     }
 
     [HttpGet("meters/{id:guid}")]
@@ -363,6 +511,7 @@ public sealed class ZoneController : Controller
             var rows = customers.Items.Select(customer =>
             {
                 var isActive = string.Equals(customer.Status, "Active", StringComparison.OrdinalIgnoreCase);
+                var toggleLabel = isActive ? "Deactivate" : "Activate";
                 return new DataTableRowViewModel(
                     customer.Id.ToString("D"),
                     new Dictionary<string, string>
@@ -375,7 +524,24 @@ public sealed class ZoneController : Controller
                         ["status"] = customer.Status
                     },
                     [
-                        new DataTableActionViewModel("View", $"/zone/users/{customer.Id:D}", "btn btn-sm btn-outline-primary")
+                        new DataTableActionViewModel("View", $"/zone/users/{customer.Id:D}", "btn btn-sm btn-outline-primary"),
+                        new DataTableActionViewModel("Edit", $"/zone/users/{customer.Id:D}/edit", "btn btn-sm btn-outline-secondary"),
+                        new DataTableActionViewModel(
+                            toggleLabel,
+                            "#",
+                            ConfirmDialog: new ConfirmDialogViewModel(
+                                toggleLabel,
+                                isActive ? "btn-sm btn-outline-danger" : "btn-sm btn-outline-success",
+                                new ModalViewModel(
+                                    $"toggle-customer-{customer.Id:N}",
+                                    $"{toggleLabel} {customer.Name}?",
+                                    $"Change {customer.Name}'s account status to {(isActive ? "Deactivated" : "Active")}?",
+                                    "Cancel",
+                                    toggleLabel,
+                                    FormAction: $"/zone/users/{customer.Id:D}/status",
+                                    FormFieldName: "Status",
+                                    FormFieldValue: isActive ? "Deactivated" : "Active",
+                                    ConfirmButtonCssClass: isActive ? "btn-danger" : "btn-success")))
                     ],
                     new Dictionary<string, StatusBadgeViewModel>
                     {
@@ -424,6 +590,133 @@ public sealed class ZoneController : Controller
 
     [HttpGet("user-management")]
     public IActionResult UserManagement() => Redirect("/zone/users");
+
+    [HttpGet("users/add")]
+    public IActionResult AddCustomer()
+    {
+        if (!TryGetZoneId(out _)) return Forbid();
+        return View("~/Views/Zone/CustomerForm.cshtml", new CustomerFormPageViewModel(new CustomerFormInput()));
+    }
+
+    [HttpPost("users/add")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddCustomer(
+        [Bind(Prefix = "Form")] CustomerFormInput form,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetZoneId(out var zoneId)) return Forbid();
+        if (!ModelState.IsValid)
+            return View("~/Views/Zone/CustomerForm.cshtml", new CustomerFormPageViewModel(form));
+
+        try
+        {
+            await _customersApiClient.CreateCustomerAsync(
+                new CreateCustomerApiRequest(form.Name.Trim(), form.Email.Trim(), form.Phone?.Trim()),
+                cancellationToken);
+            TempData["ZoneSuccessMessage"] = $"Customer {form.Name.Trim()} was created.";
+            return RedirectToAction(nameof(Users));
+        }
+        catch (ApiClientException ex)
+        {
+            AddApiErrorsToModelState(ex, "name", "email", "phone");
+            _logger.LogWarning(ex, "Failed to create a customer for zone {ZoneId}.", zoneId);
+            return View("~/Views/Zone/CustomerForm.cshtml", new CustomerFormPageViewModel(form));
+        }
+    }
+
+    [HttpGet("users/{id:guid}/edit")]
+    public async Task<IActionResult> EditCustomer(Guid id, CancellationToken cancellationToken = default)
+    {
+        if (!TryGetZoneId(out var zoneId)) return Forbid();
+
+        try
+        {
+            var customer = await _customersApiClient.GetCustomerByIdAsync(id, cancellationToken);
+            if (customer is null || customer.ZoneId != zoneId) return NotFound();
+            return View("~/Views/Zone/CustomerForm.cshtml", new CustomerFormPageViewModel(
+                new CustomerFormInput { Name = customer.Name, Email = customer.Email, Phone = customer.Phone },
+                id));
+        }
+        catch (ApiClientException ex)
+        {
+            _logger.LogWarning(ex, "Failed to load customer {CustomerId} for editing in zone {ZoneId}.", id, zoneId);
+            return View("~/Views/Zone/CustomerForm.cshtml", new CustomerFormPageViewModel(
+                new CustomerFormInput(), id, CreatePageError(ex.Message)));
+        }
+    }
+
+    [HttpPost("users/{id:guid}/edit")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditCustomer(
+        Guid id,
+        [Bind(Prefix = "Form")] CustomerFormInput form,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetZoneId(out var zoneId)) return Forbid();
+
+        try
+        {
+            var existing = await _customersApiClient.GetCustomerByIdAsync(id, cancellationToken);
+            if (existing is null || existing.ZoneId != zoneId) return NotFound();
+        }
+        catch (ApiClientException ex)
+        {
+            _logger.LogWarning(ex, "Failed to verify customer {CustomerId} before update in zone {ZoneId}.", id, zoneId);
+            return View("~/Views/Zone/CustomerForm.cshtml", new CustomerFormPageViewModel(form, id, CreatePageError(ex.Message)));
+        }
+
+        if (!ModelState.IsValid)
+            return View("~/Views/Zone/CustomerForm.cshtml", new CustomerFormPageViewModel(form, id));
+
+        try
+        {
+            await _customersApiClient.UpdateCustomerAsync(
+                id,
+                new UpdateCustomerApiRequest(form.Name.Trim(), form.Email.Trim(), form.Phone?.Trim()),
+                cancellationToken);
+            TempData["ZoneSuccessMessage"] = $"Customer {form.Name.Trim()} was updated.";
+            return RedirectToAction(nameof(Users));
+        }
+        catch (ApiClientException ex)
+        {
+            AddApiErrorsToModelState(ex, "name", "email", "phone");
+            _logger.LogWarning(ex, "Failed to update customer {CustomerId} in zone {ZoneId}.", id, zoneId);
+            return View("~/Views/Zone/CustomerForm.cshtml", new CustomerFormPageViewModel(form, id));
+        }
+    }
+
+    [HttpPost("users/{id:guid}/status")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetCustomerStatus(
+        Guid id,
+        [FromForm] string status,
+        CancellationToken cancellationToken = default)
+    {
+        var requestedStatus = NormalizeUserStatus(status);
+        if (!TryGetZoneId(out var zoneId) || requestedStatus is null)
+        {
+            TempData["ZoneErrorMessage"] = requestedStatus is null
+                ? "Select a valid customer status."
+                : "Your assigned zone could not be identified. Please sign in again.";
+            return RedirectToAction(nameof(Users));
+        }
+
+        try
+        {
+            var customer = await _customersApiClient.GetCustomerByIdAsync(id, cancellationToken);
+            if (customer is null || customer.ZoneId != zoneId) return NotFound();
+
+            await _customersApiClient.SetCustomerStatusAsync(id, new SetCustomerStatusApiRequest(requestedStatus), cancellationToken);
+            TempData["ZoneSuccessMessage"] = $"Customer {customer.Name} is now {requestedStatus.ToLowerInvariant()}.";
+        }
+        catch (ApiClientException ex)
+        {
+            _logger.LogWarning(ex, "Failed to change customer {CustomerId} status in zone {ZoneId}.", id, zoneId);
+            TempData["ZoneErrorMessage"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Users));
+    }
 
     [HttpGet("users/{id:guid}")]
     public async Task<IActionResult> UserDetails(Guid id, CancellationToken cancellationToken = default)
@@ -518,6 +811,31 @@ public sealed class ZoneController : Controller
 
     private static ErrorStateViewModel CreatePageError(string message) =>
         new(message, "Unable to load zone data", [new("Retry", "#", "btn-outline-primary")]);
+
+    private void AddApiErrorsToModelState(ApiClientException exception, params string[] formFields)
+    {
+        ModelState.AddModelError(string.Empty, exception.Message);
+        var allowedFields = new HashSet<string>(formFields, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var (apiField, messages) in exception.FieldErrors)
+        {
+            var normalizedField = apiField.Split('.', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? apiField;
+            var propertyName = normalizedField.Length == 0
+                ? normalizedField
+                : char.ToUpperInvariant(normalizedField[0]) + normalizedField[1..];
+
+            if (allowedFields.Contains(normalizedField))
+            {
+                foreach (var message in messages)
+                    ModelState.AddModelError($"Form.{propertyName}", message);
+            }
+            else
+            {
+                foreach (var message in messages)
+                    ModelState.AddModelError(string.Empty, message);
+            }
+        }
+    }
 
     private static bool TryNormalizeDashboardRange(string? range, out string normalizedRange)
     {

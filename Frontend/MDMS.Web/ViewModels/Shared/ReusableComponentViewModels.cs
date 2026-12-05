@@ -117,7 +117,11 @@ public sealed record ModalViewModel(
     string CloseLabel = "Close",
     string? ConfirmLabel = null,
     string? ConfirmEvent = null,
-    string Size = "");
+    string Size = "",
+    string? FormAction = null,
+    string? FormFieldName = null,
+    string? FormFieldValue = null,
+    string ConfirmButtonCssClass = "btn-primary");
 
 public sealed record ConfirmDialogViewModel(
     string TriggerLabel,

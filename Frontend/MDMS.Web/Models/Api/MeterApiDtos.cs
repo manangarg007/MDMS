@@ -57,3 +57,24 @@ public sealed record MeterReadingQueryRequest(
     DateTimeOffset? ToUtc = null,
     int Page = 1,
     int PageSize = 50);
+
+public sealed record CreateMeterApiRequest(
+    string MeterNumber,
+    Guid OwnerId,
+    Guid? ZoneId,
+    string Address,
+    DateOnly InstalledDate,
+    string TariffCategory,
+    decimal LastReading,
+    string Status);
+
+public sealed record UpdateMeterApiRequest(
+    string MeterNumber,
+    Guid OwnerId,
+    Guid? ZoneId,
+    string Address,
+    DateOnly InstalledDate,
+    string TariffCategory,
+    decimal LastReading);
+
+public sealed record SetMeterStatusApiRequest(string Status);

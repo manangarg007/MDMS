@@ -8,6 +8,15 @@
     "Manage meters assigned to your zone.",
     [new("Add Meter", "/zone/meters/add", "btn-primary")]))
 
+@if (TempData["ZoneSuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success" role="status">@successMessage</div>
+}
+@if (TempData["ZoneErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
 <div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone meters", SkeletonRows: 4))
 </div>
