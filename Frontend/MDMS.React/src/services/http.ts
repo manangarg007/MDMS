@@ -29,6 +29,7 @@ export function createHttpClient(baseURL: string): AxiosInstance {
     timeout: 10000,
     headers: {
       "Content-Type": "application/json",
+      "X-MDMS-Frontend": "React",
     },
   });
 }

@@ -63,6 +63,7 @@ void ConfigureMdmsApiClient(HttpClient client)
     client.BaseAddress = parsedApiBaseUri;
     client.Timeout = TimeSpan.FromSeconds(30);
     client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+    client.DefaultRequestHeaders.TryAddWithoutValidation("X-MDMS-Frontend", "Razor");
 }
 
 builder.Services.AddHttpClient<IAuthApiClient, AuthApiClient>(ConfigureMdmsApiClient);
