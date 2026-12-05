@@ -458,7 +458,7 @@ export default function EnterpriseDashboardPage() {
         const message =
           err instanceof Error
             ? err.message
-            : "Unable to load enterprise dashboard metrics. Check that JSON Server is running.";
+            : "Unable to load enterprise dashboard metrics.";
         setError(message);
       } finally {
         if (!cancelled) {

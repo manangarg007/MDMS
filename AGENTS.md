@@ -1,13 +1,13 @@
 # AGENTS.md — MDMS repository context
 
-## Current status (4 December 2026)
+## Current status (5 December 2026)
 
-MDMS is in **Phase 2 (Behaviour and Access)**. Both frontends use `Backend/MDMS.API` and PostgreSQL. This snapshot reflects the working tree on `feature/b-08-i18n`, including React localisation. Check the target branch before assuming those changes are merged.
+MDMS is in **Phase 2 (Behaviour and Access)**. Both frontends use `Backend/MDMS.API` and PostgreSQL. The main branch includes the React reporting and map API work. Check the target branch and recent commits before assuming additional work has landed.
 
 | Track | Current implementation |
 |---|---|
 | Backend (`Backend/`) | .NET 10 Web API, EF Core 10 and PostgreSQL. Provides JWT login, password reset, scoped reads and management writes, settings, notifications, and Zone Admin CSV operations. |
-| React (`Frontend/MDMS.React/`) | React 19, TypeScript, Vite, Tailwind, React Router, Axios and Recharts. Runtime data access has moved to the .NET API. Legacy mock files and references still need cleanup. |
+| React (`Frontend/MDMS.React/`) | React 19, TypeScript, Vite, Tailwind, React Router, Axios and Recharts. Runtime data access uses the .NET API; the React app has no local mock backend. |
 | Razor (`Frontend/MDMS.Web/`) | .NET 10 ASP.NET Core MVC with Razor Views, typed API clients and Chart.js. Reads from the shared API and still uses Phase 1 development-role access and several validation-only forms. |
 | Tests (`Tests/MDMS.Tests/`) | xUnit architecture, controller guard and application use-case tests. |
 
@@ -41,20 +41,19 @@ JWT validation checks signature, issuer, audience and lifetime. Current tokens i
 - `src/services/api/`, feature services and `src/shared/hooks/useServerTable.ts` connect React screens to API paging, filters and sorting. Check each page before assuming all table state is reflected in the URL.
 - End-user screens cover dashboard, bills and bill detail, meter data, alerts and profile. Zone screens cover dashboard, meters, customers, reports, alerts and settings. Enterprise screens cover dashboard, zones, meters, users, reports, alerts, audit logs and settings. Management screens wire API mutations, and Zone screens include CSV preview/import, meter export and bulk deactivation.
 - The header bell uses the persisted notification API. Profile settings include password changes and notification preferences.
-- Recharts renders dashboard and report data. Some analytics group API readings in the browser. Several CSV and print/PDF actions run in the browser, including bill printing and audit-log export. Dedicated shared report, audit-export, bill-PDF and zone-marker API routes are still open. The Enterprise Google Maps component uses API-backed data and requires `VITE_GOOGLE_MAPS_API_KEY`.
+- Recharts renders dashboard and report data. Some analytics group API readings in the browser. Reports, audit exports, bill PDFs and Enterprise map markers use dedicated API routes. The Enterprise Google Maps component uses API-backed data and requires `VITE_GOOGLE_MAPS_API_KEY`.
 - English and Hindi i18next resources live in `src/i18n/locales/`. The header language switch persists selection in browser storage. Translation coverage and per-user persistence still need verification.
-- `/dev/mailbox` and `src/services/mailService.ts` use `/api/mails`. They are separate from the retired mock infrastructure. Update them as part of the email-preview decision.
+- Keep `/dev/mailbox` and `src/services/mailService.ts` API-backed through `/api/mails`; they belong to the email-preview workflow.
 
-### Remaining mock cleanup
+### React runtime
 
-`db.json`, `scripts/generate-db.mjs`, root npm mock scripts/dependencies, `docs/json-server-cheatsheet.md` and stale React configuration/error text are still in the tree. The React runtime no longer needs `npm run server` or the zone-scope interceptor. Confirm any remaining references before deleting legacy assets, preserve the actual API base URL configuration, and verify seed coverage and behaviour against the Phase 2 demo requirements.
-
+The React app is maintained in `Frontend/MDMS.React` and uses `Backend/MDMS.API` for data. Run `npm ci`, `npm run dev`, `npm run build` and `npm run lint` from that directory. Keep the API base URL in `VITE_BACKEND_API_BASE_URL`; do not add a browser-side mock database or mock server scripts. The development mailbox is API-backed and belongs to the email-preview workflow.
 ## Razor MVC
 
 - `Program.cs` registers typed API clients under `Services/ApiClient/` with `ApiSettings:BaseUrl`. MVC controllers map API DTOs into view models. Use typed clients for writes and keep HTTP calls out of views.
 - `Services/DevContext/`, `RoleMenuConfiguration` and Development-only `/dev/role` and `/dev/login-role/{role}` support the demo role UI. `Development:CustomerId` and `Development:ZoneId` drive seeded views. The account screens are present, but real API sign-in, authenticated server-side sessions, Bearer forwarding and proper 401/403 handling remain open.
 - Read screens cover End-user, Zone Admin and Enterprise dashboards, tables and details. Several form actions still validate without saving, including profile/password/preferences and Zone meter creation. Inspect the corresponding MVC action before assuming a screen persists data.
-- Complete the write flows, CSV/bulk operations, reports, live notifications and Enterprise map wiring against the same API contracts. Add field errors, saving states, confirmations and refresh behaviour as each flow lands.
+- Complete the remaining write flows, CSV/bulk operations and live notifications against the same API contracts. Add field errors, saving states, confirmations and refresh behaviour as each flow lands.
 
 ## Phase 2 rules and open work
 

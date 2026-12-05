@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FilterParams, FilterValue, SortOrder } from '../types';
 import {
   fetchBackendTablePage,
-  type JsonServerPage,
-  type JsonServerQueryValue,
-  type JsonServerTableQuery,
-} from '../../services/tableQuery';
+  type ApiPage,
+  type ApiQueryValue,
+  type ApiTableQuery,
+} from '../../services/apiTableQuery';
 import type { DataTableServerConfig } from '../components/DataTable';
 
-type TablePageLoader<T> = (query: JsonServerTableQuery, signal?: AbortSignal) => Promise<JsonServerPage<T>>;
+type TablePageLoader<T> = (query: ApiTableQuery, signal?: AbortSignal) => Promise<ApiPage<T>>;
 
 export interface ServerTableOptions {
   pageSize?: number;
@@ -17,7 +17,7 @@ export interface ServerTableOptions {
   search?: string;
   filters?: FilterParams;
   /** Fixed session parameters, applied after URL filters in the API query. */
-  scope?: Record<string, JsonServerQueryValue>;
+  scope?: Record<string, ApiQueryValue>;
   searchFields?: string[];
   debounceMs?: number;
 }
@@ -95,7 +95,7 @@ export function useServerTable<T extends object>(resource: string | TablePageLoa
   const [data, setData] = useState<T[]>([]);
   const [total, setTotal] = useState(0);
   const scopeKey = JSON.stringify(options.scope ?? {});
-  const scope = useMemo(() => JSON.parse(scopeKey) as Record<string, JsonServerQueryValue>, [scopeKey]);
+  const scope = useMemo(() => JSON.parse(scopeKey) as Record<string, ApiQueryValue>, [scopeKey]);
 
   const commit = useCallback((next: ServerTableState) => {
     setState(next);
@@ -114,7 +114,7 @@ export function useServerTable<T extends object>(resource: string | TablePageLoa
   }, [state.search, options.debounceMs]);
 
   const { page, pageSize, sortField, sortOrder, search, filters } = state;
-  const query = useMemo<JsonServerTableQuery>(() => ({
+  const query = useMemo<ApiTableQuery>(() => ({
     page,
     limit: pageSize,
     sortBy: sortField,

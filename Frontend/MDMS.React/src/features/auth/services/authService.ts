@@ -89,7 +89,7 @@ function createRandomToken(): string {
   return `prt-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
-/** Used by legacy json-server user creation services until migrated to MDMS.API. */
+/** Used by legacy password hashing helper; authentication is handled by MDMS.API. */
 export async function hashPassword(password: string, customSalt?: string): Promise<string> {
   const salt = customSalt ?? createRandomToken();
   const key = await window.crypto.subtle.importKey(

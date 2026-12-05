@@ -1,6 +1,6 @@
 import { getJson } from '../http';
 import { downloadApiFile } from './fileDownloadsApi';
-import type { JsonServerTableQuery } from '../tableQuery';
+import type { ApiTableQuery } from '../apiTableQuery';
 import type { AuditLog, AuditLogStatus } from '../../shared/types';
 import type { AuditLogListQuery, AuditLogListSort, PagedResultDto } from './contracts';
 
@@ -35,7 +35,7 @@ export function downloadAuditLogExport(
   });
 }
 
-export async function loadAuditLogsPage(query: JsonServerTableQuery, signal?: AbortSignal) {
+export async function loadAuditLogsPage(query: ApiTableQuery, signal?: AbortSignal) {
   const { userId, resource, status, fromDate, toDate } = query.filters ?? {};
   const params: AuditLogListQuery = {
     page: query.page,

@@ -2,9 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { JsonServerTableQuery } from '../../services/tableQuery';
-import { fetchBackendTablePage } from '../../services/tableQuery';
-import type { JsonServerPage } from '../../services/tableQuery';
+import type { ApiTableQuery } from '../../services/apiTableQuery';
+import { fetchBackendTablePage } from '../../services/apiTableQuery';
+import type { ApiPage } from '../../services/apiTableQuery';
 import { EmptyState } from './EmptyState';
 import { Pagination } from './Pagination';
 import type {
@@ -51,11 +51,11 @@ export interface DataTableProps<T extends object> {
 export interface DataTableServerConfig<T extends object> {
   endpoint?: string;
   loadPage?: (
-    query: JsonServerTableQuery,
+    query: ApiTableQuery,
     signal: AbortSignal,
-  ) => Promise<JsonServerPage<T>>;
-  query: JsonServerTableQuery;
-  onQueryChange: (query: JsonServerTableQuery) => void;
+  ) => Promise<ApiPage<T>>;
+  query: ApiTableQuery;
+  onQueryChange: (query: ApiTableQuery) => void;
   searchFields?: string[];
   refreshKey?: string | number;
   /** Use data already loaded by a shared hook instead of fetching inside the table. */
