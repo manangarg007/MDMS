@@ -1,4 +1,4 @@
-const zoneStatusDialog = document.querySelector("[data-zone-status-dialog]");
+const zoneStatusDialog = document.querySelector("[data-zone-status-dialog], [data-management-status-dialog]");
 if (zoneStatusDialog instanceof HTMLDialogElement && typeof zoneStatusDialog.showModal === "function") {
     zoneStatusDialog.removeAttribute("open");
     zoneStatusDialog.showModal();
@@ -10,7 +10,7 @@ if (zoneStatusDialog instanceof HTMLDialogElement && typeof zoneStatusDialog.sho
 
 document.addEventListener("submit", (event) => {
     const form = event.target;
-    if (!(form instanceof HTMLFormElement) || !form.matches("[data-zone-write]") || event.defaultPrevented) return;
+    if (!(form instanceof HTMLFormElement) || !form.matches("[data-zone-write], [data-management-write]") || event.defaultPrevented) return;
     if (form.getAttribute("aria-busy") === "true") {
         event.preventDefault();
         return;
@@ -24,7 +24,7 @@ document.addEventListener("submit", (event) => {
 });
 
 window.addEventListener("pageshow", () => {
-    for (const form of document.querySelectorAll("form[data-zone-write]")) {
+    for (const form of document.querySelectorAll("form[data-zone-write], form[data-management-write]")) {
         form.removeAttribute("aria-busy");
         for (const button of form.querySelectorAll("button[data-original-label]")) {
             button.disabled = false;

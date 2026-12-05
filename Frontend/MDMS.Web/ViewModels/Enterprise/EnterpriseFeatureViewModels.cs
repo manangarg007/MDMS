@@ -79,6 +79,49 @@ public sealed record EnterpriseMetersPageViewModel(
     ChartCardViewModel? ConsumptionChart = null,
     ErrorStateViewModel? Error = null);
 
+public sealed class EnterpriseMeterEditInput
+{
+    [Required, StringLength(64)]
+    public string MeterNumber { get; set; } = string.Empty;
+    [Required]
+    public Guid? OwnerId { get; set; }
+    [Required]
+    public Guid? ZoneId { get; set; }
+    [Required, StringLength(300)]
+    public string Address { get; set; } = string.Empty;
+    [Required, DataType(DataType.Date)]
+    public DateOnly? InstalledDate { get; set; }
+    [Required, RegularExpression("Residential|Commercial|Industrial")]
+    public string TariffCategory { get; set; } = string.Empty;
+    [Required, Range(typeof(decimal), "0", "79228162514264337593543950335")]
+    public decimal? LastReading { get; set; }
+}
+
+public sealed record EnterpriseMeterEditPageViewModel(
+    Guid Id, EnterpriseMeterEditInput Form, IReadOnlyList<SelectOptionViewModel> Zones,
+    IReadOnlyList<SelectOptionViewModel> Owners, ErrorStateViewModel? Error = null);
+
+public sealed class EnterpriseUserEditInput
+{
+    [Required, StringLength(150)]
+    public string Name { get; set; } = string.Empty;
+    [Required, EmailAddress, StringLength(200)]
+    public string Email { get; set; } = string.Empty;
+    [StringLength(32)]
+    public string? Phone { get; set; }
+    public Guid? ZoneId { get; set; }
+}
+
+public sealed record EnterpriseUserEditPageViewModel(
+    Guid Id, string Code, string Role, EnterpriseUserEditInput Form, IReadOnlyList<SelectOptionViewModel> Zones,
+    ErrorStateViewModel? Error = null);
+
+public sealed record EnterpriseManagementStatusPageViewModel(
+    string Resource, string? Name, string Status, string ActionUrl, string ListUrl, string? Error = null)
+{
+    public string ActionLabel => Status == "Active" ? "Activate" : "Deactivate";
+}
+
 public sealed record EnterpriseUsersPageViewModel(
     DataTableViewModel? Table = null,
     ChartCardViewModel? UserStatusChart = null,

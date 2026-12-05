@@ -285,6 +285,7 @@ public sealed partial class EnterpriseController
                 ["lastReading"] = meter.LastReading.ToString("N2", CultureInfo.CurrentCulture),
                 ["installed"] = meter.InstalledDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             },
+            Actions: ManagementActions($"{MeterListUrl}/{meter.Id:D}", meter.Status),
             Badges: new Dictionary<string, StatusBadgeViewModel> { ["status"] = MeterBadge(meter.Status) })).ToArray();
         var filters = new Dictionary<string, string>
         {
@@ -351,6 +352,7 @@ public sealed partial class EnterpriseController
                 ["zone"] = user.ZoneName ?? "Unassigned",
                 ["status"] = user.Status
             },
+            Actions: ManagementActions($"{UserListUrl}/{user.Id:D}", user.Status, user.Code),
             Badges: new Dictionary<string, StatusBadgeViewModel> { ["status"] = UserBadge(user.Status) })).ToArray();
         var statusOptions = new[]
         {
