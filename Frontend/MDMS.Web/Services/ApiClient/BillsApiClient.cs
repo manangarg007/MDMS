@@ -6,6 +6,7 @@ namespace MDMS.Web.Services.ApiClient;
 
 public interface IBillsApiClient
 {
+    Task<ApiResult<ApiFileDownload>> DownloadBillPdfAsync(Guid billId, CancellationToken cancellationToken = default);
     Task<ApiResult<PagedResultDto<BillApiDto>>> GetBillsAsync(
         Guid userId,
         int page,
@@ -58,4 +59,7 @@ public sealed class BillsApiClient : ApiClientBase, IBillsApiClient
         Guid billId,
         CancellationToken cancellationToken = default) =>
         GetAsync<BillDetailsApiDto>($"api/bills/{billId:D}", "bill details", cancellationToken);
+
+    public Task<ApiResult<ApiFileDownload>> DownloadBillPdfAsync(Guid billId, CancellationToken cancellationToken = default) =>
+        GetFileAsync($"api/bills/{billId:D}/pdf", "bill PDF", "application/pdf", $"bill-{billId:D}.pdf", cancellationToken);
 }

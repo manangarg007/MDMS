@@ -175,7 +175,7 @@ public sealed partial class EnterpriseController
         return View("~/Views/Enterprise/Alerts.cshtml", new EnterpriseAlertsPageViewModel(table));
     }
 
-    private async Task<IActionResult> LoadEnterpriseAuditLogsAsync(CancellationToken cancellationToken)
+    private async Task<IActionResult> LoadEnterpriseAuditLogsAsync(CancellationToken cancellationToken, string? exportFormat = null)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var fromValue = Request.Query["filters[fromDate]"].FirstOrDefault();
@@ -186,7 +186,15 @@ public sealed partial class EnterpriseController
         var selectedUserId = ParseOptionalId(userValue);
         var selectedStatus = NormalizeAuditStatus(Request.Query["filters[status]"].FirstOrDefault());
         var search = Request.Query["search"].FirstOrDefault();
+        var sort = NormalizeAuditSort(Request.Query["sort"].FirstOrDefault());
+        var direction = NormalizeDirection(Request.Query["dir"].FirstOrDefault());
         var retryUrl = Request.Path + Request.QueryString;
+
+        IActionResult ShowValidation(string message) =>
+            View("~/Views/Enterprise/AuditLogs.cshtml", new EnterpriseAuditLogsPageViewModel(
+                FromDate: selectedFrom, ToDate: selectedTo, SelectedUserId: selectedUserId,
+                SelectedStatus: selectedStatus, ValidationMessage: message, Search: search,
+                Sort: sort, SortDirection: direction));
 
         string? validationMessage = null;
         if ((!string.IsNullOrWhiteSpace(fromValue) && ParseDate(fromValue) is null) ||
@@ -208,18 +216,28 @@ public sealed partial class EnterpriseController
         }
 
         if (validationMessage is not null)
+            return ShowValidation(validationMessage);
+
+        var fromUtc = new DateTimeOffset(selectedFrom.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var toUtc = new DateTimeOffset(selectedTo.ToDateTime(TimeOnly.MaxValue), TimeSpan.Zero);
+        if (exportFormat is not null)
         {
-            return View("~/Views/Enterprise/AuditLogs.cshtml", new EnterpriseAuditLogsPageViewModel(
-                FromDate: selectedFrom, ToDate: selectedTo, SelectedUserId: selectedUserId,
-                SelectedStatus: selectedStatus, ValidationMessage: validationMessage));
+            var format = exportFormat.Trim().ToLowerInvariant();
+            if (format is not ("csv" or "pdf")) return ShowValidation("Choose CSV or PDF.");
+
+            var export = await _enterpriseApiClient.DownloadAuditLogsAsync(
+                format, selectedUserId, selectedStatus, fromUtc, toUtc, search, sort, direction, cancellationToken);
+            if (export.Problem?.Status == StatusCodes.Status401Unauthorized) return Challenge();
+            if (export.Problem?.Status == StatusCodes.Status403Forbidden) return Forbid();
+            if (export.Value is not { } download)
+                return ShowValidation(export.Message ?? "The audit export could not be downloaded.");
+
+            Response.RegisterForDispose(download);
+            return File(download.Content, download.ContentType, download.FileName);
         }
 
         var page = Math.Max(1, ReadIntQuery("page", 1));
         var pageSize = Math.Clamp(ReadIntQuery("pageSize", 15), 1, EnterprisePageSizeLimit);
-        var sort = NormalizeAuditSort(Request.Query["sort"].FirstOrDefault());
-        var direction = NormalizeDirection(Request.Query["dir"].FirstOrDefault());
-        var fromUtc = new DateTimeOffset(selectedFrom.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        var toUtc = new DateTimeOffset(selectedTo.ToDateTime(TimeOnly.MaxValue), TimeSpan.Zero);
         var usersTask = LoadAllUsersAsync(null, cancellationToken);
         var logsTask = _enterpriseApiClient.GetAuditLogsAsync(selectedUserId, selectedStatus, fromUtc, toUtc,
             page, pageSize, search, sort, direction, cancellationToken);

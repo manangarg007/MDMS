@@ -211,6 +211,29 @@ public sealed class UserController : Controller
         return View("~/Views/EndUser/BillDetails.cshtml", new BillDetailsPageViewModel(bill, dailyTable));
     }
 
+    [HttpGet("bills/{billId:guid}/pdf")]
+    public async Task<IActionResult> DownloadBillPdf(Guid billId, CancellationToken cancellationToken = default)
+    {
+        if (billId == Guid.Empty)
+        {
+            TempData["BillDownloadError"] = "Choose a valid bill to download.";
+            return RedirectToAction(nameof(BillDetails), new { billId });
+        }
+
+        var result = await _billsApiClient.DownloadBillPdfAsync(billId, cancellationToken);
+        if (result.NotFound) return NotFound();
+        if (result.Problem?.Status == StatusCodes.Status401Unauthorized) return Challenge();
+        if (result.Problem?.Status == StatusCodes.Status403Forbidden) return Forbid();
+        if (result.Value is not { } download)
+        {
+            TempData["BillDownloadError"] = result.Message ?? "The bill PDF could not be downloaded.";
+            return RedirectToAction(nameof(BillDetails), new { billId });
+        }
+
+        Response.RegisterForDispose(download);
+        return File(download.Content, download.ContentType, download.FileName);
+    }
+
     [HttpGet("meter-data")]
     public async Task<IActionResult> MeterData(
         [FromQuery] string? start = null,

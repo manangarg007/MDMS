@@ -4,6 +4,9 @@ namespace MDMS.Web.Services.ApiClient;
 
 public interface IEnterpriseOperationsApiClient
 {
+    Task<ApiResult<ApiFileDownload>> DownloadAuditLogsAsync(
+        string format, Guid? userId, string? status, DateTimeOffset fromUtc, DateTimeOffset toUtc,
+        string? search, string? sortBy, string sortDirection, CancellationToken cancellationToken = default);
     Task<ApiResult<EnterpriseSettingsApiDto>> UpdateEnterpriseSettingsAsync(
         UpdateEnterpriseSettingsApiRequest request, CancellationToken cancellationToken = default);
     Task<ApiResult<MeterDetailsApiDto>> GetMeterAsync(Guid id, CancellationToken cancellationToken = default);

@@ -25,14 +25,18 @@ else
         <form method="get" action="/enterprise/audit-logs" class="row g-3 align-items-end">
             <input type="hidden" name="page" value="1" />
             <input type="hidden" name="pageSize" value="@(Model.Table?.Pagination.PageSize ?? 15)" />
-            <input type="hidden" name="sort" value="@(Model.Table?.Pagination.Sort ?? "timestampUtc")" />
-            <input type="hidden" name="dir" value="@(Model.Table?.Pagination.Direction ?? "desc")" />
+            <input type="hidden" name="sort" value="@(Model.Table?.Pagination.Sort ?? Model.Sort ?? "timestampUtc")" />
+            <input type="hidden" name="dir" value="@(Model.Table?.Pagination.Direction ?? Model.SortDirection ?? "desc")" />
             <div class="col-12 col-md-6 col-xl-3">
                 <label class="form-label" for="audit-user">User</label>
                 <select class="form-select" id="audit-user" name="filters[userId]">
                     @foreach (var option in Model.UserOptions ?? [new SelectOptionViewModel(string.Empty, "All users")])
                     {
                         <option value="@option.Value" selected="@(option.Value == (Model.SelectedUserId?.ToString("D") ?? string.Empty))">@option.Label</option>
+                    }
+                    @if (Model.UserOptions is null && Model.SelectedUserId is Guid selectedUserId)
+                    {
+                        <option value="@selectedUserId.ToString("D")" selected>Selected user</option>
                     }
                 </select>
             </div>
@@ -54,10 +58,16 @@ else
             </div>
             <div class="col-12 col-sm-6 col-xl-2">
                 <label class="form-label" for="audit-search">Search</label>
-                <input class="form-control" id="audit-search" type="search" name="search" value="@(Model.Table?.Pagination.Search ?? string.Empty)" placeholder="Search logs" />
+                <input class="form-control" id="audit-search" type="search" name="search" value="@(Model.Table?.Pagination.Search ?? Model.Search)" placeholder="Search logs" />
             </div>
             <div class="col-12 col-xl-1">
                 <button class="btn btn-primary w-100" type="submit">Apply</button>
+            </div>
+            <div class="col-12 d-flex flex-wrap gap-2">
+                <button class="btn btn-outline-secondary" type="submit" name="format" value="csv"
+                        formaction="/enterprise/audit-logs/export" data-file-download>Export CSV</button>
+                <button class="btn btn-outline-secondary" type="submit" name="format" value="pdf"
+                        formaction="/enterprise/audit-logs/export" data-file-download>Export PDF</button>
             </div>
         </form>
         @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))

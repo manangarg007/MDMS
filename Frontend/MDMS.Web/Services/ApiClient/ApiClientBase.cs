@@ -29,6 +29,50 @@ public abstract class ApiClientBase
         where T : class =>
         SendAsync<T>(HttpMethod.Get, relativeUri, null, operation, cancellationToken);
 
+    protected async Task<ApiResult<ApiFileDownload>> GetFileAsync(
+        string relativeUri, string operation, string contentType, string fileName, CancellationToken cancellationToken)
+    {
+        HttpResponseMessage? response = null;
+        try
+        {
+            response = await _httpClient.GetAsync(relativeUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return ApiResult<ApiFileDownload>.FromNotFound("The requested download was not found.");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var status = (int)response.StatusCode;
+                var problem = status < 500 ? await ReadProblemDetailsAsync(response, cancellationToken) : null;
+                problem ??= new ProblemDetails();
+                problem.Status = status;
+                _logger.LogWarning("Download {Operation} returned HTTP {StatusCode}.", operation, status);
+                return ApiResult<ApiFileDownload>.FromError(
+                    problem.Detail ?? "The Backend could not complete the download.", problem);
+            }
+
+            if (!string.Equals(response.Content.Headers.ContentType?.MediaType, contentType, StringComparison.OrdinalIgnoreCase))
+                return ApiResult<ApiFileDownload>.FromError("The Backend returned an unexpected file type.");
+
+            var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            var download = new ApiFileDownload(stream, response.Content.Headers.ContentType!.ToString(), fileName, response);
+            response = null; // The MVC response owns the upstream response and stream from here.
+            return ApiResult<ApiFileDownload>.FromSuccess(download);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return ApiResult<ApiFileDownload>.FromError("The Backend download timed out. Try again.");
+        }
+        catch (Exception exception) when (exception is HttpRequestException or IOException)
+        {
+            _logger.LogWarning("Download {Operation} failed ({ExceptionType}).", operation, exception.GetType().Name);
+            return ApiResult<ApiFileDownload>.FromError("The Backend download could not be opened.");
+        }
+        finally
+        {
+            response?.Dispose();
+        }
+    }
+
     protected Task<ApiResult<T>> SendJsonAsync<T>(
         HttpMethod method,
         string relativeUri,

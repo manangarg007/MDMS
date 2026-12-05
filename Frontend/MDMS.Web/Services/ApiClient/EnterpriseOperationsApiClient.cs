@@ -10,6 +10,20 @@ public sealed class EnterpriseOperationsApiClient : ApiClientBase, IEnterpriseOp
     {
     }
 
+    public Task<ApiResult<ApiFileDownload>> DownloadAuditLogsAsync(
+        string format, Guid? userId, string? status, DateTimeOffset fromUtc, DateTimeOffset toUtc,
+        string? search, string? sortBy, string sortDirection, CancellationToken cancellationToken = default)
+    {
+        var uri = QueryHelpers.AddQueryString("api/reports/audit-logs", new Dictionary<string, string?>
+        {
+            ["format"] = format, ["userId"] = userId?.ToString("D"), ["status"] = status,
+            ["fromUtc"] = fromUtc.ToString("O"), ["toUtc"] = toUtc.ToString("O"), ["search"] = search,
+            ["sortBy"] = sortBy, ["sortDirection"] = sortDirection
+        });
+        return GetFileAsync(uri, "audit log export", format == "pdf" ? "application/pdf" : "text/csv",
+            $"audit-logs.{format}", cancellationToken);
+    }
+
     public Task<ApiResult<MeterDetailsApiDto>> GetMeterAsync(Guid id, CancellationToken cancellationToken = default) =>
         GetAsync<MeterDetailsApiDto>($"api/meters/{id:D}", "meter details", cancellationToken);
 
