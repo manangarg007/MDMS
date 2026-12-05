@@ -7,6 +7,7 @@ using MDMS.Application.UseCases.Customers;
 using MDMS.Application.UseCases.Dashboards;
 using MDMS.Application.UseCases.Meters;
 using MDMS.Application.UseCases.Notifications;
+using MDMS.Application.UseCases.Reports;
 using MDMS.Application.UseCases.Settings;
 using MDMS.Application.UseCases.Zones;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<ISettingsReadService, SettingsReadService>();
         services.AddScoped<ISettingsService, SettingsService>();
         services.AddScoped<IDashboardReadService, DashboardReadService>();
+        services.AddScoped<IConsumptionReportService, ConsumptionReportService>();
 
         return services;
     }
