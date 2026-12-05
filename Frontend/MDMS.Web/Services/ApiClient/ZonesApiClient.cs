@@ -36,4 +36,16 @@ public sealed class ZonesApiClient : ApiClientBase, IZonesApiClient
     {
         return GetAsync<ZoneDetailsApiDto>($"api/zones/{id:D}", "zone details", cancellationToken);
     }
+
+    public Task<ApiResult<ZoneDto>> CreateZoneAsync(CreateZoneApiRequest request, CancellationToken cancellationToken = default) =>
+        SendJsonAsync<ZoneDto>(HttpMethod.Post, "api/zones", request, "create zone", cancellationToken);
+
+    public Task<ApiResult<ZoneDto>> UpdateZoneAsync(Guid id, UpdateZoneApiRequest request, CancellationToken cancellationToken = default) =>
+        SendJsonAsync<ZoneDto>(HttpMethod.Put, $"api/zones/{id:D}", request, "update zone", cancellationToken);
+
+    public Task<ApiResult<ZoneDto>> SetZoneStatusAsync(Guid id, SetZoneStatusApiRequest request, CancellationToken cancellationToken = default) =>
+        SendJsonAsync<ZoneDto>(HttpMethod.Patch, $"api/zones/{id:D}/status", request, "update zone status", cancellationToken);
+
+    public Task<ApiResult<ZoneImpactApiDto>> GetDeactivationImpactAsync(Guid id, CancellationToken cancellationToken = default) =>
+        GetAsync<ZoneImpactApiDto>($"api/zones/{id:D}/deactivation-impact", "zone status impact", cancellationToken);
 }

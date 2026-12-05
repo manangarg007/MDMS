@@ -42,3 +42,15 @@ public sealed record ZoneQueryRequest(
     Guid? AdminId = null,
     string? SortBy = null,
     string SortDirection = "asc");
+
+public sealed record CreateZoneApiRequest(
+    string Name, string Location, string Pincode, string? Description,
+    double? Latitude, double? Longitude, string? AdminName, string? AdminEmail, string? AdminPhone);
+
+public sealed record UpdateZoneApiRequest(
+    string Name, string Location, string Pincode, string? Description,
+    double? Latitude, double? Longitude, Guid? AdminId);
+
+public sealed record SetZoneStatusApiRequest(string Status);
+
+public sealed record ZoneImpactApiDto(Guid ZoneId, string ZoneName, int TotalMeters, int ActiveMeters, int CustomerCount);
