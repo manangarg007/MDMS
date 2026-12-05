@@ -1,68 +1,78 @@
-﻿@model EnterpriseSettingsPageViewModel
+@model EnterpriseSettingsPageViewModel
 @{
     ViewData["Title"] = "Enterprise Settings";
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    "Settings & Configuration", "Review enterprise policies and default notification settings."))
+    "Enterprise Settings", "Manage enterprise policies, localisation, and notification defaults."))
 
-<div data-page-loading hidden>
-    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading enterprise settings", SkeletonRows: 4))
-</div>
-
-@if (Model.IsLoading)
+@if (TempData["EnterpriseSettingsNotice"] is string notice)
 {
-    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading enterprise settings", SkeletonRows: 4))
+    <div class="alert alert-success" role="status">@notice</div>
 }
-else if (Model.Error is not null)
+
+@if (Model.Error is not null)
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
 }
-else if (Model.Settings is null)
+else if (Model.Form is not null)
 {
-    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
-        "No enterprise settings", "The Backend has no enterprise configuration to display."))
-}
-else
-{
-    <div class="alert alert-info" role="status">Settings are read-only in Phase 1. Changes are not saved.</div>
-    <section class="component-form-grid" aria-label="Read-only enterprise settings">
-        <h2 class="profile-form-title h5 m-0">Retention and session policies</h2>
-        <div class="component-form-field">
-            <label class="form-label" for="data-retention-days">Data retention period (days)</label>
-            <input class="form-control" id="data-retention-days" value="@Model.Settings.DataRetentionDays" readonly />
-        </div>
-        <div class="component-form-field">
-            <label class="form-label" for="audit-retention-days">Audit log retention (days)</label>
-            <input class="form-control" id="audit-retention-days" value="@Model.Settings.AuditLogRetentionDays" readonly />
-        </div>
-        <div class="component-form-field">
-            <label class="form-label" for="auto-logout-minutes">Auto logout after (minutes)</label>
-            <input class="form-control" id="auto-logout-minutes" value="@Model.Settings.AutoLogoutMinutes" readonly />
-        </div>
-        <div class="component-form-field">
-            <label class="form-label" for="enterprise-timezone">Time zone</label>
-            <input class="form-control" id="enterprise-timezone" value="@Model.Settings.Timezone" readonly />
-        </div>
-        <div class="component-form-field">
-            <label class="form-label" for="default-language">Default language</label>
-            <input class="form-control" id="default-language" value="@Model.Settings.DefaultLanguage" readonly />
-        </div>
-        <div class="component-form-field">
-            <label class="form-label" for="default-currency">Currency</label>
-            <input class="form-control" id="default-currency" value="@Model.Settings.Currency" readonly />
+    <form asp-action="SaveSettings" method="post" class="component-card" data-management-write novalidate>
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+        <h2 class="h5">Retention and session policies</h2>
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <label asp-for="Form!.DataRetentionDays" class="form-label">Data retention period (days)</label>
+                <input asp-for="Form!.DataRetentionDays" class="form-control" />
+                <span asp-validation-for="Form!.DataRetentionDays" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form!.AuditLogRetentionDays" class="form-label">Audit log retention (days)</label>
+                <input asp-for="Form!.AuditLogRetentionDays" class="form-control" />
+                <span asp-validation-for="Form!.AuditLogRetentionDays" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form!.AutoLogoutMinutes" class="form-label">Auto logout after (minutes)</label>
+                <input asp-for="Form!.AutoLogoutMinutes" class="form-control" />
+                <span asp-validation-for="Form!.AutoLogoutMinutes" class="field-validation-error"></span>
+            </div>
         </div>
 
-        <h2 class="profile-form-title h5 m-0">Default notifications</h2>
-        <div class="profile-toggle-list">
-            <div class="form-check">
-                <input class="form-check-input" id="default-email-notifications" type="checkbox" checked="@Model.Settings.DefaultEmailNotifications" disabled />
-                <label class="form-check-label" for="default-email-notifications">Email notifications enabled by default</label>
+        <h2 class="h5 mt-4">Localisation</h2>
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <label asp-for="Form!.Timezone" class="form-label">Time zone</label>
+                <input asp-for="Form!.Timezone" class="form-control" />
+                <span asp-validation-for="Form!.Timezone" class="field-validation-error"></span>
             </div>
-            <div class="form-check">
-                <input class="form-check-input" id="default-sms-notifications" type="checkbox" checked="@Model.Settings.DefaultSmsNotifications" disabled />
-                <label class="form-check-label" for="default-sms-notifications">SMS notifications enabled by default</label>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form!.DefaultLanguage" class="form-label">Default language</label>
+                <input asp-for="Form!.DefaultLanguage" class="form-control" />
+                <span asp-validation-for="Form!.DefaultLanguage" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="Form!.Currency" class="form-label">Currency</label>
+                <input asp-for="Form!.Currency" class="form-control" />
+                <span asp-validation-for="Form!.Currency" class="field-validation-error"></span>
             </div>
         </div>
-    </section>
+
+        <h2 class="h5 mt-4">Default notifications</h2>
+        <div class="form-check mb-2">
+            <input asp-for="Form!.DefaultEmailNotifications" class="form-check-input" />
+            <label asp-for="Form!.DefaultEmailNotifications" class="form-check-label">Email notifications enabled by default</label>
+            <span asp-validation-for="Form!.DefaultEmailNotifications" class="field-validation-error"></span>
+        </div>
+        <div class="form-check mb-2">
+            <input asp-for="Form!.DefaultSmsNotifications" class="form-check-input" />
+            <label asp-for="Form!.DefaultSmsNotifications" class="form-check-label">SMS notifications enabled by default</label>
+            <span asp-validation-for="Form!.DefaultSmsNotifications" class="field-validation-error"></span>
+        </div>
+        <button class="btn btn-primary mt-3" type="submit">Save settings</button>
+    </form>
+}
+
+@section Scripts {
+    <partial name="~/Views/Shared/_ValidationScriptsPartial.cshtml" />
+    <script src="~/js/enterprise-zones.js" asp-append-version="true"></script>
 }
