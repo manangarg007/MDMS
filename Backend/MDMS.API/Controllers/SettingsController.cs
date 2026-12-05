@@ -48,13 +48,14 @@ public sealed class SettingsController : ApiControllerBase
         return settings is null ? NotFoundProblem($"Settings for zone '{zoneId}' were not found.") : Ok(settings);
     }
 
+    [Authorize(Policy = "EnterpriseOnly")]
     [HttpGet("enterprise")]
     [ProducesResponseType(typeof(EnterpriseSettingsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetEnterpriseSettings(CancellationToken cancellationToken = default)
     {
-        var authError = EnsureReadAuthorized();
-        if (authError is not null) return authError;
+        var roleError = RequireRole(UserRole.EnterpriseAdmin);
+        if (roleError is not null) return roleError;
 
         var settings = await _service.GetEnterpriseSettingsAsync(cancellationToken);
         return settings is null ? NotFoundProblem("Enterprise settings were not found.") : Ok(settings);

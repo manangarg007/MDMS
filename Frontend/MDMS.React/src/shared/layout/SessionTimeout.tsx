@@ -20,6 +20,7 @@ function currentPath(): string | undefined {
 export function SessionTimeout() {
   const { logout, user, expiresAt } = useAuth();
   const userId = user?.id;
+  const isEnterpriseAdmin = user?.role === 'enterprise';
   const navigate = useNavigate();
 
   useLayoutEffect(() => subscribeToSessionFailures((failure) => {
@@ -45,7 +46,9 @@ export function SessionTimeout() {
 
     const controller = new AbortController();
     let timeoutId: number | undefined;
-    let timeoutMs = readIdleTimeout() ?? FALLBACK_TIMEOUT_MINUTES * 60_000;
+    let timeoutMs = isEnterpriseAdmin
+      ? readIdleTimeout() ?? FALLBACK_TIMEOUT_MINUTES * 60_000
+      : FALLBACK_TIMEOUT_MINUTES * 60_000;
     let lastActivity = Math.min(readLastActivity() ?? Date.now(), Date.now());
     let lastSavedActivity = 0;
     let active = true;
@@ -92,6 +95,7 @@ export function SessionTimeout() {
     }
 
     function refreshTimeout() {
+      if (!isEnterpriseAdmin) return;
       void getEnterpriseSettings(controller.signal)
         .then((settings) => {
           if (!active || hasExpired) return;
@@ -118,7 +122,7 @@ export function SessionTimeout() {
     checkDeadline();
     if (!hasExpired) {
       saveActivity();
-      refreshTimeout();
+      if (isEnterpriseAdmin) refreshTimeout();
     }
 
     return () => {
@@ -134,7 +138,7 @@ export function SessionTimeout() {
       window.removeEventListener('pagehide', saveActivity);
       document.removeEventListener('visibilitychange', checkDeadline);
     };
-  }, [expiresAt, logout, navigate, userId]);
+  }, [expiresAt, isEnterpriseAdmin, logout, navigate, userId]);
 
   return <Outlet />;
 }
