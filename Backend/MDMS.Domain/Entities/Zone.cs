@@ -3,7 +3,7 @@ using MDMS.Domain.Enums;
 
 namespace MDMS.Domain.Entities;
 
-public sealed class Zone : BaseEntity
+public sealed class Zone : BaseEntity, IConcurrencyTracked
 {
     public Zone()
     {
@@ -14,6 +14,7 @@ public sealed class Zone : BaseEntity
         Id = id;
     }
 
+    public Guid ConcurrencyToken { get; set; }
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Location { get; set; } = string.Empty;

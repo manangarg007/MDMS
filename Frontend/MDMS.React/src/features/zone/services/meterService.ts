@@ -25,7 +25,7 @@ export interface MeterInput {
   lastReading: number;
 }
 
-export type MeterUpdateInput = Partial<MeterInput>;
+export type MeterUpdateInput = Partial<MeterInput> & { concurrencyToken?: string };
 
 export interface MeterListQuery {
   page: number;
@@ -74,6 +74,7 @@ function mapMeterDto(dto: MeterDto): Meter {
     lastReadingAt: dto.lastReadingAtUtc ?? undefined,
     installedDate: dto.installedDate,
     tariffCategory: toTariffCategory(dto.tariffCategory),
+    concurrencyToken: dto.concurrencyToken,
   };
 }
 
@@ -156,6 +157,7 @@ export const meterService = {
       installedDate: rawInput.installedDate ?? '',
       tariffCategory: TO_API_TARIFF[rawInput.tariffCategory ?? 'residential'],
       lastReading: rawInput.lastReading ?? 0,
+      concurrencyToken: rawInput.concurrencyToken,
     });
     return mapMeterDto(updated);
   },
@@ -165,9 +167,11 @@ export const meterService = {
     _actorId: string,
     meterId: string,
     status: MeterActivationStatus,
+    concurrencyToken?: string,
   ): Promise<Meter> {
     const updated = await setMeterStatus(meterId, {
       status: TO_API_STATUS[status],
+      concurrencyToken,
     });
     return mapMeterDto(updated);
   },

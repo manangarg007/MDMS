@@ -177,10 +177,10 @@ export default function EnterpriseAlertsPage() {
 
     try {
       if (kind === 'acknowledge') {
-        await setAlertStatus(alert.id, 'acknowledged');
+        await setAlertStatus(alert.id, 'acknowledged', alert.concurrencyToken);
         showToast({ type: 'success', message: `Alert ${alert.id} acknowledged.` });
       } else {
-        await setAlertStatus(alert.id, 'resolved');
+        await setAlertStatus(alert.id, 'resolved', alert.concurrencyToken);
         showToast({ type: 'success', message: `Alert ${alert.id} resolved.` });
       }
       setPendingAction(null);

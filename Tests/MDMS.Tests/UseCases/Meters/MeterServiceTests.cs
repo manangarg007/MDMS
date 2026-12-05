@@ -107,16 +107,17 @@ public sealed class MeterServiceTests
         var zoneId = Guid.NewGuid();
         var ownerId = Guid.NewGuid();
         var meterId = Guid.NewGuid();
+        var meter = new Meter(meterId) { Code = "M1", MeterNumber = "MTR-200", OwnerId = ownerId, ZoneId = zoneId, Status = MeterStatus.Active };
         var db = new InMemoryMeterDbContext(
             [new Zone(zoneId) { Code = "Z01", Name = "Zone A", Status = ZoneStatus.Active }],
             [new User(ownerId) { Name = "Customer", Role = UserRole.EndUser, Status = UserStatus.Active, ZoneId = zoneId }],
-            [new Meter(meterId) { Code = "M1", MeterNumber = "MTR-200", OwnerId = ownerId, ZoneId = zoneId, Status = MeterStatus.Active }]);
+            [meter]);
         var service = new MeterService(
             db,
             new InMemoryExecutor(),
             new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId));
 
-        var updated = await service.SetMeterStatusAsync(meterId, new SetMeterStatusRequest(MeterStatus.Deactivated));
+        var updated = await service.SetMeterStatusAsync(meterId, new SetMeterStatusRequest(MeterStatus.Deactivated, meter.ConcurrencyToken));
 
         Assert.Equal(MeterStatus.Deactivated, updated.Status);
         var audit = Assert.Single(db.AuditLogStore);

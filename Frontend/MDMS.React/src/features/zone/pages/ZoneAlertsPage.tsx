@@ -120,7 +120,7 @@ export default function ZoneAlertsPage() {
     setIsSaving(true);
     setActionError(null);
     try {
-      await setAlertStatus(pendingAction.alert.id, pendingAction.status);
+      await setAlertStatus(pendingAction.alert.id, pendingAction.status, pendingAction.alert.concurrencyToken);
       showToast({ type: 'success', message: `Alert ${pendingAction.alert.code} ${pendingAction.status}.` });
       setPendingAction(null);
       table.reload();

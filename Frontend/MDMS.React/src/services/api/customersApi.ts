@@ -54,9 +54,9 @@ export function createCustomer(request: CreateCustomerRequest): Promise<Customer
   return postJson<CustomerDto, CreateCustomerRequest>("/api/customers", request);
 }
 
-export function setCustomerStatus(id: string, status: UserStatus): Promise<CustomerDto> {
-  return patchJson<CustomerDto, { status: UserStatus }>(
+export function setCustomerStatus(id: string, status: UserStatus, concurrencyToken?: string): Promise<CustomerDto> {
+  return patchJson<CustomerDto, { status: UserStatus; concurrencyToken?: string }>(
     `/api/customers/${encodeURIComponent(id)}/status`,
-    { status },
+    { status, concurrencyToken },
   );
 }

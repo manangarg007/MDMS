@@ -1,6 +1,7 @@
 using MDMS.Application.Common.Audit;
 using MDMS.Application.Common.Exceptions;
 using MDMS.Application.Common.Interfaces;
+using MDMS.Application.Common.Security;
 using MDMS.Application.DTOs;
 using MDMS.Domain.Common;
 using MDMS.Domain.Enums;
@@ -52,6 +53,8 @@ public sealed class AlertService : IAlertService
         {
             throw new ResourceNotFoundException($"Alert '{id}' was not found.");
         }
+
+        ConcurrencyGuard.EnsureCurrent(alert.ConcurrencyToken, request.ConcurrencyToken, "Alert");
 
         if (_currentUser.Role == UserRole.ZoneAdmin &&
             (!_currentUser.ZoneId.HasValue || alert.ZoneId != _currentUser.ZoneId.Value))
@@ -122,6 +125,7 @@ public sealed class AlertService : IAlertService
             alert.Status,
             alert.CreatedAtUtc,
             alert.AcknowledgedAtUtc,
-            alert.ResolvedAtUtc);
+            alert.ResolvedAtUtc,
+            alert.ConcurrencyToken);
     }
 }

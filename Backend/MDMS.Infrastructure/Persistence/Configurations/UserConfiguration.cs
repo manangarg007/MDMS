@@ -12,6 +12,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.ToTable("Users");
 
         builder.HasKey(u => u.Id);
+        builder.Property(x => x.ConcurrencyToken).IsConcurrencyToken().HasDefaultValue(Guid.Empty);
 
         builder.Property(u => u.Code).IsRequired().HasMaxLength(32);
         builder.Property(u => u.Name).IsRequired().HasMaxLength(150);

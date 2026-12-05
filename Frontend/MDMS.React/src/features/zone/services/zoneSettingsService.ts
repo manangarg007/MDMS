@@ -20,6 +20,7 @@ export async function updateZoneSettings(zoneId: string, payload: UpdateZoneSett
     inactiveMeterHours: settings.inactiveMeterHours,
     emailNotifications: settings.emailNotifications,
     smsNotifications: settings.smsNotifications,
+    concurrencyToken: current.concurrencyToken,
   });
 }
 

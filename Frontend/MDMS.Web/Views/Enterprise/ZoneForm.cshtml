@@ -20,6 +20,7 @@ else
 {
     <form method="post" action="@Model.ActionUrl" class="component-card" data-zone-write novalidate>
         @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Form.ConcurrencyToken" />
         <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
         <div class="row g-3">
             <div class="col-12 col-md-6">
@@ -81,7 +82,8 @@ else
             }
         </div>
         <button class="btn btn-primary mt-3" type="submit">@(Model.IsCreate ? "Create zone" : "Save changes")</button>
-    </form>
+    <a class="btn btn-outline-secondary" href="@Model.ActionUrl">Reload latest data</a>
+        </form>
 }
 
 @section Scripts {

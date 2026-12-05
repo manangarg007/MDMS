@@ -13,7 +13,8 @@ public sealed record ZoneAlertApiDto(
     string Status,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? AcknowledgedAtUtc,
-    DateTimeOffset? ResolvedAtUtc);
+    DateTimeOffset? ResolvedAtUtc,
+    Guid ConcurrencyToken = default);
 
 public sealed record ZoneSettingsApiDto(
     Guid Id,
@@ -27,7 +28,8 @@ public sealed record ZoneSettingsApiDto(
     int AbnormalFrequencyMinutes,
     int InactiveMeterHours,
     bool EmailNotifications,
-    bool SmsNotifications);
+    bool SmsNotifications,
+    Guid ConcurrencyToken = default);
 
 public sealed record UpdateZoneSettingsApiRequest(
     decimal HighConsumptionThreshold,
@@ -38,7 +40,8 @@ public sealed record UpdateZoneSettingsApiRequest(
     int AbnormalFrequencyMinutes,
     int InactiveMeterHours,
     bool EmailNotifications,
-    bool SmsNotifications);
+    bool SmsNotifications,
+    Guid? ConcurrencyToken = null);
 
 public sealed record ZoneAlertsQuery(
     int Page = 1,

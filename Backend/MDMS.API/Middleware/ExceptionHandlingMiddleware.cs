@@ -34,6 +34,26 @@ public sealed class ExceptionHandlingMiddleware
         {
             context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
         }
+        catch (ConcurrencyConflictException ex)
+        {
+            _logger.LogWarning("Concurrent edit rejected on {Method} {Path}", context.Request.Method, requestPath);
+            await WriteProblemAsync(
+                context,
+                StatusCodes.Status409Conflict,
+                "Edit conflict",
+                ex.Message,
+                "concurrency-conflict");
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException ex)
+        {
+            _logger.LogWarning(ex, "Concurrent database update rejected on {Method} {Path}", context.Request.Method, requestPath);
+            await WriteProblemAsync(
+                context,
+                StatusCodes.Status409Conflict,
+                "Edit conflict",
+                "This record changed after it was loaded. Reload the latest data and retry.",
+                "concurrency-conflict");
+        }
         catch (AuthFailureException ex)
         {
             _logger.LogWarning("Authentication failure ({Code}) on {Method} {Path}", ex.Code, context.Request.Method, requestPath);

@@ -19,6 +19,7 @@ else
 {
     <form class="profile-card component-form-grid" method="post" action="@action" data-disable-submit="true">
         @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Form.ConcurrencyToken" />
         <div asp-validation-summary="ModelOnly" class="validation-summary" style="grid-column: 1 / -1;"></div>
 
         <div class="component-form-field">
@@ -41,7 +42,8 @@ else
             <button class="btn btn-primary" type="submit">@(isEdit ? "Save customer" : "Create customer")</button>
             <a class="btn btn-outline-secondary" href="/zone/users">Cancel</a>
         </div>
-    </form>
+    <a class="btn btn-outline-secondary" href="@action">Reload latest data</a>
+        </form>
 }
 
 @section Scripts {

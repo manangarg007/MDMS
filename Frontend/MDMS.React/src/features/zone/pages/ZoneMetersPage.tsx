@@ -265,7 +265,7 @@ export default function ZoneMetersPage() {
     if (!sessionReady || !sessionUser?.id) throw new Error('Your zone-admin session is not ready.');
     try {
       if (editingMeter) {
-        await meterService.update(zoneId, sessionUser.id, editingMeter.id, input);
+        await meterService.update(zoneId, sessionUser.id, editingMeter.id, { ...input, concurrencyToken: editingMeter.concurrencyToken });
       } else {
         await meterService.create(zoneId, sessionUser.id, input);
       }
@@ -386,6 +386,7 @@ export default function ZoneMetersPage() {
         sessionUser.id,
         pendingAction.meter.id,
         nextStatus,
+        pendingAction.meter.concurrencyToken,
       );
       setStatusOverrides((current) => ({ ...current, [updatedMeter.id]: updatedMeter.status }));
       setPendingAction(null);

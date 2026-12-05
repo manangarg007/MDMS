@@ -12,7 +12,8 @@ public sealed record ZoneSettingsDto(
     int AbnormalFrequencyMinutes,
     int InactiveMeterHours,
     bool EmailNotifications,
-    bool SmsNotifications);
+    bool SmsNotifications,
+    Guid ConcurrencyToken = default);
 
 public sealed record EnterpriseSettingsDto(
     Guid Id,
@@ -23,7 +24,8 @@ public sealed record EnterpriseSettingsDto(
     string DefaultLanguage,
     string Currency,
     bool DefaultEmailNotifications,
-    bool DefaultSmsNotifications);
+    bool DefaultSmsNotifications,
+    Guid ConcurrencyToken = default);
 
 public sealed record UserPreferencesDto(string? Language, string? Theme);
 
@@ -53,7 +55,8 @@ public sealed record UpdateZoneSettingsRequest(
     int AbnormalFrequencyMinutes,
     int InactiveMeterHours,
     bool EmailNotifications,
-    bool SmsNotifications);
+    bool SmsNotifications,
+    Guid? ConcurrencyToken = null);
 
 public sealed record UpdateEnterpriseSettingsRequest(
     int DataRetentionDays,
@@ -63,7 +66,8 @@ public sealed record UpdateEnterpriseSettingsRequest(
     string DefaultLanguage,
     string Currency,
     bool DefaultEmailNotifications,
-    bool DefaultSmsNotifications);
+    bool DefaultSmsNotifications,
+    Guid? ConcurrencyToken = null);
 
 public sealed record UpdateUserProfileRequest(
     string Name,

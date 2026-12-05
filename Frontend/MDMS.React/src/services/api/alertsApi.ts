@@ -17,9 +17,10 @@ export interface AlertDto {
   createdAtUtc: string;
   acknowledgedAtUtc: string | null;
   resolvedAtUtc: string | null;
+  concurrencyToken?: string;
 }
 
-export type AlertTableRow = Alert & { code: string; isRead: boolean };
+export type AlertTableRow = Alert & { code: string; isRead: boolean; concurrencyToken?: string };
 
 const SORT_FIELDS: readonly AlertListSort[] = ['code', 'title', 'severity', 'status', 'createdAtUtc', 'zoneName'];
 
@@ -67,6 +68,7 @@ export function mapAlertDto(alert: AlertDto): AlertTableRow {
     acknowledgedAt: alert.acknowledgedAtUtc ?? undefined,
     resolvedAt: alert.resolvedAtUtc ?? undefined,
     isRead: Boolean(alert.acknowledgedAtUtc) || alert.status !== 'Pending',
+    concurrencyToken: alert.concurrencyToken,
   };
 }
 
@@ -82,8 +84,9 @@ export function loadEnterpriseAlertsPage(query: ApiTableQuery, signal?: AbortSig
   return loadAlertsPage('enterprise', query, signal);
 }
 
-export async function setAlertStatus(id: string, status: 'acknowledged' | 'resolved') {
+export async function setAlertStatus(id: string, status: 'acknowledged' | 'resolved', concurrencyToken?: string) {
   await patchJson<AlertDto>(`/api/alerts/${encodeURIComponent(id)}/status`, {
     status: status === 'acknowledged' ? 'Acknowledged' : 'Resolved',
+    concurrencyToken,
   });
 }

@@ -62,7 +62,7 @@ public sealed class AlertReadService : IAlertReadService
         var items = await _executor.ToListAsync(sorted.Skip((page - 1) * pageSize).Take(pageSize)
             .Select(a => new AlertDto(a.Id, a.Code, a.ZoneId, a.Zone.Name, a.MeterId,
                 a.Meter != null ? a.Meter.MeterNumber : null, a.Title, a.Message, a.Severity,
-                a.Status, a.CreatedAtUtc, a.AcknowledgedAtUtc, a.ResolvedAtUtc)), cancellationToken);
+                a.Status, a.CreatedAtUtc, a.AcknowledgedAtUtc, a.ResolvedAtUtc, a.ConcurrencyToken)), cancellationToken);
         return new PagedResult<AlertDto>(items, total, page, pageSize);
     }
 
@@ -70,5 +70,5 @@ public sealed class AlertReadService : IAlertReadService
         _executor.FirstOrDefaultAsync(_db.Alerts.Where(a => a.Id == id)
             .Select(a => new AlertDto(a.Id, a.Code, a.ZoneId, a.Zone.Name, a.MeterId,
                 a.Meter != null ? a.Meter.MeterNumber : null, a.Title, a.Message, a.Severity,
-                a.Status, a.CreatedAtUtc, a.AcknowledgedAtUtc, a.ResolvedAtUtc)), cancellationToken);
+                a.Status, a.CreatedAtUtc, a.AcknowledgedAtUtc, a.ResolvedAtUtc, a.ConcurrencyToken)), cancellationToken);
 }

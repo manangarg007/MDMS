@@ -28,7 +28,8 @@ public sealed partial class EnterpriseController
             Address = meter.Address,
             InstalledDate = meter.InstalledDate,
             TariffCategory = meter.TariffCategory,
-            LastReading = meter.LastReading
+            LastReading = meter.LastReading,
+            ConcurrencyToken = meter.ConcurrencyToken
         }, cancellationToken);
     }
 
@@ -42,7 +43,7 @@ public sealed partial class EnterpriseController
 
         var result = await _enterpriseApiClient.UpdateMeterAsync(id, new(
             form.MeterNumber, form.OwnerId!.Value, form.ZoneId, form.Address,
-            form.InstalledDate!.Value, form.TariffCategory, form.LastReading!.Value), cancellationToken);
+            form.InstalledDate!.Value, form.TariffCategory, form.LastReading!.Value, form.ConcurrencyToken), cancellationToken);
         if (!result.Success)
         {
             AddManagementErrors<EnterpriseMeterEditInput>(result.Problem, result.Message);
@@ -59,20 +60,20 @@ public sealed partial class EnterpriseController
         if (!IsManagementStatus(status)) return BadRequest();
         var result = await _enterpriseApiClient.GetMeterAsync(id, cancellationToken);
         return ManagementStatusView("meter", result.Value?.MeterNumber, status!,
-            $"/enterprise/meters/{id:D}/status", MeterListUrl, result.Message);
+            $"/enterprise/meters/{id:D}/status", MeterListUrl, result.Message, result.Value?.ConcurrencyToken ?? Guid.Empty);
     }
 
     [HttpPost("meters/{id:guid}/status")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ChangeMeterStatus(Guid id, [FromForm] string? status, CancellationToken cancellationToken)
+    public async Task<IActionResult> ChangeMeterStatus(Guid id, [FromForm] string? status, [FromForm] Guid concurrencyToken, CancellationToken cancellationToken)
     {
         if (!IsManagementStatus(status)) return BadRequest();
-        var result = await _enterpriseApiClient.SetMeterStatusAsync(id, new(status!), cancellationToken);
+        var result = await _enterpriseApiClient.SetMeterStatusAsync(id, new(status!, concurrencyToken), cancellationToken);
         if (!result.Success)
         {
             var meter = await _enterpriseApiClient.GetMeterAsync(id, cancellationToken);
             return ManagementStatusView("meter", meter.Value?.MeterNumber, status!,
-                $"/enterprise/meters/{id:D}/status", MeterListUrl, result.Message);
+                $"/enterprise/meters/{id:D}/status", MeterListUrl, result.Message, concurrencyToken);
         }
 
         TempData["MeterNotice"] = status == "Active" ? "Meter activated." : "Meter deactivated.";
@@ -90,7 +91,8 @@ public sealed partial class EnterpriseController
             Name = user.Name,
             Email = user.Email,
             Phone = user.Phone,
-            ZoneId = user.ZoneId
+            ZoneId = user.ZoneId,
+            ConcurrencyToken = user.ConcurrencyToken
         }, cancellationToken);
     }
 
@@ -105,7 +107,7 @@ public sealed partial class EnterpriseController
             return await UserEditViewAsync(user, form, cancellationToken);
 
         var result = await _enterpriseApiClient.UpdateUserAsync(id,
-            new(form.Name, form.Email, form.Phone, form.ZoneId), cancellationToken);
+            new(form.Name, form.Email, form.Phone, form.ZoneId, form.ConcurrencyToken), cancellationToken);
         if (!result.Success)
         {
             AddManagementErrors<EnterpriseUserEditInput>(result.Problem, result.Message);
@@ -127,7 +129,7 @@ public sealed partial class EnterpriseController
 
     [HttpPost("user-role-management/{id:guid}/status")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ChangeManagedUserStatus(Guid id, [FromForm] string? status, [FromQuery] string? code,
+    public async Task<IActionResult> ChangeManagedUserStatus(Guid id, [FromForm] string? status, [FromForm] Guid concurrencyToken, [FromQuery] string? code,
         CancellationToken cancellationToken)
     {
         if (!IsManagementStatus(status)) return BadRequest();
@@ -135,7 +137,7 @@ public sealed partial class EnterpriseController
         if (existing.Value is not { } user)
             return UserStatusView(id, null, status!, existing.Message);
 
-        var result = await _enterpriseApiClient.SetUserStatusAsync(id, new(status!), cancellationToken);
+        var result = await _enterpriseApiClient.SetUserStatusAsync(id, new(status!, concurrencyToken), cancellationToken);
         if (!result.Success)
             return UserStatusView(id, user, status!, result.Message);
 
@@ -217,12 +219,12 @@ public sealed partial class EnterpriseController
     private IActionResult UserStatusView(Guid id, EnterpriseUserApiDto? user, string status, string? message) =>
         ManagementStatusView("user", user?.Name, status,
             QueryHelpers.AddQueryString($"{UserListUrl}/{id:D}/status", "code", user?.Code ?? string.Empty),
-            user is null ? UserListUrl : UserListFor(user.Role), message);
+            user is null ? UserListUrl : UserListFor(user.Role), message, user?.ConcurrencyToken ?? Guid.Empty);
 
     private IActionResult ManagementStatusView(string resource, string? name, string status, string actionUrl,
-        string listUrl, string? message) =>
+        string listUrl, string? message, Guid concurrencyToken = default) =>
         View("~/Views/Enterprise/ManagementStatus.cshtml",
-            new EnterpriseManagementStatusPageViewModel(resource, name, status, actionUrl, listUrl, message));
+            new EnterpriseManagementStatusPageViewModel(resource, name, status, actionUrl, listUrl, message, concurrencyToken));
 
     private void AddManagementErrors<TInput>(ProblemDetails? problem, string? message)
     {

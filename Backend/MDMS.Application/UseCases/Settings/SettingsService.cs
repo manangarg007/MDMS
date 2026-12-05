@@ -107,6 +107,7 @@ public sealed class SettingsService : ISettingsService
         }
         else
         {
+            ConcurrencyGuard.EnsureCurrent(existing.ConcurrencyToken, request.ConcurrencyToken, "Zone settings");
             ApplyZoneSettings(existing, request);
             _db.UpdateEntity(existing);
         }
@@ -133,7 +134,8 @@ public sealed class SettingsService : ISettingsService
             existing.AbnormalFrequencyMinutes,
             existing.InactiveMeterHours,
             existing.EmailNotifications,
-            existing.SmsNotifications);
+            existing.SmsNotifications,
+            existing.ConcurrencyToken);
     }
 
     public async Task<EnterpriseSettingsDto> UpdateEnterpriseSettingsAsync(
@@ -159,6 +161,7 @@ public sealed class SettingsService : ISettingsService
         }
         else
         {
+            ConcurrencyGuard.EnsureCurrent(existing.ConcurrencyToken, request.ConcurrencyToken, "Enterprise settings");
             ApplyEnterpriseSettings(existing, request);
             _db.UpdateEntity(existing);
         }
@@ -182,7 +185,8 @@ public sealed class SettingsService : ISettingsService
             existing.DefaultLanguage,
             existing.Currency,
             existing.DefaultEmailNotifications,
-            existing.DefaultSmsNotifications);
+            existing.DefaultSmsNotifications,
+            existing.ConcurrencyToken);
     }
 
     public async Task<UserProfileDto> UpdateUserProfileAsync(

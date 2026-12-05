@@ -90,7 +90,8 @@ public sealed class ZoneReadService : IZoneReadService
                 z.Admin != null ? z.Admin.Name : null,
                 z.Meters.Count,
                 z.Users.Count(u => u.Role == UserRole.EndUser),
-                z.Status));
+                z.Status,
+                z.ConcurrencyToken));
 
         var items = await _executor.ToListAsync(projected, cancellationToken);
         return new PagedResult<ZoneDto>(items, totalCount, page, pageSize);
@@ -119,7 +120,8 @@ public sealed class ZoneReadService : IZoneReadService
                     ActiveMeters = z.Meters.Count(m => m.Status == MeterStatus.Active),
                     CustomerCount = z.Users.Count(u => u.Role == UserRole.EndUser),
                     OpenAlerts = z.Alerts.Count(a => a.Status != AlertStatus.Resolved),
-                    z.Status
+                    z.Status,
+                    z.ConcurrencyToken
                 }),
             cancellationToken);
 
@@ -145,7 +147,8 @@ public sealed class ZoneReadService : IZoneReadService
                     m.LastReading,
                     m.LastReadingAtUtc,
                     m.InstalledDate,
-                    m.TariffCategory)),
+                    m.TariffCategory,
+                    m.ConcurrencyToken)),
             cancellationToken);
 
         var customers = await _executor.ToListAsync(
@@ -162,7 +165,8 @@ public sealed class ZoneReadService : IZoneReadService
                     u.ZoneId,
                     u.Zone != null ? u.Zone.Name : null,
                     u.Meters.Count,
-                    u.CreatedAtUtc)),
+                    u.CreatedAtUtc,
+                    u.ConcurrencyToken)),
             cancellationToken);
 
         return new ZoneDetailsDto(
@@ -182,6 +186,7 @@ public sealed class ZoneReadService : IZoneReadService
             summary.OpenAlerts,
             summary.Status,
             meters,
-            customers);
+            customers,
+            summary.ConcurrencyToken);
     }
 }

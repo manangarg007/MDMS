@@ -119,6 +119,15 @@ public abstract class ApiClientBase
                 return ApiResult<T>.FromNotFound("The requested Backend resource was not found.");
             }
 
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var problem = await ReadProblemDetailsAsync(response, cancellationToken);
+                _logger.LogWarning("{Method} {Operation} was rejected with HTTP 409.", method, operation);
+                return ApiResult<T>.FromError(
+                    problem?.Detail ?? "This record changed after it was loaded. Reload the latest data and retry.",
+                    problem);
+            }
+
             if (response.StatusCode == HttpStatusCode.BadRequest)
             {
                 var problem = await ReadProblemDetailsAsync(response, cancellationToken);

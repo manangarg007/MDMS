@@ -17,8 +17,10 @@
         }
         <form method="post" action="@Model.ActionUrl" class="d-flex gap-2" data-management-write>
             @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="ConcurrencyToken" />
             <input type="hidden" name="status" value="@Model.Status" />
             <a href="@Model.ListUrl" class="btn btn-outline-secondary" autofocus>Cancel</a>
+            <a href="@($"{Model.ActionUrl}?status={Model.Status}")" class="btn btn-outline-secondary">Reload latest data</a>
             <button type="submit" class="btn @(Model.Status == "Deactivated" ? "btn-danger" : "btn-primary")">
                 @Model.ActionLabel @Model.Resource
             </button>

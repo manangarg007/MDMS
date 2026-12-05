@@ -15,7 +15,8 @@ public sealed record AlertDto(
     AlertStatus Status,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? AcknowledgedAtUtc,
-    DateTimeOffset? ResolvedAtUtc);
+    DateTimeOffset? ResolvedAtUtc,
+    Guid ConcurrencyToken = default);
 
 public sealed record AlertQueryParams(
     Guid? ZoneId = null,
@@ -51,4 +52,4 @@ public sealed record UnreadNotificationCountDto(int UnreadCount);
 
 public sealed record MarkAllNotificationsReadResultDto(int UpdatedCount);
 
-public sealed record SetAlertStatusRequest(AlertStatus Status);
+public sealed record SetAlertStatusRequest(AlertStatus Status, Guid? ConcurrencyToken = null);

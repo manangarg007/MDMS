@@ -18,6 +18,7 @@
 else if (Model.Form is not null)
 {
     <form asp-action="SaveSettings" method="post" class="component-card" data-management-write novalidate>
+        <input type="hidden" asp-for="Form.ConcurrencyToken" />
         <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
         <h2 class="h5">Retention and session policies</h2>
         <div class="row g-3">
@@ -69,7 +70,8 @@ else if (Model.Form is not null)
             <span asp-validation-for="Form!.DefaultSmsNotifications" class="field-validation-error"></span>
         </div>
         <button class="btn btn-primary mt-3" type="submit">Save settings</button>
-    </form>
+    <a class="btn btn-outline-secondary" href="/enterprise/settings">Reload latest data</a>
+        </form>
 }
 
 @section Scripts {

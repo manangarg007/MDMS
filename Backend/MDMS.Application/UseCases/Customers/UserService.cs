@@ -157,6 +157,8 @@ public sealed class UserService : IUserService
             throw new ResourceNotFoundException($"User '{id}' was not found.");
         }
 
+        ConcurrencyGuard.EnsureCurrent(existing.ConcurrencyToken, request.ConcurrencyToken, "User");
+
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
 
         if (string.IsNullOrWhiteSpace(request.Name))
@@ -277,6 +279,8 @@ public sealed class UserService : IUserService
             throw new ResourceNotFoundException($"User '{id}' was not found.");
         }
 
+        ConcurrencyGuard.EnsureCurrent(existing.ConcurrencyToken, request.ConcurrencyToken, "User");
+
         existing.Status = request.Status;
         existing.DeactivatedAtUtc = request.Status == UserStatus.Deactivated
             ? DateTimeOffset.UtcNow
@@ -328,5 +332,6 @@ public sealed class UserService : IUserService
             zoneName,
             meterCount,
             user.CreatedAtUtc,
-            user.DeactivatedAtUtc);
+            user.DeactivatedAtUtc,
+            user.ConcurrencyToken);
 }

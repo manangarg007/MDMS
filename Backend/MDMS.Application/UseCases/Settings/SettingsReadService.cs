@@ -20,7 +20,7 @@ public sealed class SettingsReadService : ISettingsReadService
             .Select(s => new ZoneSettingsDto(
                 s.Id, s.ZoneId, s.Zone.Name, s.HighConsumptionThreshold, s.LowConsumptionThreshold,
                 s.LowVoltageThreshold, s.HighVoltageThreshold, s.TamperAlertsEnabled,
-                s.AbnormalFrequencyMinutes, s.InactiveMeterHours, s.EmailNotifications, s.SmsNotifications)),
+                s.AbnormalFrequencyMinutes, s.InactiveMeterHours, s.EmailNotifications, s.SmsNotifications, s.ConcurrencyToken)),
             cancellationToken);
 
     public Task<EnterpriseSettingsDto?> GetEnterpriseSettingsAsync(CancellationToken cancellationToken = default) =>
@@ -28,7 +28,7 @@ public sealed class SettingsReadService : ISettingsReadService
             .OrderBy(s => s.Id)
             .Select(s => new EnterpriseSettingsDto(
                 s.Id, s.DataRetentionDays, s.AutoLogoutMinutes, s.AuditLogRetentionDays,
-                s.Timezone, s.DefaultLanguage, s.Currency, s.DefaultEmailNotifications, s.DefaultSmsNotifications)),
+                s.Timezone, s.DefaultLanguage, s.Currency, s.DefaultEmailNotifications, s.DefaultSmsNotifications, s.ConcurrencyToken)),
             cancellationToken);
 
     public async Task<UserProfileDto?> GetUserProfileAsync(Guid userId, CancellationToken cancellationToken = default)

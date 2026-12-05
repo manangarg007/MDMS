@@ -27,10 +27,9 @@ public sealed class HttpContextCurrentUser : ICurrentUser
         }
     }
 
-    public string UserName =>
-        Principal?.FindFirstValue(ClaimTypes.Name)
-        ?? Principal?.FindFirstValue(ClaimTypes.Email)
-        ?? string.Empty;
+    // Account names and email addresses are intentionally not embedded in access tokens.
+    // Audit records fall back to the stable user ID when no display name is available.
+    public string UserName => string.Empty;
 
     public UserRole? Role =>
         Enum.TryParse<UserRole>(Principal?.FindFirstValue(ClaimTypes.Role), out var role)

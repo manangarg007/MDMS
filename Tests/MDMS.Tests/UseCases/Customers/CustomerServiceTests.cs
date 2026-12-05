@@ -157,20 +157,21 @@ public sealed class CustomerServiceTests
     {
         var zoneId = Guid.NewGuid();
         var customerId = Guid.NewGuid();
+        var customer = new User(customerId) { Code = "U1", Name = "Aarav", Email = "u1@example.com", Role = UserRole.EndUser, Status = UserStatus.Active, ZoneId = zoneId };
         var db = new InMemoryCustomerDbContext(
             [new Zone(zoneId) { Code = "Z01", Name = "Koramangala", Status = ZoneStatus.Active }],
-            [new User(customerId) { Code = "U1", Name = "Aarav", Email = "u1@example.com", Role = UserRole.EndUser, Status = UserStatus.Active, ZoneId = zoneId }]);
+            [customer]);
         var service = new CustomerService(
             db,
             new InMemoryExecutor(),
             new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId),
             new RecordingAccountSetup());
 
-        var deactivated = await service.SetCustomerStatusAsync(customerId, new SetCustomerStatusRequest(UserStatus.Deactivated));
+        var deactivated = await service.SetCustomerStatusAsync(customerId, new SetCustomerStatusRequest(UserStatus.Deactivated, customer.ConcurrencyToken));
         Assert.Equal(UserStatus.Deactivated, deactivated.Status);
         Assert.NotNull(db.UserStore[0].DeactivatedAtUtc);
 
-        var activated = await service.SetCustomerStatusAsync(customerId, new SetCustomerStatusRequest(UserStatus.Active));
+        var activated = await service.SetCustomerStatusAsync(customerId, new SetCustomerStatusRequest(UserStatus.Active, customer.ConcurrencyToken));
         Assert.Equal(UserStatus.Active, activated.Status);
         Assert.Null(db.UserStore[0].DeactivatedAtUtc);
     }
