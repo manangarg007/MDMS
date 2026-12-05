@@ -312,6 +312,23 @@
     "csvRecheck": "The server will validate the rows again before saving.",
     "navbarLoading": "Loading navigation..."
   },
+  "map": {
+    "description": "Select a marker to view users, this month's consumption, and critical alerts.",
+    "zoneHeading": "{{name}}",
+    "userCount": "Users: {{count}}",
+    "monthlyConsumption": "{{value}} kWh this month",
+    "criticalAlertCount": "Critical alerts: {{count}}",
+    "missingKey": "Add VITE_GOOGLE_MAPS_API_KEY to the React app's local environment to display the map.",
+    "markersLoadFailed": "Zone marker data could not be loaded.",
+    "loadFailed": "Google Maps could not be loaded. Check the key and network connection.",
+    "authFailed": "Google Maps rejected the key. Check its API and website restrictions.",
+    "loadingMarkers": "Loading zone markers...",
+    "loadingMap": "Loading the enterprise zone map...",
+    "noZones": "There are no zones to display.",
+    "noCoordinates": "Zone coordinates are not available yet.",
+    "zonesWithoutCoordinates": "{{count}} zone(s) without coordinates are not shown.",
+    "ariaLabel": "Enterprise map of zones"
+  },
   "navigation": {
     "enterprise": "Enterprise",
     "language": "Select language",

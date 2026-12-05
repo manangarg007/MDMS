@@ -726,7 +726,7 @@ export default function EnterpriseDashboardPage() {
 
       <ChartCard
         title={t('pageTitles.enterpriseZoneMap')}
-        description="Hover over or select a zone marker to view users, this month's consumption, and critical alerts."
+        description={t('map.description')}
       >
         <EnterpriseZoneMap />
       </ChartCard>

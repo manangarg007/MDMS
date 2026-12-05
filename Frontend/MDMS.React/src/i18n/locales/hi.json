@@ -312,6 +312,23 @@
     "csvRecheck": "सर्वर सहेजने से पहले पंक्तियों की दोबारा जाँच करेगा।",
     "navbarLoading": "नेविगेशन लोड हो रहा है..."
   },
+  "map": {
+    "description": "उपयोगकर्ताओं, इस महीने की खपत और गंभीर अलर्ट देखने के लिए मार्कर चुनें।",
+    "zoneHeading": "{{name}}",
+    "userCount": "उपयोगकर्ता: {{count}}",
+    "monthlyConsumption": "इस महीने {{value}} kWh",
+    "criticalAlertCount": "गंभीर अलर्ट: {{count}}",
+    "missingKey": "मानचित्र दिखाने के लिए React ऐप के स्थानीय environment में VITE_GOOGLE_MAPS_API_KEY जोड़ें।",
+    "markersLoadFailed": "ज़ोन मार्कर डेटा लोड नहीं हो सका।",
+    "loadFailed": "Google Maps लोड नहीं हुआ। कुंजी और नेटवर्क कनेक्शन जाँचें।",
+    "authFailed": "Google Maps ने कुंजी अस्वीकार कर दी। API और वेबसाइट प्रतिबंध जाँचें।",
+    "loadingMarkers": "ज़ोन मार्कर लोड हो रहे हैं...",
+    "loadingMap": "एंटरप्राइज़ ज़ोन मानचित्र लोड हो रहा है...",
+    "noZones": "दिखाने के लिए कोई ज़ोन नहीं है।",
+    "noCoordinates": "ज़ोन के निर्देशांक अभी उपलब्ध नहीं हैं।",
+    "zonesWithoutCoordinates": "निर्देशांक के बिना {{count}} ज़ोन नहीं दिखाए गए हैं।",
+    "ariaLabel": "ज़ोन का एंटरप्राइज़ मानचित्र"
+  },
   "navigation": {
     "enterprise": "एंटरप्राइज़",
     "language": "भाषा चुनें",

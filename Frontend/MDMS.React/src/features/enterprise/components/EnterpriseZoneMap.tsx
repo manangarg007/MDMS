@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { getZoneMarkers, type ZoneMarkerDto } from '../../../services/api/zoneMarkersApi';
 
 interface MapPosition { lat: number; lng: number }
@@ -44,6 +46,7 @@ interface LeafletApi {
 declare global {
   interface Window {
     google?: GoogleMapsApi;
+    gm_authFailure?: () => void;
     __mdmsGoogleMapsReady?: () => void;
     gm_authFailure?: () => void;
     L?: LeafletApi;
@@ -89,6 +92,11 @@ function loadGoogleMaps(apiKey: string): Promise<GoogleMapsApi> {
   return mapsApiPromise;
 }
 
+function createInfoContent(
+  zone: ZoneMarkerDto,
+  translate: TFunction,
+  locale: string,
+): HTMLElement {
 function loadLeaflet(): Promise<LeafletApi> {
   if (window.L) return Promise.resolve(window.L);
   if (leafletApiPromise) return leafletApiPromise;
@@ -118,12 +126,12 @@ function createInfoContent(zone: ZoneMarkerDto): HTMLElement {
   const content = document.createElement('div');
   content.className = 'space-y-1 p-1 text-sm';
   const heading = document.createElement('strong');
-  heading.textContent = `${zone.name} (${zone.id})`;
+  heading.textContent = translate('map.zoneHeading', { name: zone.name });
   content.append(heading);
   for (const detail of [
-    `${zone.customerCount} users`,
-    `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(zone.monthlyConsumptionKwh)} kWh this month`,
-    `${zone.criticalAlertCount} critical alerts`,
+    translate('map.userCount', { count: zone.customerCount }),
+    translate('map.monthlyConsumption', { value: consumption }),
+    translate('map.criticalAlertCount', { count: zone.criticalAlertCount }),
   ]) {
     const line = document.createElement('div');
     line.textContent = detail;
@@ -138,11 +146,16 @@ function isLocated(zone: ZoneMarkerDto): zone is ZoneMarkerDto & { latitude: num
 }
 
 export function EnterpriseZoneMap() {
+  const { t, i18n } = useTranslation();
   const mapElement = useRef<HTMLDivElement>(null);
+  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
   const [zones, setZones] = useState<ZoneMarkerDto[]>([]);
-  const [markersLoading, setMarkersLoading] = useState(true);
-  const [markersError, setMarkersError] = useState<string | null>(null);
+  const [markersLoading, setMarkersLoading] = useState(Boolean(apiKey));
+  const [markersError, setMarkersError] = useState(false);
   const [mapsApi, setMapsApi] = useState<GoogleMapsApi | null>(null);
+  const [mapsLoading, setMapsLoading] = useState(Boolean(apiKey));
+  const [loadError, setLoadError] = useState<'auth' | 'load' | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [leafletApi, setLeafletApi] = useState<LeafletApi | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [fallbackError, setFallbackError] = useState<string | null>(null);
@@ -151,7 +164,10 @@ export function EnterpriseZoneMap() {
   const useFallback = !apiKey || loadError !== null;
 
   useEffect(() => {
+    if (!apiKey) return;
+
     const controller = new AbortController();
+
     void getZoneMarkers(controller.signal)
       .then(setZones)
       .catch((error: unknown) => {
@@ -159,7 +175,7 @@ export function EnterpriseZoneMap() {
       })
       .finally(() => { if (!controller.signal.aborted) setMarkersLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [apiKey, retryCount]);
 
   useEffect(() => {
     if (!apiKey) return;
@@ -246,17 +262,41 @@ export function EnterpriseZoneMap() {
     return <div role="status" className="flex h-[420px] items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-sm text-[var(--text-secondary)]">Loading zone markers...</div>;
   }
   if (locatedZones.length === 0) {
-    return <div role="status" className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-6 text-sm text-[var(--text-secondary)]">Zone coordinates are not available yet.</div>;
+    return <MapStatus>{t('map.noCoordinates')}</MapStatus>;
   }
-  if (fallbackError) {
-    return <div role="status" className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-6 text-sm text-[var(--text-secondary)]">{fallbackError}</div>;
+
+  if (loadError) {
+    return (
+      <MapStatus>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span>{t(loadError === 'auth' ? 'map.authFailed' : 'map.loadFailed')}</span>
+          {loadError !== 'auth' && (
+            <button className="font-medium text-[var(--accent-text)] hover:underline" type="button" onClick={retry}>
+              {t('actions.retry')}
+            </button>
+          )}
+        </div>
+      </MapStatus>
+    );
   }
-  const mapReady = useFallback ? leafletApi !== null : mapsApi !== null;
-  if (!mapReady) {
-    return <div role="status" className="flex h-[420px] items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-sm text-[var(--text-secondary)]">{useFallback ? 'Loading OpenStreetMap...' : 'Loading the enterprise zone map...'}</div>;
+
+  if (mapsLoading || !mapsApi) {
+    return <MapStatus>{t('map.loadingMap')}</MapStatus>;
   }
+
   return (
-    <div ref={mapElement} role="region" aria-label="Enterprise map of zones"
-      className="mdms-enterprise-map h-[420px] w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]" />
+    <div className="space-y-3">
+      {locatedZones.length < zones.length && (
+        <p className="text-sm text-[var(--text-secondary)]" role="status">
+          {t('map.zonesWithoutCoordinates', { count: zones.length - locatedZones.length })}
+        </p>
+      )}
+      <div
+        ref={mapElement}
+        role="region"
+        aria-label={t('map.ariaLabel')}
+        className="h-[420px] w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]"
+      />
+    </div>
   );
 }
