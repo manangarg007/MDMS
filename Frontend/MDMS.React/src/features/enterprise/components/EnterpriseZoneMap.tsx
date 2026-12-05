@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { getZoneMarkers, type ZoneMarkerDto } from '../../../services/api/zoneMarkersApi';
 
 interface MapPosition {
@@ -57,6 +59,7 @@ interface GoogleMapsApi {
 declare global {
   interface Window {
     google?: GoogleMapsApi;
+    gm_authFailure?: () => void;
     __mdmsGoogleMapsReady?: () => void;
   }
 }
@@ -81,7 +84,8 @@ function loadGoogleMaps(apiKey: string): Promise<GoogleMapsApi> {
     script.dataset.mdmsGoogleMaps = 'true';
     script.onerror = () => {
       delete window.__mdmsGoogleMapsReady;
-      reject(new Error('Google Maps could not be loaded. Check the API key and network connection.'));
+      script.remove();
+      reject(new Error('Google Maps could not be loaded.'));
     };
     document.head.append(script);
   }).catch((error: unknown) => {
@@ -92,18 +96,24 @@ function loadGoogleMaps(apiKey: string): Promise<GoogleMapsApi> {
   return mapsApiPromise;
 }
 
-function createInfoContent(zone: ZoneMarkerDto): HTMLElement {
+function createInfoContent(
+  zone: ZoneMarkerDto,
+  translate: TFunction,
+  locale: string,
+): HTMLElement {
   const content = document.createElement('div');
   content.className = 'space-y-1 p-1 text-sm';
 
   const heading = document.createElement('strong');
-  heading.textContent = `${zone.name} (${zone.id})`;
+  heading.textContent = translate('map.zoneHeading', { name: zone.name });
   content.append(heading);
 
+  const consumption = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
+    .format(zone.monthlyConsumptionKwh);
   for (const detail of [
-    `${zone.customerCount} users`,
-    `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(zone.monthlyConsumptionKwh)} kWh this month`,
-    `${zone.criticalAlertCount} critical alerts`,
+    translate('map.userCount', { count: zone.customerCount }),
+    translate('map.monthlyConsumption', { value: consumption }),
+    translate('map.criticalAlertCount', { count: zone.criticalAlertCount }),
   ]) {
     const line = document.createElement('div');
     line.textContent = detail;
@@ -119,53 +129,88 @@ function isLocated(zone: ZoneMarkerDto): zone is ZoneMarkerDto & {
 } {
   return typeof zone.latitude === 'number'
     && Number.isFinite(zone.latitude)
+    && zone.latitude >= -90
+    && zone.latitude <= 90
     && typeof zone.longitude === 'number'
-    && Number.isFinite(zone.longitude);
+    && Number.isFinite(zone.longitude)
+    && zone.longitude >= -180
+    && zone.longitude <= 180;
+}
+
+function MapStatus({ children }: { children: ReactNode }) {
+  return (
+    <div role="status" aria-live="polite" className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-6 text-sm text-[var(--text-secondary)]">
+      {children}
+    </div>
+  );
 }
 
 export function EnterpriseZoneMap() {
+  const { t, i18n } = useTranslation();
   const mapElement = useRef<HTMLDivElement>(null);
-  const [zones, setZones] = useState<ZoneMarkerDto[]>([]);
-  const [markersLoading, setMarkersLoading] = useState(true);
-  const [markersError, setMarkersError] = useState<string | null>(null);
-  const [mapsApi, setMapsApi] = useState<GoogleMapsApi | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
+  const [zones, setZones] = useState<ZoneMarkerDto[]>([]);
+  const [markersLoading, setMarkersLoading] = useState(Boolean(apiKey));
+  const [markersError, setMarkersError] = useState(false);
+  const [mapsApi, setMapsApi] = useState<GoogleMapsApi | null>(null);
+  const [mapsLoading, setMapsLoading] = useState(Boolean(apiKey));
+  const [loadError, setLoadError] = useState<'auth' | 'load' | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const locatedZones = useMemo(() => zones.filter(isLocated), [zones]);
 
   useEffect(() => {
+    if (!apiKey) return;
+
     const controller = new AbortController();
+
     void getZoneMarkers(controller.signal)
       .then((markers) => setZones(markers))
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setMarkersError(error instanceof Error ? error.message : 'Unable to load zone markers.');
+      .catch(() => {
+        if (!controller.signal.aborted) setMarkersError(true);
       })
       .finally(() => {
         if (!controller.signal.aborted) setMarkersLoading(false);
       });
 
     return () => controller.abort();
-  }, []);
+  }, [apiKey, retryCount]);
 
   useEffect(() => {
     let active = true;
-    if (!apiKey) {
-      return () => { active = false; };
-    }
+    if (!apiKey) return () => { active = false; };
+
+    const previousAuthFailure = window.gm_authFailure;
+    const handleAuthFailure = () => {
+      previousAuthFailure?.();
+      if (active) {
+        setLoadError('auth');
+        setMapsLoading(false);
+      }
+    };
+    window.gm_authFailure = handleAuthFailure;
 
     void loadGoogleMaps(apiKey)
       .then((api) => {
-        if (active) setMapsApi(api);
-      })
-      .catch((error: unknown) => {
         if (active) {
-          setLoadError(error instanceof Error ? error.message : 'Unable to load Google Maps.');
+          setMapsApi(api);
+          setMapsLoading(false);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setLoadError('load');
+          setMapsLoading(false);
         }
       });
 
-    return () => { active = false; };
-  }, [apiKey]);
+    return () => {
+      active = false;
+      if (window.gm_authFailure === handleAuthFailure) {
+        if (previousAuthFailure) window.gm_authFailure = previousAuthFailure;
+        else delete window.gm_authFailure;
+      }
+    };
+  }, [apiKey, retryCount, t]);
 
   useEffect(() => {
     if (!mapsApi || !mapElement.current || locatedZones.length === 0) return;
@@ -201,7 +246,7 @@ export function EnterpriseZoneMap() {
         },
       });
       const openInfoWindow = () => {
-        infoContent.replaceChildren(createInfoContent(zone));
+        infoContent.replaceChildren(createInfoContent(zone, t, i18n.resolvedLanguage ?? i18n.language));
         infoWindow.open({ map, anchor: marker });
       };
       listeners.push(
@@ -216,49 +261,77 @@ export function EnterpriseZoneMap() {
       for (const listener of listeners) listener.remove();
       for (const marker of markers) marker.setMap(null);
     };
-  }, [locatedZones, mapsApi]);
+  }, [i18n.language, i18n.resolvedLanguage, locatedZones, mapsApi, t]);
 
-  const visibleLoadError = markersError ?? loadError
-    ?? (!apiKey ? 'Add VITE_GOOGLE_MAPS_API_KEY to your local .env file to load the enterprise map.' : null);
+  const retry = () => {
+    setMarkersLoading(true);
+    setMarkersError(false);
+    setMapsLoading(true);
+    setLoadError(null);
+    setRetryCount((count) => count + 1);
+  };
 
-  if (visibleLoadError) {
+  if (!apiKey) {
+    return <MapStatus>{t('map.missingKey')}</MapStatus>;
+  }
+
+  if (markersError) {
     return (
-      <div role="status" className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-6 text-sm text-[var(--text-secondary)]">
-        {visibleLoadError}
-      </div>
+      <MapStatus>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span>{t('map.markersLoadFailed')}</span>
+          <button className="font-medium text-[var(--accent-text)] hover:underline" type="button" onClick={retry}>
+            {t('actions.retry')}
+          </button>
+        </div>
+      </MapStatus>
     );
   }
 
   if (markersLoading) {
-    return (
-      <div role="status" className="flex h-[420px] items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-sm text-[var(--text-secondary)]">
-        Loading zone markers...
-      </div>
-    );
+    return <MapStatus>{t('map.loadingMarkers')}</MapStatus>;
+  }
+
+  if (zones.length === 0) {
+    return <MapStatus>{t('map.noZones')}</MapStatus>;
   }
 
   if (locatedZones.length === 0) {
+    return <MapStatus>{t('map.noCoordinates')}</MapStatus>;
+  }
+
+  if (loadError) {
     return (
-      <div role="status" className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-6 text-sm text-[var(--text-secondary)]">
-        Zone coordinates are not available yet.
-      </div>
+      <MapStatus>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span>{t(loadError === 'auth' ? 'map.authFailed' : 'map.loadFailed')}</span>
+          {loadError !== 'auth' && (
+            <button className="font-medium text-[var(--accent-text)] hover:underline" type="button" onClick={retry}>
+              {t('actions.retry')}
+            </button>
+          )}
+        </div>
+      </MapStatus>
     );
   }
 
-  if (!mapsApi) {
-    return (
-      <div role="status" className="flex h-[420px] items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-sm text-[var(--text-secondary)]">
-        Loading the enterprise zone map...
-      </div>
-    );
+  if (mapsLoading || !mapsApi) {
+    return <MapStatus>{t('map.loadingMap')}</MapStatus>;
   }
 
   return (
-    <div
-      ref={mapElement}
-      role="region"
-      aria-label="Enterprise map of zones"
-      className="h-[420px] w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]"
-    />
+    <div className="space-y-3">
+      {locatedZones.length < zones.length && (
+        <p className="text-sm text-[var(--text-secondary)]" role="status">
+          {t('map.zonesWithoutCoordinates', { count: zones.length - locatedZones.length })}
+        </p>
+      )}
+      <div
+        ref={mapElement}
+        role="region"
+        aria-label={t('map.ariaLabel')}
+        className="h-[420px] w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]"
+      />
+    </div>
   );
 }
