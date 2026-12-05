@@ -11,13 +11,10 @@ import {
   StatusBadge,
   useToast,
 } from '../../../shared/components';
-import type {
-  DataTableFilter,
-  DataTableServerConfig,
-} from '../../../shared/components';
+import type { DataTableFilter } from '../../../shared/components';
 import { importCustomerCsv, validateCustomerImport } from '../../../services/api/customersApi';
 import { CsvImportDialog } from '../../../shared/components/CsvImportDialog';
-import type { JsonServerTableQuery } from '../../../services/tableQuery';
+import { useServerTable } from '../../../shared/hooks/useServerTable';
 import type {
   Meter,
   TableColumn,
@@ -33,11 +30,9 @@ import {
   getZoneUsersPage,
   updateZoneUserStatus,
 } from '../services';
-import type { ZoneUserDetails, ZoneUsersQuery } from '../types';
+import type { ZoneUserDetails } from '../types';
 
 const CUSTOMER_IMPORT_COLUMNS = ['name', 'email', 'phone'] as const;
-
-type UserStatusFilter = UserStatus | '';
 
 interface PendingStatusChange {
   user: User;
@@ -101,11 +96,6 @@ const USER_COLUMNS: TableColumn<User>[] = [
   },
 ];
 
-function getStatusFilter(query: JsonServerTableQuery): UserStatusFilter {
-  const value = query.filters?.status;
-  return value === 'active' || value === 'deactivated' ? value : '';
-}
-
 function formatCreatedAt(value?: string): string {
   if (!value) return 'Not available';
   const date = new Date(value);
@@ -124,15 +114,7 @@ export default function ZoneUsersPage() {
   const [newEmail, setNewEmail] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [isCreating, setIsCreating] = useState(false);
-  const [query, setQuery] = useState<JsonServerTableQuery>({
-    page: 1,
-    limit: 10,
-    sortBy: 'name',
-    sortOrder: 'asc',
-    search: '',
-    filters: { zoneId, role: 'end-user' },
-  });
-  const [tableRevision, setTableRevision] = useState(0);
+  const table = useServerTable(getZoneUsersPage, { sortField: 'name', sortOrder: 'asc' });
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [userDetails, setUserDetails] = useState<ZoneUserDetails | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
@@ -141,48 +123,6 @@ export default function ZoneUsersPage() {
     useState<PendingStatusChange | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
-
-  const controlledQuery = useMemo<JsonServerTableQuery>(
-    () => ({
-      ...query,
-      filters: { ...query.filters, zoneId, role: 'end-user' },
-    }),
-    [query, zoneId],
-  );
-
-  const handleQueryChange = useCallback((nextQuery: JsonServerTableQuery) => {
-    setQuery({
-      ...nextQuery,
-      filters: { ...nextQuery.filters, zoneId, role: 'end-user' },
-    });
-  }, [zoneId]);
-
-  const loadUsersPage = useCallback((
-    tableQuery: JsonServerTableQuery,
-    signal: AbortSignal,
-  ) => {
-    const request: ZoneUsersQuery = {
-      zoneId,
-      role: 'end-user',
-      page: tableQuery.page,
-      limit: tableQuery.limit,
-      sortBy: tableQuery.sortBy,
-      sortOrder: tableQuery.sortOrder,
-      search: tableQuery.search,
-      status: getStatusFilter(tableQuery) || undefined,
-    };
-    return getZoneUsersPage(request, signal);
-  }, [zoneId]);
-
-  const serverConfig = useMemo<DataTableServerConfig<User>>(
-    () => ({
-      loadPage: loadUsersPage,
-      query: controlledQuery,
-      onQueryChange: handleQueryChange,
-      refreshKey: tableRevision,
-    }),
-    [controlledQuery, handleQueryChange, loadUsersPage, tableRevision],
-  );
 
   const openDetails = useCallback((user: User) => {
     setSelectedUser(user);
@@ -264,7 +204,7 @@ export default function ZoneUsersPage() {
         ? { ...current, user: updatedUser }
         : current);
       setPendingStatusChange(null);
-      setTableRevision((revision) => revision + 1);
+      table.reload();
     } catch (error: unknown) {
       setStatusError(
         error instanceof Error ? error.message : 'Unable to update customer status.',
@@ -306,7 +246,7 @@ export default function ZoneUsersPage() {
       setNewEmail('');
       setNewPhone('');
       setIsAddOpen(false);
-      setTableRevision((revision) => revision + 1);
+      table.reload();
     } catch (error: unknown) {
       showToast({
         type: 'error',
@@ -357,9 +297,8 @@ export default function ZoneUsersPage() {
         filters={[USER_STATUS_FILTER]}
         getRowId={(user) => user.id}
         searchPlaceholder={t('common.searchCustomers')}
-        initialPageSize={10}
         rowActions={rowActions}
-        server={serverConfig}
+        server={table.server}
       />
 
       {isImportOpen && (
@@ -370,7 +309,7 @@ export default function ZoneUsersPage() {
           columns={CUSTOMER_IMPORT_COLUMNS}
           validate={validateCustomerImport}
           importRows={importCustomerCsv}
-          onRefresh={() => setTableRevision((revision) => revision + 1)}
+          onRefresh={table.reload}
           onClose={() => setIsImportOpen(false)}
         />
       )}

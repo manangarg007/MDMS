@@ -5,9 +5,11 @@ import {
   setCustomerStatus,
 } from '../../../services/api/customersApi';
 import type { CreateCustomerRequest, CustomerDto } from '../../../services/api/contracts';
-import type { JsonServerPage } from '../../../services/tableQuery';
+import type { JsonServerPage, JsonServerTableQuery } from '../../../services/tableQuery';
 import type { Meter, User, UserStatus } from '../../../shared/types';
-import type { ZoneUserDetails, ZoneUsersQuery } from '../types';
+import type { ZoneUserDetails } from '../types';
+
+const CUSTOMER_SORT_FIELDS = ['code', 'name', 'email', 'meterCount', 'status', 'createdAt'];
 
 function mapCustomer(dto: CustomerDto): User {
   return {
@@ -26,18 +28,18 @@ function mapCustomer(dto: CustomerDto): User {
 }
 
 export async function getZoneUsersPage(
-  query: ZoneUsersQuery,
+  query: JsonServerTableQuery,
   signal?: AbortSignal,
 ): Promise<JsonServerPage<User>> {
+  const status = query.filters?.status;
+  const sortField = query.sortBy === 'id' ? 'code' : query.sortBy;
   const result = await getCustomers({
-    zoneId: query.zoneId,
     page: query.page,
     pageSize: query.limit,
-    sortBy: query.sortBy === 'id' ? 'code' : query.sortBy,
+    sortBy: CUSTOMER_SORT_FIELDS.find((field) => field === sortField) ?? 'name',
     sortDirection: query.sortOrder,
     search: query.search?.trim() || undefined,
-    status: query.status === 'active' ? 'Active'
-      : query.status === 'deactivated' ? 'Deactivated' : undefined,
+    status: status === 'active' ? 'Active' : status === 'deactivated' ? 'Deactivated' : undefined,
   }, signal);
 
   return { data: result.items.map(mapCustomer), total: result.totalCount };
