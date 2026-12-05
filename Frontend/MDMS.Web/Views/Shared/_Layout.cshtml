@@ -54,6 +54,11 @@
                 @await Component.InvokeAsync("NotificationBell")
             }
 
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                @await Component.InvokeAsync("IdleTimeout")
+            }
+
             <div class="dropdown profile-dropdown">
                 <button class="profile-button dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <span class="profile-avatar" aria-hidden="true">@(User.Identity?.Name?.FirstOrDefault().ToString() ?? "M")</span>
