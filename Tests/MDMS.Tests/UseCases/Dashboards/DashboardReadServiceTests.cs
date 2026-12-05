@@ -1,5 +1,6 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
+using MDMS.Application.DTOs;
 using MDMS.Application.UseCases.Dashboards;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
@@ -120,6 +121,52 @@ public sealed class DashboardReadServiceTests
         Assert.NotNull(result.ConsumptionTrend);
         Assert.Equal(7, result.ConsumptionTrend!.Count);
         Assert.Equal(42.5m, result.ConsumptionTrend.Sum(p => p.Value));
+    }
+
+    [Fact]
+    public async Task GetEnterpriseDashboardAsync_CountsActiveRegistrationsAndDeactivationsInSelectedYear()
+    {
+        const int selectedYear = 2025;
+        var users = new[]
+        {
+            new User(Guid.NewGuid(), new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero))
+            {
+                Status = UserStatus.Active
+            },
+            new User(Guid.NewGuid(), new DateTimeOffset(2024, 12, 31, 23, 59, 59, TimeSpan.Zero))
+            {
+                Status = UserStatus.Active
+            },
+            new User(Guid.NewGuid(), new DateTimeOffset(2024, 6, 1, 0, 0, 0, TimeSpan.Zero))
+            {
+                Status = UserStatus.Deactivated,
+                DeactivatedAtUtc = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero)
+            },
+            new User(Guid.NewGuid(), new DateTimeOffset(2025, 12, 31, 23, 59, 59, TimeSpan.Zero))
+            {
+                Status = UserStatus.Deactivated,
+                DeactivatedAtUtc = new DateTimeOffset(2025, 12, 31, 23, 59, 59, TimeSpan.Zero)
+            },
+            new User(Guid.NewGuid(), new DateTimeOffset(2025, 12, 31, 23, 59, 59, TimeSpan.Zero))
+            {
+                Status = UserStatus.Deactivated,
+                DeactivatedAtUtc = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+            },
+            new User(Guid.NewGuid(), new DateTimeOffset(2024, 6, 1, 0, 0, 0, TimeSpan.Zero))
+            {
+                Status = UserStatus.Deactivated,
+                DeactivatedAtUtc = new DateTimeOffset(2024, 12, 31, 23, 59, 59, TimeSpan.Zero)
+            }
+        };
+        var db = new TestApplicationDbContext(
+            users.AsQueryable(),
+            Array.Empty<Meter>().AsQueryable(),
+            Array.Empty<MeterReading>().AsQueryable());
+        var service = new DashboardReadService(db, new InMemoryQueryableExecutor());
+
+        var result = await service.GetEnterpriseDashboardAsync(selectedYear, ChartTimeRange.Month);
+
+        Assert.Equal(new UserStatusBreakdownDto(selectedYear, ActiveUsers: 1, DeactivatedUsers: 2), result.UserBreakdown);
     }
 
     private sealed class TestApplicationDbContext(

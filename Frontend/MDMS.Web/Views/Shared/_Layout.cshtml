@@ -1,6 +1,8 @@
 @using System.Security.Claims
+@using MDMS.Web.Resources
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> T
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -19,33 +21,38 @@
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="app-body">
-    <a class="skip-link" href="#mainContent">Skip to main content</a>
+    <a class="skip-link" href="#mainContent">@T["Skip to main content"]</a>
     <header class="app-header">
         <div class="header-left">
-            <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Collapse navigation" aria-controls="appSidebar" aria-expanded="true">
+            <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="@T["Collapse navigation"]" data-expand-label="@T["Expand navigation"]" data-collapse-label="@T["Collapse navigation"]" data-close-label="@T["Close navigation"]" data-open-label="@T["Open navigation"]" aria-controls="appSidebar" aria-expanded="true">
                 <span class="toggle-lines" aria-hidden="true"><i></i><i></i><i></i></span>
             </button>
-            <a class="brand" href="/" aria-label="MDMS home">
+            <a class="brand" href="/" aria-label="@T["MDMS home"]">
                 <span class="brand-mark" aria-hidden="true">M</span>
                 <span>MDMS</span>
             </a>
         </div>
 
         <div class="header-actions">
-            <div class="language-control">
-                <label class="visually-hidden" for="languageSelect">Language selector (layout only)</label>
-                <select id="languageSelect" class="form-select form-select-sm" aria-label="Language selector (layout only)">
-                    <option value="en" selected>EN</option>
-                    <option value="hi">हिंदी</option>
-                </select>
-            </div>
-            <button class="header-icon-button theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Switch theme" aria-pressed="false">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <form class="language-control" method="post" action="/profile/language">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                    <label class="visually-hidden" for="languageSelect">@T["Select language"]</label>
+                    <select id="languageSelect" name="language" class="form-select form-select-sm" aria-label="@T["Select language"]" onchange="this.form.requestSubmit()">
+                        <option value="en" selected="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en")">@T["English"]</option>
+                        <option value="hi" selected="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "hi")">@T["Hindi"]</option>
+                    </select>
+                </form>
+            }
+            <button class="header-icon-button theme-toggle" id="themeToggle" type="button" aria-label="@T["Switch to dark theme"]" title="@T["Switch theme"]" data-light-label="@T["Switch to light theme"]" data-dark-label="@T["Switch to dark theme"]" aria-pressed="false">
                 <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.6 8.6 0 1 0 20.2 15.1Z" /></svg>
             </button>
             @{
                 var currentRole = RoleMenuConfiguration.ParseRole(User.FindFirst(ClaimTypes.Role)?.Value)
                     ?? AppRole.EndUser;
-                var currentRoleName = RoleMenuConfiguration.GetRoleName(currentRole);
+                var currentRoleName = T[RoleMenuConfiguration.GetRoleName(currentRole)].Value;
                 var alertsPath = RoleMenuConfiguration.GetItems(currentRole)
                     .FirstOrDefault(item => item.Action == "Alerts")?.Path;
             }
@@ -54,18 +61,23 @@
                 @await Component.InvokeAsync("NotificationBell")
             }
 
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                @await Component.InvokeAsync("IdleTimeout")
+            }
+
             <div class="dropdown profile-dropdown">
                 <button class="profile-button dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <span class="profile-avatar" aria-hidden="true">@(User.Identity?.Name?.FirstOrDefault().ToString() ?? "M")</span>
                     <span class="profile-button-text">@(User.Identity?.Name ?? currentRoleName)</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a class="dropdown-item" href="/profile">Profile &amp; Settings</a></li>
+                    <li><a class="dropdown-item" href="/profile">@T["Profile & Settings"]</a></li>
                     <li><hr class="dropdown-divider" /></li>
                     <li>
                         <form action="/logout" method="post" class="m-0">
                             @Html.AntiForgeryToken()
-                            <button class="dropdown-item" type="submit">Logout</button>
+                            <button class="dropdown-item" type="submit">@T["Logout"]</button>
                         </form>
                     </li>
                 </ul>

@@ -1,0 +1,10 @@
+@model MDMS.Web.ViewModels.Shared.IdleTimeoutViewModel
+<form id="idleLogoutForm" action="/logout" method="post" hidden>
+    @Html.AntiForgeryToken()
+</form>
+<script src="~/js/idle-logout.js"
+        asp-append-version="true"
+        data-timeout-ms="@(Model.TimeoutMinutes > 0 ? Model.TimeoutMinutes * 60_000L : 0)"
+        data-user-id="@Model.UserId"
+        data-logout-form="idleLogoutForm"
+        defer></script>

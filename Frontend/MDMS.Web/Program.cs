@@ -1,12 +1,20 @@
 using System.Net.Http.Headers;
 using MDMS.Web.Services.Authentication;
+using MDMS.Web.Services.Localization;
 using MDMS.Web.Services.ApiClient;
+using MDMS.Web.Resources;
+using System.Globalization;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
+builder.Services.AddControllersWithViews()
+    .AddViewLocalization()
+    .AddDataAnnotationsLocalization(options =>
+        options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResource)));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSingleton<ITicketStore, DistributedCacheTicketStore>();
@@ -72,6 +80,8 @@ builder.Services.AddHttpClient<INotificationsApiClient, NotificationsApiClient>(
     .AddHttpMessageHandler<BearerTokenHandler>();
 builder.Services.AddHttpClient<IUserProfileApiClient, UserProfileApiClient>(ConfigureMdmsApiClient)
     .AddHttpMessageHandler<BearerTokenHandler>();
+builder.Services.AddHttpClient<IUserPreferencesApiClient, UserPreferencesApiClient>(ConfigureMdmsApiClient)
+    .AddHttpMessageHandler<BearerTokenHandler>();
 builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>(ConfigureMdmsApiClient)
     .AddHttpMessageHandler<BearerTokenHandler>();
 builder.Services.AddHttpClient<ICustomersApiClient, CustomersApiClient>(ConfigureMdmsApiClient)
@@ -85,6 +95,18 @@ builder.Services.AddHttpClient<IEnterpriseOperationsApiClient, EnterpriseOperati
 
 var app = builder.Build();
 
+var supportedCultures = new[] { new CultureInfo("en"), new CultureInfo("hi") };
+var localizationOptions = new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture("en"),
+    SupportedCultures = supportedCultures,
+    SupportedUICultures = supportedCultures,
+    FallBackToParentCultures = false,
+    FallBackToParentUICultures = false
+};
+localizationOptions.RequestCultureProviders.Insert(0,
+    new SavedPreferenceRequestCultureProvider(app.Services.GetRequiredService<IUserPreferencesApiClient>()));
+
 app.UseExceptionHandler("/utility/server-error");
 
 if (!app.Environment.IsDevelopment())
@@ -97,6 +119,7 @@ app.UseStatusCodePagesWithReExecute("/utility/not-found");
 app.UseRouting();
 
 app.UseAuthentication();
+app.UseRequestLocalization(localizationOptions);
 app.UseAuthorization();
 
 app.MapStaticAssets();

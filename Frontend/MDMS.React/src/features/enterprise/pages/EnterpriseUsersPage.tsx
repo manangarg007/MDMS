@@ -392,7 +392,7 @@ export default function EnterpriseUsersPage() {
 
       <ChartCard
         title={t('pageTitles.userStatusByYear')}
-        description={`Active accounts registered and accounts deactivated in ${statusYear}.`}
+        description={`Active accounts registered in ${statusYear} that remain active, and accounts deactivated in ${statusYear}. This shows yearly activity, not year-end totals.`}
         actions={
           <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)]">
             {t('common.year')}
@@ -414,7 +414,7 @@ export default function EnterpriseUsersPage() {
         ) : statusCountsError ? (
           <p className="py-12 text-center text-sm text-[var(--status-danger-text)]" role="alert">{statusCountsError}</p>
         ) : statusCounts.active + statusCounts.deactivated === 0 ? (
-          <p className="py-12 text-center text-sm text-[var(--text-secondary)]">No users were created in {statusYear}.</p>
+          <p className="py-12 text-center text-sm text-[var(--text-secondary)]">No account activity in {statusYear}.</p>
         ) : (
           <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
             <ChartWrapper height={240}>
@@ -434,7 +434,10 @@ export default function EnterpriseUsersPage() {
                   <Cell fill="var(--status-success)" />
                   <Cell fill="var(--status-danger)" />
                 </Pie>
-                <Tooltip formatter={(value) => [Number(value), 'Users']} />
+                <Tooltip formatter={(value, name) => [
+                  Number(value),
+                  name === 'Active' ? 'Registered and still active' : 'Deactivated in selected year',
+                ]} />
               </PieChart>
             </ChartWrapper>
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm md:flex-col">

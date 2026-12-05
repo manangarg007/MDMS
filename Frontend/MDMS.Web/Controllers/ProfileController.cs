@@ -2,16 +2,21 @@ using System.Security.Claims;
 using System.Text.Json;
 using MDMS.Web.Models.Api;
 using MDMS.Web.Services.ApiClient;
+using MDMS.Web.Services.Localization;
+using MDMS.Web.Resources;
 using MDMS.Web.ViewModels.EndUser;
 using MDMS.Web.ViewModels.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace MDMS.Web.Controllers;
 
 [Authorize]
 public sealed class ProfileController(
     IUserProfileApiClient userProfileApiClient,
+    IUserPreferencesApiClient userPreferencesApiClient,
+    IStringLocalizer<SharedResource> T,
     ILogger<ProfileController> logger) : Controller
 {
     private static readonly HashSet<string> PasswordPolicyMessages = new(StringComparer.Ordinal)
@@ -41,7 +46,7 @@ public sealed class ProfileController(
             var result = await userProfileApiClient.UpdateUserProfileAsync(userId,
                 new(details.Name, details.Email, details.Phone), cancellationToken);
             if (result.Success)
-                return Saved("profile", "Profile saved.");
+                return Saved("profile", T["Profile saved."].Value);
 
             AddProfileErrors(result);
         }
@@ -51,6 +56,42 @@ public sealed class ProfileController(
 
     [HttpGet("/settings")]
     public IActionResult Settings() => Redirect("/profile?tab=notifications");
+
+    [HttpPost("/profile/language")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateLanguage(
+        [FromForm] string language,
+        [FromForm] string? returnUrl,
+        CancellationToken cancellationToken = default)
+    {
+        var normalized = language.Trim().ToLowerInvariant();
+        if (normalized is not ("en" or "hi"))
+        {
+            ModelState.AddModelError("Language", T["Choose a supported language."]);
+            return await RenderProfileAsync("profile", cancellationToken);
+        }
+
+        var result = await userPreferencesApiClient.UpdateMyPreferencesAsync(
+            new(normalized), cancellationToken);
+        if (result.Success)
+        {
+            var safeReturnUrl = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
+                ? returnUrl
+                : null;
+            if (safeReturnUrl is null || safeReturnUrl.Equals("/profile", StringComparison.OrdinalIgnoreCase) ||
+                safeReturnUrl.StartsWith("/profile?", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["ProfileNotice"] = T["Language preference saved."].Value;
+            }
+
+            return safeReturnUrl is not null
+                ? LocalRedirect(safeReturnUrl)
+                : RedirectToAction(nameof(Index), new { tab = "profile" });
+        }
+
+        ModelState.AddModelError(string.Empty, result.Message ?? T["Language preference could not be saved."].Value);
+        return await RenderProfileAsync("profile", cancellationToken);
+    }
 
     [HttpPost("/profile/security")]
     [ValidateAntiForgeryToken]
@@ -65,7 +106,7 @@ public sealed class ProfileController(
             var result = await userProfileApiClient.ChangePasswordAsync(
                 new(security.CurrentPassword, security.NewPassword), cancellationToken);
             if (result.Success)
-                return Saved("security", "Password changed.");
+                return Saved("security", T["Password changed."].Value);
 
             AddPasswordError(result.Problem);
         }
@@ -85,9 +126,9 @@ public sealed class ProfileController(
             var result = await userProfileApiClient.UpdateNotificationPreferencesAsync(userId,
                 new(emailEnabled, smsEnabled), cancellationToken);
             if (result.Success)
-                return Saved("notifications", "Notification preferences saved.");
+                return Saved("notifications", T["Notification preferences saved."].Value);
 
-            ModelState.AddModelError(string.Empty, result.Message ?? "Notification preferences could not be saved.");
+            ModelState.AddModelError(string.Empty, result.Message ?? T["Notification preferences could not be saved."].Value);
         }
 
         return await RenderProfileAsync("notifications", cancellationToken, emailEnabled: emailEnabled, smsEnabled: smsEnabled);
@@ -102,14 +143,17 @@ public sealed class ProfileController(
     private async Task<IActionResult> RenderProfileAsync(string tab, CancellationToken cancellationToken,
         ProfileDetailsInput? details = null, bool? emailEnabled = null, bool? smsEnabled = null, string? message = null)
     {
+        var selectedLanguage = HttpContext.Items[SavedPreferenceRequestCultureProvider.PreferenceItemKey] as string ?? "en";
         if (!TryGetUserId(out var userId))
             return View("~/Views/Profile/Index.cshtml", new ProfilePageViewModel(SelectedTab: tab,
-                Error: CreateError("Your authenticated account could not be identified. Please sign in again.", tab)));
+                Error: CreateError(T["Your authenticated account could not be identified. Please sign in again."].Value, tab),
+                SelectedLanguage: selectedLanguage));
 
         var result = await userProfileApiClient.GetUserProfileAsync(userId, cancellationToken);
         if (result.Value is not { } profile)
             return View("~/Views/Profile/Index.cshtml", new ProfilePageViewModel(SelectedTab: tab,
-                Error: CreateError(result.Message ?? "Profile could not be loaded.", tab)));
+                Error: CreateError(result.Message ?? T["Profile could not be loaded."].Value, tab),
+                SelectedLanguage: selectedLanguage));
 
         return View("~/Views/Profile/Index.cshtml", new ProfilePageViewModel(
             profile, tab,
@@ -117,7 +161,8 @@ public sealed class ProfileController(
             new ProfileSecurityInput(),
             emailEnabled ?? profile.NotificationPreferences.EmailEnabled,
             smsEnabled ?? profile.NotificationPreferences.SmsEnabled,
-            message));
+            message,
+            SelectedLanguage: HttpContext.Items[SavedPreferenceRequestCultureProvider.PreferenceItemKey] as string ?? "en"));
     }
 
     private bool TryGetUserId(out Guid userId)
@@ -156,14 +201,14 @@ public sealed class ProfileController(
         if (problem?.Extensions.TryGetValue("code", out var code) == true &&
             code is JsonElement { ValueKind: JsonValueKind.String } value && value.GetString() == "invalid-current-password")
         {
-            ModelState.AddModelError("Security.CurrentPassword", "Current password is incorrect.");
+            ModelState.AddModelError("Security.CurrentPassword", T["Current password is incorrect."]);
             return;
         }
 
         // Only render the API's known policy messages. Arbitrary error text could contain submitted input.
         if (problem?.Detail is { } detail && PasswordPolicyMessages.Contains(detail))
         {
-            ModelState.AddModelError("Security.NewPassword", detail);
+            ModelState.AddModelError("Security.NewPassword", T[detail]);
             return;
         }
 

@@ -6,8 +6,11 @@
         if (!themeButton) return;
         const isDark = theme === "dark";
         themeButton.setAttribute("aria-pressed", String(isDark));
-        themeButton.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} theme`);
-        themeButton.title = `Switch to ${isDark ? "light" : "dark"} theme`;
+        const label = isDark ? themeButton.dataset.lightLabel : themeButton.dataset.darkLabel;
+        if (label) {
+            themeButton.setAttribute("aria-label", label);
+            themeButton.title = label;
+        }
     };
 
     const applyTheme = (theme, persist) => {
@@ -42,8 +45,11 @@
         if (!sidebar || !sidebarToggle) return;
         document.body.classList.toggle("sidebar-collapsed", isCollapsed);
         sidebarToggle.setAttribute("aria-expanded", String(!isCollapsed));
-        sidebarToggle.setAttribute("aria-label", isCollapsed ? "Expand navigation" : "Collapse navigation");
-        sidebarToggle.title = isCollapsed ? "Expand navigation" : "Collapse navigation";
+        const label = isCollapsed ? sidebarToggle.dataset.expandLabel : sidebarToggle.dataset.collapseLabel;
+        if (label) {
+            sidebarToggle.setAttribute("aria-label", label);
+            sidebarToggle.title = label;
+        }
         if (persist) {
             try {
                 localStorage.setItem(sidebarCollapsedKey, String(isCollapsed));
@@ -56,7 +62,11 @@
         const wasOpen = sidebar.classList.contains("is-open");
         sidebar.classList.toggle("is-open", isOpen);
         sidebarToggle.setAttribute("aria-expanded", String(isOpen));
-        sidebarToggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+        const label = isOpen ? sidebarToggle.dataset.closeLabel : sidebarToggle.dataset.openLabel;
+        if (label) {
+            sidebarToggle.setAttribute("aria-label", label);
+            sidebarToggle.title = label;
+        }
         backdrop.hidden = !isOpen;
         document.body.classList.toggle("sidebar-open", isOpen);
         if (isOpen && !wasOpen) {
@@ -158,8 +168,8 @@
             if (!input) return;
             const reveal = input.type === "password";
             input.type = reveal ? "text" : "password";
-            button.textContent = reveal ? "Hide" : "Show";
-            button.setAttribute("aria-label", `${reveal ? "Hide" : "Show"} password`);
+            button.textContent = reveal ? (button.dataset.hideLabel || "Hide") : (button.dataset.showLabel || "Show");
+            button.setAttribute("aria-label", reveal ? (button.dataset.hideAria || "Hide password") : (button.dataset.showAria || "Show password"));
         });
     });
 
@@ -245,23 +255,6 @@
             form.submit();
         }
     });
-
-    const languageSelect = document.getElementById("languageSelect");
-    if (languageSelect instanceof HTMLSelectElement) {
-        const languageKey = "mdms-language";
-        try {
-            const savedLanguage = localStorage.getItem(languageKey);
-            if (savedLanguage && Array.from(languageSelect.options).some((opt) => opt.value === savedLanguage)) {
-                languageSelect.value = savedLanguage;
-            }
-        } catch { }
-
-        languageSelect.addEventListener("change", () => {
-            try {
-                localStorage.setItem(languageKey, languageSelect.value);
-            } catch { }
-        });
-    }
 
     const closeAllCustomSelects = (exceptWrapper = null) => {
         document.querySelectorAll(".mdms-select.is-open").forEach((wrapper) => {

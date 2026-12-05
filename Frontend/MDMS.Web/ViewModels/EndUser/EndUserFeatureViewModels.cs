@@ -71,4 +71,5 @@ public sealed record ProfilePageViewModel(
     bool EmailEnabled = false,
     bool SmsEnabled = false,
     string? Message = null,
-    ErrorStateViewModel? Error = null);
+    ErrorStateViewModel? Error = null,
+    string SelectedLanguage = "en");
