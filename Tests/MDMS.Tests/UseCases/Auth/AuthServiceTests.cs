@@ -1,3 +1,4 @@
+using System.Threading;
 using MDMS.Application.Common.Exceptions;
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
@@ -148,6 +149,55 @@ public sealed class AuthServiceTests
     }
 
     [Fact]
+    public async Task ResetPasswordAsync_WhenRedeemedConcurrently_OnlyOneRequestSucceeds()
+    {
+        using var redemptionBarrier = new Barrier(2);
+        var hasher = new PasswordHasherService();
+        var user = new User(Guid.NewGuid())
+        {
+            Code = "U001",
+            Email = "u001@customers.mdms.in",
+            PasswordHash = hasher.HashPassword("OldPass@123"),
+            Role = UserRole.EndUser,
+            Status = UserStatus.Active
+        };
+        var rawToken = "parallel-reset-token";
+        var resetToken = new PasswordResetToken(Guid.NewGuid())
+        {
+            UserId = user.Id,
+            TokenHash = AuthService.HashResetToken(rawToken),
+            ExpiresAtUtc = DateTimeOffset.UtcNow.AddMinutes(10)
+        };
+        var db = new InMemoryAuthDbContext([user], [], [resetToken], redemptionBarrier);
+        var service = CreateService(db, hasher, out _);
+
+        async Task<AuthFailureException?> RedeemAsync(string password)
+        {
+            try
+            {
+                await service.ResetPasswordAsync(new ResetPasswordRequest(rawToken, password));
+                return null;
+            }
+            catch (AuthFailureException exception)
+            {
+                return exception;
+            }
+        }
+
+        var results = await Task.WhenAll(
+            Task.Run(() => RedeemAsync("FirstPass@123")),
+            Task.Run(() => RedeemAsync("SecondPass@123")));
+
+        Assert.Single(results, result => result is null);
+        var loser = Assert.IsType<AuthFailureException>(Assert.Single(results, result => result is not null));
+        Assert.Equal(AuthFailureReason.TokenUsed, loser.Reason);
+        Assert.Equal("This password reset link has already been used.", loser.Message);
+        Assert.True(
+            hasher.VerifyPassword("FirstPass@123", user.PasswordHash)
+            || hasher.VerifyPassword("SecondPass@123", user.PasswordHash));
+    }
+
+    [Fact]
     public async Task ValidateResetTokenAsync_WhenExpired_ReturnsExpired()
     {
         var rawToken = "expired-token-sample";
@@ -215,7 +265,7 @@ public sealed class AuthServiceTests
         IAccountSetupService? accountSetup = null)
     {
         fakeEmail = new FakeEmailService();
-        return new AuthService(db, new InMemoryExecutor(), hasher, new FakeJwtGenerator(), fakeEmail,
+        return new AuthService(db, db, new InMemoryExecutor(), hasher, new FakeJwtGenerator(), fakeEmail,
             accountSetup ?? new RecordingAccountSetup());
     }
 
@@ -262,8 +312,11 @@ public sealed class AuthServiceTests
             Task.FromResult(false);
     }
 
-    internal sealed class InMemoryAuthDbContext : IApplicationDbContext
+    internal sealed class InMemoryAuthDbContext : IApplicationDbContext, IPasswordResetTokenRedemption
     {
+        private readonly object _tokenLock = new();
+        private readonly Barrier? _redemptionBarrier;
+
         public List<User> UserStore { get; }
         public List<Zone> ZoneStore { get; }
         public List<PasswordResetToken> TokenStore { get; }
@@ -272,11 +325,13 @@ public sealed class AuthServiceTests
         public InMemoryAuthDbContext(
             List<User> users,
             List<Zone> zones,
-            List<PasswordResetToken>? tokens = null)
+            List<PasswordResetToken>? tokens = null,
+            Barrier? redemptionBarrier = null)
         {
             UserStore = users;
             ZoneStore = zones;
             TokenStore = tokens ?? [];
+            _redemptionBarrier = redemptionBarrier;
         }
 
         public IQueryable<User> Users => UserStore.AsQueryable();
@@ -305,6 +360,29 @@ public sealed class AuthServiceTests
         public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class { }
         public void RemoveEntity<TEntity>(TEntity entity) where TEntity : class { }
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(1);
+
+        public async Task<bool> TryMarkUsedAsync(
+            string tokenHash,
+            DateTimeOffset usedAtUtc,
+            CancellationToken cancellationToken = default)
+        {
+            if (_redemptionBarrier is not null)
+            {
+                await Task.Run(() => _redemptionBarrier.SignalAndWait(cancellationToken), cancellationToken);
+            }
+
+            lock (_tokenLock)
+            {
+                var token = TokenStore.FirstOrDefault(candidate => candidate.TokenHash == tokenHash);
+                if (token is null || token.IsUsed)
+                {
+                    return false;
+                }
+
+                token.UsedAtUtc = usedAtUtc;
+                return true;
+            }
+        }
     }
 
     internal sealed class InMemoryExecutor : IAsyncQueryableExecutor
