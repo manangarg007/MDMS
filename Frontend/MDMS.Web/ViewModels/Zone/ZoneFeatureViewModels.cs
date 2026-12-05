@@ -58,7 +58,39 @@ public sealed record ZoneDashboardDataViewModel(
 
 public sealed record ZoneMetersPageViewModel(
     DataTableViewModel? Table = null,
-    ErrorStateViewModel? Error = null);
+    ErrorStateViewModel? Error = null,
+    MeterCsvImportPanelViewModel? MeterImport = null,
+    IReadOnlyList<BulkMeterOutcomeViewModel>? BulkOutcomes = null,
+    string? BulkError = null);
+
+public sealed class MeterCsvImportInput
+{
+    public string FileName { get; set; } = string.Empty;
+    public List<MeterCsvImportRowInput> Rows { get; set; } = [];
+}
+
+public sealed class MeterCsvImportRowInput
+{
+    public string? MeterNumber { get; set; }
+    public string? OwnerId { get; set; }
+    public string? Address { get; set; }
+    public string? InstalledDate { get; set; }
+    public string? TariffCategory { get; set; }
+    public string? LastReading { get; set; }
+    public string? Status { get; set; }
+}
+
+public sealed record CsvImportRowErrorViewModel(int Row, string Column, string Message);
+
+public sealed record MeterCsvImportPanelViewModel(
+    MeterCsvImportInput Input,
+    IReadOnlyList<CsvImportRowErrorViewModel> Errors,
+    bool CanImport = true,
+    int? ImportedCount = null,
+    int? SkippedCount = null,
+    string? Message = null);
+
+public sealed record BulkMeterOutcomeViewModel(Guid MeterId, string MeterNumber, string Outcome, bool Succeeded);
 
 public sealed class AddMeterInput : IValidatableObject
 {
@@ -195,7 +227,29 @@ public sealed record MeterDetailsPageViewModel(
 
 public sealed record ZoneUsersPageViewModel(
     DataTableViewModel? Table = null,
-    ErrorStateViewModel? Error = null);
+    ErrorStateViewModel? Error = null,
+    CustomerCsvImportPanelViewModel? CustomerImport = null);
+
+public sealed class CustomerCsvImportInput
+{
+    public string FileName { get; set; } = string.Empty;
+    public List<CustomerCsvImportRowInput> Rows { get; set; } = [];
+}
+
+public sealed class CustomerCsvImportRowInput
+{
+    public string? Name { get; set; }
+    public string? Email { get; set; }
+    public string? Phone { get; set; }
+}
+
+public sealed record CustomerCsvImportPanelViewModel(
+    CustomerCsvImportInput Input,
+    IReadOnlyList<CsvImportRowErrorViewModel> Errors,
+    bool CanImport = true,
+    int? ImportedCount = null,
+    int? SkippedCount = null,
+    string? Message = null);
 
 public sealed record ZoneReportsPageViewModel(
     DateOnly FromDate,

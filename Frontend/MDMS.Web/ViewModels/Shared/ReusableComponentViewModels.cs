@@ -93,7 +93,8 @@ public sealed record DataTableViewModel(
     bool IsLoading = false,
     string EmptyMessage = "No rows to display.",
     bool EnableSearch = true,
-    bool ShowApplyButton = true);
+    bool ShowApplyButton = true,
+    string? SelectionFormId = null);
 
 public sealed record TabItemViewModel(string Label, string Url, bool IsActive = false);
 

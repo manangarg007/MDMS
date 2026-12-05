@@ -17,6 +17,15 @@
     <div class="alert alert-danger" role="alert">@errorMessage</div>
 }
 
+@if (Model.CustomerImport is not null)
+{
+    @await Html.PartialAsync("~/Views/Zone/_CustomerCsvImport.cshtml", Model.CustomerImport)
+}
+else
+{
+    @await Html.PartialAsync("~/Views/Zone/_CustomerCsvImport.cshtml", new CustomerCsvImportPanelViewModel(new CustomerCsvImportInput(), []))
+}
+
 <div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading zone users", SkeletonRows: 4))
 </div>

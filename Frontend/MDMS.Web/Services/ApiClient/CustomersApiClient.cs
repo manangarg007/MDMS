@@ -17,6 +17,14 @@ public interface ICustomersApiClient
     Task<CustomerDetailsApiDto?> GetCustomerByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default);
+
+    Task<CsvImportValidationResultApiDto> ValidateCsvImportAsync(
+        CsvImportValidationRequestApiDto<CustomerCsvRowApiDto> request,
+        CancellationToken cancellationToken = default);
+
+    Task<CsvImportResultApiDto> ImportCsvAsync(
+        CsvImportValidationRequestApiDto<CustomerCsvRowApiDto> request,
+        CancellationToken cancellationToken = default);
 }
 
 public sealed class CustomersApiClient : MdmsApiClientBase, ICustomersApiClient
@@ -69,4 +77,16 @@ public sealed class CustomersApiClient : MdmsApiClientBase, ICustomersApiClient
     {
         return await GetAsync<CustomerDetailsApiDto>($"api/customers/{id}", cancellationToken);
     }
+
+    public Task<CsvImportValidationResultApiDto> ValidateCsvImportAsync(
+        CsvImportValidationRequestApiDto<CustomerCsvRowApiDto> request,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<CsvImportValidationRequestApiDto<CustomerCsvRowApiDto>, CsvImportValidationResultApiDto>(
+            HttpMethod.Post, "api/customers/import/validate", request, cancellationToken);
+
+    public Task<CsvImportResultApiDto> ImportCsvAsync(
+        CsvImportValidationRequestApiDto<CustomerCsvRowApiDto> request,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<CsvImportValidationRequestApiDto<CustomerCsvRowApiDto>, CsvImportResultApiDto>(
+            HttpMethod.Post, "api/customers/import/csv", request, cancellationToken);
 }

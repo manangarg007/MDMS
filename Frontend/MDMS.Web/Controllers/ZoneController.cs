@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.Text;
 using MDMS.Web.Models.Api;
+using MDMS.Web.Services;
 using MDMS.Web.Services.ApiClient;
 using MDMS.Web.ViewModels.Shared;
 using MDMS.Web.ViewModels.Zone;
@@ -100,80 +102,7 @@ public sealed class ZoneController : Controller
 
         try
         {
-            var meters = await _metersApiClient.GetMetersAsync(
-                new MeterQueryRequest(zoneId, null, page, pageSize, search, status, null, sortBy, sortDirection),
-                cancellationToken);
-
-            var rows = meters.Items.Select(meter =>
-            {
-                var isActive = string.Equals(meter.Status, "Active", StringComparison.OrdinalIgnoreCase);
-                var toggleLabel = isActive ? "Deactivate" : "Activate";
-                var toggleClass = isActive ? "btn-sm btn-outline-danger" : "btn-sm btn-outline-success";
-                var keyToken = meter.Id.ToString("N");
-
-                return new DataTableRowViewModel(
-                    meter.Id.ToString("D"),
-                    new Dictionary<string, string>
-                    {
-                        ["meterNumber"] = meter.MeterNumber,
-                        ["ownerName"] = meter.OwnerName,
-                        ["status"] = meter.Status,
-                        ["lastReading"] = FormatLastReading(meter.LastReading, meter.LastReadingAtUtc)
-                    },
-                    [
-                        new DataTableActionViewModel("View Details", $"/zone/meters/{meter.Id:D}", "btn btn-sm btn-outline-primary"),
-                        new DataTableActionViewModel("Edit", $"/zone/meters/{meter.Id:D}/edit", "btn btn-sm btn-outline-secondary"),
-                        new DataTableActionViewModel(
-                            toggleLabel,
-                            "#",
-                            ConfirmDialog: new ConfirmDialogViewModel(
-                                toggleLabel,
-                                toggleClass,
-                                new ModalViewModel(
-                                    $"toggle-meter-{keyToken}",
-                                    $"{toggleLabel} {meter.MeterNumber}",
-                                    $"Change the status of meter {meter.MeterNumber} to {(isActive ? "Deactivated" : "Active")}?",
-                                    "Cancel",
-                                    toggleLabel,
-                                    FormAction: $"/zone/meters/{meter.Id:D}/status",
-                                    FormFieldName: "Status",
-                                    FormFieldValue: isActive ? "Deactivated" : "Active",
-                                    ConfirmButtonCssClass: isActive ? "btn-danger" : "btn-success")))
-                    ],
-                    new Dictionary<string, StatusBadgeViewModel>
-                    {
-                        ["status"] = new(isActive ? StatusBadgeKind.Active : StatusBadgeKind.Deactivated, meter.Status)
-                    });
-            }).ToArray();
-
-            var table = new DataTableViewModel(
-                "/zone/meters",
-                [
-                    new("meterNumber", "Meter ID"),
-                    new("ownerName", "Owner"),
-                    new("status", "Status"),
-                    new("lastReading", "Last reading")
-                ],
-                rows,
-                new PaginationViewModel(
-                    "/zone/meters",
-                    meters.Page,
-                    meters.PageSize,
-                    meters.TotalCount,
-                    search,
-                    sortBy,
-                    sortDirection,
-                    new Dictionary<string, string> { ["status"] = status ?? string.Empty }),
-                [
-                    new DataTableFilterViewModel("status", "Status", status, [
-                        new(string.Empty, "All statuses"),
-                        new("Active", "Active"),
-                        new("Deactivated", "Deactivated")
-                    ])
-                ],
-                EmptyMessage: "No meters in this zone match the current search or filter.",
-                ShowApplyButton: false);
-
+            var table = await BuildMeterTableAsync(zoneId, page, pageSize, search, status, sortBy, sortDirection, cancellationToken);
             return View("~/Views/Zone/MeterManagement.cshtml", new ZoneMetersPageViewModel(Table: table));
         }
         catch (ApiClientException ex)
@@ -181,6 +110,208 @@ public sealed class ZoneController : Controller
             _logger.LogWarning(ex, "Failed to load meters for zone {ZoneId}.", zoneId);
             return View("~/Views/Zone/MeterManagement.cshtml", new ZoneMetersPageViewModel(
                 Error: CreatePageError(ex.Message)));
+        }
+    }
+
+    [HttpGet("meters/export")]
+    public async Task<IActionResult> ExportMetersCsv(
+        [FromQuery] string? search = null,
+        [FromQuery] string? status = null,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDirection = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetZoneId(out var zoneId)) return Forbid();
+        var normalizedStatus = NormalizeMeterStatus(status);
+        if (normalizedStatus is null && !string.IsNullOrWhiteSpace(status))
+            return BadRequest("Meter status filter must be Active or Deactivated.");
+
+        try
+        {
+            var meters = await _metersApiClient.ExportMetersAsync(
+                new MeterQueryRequest(
+                    ZoneId: zoneId,
+                    Search: search,
+                    Status: normalizedStatus,
+                    SortBy: NormalizeMeterSort(sortBy),
+                    SortDirection: string.Equals(sortDirection, "desc", StringComparison.OrdinalIgnoreCase) ? "desc" : "asc"),
+                cancellationToken);
+
+            var csv = new StringBuilder("meterNumber,ownerName,status,lastReading,lastReadingAtUtc,installedDate,tariffCategory,address\r\n");
+            foreach (var meter in meters)
+            {
+                csv.AppendJoin(',', new[]
+                {
+                    CsvEscape(meter.MeterNumber), CsvEscape(meter.OwnerName), CsvEscape(meter.Status),
+                    CsvEscape(meter.LastReading.ToString(CultureInfo.InvariantCulture)),
+                    CsvEscape(meter.LastReadingAtUtc?.ToString("O", CultureInfo.InvariantCulture) ?? string.Empty),
+                    CsvEscape(meter.InstalledDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                    CsvEscape(meter.TariffCategory), CsvEscape(meter.Address)
+                });
+                csv.Append("\r\n");
+            }
+
+            return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(), "text/csv; charset=utf-8", "zone-meters.csv");
+        }
+        catch (ApiClientException ex)
+        {
+            _logger.LogWarning(ex, "Failed to export meters for zone {ZoneId}.", zoneId);
+            TempData["ZoneErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Meters));
+        }
+    }
+
+    [HttpPost("meters/bulk-deactivate")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> BulkDeactivateMeters(
+        [FromForm] Guid[] selectedIds,
+        [FromForm] string? search,
+        [FromForm(Name = "status")] string? status,
+        [FromForm] string? sort,
+        [FromForm] string? direction,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetZoneId(out var zoneId)) return Forbid();
+        var ids = selectedIds.Where(id => id != Guid.Empty).Distinct().ToArray();
+        if (ids.Length == 0)
+        {
+            TempData["ZoneErrorMessage"] = "Select at least one meter to deactivate.";
+            return RedirectToAction(nameof(Meters));
+        }
+
+        try
+        {
+            var selectedMeters = new List<MeterDetailsApiDto>(ids.Length);
+            foreach (var id in ids)
+            {
+                var meter = await _metersApiClient.GetMeterByIdAsync(id, cancellationToken);
+                if (meter is null || meter.ZoneId != zoneId) return NotFound();
+                selectedMeters.Add(meter);
+            }
+
+            var result = await _metersApiClient.BulkDeactivateMetersAsync(ids, cancellationToken);
+            var updatedIds = result.UpdatedIds.ToHashSet();
+            var outcomes = selectedMeters.Select(meter => new BulkMeterOutcomeViewModel(
+                meter.Id,
+                meter.MeterNumber,
+                updatedIds.Contains(meter.Id) ? "Deactivated" : "Skipped (already deactivated)",
+                updatedIds.Contains(meter.Id))).ToArray();
+
+            var table = await BuildMeterTableAsync(
+                zoneId, 1, DefaultPageSize, search, NormalizeMeterStatus(status), NormalizeMeterSort(sort),
+                string.Equals(direction, "desc", StringComparison.OrdinalIgnoreCase) ? "desc" : "asc", cancellationToken);
+            return View("~/Views/Zone/MeterManagement.cshtml", new ZoneMetersPageViewModel(Table: table, BulkOutcomes: outcomes));
+        }
+        catch (ApiClientException ex)
+        {
+            _logger.LogWarning(ex, "Bulk meter deactivation failed for zone {ZoneId}.", zoneId);
+            try
+            {
+                var table = await BuildMeterTableAsync(
+                    zoneId, 1, DefaultPageSize, search, NormalizeMeterStatus(status), NormalizeMeterSort(sort),
+                    string.Equals(direction, "desc", StringComparison.OrdinalIgnoreCase) ? "desc" : "asc", cancellationToken);
+                return View("~/Views/Zone/MeterManagement.cshtml", new ZoneMetersPageViewModel(Table: table, BulkError: ex.Message));
+            }
+            catch (ApiClientException loadException)
+            {
+                return View("~/Views/Zone/MeterManagement.cshtml", new ZoneMetersPageViewModel(Error: CreatePageError(loadException.Message), BulkError: ex.Message));
+            }
+        }
+    }
+
+    [HttpPost("meters/import/preview")]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(5_000_000)]
+    public async Task<IActionResult> PreviewMeterCsv(IFormFile? file, CancellationToken cancellationToken = default)
+    {
+        if (!TryGetZoneId(out var zoneId)) return Forbid();
+        var emptyInput = new MeterCsvImportInput { FileName = file?.FileName ?? string.Empty };
+        if (file is null || file.Length == 0 || !Path.GetExtension(file.FileName).Equals(".csv", StringComparison.OrdinalIgnoreCase))
+        {
+            return await RenderMeterImportAsync(zoneId, new MeterCsvImportPanelViewModel(emptyInput,
+                [new(1, "file", "Choose a non-empty .csv file.")], CanImport: false), cancellationToken);
+        }
+
+        if (file.Length > 5_000_000)
+        {
+            return await RenderMeterImportAsync(zoneId, new MeterCsvImportPanelViewModel(emptyInput,
+                [new(1, "file", "CSV files must be 5 MB or smaller.")], CanImport: false), cancellationToken);
+        }
+
+        using var reader = new StreamReader(file.OpenReadStream(), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        var parsed = CsvFileParser.Parse(await reader.ReadToEndAsync(cancellationToken));
+        var parseErrors = parsed.Errors.Select(error => new CsvImportRowErrorViewModel(error.RowNumber, "CSV", error.Message)).ToList();
+        if (parsed.Records.Count == 0)
+            parseErrors.Add(new(1, "CSV", "The CSV file must include a header and at least one data row."));
+
+        var input = new MeterCsvImportInput { FileName = Path.GetFileName(file.FileName) };
+        if (parsed.Records.Count > 0)
+        {
+            var header = BuildHeaderMap(parsed.Records[0].Fields);
+            var requiredHeaders = new[] { "meterNumber", "ownerId", "address", "installedDate" };
+            foreach (var required in requiredHeaders.Where(name => !header.ContainsKey(name)))
+                parseErrors.Add(new(1, required, $"Required CSV header '{required}' is missing."));
+
+            if (requiredHeaders.All(header.ContainsKey))
+            {
+                foreach (var record in parsed.Records.Skip(1))
+                {
+                    if (record.Fields.Count != parsed.Records[0].Fields.Count)
+                    {
+                        parseErrors.Add(new(record.RowNumber, "CSV", "The row has a different number of fields than the header."));
+                        input.Rows.Add(new MeterCsvImportRowInput());
+                        continue;
+                    }
+
+                    string? Value(string column) => header.TryGetValue(column, out var position) ? record.Fields[position].Trim() : null;
+                    input.Rows.Add(new MeterCsvImportRowInput
+                    {
+                        MeterNumber = Value("meterNumber"), OwnerId = Value("ownerId"), Address = Value("address"),
+                        InstalledDate = Value("installedDate"), TariffCategory = Value("tariffCategory"),
+                        LastReading = Value("lastReading"), Status = Value("status")
+                    });
+                }
+            }
+        }
+
+        if (input.Rows.Count == 0 && parseErrors.Count == 0)
+            parseErrors.Add(new(2, "CSV", "Add at least one data row after the header."));
+
+        if (parseErrors.Count == 0)
+        {
+            try
+            {
+                var validation = await _metersApiClient.ValidateCsvImportAsync(new(input.Rows.Select(ToMeterCsvRow).ToArray()), cancellationToken);
+                parseErrors.AddRange(validation.Errors.Select(error => new CsvImportRowErrorViewModel(error.Row, error.Column, error.Message)));
+            }
+            catch (ApiClientException ex)
+            {
+                parseErrors.Add(new(1, "API", ex.Message));
+            }
+        }
+
+        return await RenderMeterImportAsync(zoneId,
+            new MeterCsvImportPanelViewModel(input, parseErrors, CanImport: input.Rows.Count > 0 && !parsed.Errors.Any()), cancellationToken);
+    }
+
+    [HttpPost("meters/import/csv")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ImportMeterCsv(
+        [Bind(Prefix = "MeterImport")] MeterCsvImportInput input,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetZoneId(out var zoneId)) return Forbid();
+        try
+        {
+            var result = await _metersApiClient.ImportCsvAsync(new(input.Rows.Select(ToMeterCsvRow).ToArray()), cancellationToken);
+            TempData["ZoneSuccessMessage"] = $"CSV import complete: {result.ImportedCount} imported, {result.SkippedCount} skipped.";
+            return RedirectToAction(nameof(Meters));
+        }
+        catch (ApiClientException ex)
+        {
+            _logger.LogWarning(ex, "Meter CSV import failed for zone {ZoneId}.", zoneId);
+            return await RenderMeterImportAsync(zoneId,
+                new MeterCsvImportPanelViewModel(input, [new(1, "API", ex.Message)], CanImport: input.Rows.Count > 0), cancellationToken);
         }
     }
 
@@ -504,80 +635,7 @@ public sealed class ZoneController : Controller
 
         try
         {
-            var customers = await _customersApiClient.GetCustomersAsync(
-                new CustomerQueryRequest(zoneId, page, pageSize, search, status, sortBy, sortDirection),
-                cancellationToken);
-
-            var rows = customers.Items.Select(customer =>
-            {
-                var isActive = string.Equals(customer.Status, "Active", StringComparison.OrdinalIgnoreCase);
-                var toggleLabel = isActive ? "Deactivate" : "Activate";
-                return new DataTableRowViewModel(
-                    customer.Id.ToString("D"),
-                    new Dictionary<string, string>
-                    {
-                        ["code"] = customer.Code,
-                        ["name"] = customer.Name,
-                        ["email"] = customer.Email,
-                        ["phone"] = string.IsNullOrWhiteSpace(customer.Phone) ? "—" : customer.Phone,
-                        ["meterCount"] = customer.MeterCount.ToString(CultureInfo.InvariantCulture),
-                        ["status"] = customer.Status
-                    },
-                    [
-                        new DataTableActionViewModel("View", $"/zone/users/{customer.Id:D}", "btn btn-sm btn-outline-primary"),
-                        new DataTableActionViewModel("Edit", $"/zone/users/{customer.Id:D}/edit", "btn btn-sm btn-outline-secondary"),
-                        new DataTableActionViewModel(
-                            toggleLabel,
-                            "#",
-                            ConfirmDialog: new ConfirmDialogViewModel(
-                                toggleLabel,
-                                isActive ? "btn-sm btn-outline-danger" : "btn-sm btn-outline-success",
-                                new ModalViewModel(
-                                    $"toggle-customer-{customer.Id:N}",
-                                    $"{toggleLabel} {customer.Name}?",
-                                    $"Change {customer.Name}'s account status to {(isActive ? "Deactivated" : "Active")}?",
-                                    "Cancel",
-                                    toggleLabel,
-                                    FormAction: $"/zone/users/{customer.Id:D}/status",
-                                    FormFieldName: "Status",
-                                    FormFieldValue: isActive ? "Deactivated" : "Active",
-                                    ConfirmButtonCssClass: isActive ? "btn-danger" : "btn-success")))
-                    ],
-                    new Dictionary<string, StatusBadgeViewModel>
-                    {
-                        ["status"] = new(isActive ? StatusBadgeKind.Active : StatusBadgeKind.Deactivated, customer.Status)
-                    });
-            }).ToArray();
-
-            var table = new DataTableViewModel(
-                "/zone/users",
-                [
-                    new("code", "ID"),
-                    new("name", "Name"),
-                    new("email", "Email"),
-                    new("phone", "Phone", Sortable: false),
-                    new("meterCount", "Meters", Sortable: false),
-                    new("status", "Status")
-                ],
-                rows,
-                new PaginationViewModel(
-                    "/zone/users",
-                    customers.Page,
-                    customers.PageSize,
-                    customers.TotalCount,
-                    search,
-                    sortBy,
-                    sortDirection,
-                    new Dictionary<string, string> { ["status"] = status ?? string.Empty }),
-                [
-                    new DataTableFilterViewModel("status", "Status", status, [
-                        new(string.Empty, "All statuses"),
-                        new("Active", "Active"),
-                        new("Deactivated", "Deactivated")
-                    ])
-                ],
-                EmptyMessage: "No customers in this zone match the current search or filter.");
-
+            var table = await BuildCustomerTableAsync(zoneId, page, pageSize, search, status, sortBy, sortDirection, cancellationToken);
             return View("~/Views/Zone/UserManagement.cshtml", new ZoneUsersPageViewModel(Table: table));
         }
         catch (ApiClientException ex)
@@ -585,6 +643,96 @@ public sealed class ZoneController : Controller
             _logger.LogWarning(ex, "Failed to load customers for zone {ZoneId}.", zoneId);
             return View("~/Views/Zone/UserManagement.cshtml", new ZoneUsersPageViewModel(
                 Error: CreatePageError(ex.Message)));
+        }
+    }
+
+    [HttpPost("users/import/preview")]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(5_000_000)]
+    public async Task<IActionResult> PreviewCustomerCsv(IFormFile? file, CancellationToken cancellationToken = default)
+    {
+        if (!TryGetZoneId(out var zoneId)) return Forbid();
+        var emptyInput = new CustomerCsvImportInput { FileName = file?.FileName ?? string.Empty };
+        if (file is null || file.Length == 0 || !Path.GetExtension(file.FileName).Equals(".csv", StringComparison.OrdinalIgnoreCase))
+        {
+            return await RenderCustomerImportAsync(zoneId, new CustomerCsvImportPanelViewModel(emptyInput,
+                [new(1, "file", "Choose a non-empty .csv file.")], CanImport: false), cancellationToken);
+        }
+
+        if (file.Length > 5_000_000)
+        {
+            return await RenderCustomerImportAsync(zoneId, new CustomerCsvImportPanelViewModel(emptyInput,
+                [new(1, "file", "CSV files must be 5 MB or smaller.")], CanImport: false), cancellationToken);
+        }
+
+        using var reader = new StreamReader(file.OpenReadStream(), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        var parsed = CsvFileParser.Parse(await reader.ReadToEndAsync(cancellationToken));
+        var errors = parsed.Errors.Select(error => new CsvImportRowErrorViewModel(error.RowNumber, "CSV", error.Message)).ToList();
+        if (parsed.Records.Count == 0)
+            errors.Add(new(1, "CSV", "The CSV file must include a header and at least one data row."));
+
+        var input = new CustomerCsvImportInput { FileName = Path.GetFileName(file.FileName) };
+        if (parsed.Records.Count > 0)
+        {
+            var header = BuildHeaderMap(parsed.Records[0].Fields);
+            foreach (var required in new[] { "name", "email" }.Where(name => !header.ContainsKey(name)))
+                errors.Add(new(1, required, $"Required CSV header '{required}' is missing."));
+
+            if (header.ContainsKey("name") && header.ContainsKey("email"))
+            {
+                foreach (var record in parsed.Records.Skip(1))
+                {
+                    if (record.Fields.Count != parsed.Records[0].Fields.Count)
+                    {
+                        errors.Add(new(record.RowNumber, "CSV", "The row has a different number of fields than the header."));
+                        input.Rows.Add(new CustomerCsvImportRowInput());
+                        continue;
+                    }
+
+                    string? Value(string column) => header.TryGetValue(column, out var position) ? record.Fields[position].Trim() : null;
+                    input.Rows.Add(new CustomerCsvImportRowInput { Name = Value("name"), Email = Value("email"), Phone = Value("phone") });
+                }
+            }
+        }
+
+        if (input.Rows.Count == 0 && errors.Count == 0)
+            errors.Add(new(2, "CSV", "Add at least one data row after the header."));
+
+        if (errors.Count == 0)
+        {
+            try
+            {
+                var validation = await _customersApiClient.ValidateCsvImportAsync(new(input.Rows.Select(ToCustomerCsvRow).ToArray()), cancellationToken);
+                errors.AddRange(validation.Errors.Select(error => new CsvImportRowErrorViewModel(error.Row, error.Column, error.Message)));
+            }
+            catch (ApiClientException ex)
+            {
+                errors.Add(new(1, "API", ex.Message));
+            }
+        }
+
+        return await RenderCustomerImportAsync(zoneId,
+            new CustomerCsvImportPanelViewModel(input, errors, CanImport: input.Rows.Count > 0 && !parsed.Errors.Any()), cancellationToken);
+    }
+
+    [HttpPost("users/import/csv")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ImportCustomerCsv(
+        [Bind(Prefix = "CustomerImport")] CustomerCsvImportInput input,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetZoneId(out var zoneId)) return Forbid();
+        try
+        {
+            var result = await _customersApiClient.ImportCsvAsync(new(input.Rows.Select(ToCustomerCsvRow).ToArray()), cancellationToken);
+            TempData["ZoneSuccessMessage"] = $"CSV import complete: {result.ImportedCount} imported, {result.SkippedCount} skipped.";
+            return RedirectToAction(nameof(Users));
+        }
+        catch (ApiClientException ex)
+        {
+            _logger.LogWarning(ex, "Customer CSV import failed for zone {ZoneId}.", zoneId);
+            return await RenderCustomerImportAsync(zoneId,
+                new CustomerCsvImportPanelViewModel(input, [new(1, "API", ex.Message)], CanImport: input.Rows.Count > 0), cancellationToken);
         }
     }
 
@@ -794,6 +942,189 @@ public sealed class ZoneController : Controller
         _logger.LogError("Zone page cannot load because the authenticated zone ID claim is missing or invalid.");
         zoneId = Guid.Empty;
         return false;
+    }
+
+    private async Task<IActionResult> RenderMeterImportAsync(
+        Guid zoneId,
+        MeterCsvImportPanelViewModel importPanel,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var table = await BuildMeterTableAsync(zoneId, 1, DefaultPageSize, null, null, "meterNumber", "asc", cancellationToken);
+            return View("~/Views/Zone/MeterManagement.cshtml", new ZoneMetersPageViewModel(Table: table, MeterImport: importPanel));
+        }
+        catch (ApiClientException ex)
+        {
+            _logger.LogWarning(ex, "Failed to refresh meters after CSV preview for zone {ZoneId}.", zoneId);
+            return View("~/Views/Zone/MeterManagement.cshtml", new ZoneMetersPageViewModel(
+                Error: CreatePageError(ex.Message), MeterImport: importPanel));
+        }
+    }
+
+    private async Task<IActionResult> RenderCustomerImportAsync(
+        Guid zoneId,
+        CustomerCsvImportPanelViewModel importPanel,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var table = await BuildCustomerTableAsync(zoneId, 1, DefaultPageSize, null, null, "name", "asc", cancellationToken);
+            return View("~/Views/Zone/UserManagement.cshtml", new ZoneUsersPageViewModel(Table: table, CustomerImport: importPanel));
+        }
+        catch (ApiClientException ex)
+        {
+            _logger.LogWarning(ex, "Failed to refresh customers after CSV preview for zone {ZoneId}.", zoneId);
+            return View("~/Views/Zone/UserManagement.cshtml", new ZoneUsersPageViewModel(
+                Error: CreatePageError(ex.Message), CustomerImport: importPanel));
+        }
+    }
+
+    private async Task<DataTableViewModel> BuildMeterTableAsync(
+        Guid zoneId,
+        int page,
+        int pageSize,
+        string? search,
+        string? status,
+        string sortBy,
+        string sortDirection,
+        CancellationToken cancellationToken)
+    {
+        var meters = await _metersApiClient.GetMetersAsync(
+            new MeterQueryRequest(zoneId, null, page, pageSize, search, status, null, sortBy, sortDirection),
+            cancellationToken);
+
+        var rows = meters.Items.Select(meter =>
+        {
+            var isActive = string.Equals(meter.Status, "Active", StringComparison.OrdinalIgnoreCase);
+            var toggleLabel = isActive ? "Deactivate" : "Activate";
+            var keyToken = meter.Id.ToString("N");
+            return new DataTableRowViewModel(
+                meter.Id.ToString("D"),
+                new Dictionary<string, string>
+                {
+                    ["meterNumber"] = meter.MeterNumber,
+                    ["ownerName"] = meter.OwnerName,
+                    ["status"] = meter.Status,
+                    ["lastReading"] = FormatLastReading(meter.LastReading, meter.LastReadingAtUtc)
+                },
+                [
+                    new DataTableActionViewModel("View Details", $"/zone/meters/{meter.Id:D}", "btn btn-sm btn-outline-primary"),
+                    new DataTableActionViewModel("Edit", $"/zone/meters/{meter.Id:D}/edit", "btn btn-sm btn-outline-secondary"),
+                    new DataTableActionViewModel(
+                        toggleLabel,
+                        "#",
+                        ConfirmDialog: new ConfirmDialogViewModel(
+                            toggleLabel,
+                            isActive ? "btn-sm btn-outline-danger" : "btn-sm btn-outline-success",
+                            new ModalViewModel(
+                                $"toggle-meter-{keyToken}",
+                                $"{toggleLabel} {meter.MeterNumber}",
+                                $"Change the status of meter {meter.MeterNumber} to {(isActive ? "Deactivated" : "Active")}?",
+                                "Cancel",
+                                toggleLabel,
+                                FormAction: $"/zone/meters/{meter.Id:D}/status",
+                                FormFieldName: "Status",
+                                FormFieldValue: isActive ? "Deactivated" : "Active",
+                                ConfirmButtonCssClass: isActive ? "btn-danger" : "btn-success")))
+                ],
+                new Dictionary<string, StatusBadgeViewModel>
+                {
+                    ["status"] = new(isActive ? StatusBadgeKind.Active : StatusBadgeKind.Deactivated, meter.Status)
+                });
+        }).ToArray();
+
+        return new DataTableViewModel(
+            "/zone/meters",
+            [new("meterNumber", "Meter ID"), new("ownerName", "Owner"), new("status", "Status"), new("lastReading", "Last reading")],
+            rows,
+            new PaginationViewModel("/zone/meters", meters.Page, meters.PageSize, meters.TotalCount,
+                search, sortBy, sortDirection, new Dictionary<string, string> { ["status"] = status ?? string.Empty }),
+            [new DataTableFilterViewModel("status", "Status", status, [
+                new(string.Empty, "All statuses"), new("Active", "Active"), new("Deactivated", "Deactivated")])],
+            EmptyMessage: "No meters in this zone match the current search or filter.",
+            ShowApplyButton: false,
+            EnableSelection: rows.Length > 0,
+            SelectionFormId: "bulk-deactivate-form");
+    }
+
+    private async Task<DataTableViewModel> BuildCustomerTableAsync(
+        Guid zoneId,
+        int page,
+        int pageSize,
+        string? search,
+        string? status,
+        string sortBy,
+        string sortDirection,
+        CancellationToken cancellationToken)
+    {
+        var customers = await _customersApiClient.GetCustomersAsync(
+            new CustomerQueryRequest(zoneId, page, pageSize, search, status, sortBy, sortDirection), cancellationToken);
+        var rows = customers.Items.Select(customer =>
+        {
+            var isActive = string.Equals(customer.Status, "Active", StringComparison.OrdinalIgnoreCase);
+            var toggleLabel = isActive ? "Deactivate" : "Activate";
+            return new DataTableRowViewModel(
+                customer.Id.ToString("D"),
+                new Dictionary<string, string>
+                {
+                    ["code"] = customer.Code, ["name"] = customer.Name, ["email"] = customer.Email,
+                    ["phone"] = string.IsNullOrWhiteSpace(customer.Phone) ? "—" : customer.Phone,
+                    ["meterCount"] = customer.MeterCount.ToString(CultureInfo.InvariantCulture), ["status"] = customer.Status
+                },
+                [
+                    new DataTableActionViewModel("View", $"/zone/users/{customer.Id:D}", "btn btn-sm btn-outline-primary"),
+                    new DataTableActionViewModel("Edit", $"/zone/users/{customer.Id:D}/edit", "btn btn-sm btn-outline-secondary"),
+                    new DataTableActionViewModel(toggleLabel, "#", ConfirmDialog: new ConfirmDialogViewModel(
+                        toggleLabel,
+                        isActive ? "btn-sm btn-outline-danger" : "btn-sm btn-outline-success",
+                        new ModalViewModel($"toggle-customer-{customer.Id:N}", $"{toggleLabel} {customer.Name}?",
+                            $"Change {customer.Name}'s account status to {(isActive ? "Deactivated" : "Active")}?", "Cancel", toggleLabel,
+                            FormAction: $"/zone/users/{customer.Id:D}/status", FormFieldName: "Status",
+                            FormFieldValue: isActive ? "Deactivated" : "Active",
+                            ConfirmButtonCssClass: isActive ? "btn-danger" : "btn-success")))
+                ],
+                new Dictionary<string, StatusBadgeViewModel>
+                {
+                    ["status"] = new(isActive ? StatusBadgeKind.Active : StatusBadgeKind.Deactivated, customer.Status)
+                });
+        }).ToArray();
+
+        return new DataTableViewModel(
+            "/zone/users",
+            [new("code", "ID"), new("name", "Name"), new("email", "Email"), new("phone", "Phone", Sortable: false),
+                new("meterCount", "Meters", Sortable: false), new("status", "Status")],
+            rows,
+            new PaginationViewModel("/zone/users", customers.Page, customers.PageSize, customers.TotalCount,
+                search, sortBy, sortDirection, new Dictionary<string, string> { ["status"] = status ?? string.Empty }),
+            [new DataTableFilterViewModel("status", "Status", status, [
+                new(string.Empty, "All statuses"), new("Active", "Active"), new("Deactivated", "Deactivated")])],
+            EmptyMessage: "No customers in this zone match the current search or filter.");
+    }
+
+    private static Dictionary<string, int> BuildHeaderMap(IReadOnlyList<string> headers)
+    {
+        var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (var index = 0; index < headers.Count; index++)
+        {
+            var name = headers[index].Trim().TrimStart('\uFEFF');
+            if (name.Length > 0 && !map.ContainsKey(name)) map[name] = index;
+        }
+        return map;
+    }
+
+    private static MeterCsvRowApiDto ToMeterCsvRow(MeterCsvImportRowInput row) =>
+        new(row.MeterNumber, row.OwnerId, row.Address, row.InstalledDate, row.TariffCategory, row.LastReading, row.Status);
+
+    private static CustomerCsvRowApiDto ToCustomerCsvRow(CustomerCsvImportRowInput row) =>
+        new(row.Name, row.Email, row.Phone);
+
+    private static string CsvEscape(string value)
+    {
+        var sanitized = value.TrimStart() is { Length: > 0 } trimmed && trimmed[0] is '=' or '+' or '-' or '@' or '\t' or '\r'
+            ? $"'{value}"
+            : value;
+        return $"\"{sanitized.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
     }
 
     private async Task<IReadOnlyList<SelectOptionViewModel>> LoadZoneOwnerOptionsAsync(
