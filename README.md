@@ -61,10 +61,29 @@ Open two PowerShell terminals at the repository root. Start the API first:
 
 ```powershell
 $env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=mdms_db;Username=postgres;Password=<your-local-password>"
+
+# Optional: enable Gmail SMTP. Use a Google App Password, not your account password.
+# Google App Passwords require 2-Step Verification. Replace the address in both settings.
+$env:Email__Mode = "Both" # "Smtp" sends only by SMTP; "Both" also saves mailbox previews.
+$env:Email__SmtpHost = "smtp.gmail.com"
+$env:Email__SmtpPort = "587"
+$env:Email__EnableSsl = "true"
+$env:Email__FromAddress = "<your-gmail-address>"
+$env:Email__SmtpUsername = "<your-gmail-address>"
+$secureSmtpPassword = Read-Host "Google App Password" -AsSecureString
+$env:Email__SmtpPassword = ([System.Net.NetworkCredential]::new("", $secureSmtpPassword)).Password -replace '\s', ''
+
 dotnet run --project Backend/MDMS.API --launch-profile http
 ```
 
 The API listens at `http://localhost:5000`. In Development, Swagger UI is at `http://localhost:5000/swagger`.
+After stopping the API, remove its SMTP settings from the PowerShell session:
+
+```powershell
+"Email__Mode", "Email__SmtpHost", "Email__SmtpPort", "Email__EnableSsl", "Email__FromAddress", "Email__SmtpUsername", "Email__SmtpPassword" |
+    ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
+Remove-Variable secureSmtpPassword -ErrorAction SilentlyContinue
+```
 
 In the second terminal, configure the Razor app to call the API and select seeded development records. Replace the example IDs with IDs returned by your local API if your seed data differs:
 
