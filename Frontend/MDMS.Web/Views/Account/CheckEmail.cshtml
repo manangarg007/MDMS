@@ -1,13 +1,15 @@
+@using MDMS.Web.Resources
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> T
 @{
-    ViewData["Title"] = "Check your email";
+    ViewData["Title"] = T["Check your email"];
 }
 
 <section class="account-card account-message-card">
     <span class="account-message-icon" aria-hidden="true">✉</span>
     <div class="account-card-heading">
-        <span class="account-eyebrow">Password help</span>
-        <h1>Check your email</h1>
-        <p>@(TempData["CheckEmailMessage"] as string ?? "If an account with that email exists, a password reset link has been sent.")</p>
+        <span class="account-eyebrow">@T["Password help"]</span>
+        <h1>@T["Check your email"]</h1>
+        <p>@(TempData["CheckEmailMessage"] as string ?? T["If an account with that email exists, a password reset link has been sent."].Value)</p>
     </div>
-    <a class="account-back-link" href="/login">Back to Login</a>
+    <a class="account-back-link" href="/login">@T["Back to Login"]</a>
 </section>

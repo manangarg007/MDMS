@@ -51,6 +51,7 @@ public static class DependencyInjection
             FromAddress = emailSection[nameof(EmailOptions.FromAddress)] ?? "noreply@mdms.in",
             FromName = emailSection[nameof(EmailOptions.FromName)] ?? "MDMS Notifications",
             AppBaseUrl = emailSection[nameof(EmailOptions.AppBaseUrl)] ?? "http://localhost:5173",
+            RazorAppBaseUrl = emailSection[nameof(EmailOptions.RazorAppBaseUrl)] ?? string.Empty,
             SmtpHost = emailSection[nameof(EmailOptions.SmtpHost)] ?? string.Empty,
             SmtpPort = int.TryParse(emailSection[nameof(EmailOptions.SmtpPort)], out var port) ? port : 587,
             SmtpUsername = emailSection[nameof(EmailOptions.SmtpUsername)] ?? string.Empty,

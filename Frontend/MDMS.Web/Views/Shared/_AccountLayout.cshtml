@@ -1,5 +1,7 @@
+@using MDMS.Web.Resources
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> T
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,11 +18,11 @@
 </head>
 <body class="account-page">
     <header class="account-header">
-        <a class="brand" href="/" aria-label="MDMS home">
+        <a class="brand" href="/" aria-label="@T["MDMS home"]">
             <span class="brand-mark" aria-hidden="true">M</span>
             <span>MDMS</span>
         </a>
-        <button class="header-icon-button theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Switch theme" aria-pressed="false">
+        <button class="header-icon-button theme-toggle" id="themeToggle" type="button" aria-label="@T["Switch to dark theme"]" title="@T["Switch theme"]" data-light-label="@T["Switch to light theme"]" data-dark-label="@T["Switch to dark theme"]" aria-pressed="false">
             <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.6 8.6 0 1 0 20.2 15.1Z" /></svg>
         </button>
     </header>

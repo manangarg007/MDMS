@@ -2,11 +2,13 @@ using System.Security.Claims;
 using MDMS.Web.Configuration;
 using MDMS.Web.Services.ApiClient;
 using MDMS.Web.Services.Authentication;
+using MDMS.Web.Resources;
 using MDMS.Web.ViewModels.Account;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace MDMS.Web.Controllers;
 
@@ -15,11 +17,14 @@ public sealed class AccountController : Controller
 {
     private readonly IAuthApiClient _authApiClient;
     private readonly ILogger<AccountController> _logger;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
-    public AccountController(IAuthApiClient authApiClient, ILogger<AccountController> logger)
+    public AccountController(IAuthApiClient authApiClient, ILogger<AccountController> logger,
+        IStringLocalizer<SharedResource> localizer)
     {
         _authApiClient = authApiClient;
         _logger = logger;
+        _localizer = localizer;
     }
 
     [HttpGet("/login")]
@@ -54,7 +59,7 @@ public sealed class AccountController : Controller
             if (!role.HasValue || response.ExpiresAtUtc <= DateTimeOffset.UtcNow)
             {
                 _logger.LogWarning("Authentication API returned an invalid role or expired token for a login attempt.");
-                ModelState.AddModelError(string.Empty, "The account could not be signed in. Please contact support.");
+                ModelState.AddModelError(string.Empty, _localizer["The account could not be signed in. Please contact support."]);
                 return View("~/Views/Account/Login.cshtml", model);
             }
 
@@ -101,8 +106,8 @@ public sealed class AccountController : Controller
             {
                 ModelState.AddModelError(string.Empty,
                     exception.StatusCode == 403
-                        ? "This account is deactivated. Contact your administrator."
-                        : "The email address or password is incorrect.");
+                        ? _localizer["This account is deactivated. Contact your administrator."]
+                        : _localizer["The email address or password is incorrect."]);
             }
             else
             {
@@ -114,7 +119,7 @@ public sealed class AccountController : Controller
         catch (HttpRequestException exception)
         {
             _logger.LogWarning("Authentication API could not be reached during login ({ExceptionType}).", exception.GetType().Name);
-            ModelState.AddModelError(string.Empty, "The sign-in service is unavailable. Please try again.");
+            ModelState.AddModelError(string.Empty, _localizer["The sign-in service is unavailable. Please try again."]);
             return View("~/Views/Account/Login.cshtml", model);
         }
     }
@@ -138,9 +143,8 @@ public sealed class AccountController : Controller
 
         try
         {
-            TempData["CheckEmailMessage"] = await _authApiClient.RequestPasswordResetAsync(
-                model.Email.Trim(),
-                cancellationToken);
+            await _authApiClient.RequestPasswordResetAsync(model.Email.Trim(), cancellationToken);
+            TempData["CheckEmailMessage"] = _localizer["If an account with that email exists, a password reset link has been sent."].Value;
             return RedirectToAction(nameof(CheckEmail));
         }
         catch (AuthApiException exception)
@@ -152,7 +156,7 @@ public sealed class AccountController : Controller
         catch (HttpRequestException exception)
         {
             _logger.LogWarning("Authentication API could not be reached during password reset request ({ExceptionType}).", exception.GetType().Name);
-            ModelState.AddModelError(string.Empty, "The password reset service is unavailable. Please try again.");
+            ModelState.AddModelError(string.Empty, _localizer["The password reset service is unavailable. Please try again."]);
             return View("~/Views/Account/ForgotPassword.cshtml", model);
         }
     }
@@ -164,40 +168,55 @@ public sealed class AccountController : Controller
     [HttpGet("/setup-password")]
     [AllowAnonymous]
     public IActionResult SetupPassword() =>
-        View("~/Views/Account/SetupPassword.cshtml", new SetupPasswordViewModel());
+        View("~/Views/Account/SetupPassword.cshtml", new ResetPasswordViewModel());
 
     [HttpPost("/setup-password")]
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetupPassword(SetupPasswordViewModel model, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetupPassword(
+        ResetPasswordViewModel model,
+        CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid)
+        if (string.IsNullOrWhiteSpace(model.Token))
+        {
+            model.TokenIsValid = false;
+            model.TokenErrorMessage = "This setup link is invalid. Request a new link.";
             return View("~/Views/Account/SetupPassword.cshtml", model);
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View("~/Views/Account/SetupPassword.cshtml", model);
+        }
+
         try
         {
             await _authApiClient.SetupPasswordAsync(model.Token, model.NewPassword, cancellationToken);
-            return RedirectToAction(nameof(SetupPasswordCompleted));
+            return RedirectToAction(nameof(PasswordUpdated), new { setup = true });
         }
         catch (AuthApiException exception)
         {
-            AddFieldErrors(exception.FieldErrors);
-            ModelState.AddModelError(string.Empty, exception.StatusCode == 400
-                ? "This setup link is invalid, expired, or already used. Request a new setup link."
-                : exception.Message);
+            if (exception.StatusCode == StatusCodes.Status400BadRequest &&
+                exception.Message.StartsWith("This setup link is invalid, expired, or already used.", StringComparison.Ordinal))
+            {
+                model.TokenIsValid = false;
+                model.TokenErrorMessage = exception.Message;
+            }
+            else
+            {
+                AddFieldErrors(exception.FieldErrors);
+                ModelState.AddModelError(string.Empty, exception.Message);
+            }
+
             return View("~/Views/Account/SetupPassword.cshtml", model);
         }
         catch (HttpRequestException exception)
         {
-            _logger.LogWarning("Authentication API could not be reached while setting up a password ({ExceptionType}).", exception.GetType().Name);
+            _logger.LogWarning("Authentication API could not be reached while setting up an account ({ExceptionType}).", exception.GetType().Name);
             ModelState.AddModelError(string.Empty, "The account setup service is unavailable. Please try again.");
             return View("~/Views/Account/SetupPassword.cshtml", model);
         }
     }
-
-    [HttpGet("/setup-password-completed")]
-    [AllowAnonymous]
-    public IActionResult SetupPasswordCompleted() =>
-        View("~/Views/Account/SetupPasswordCompleted.cshtml");
 
     [HttpGet("/reset-password/{token}")]
     [AllowAnonymous]
@@ -219,7 +238,7 @@ public sealed class AccountController : Controller
         {
             _logger.LogWarning("Authentication API could not be reached while validating a reset token ({ExceptionType}).", exception.GetType().Name);
             model.TokenIsValid = false;
-            model.TokenErrorMessage = "The password reset service is unavailable. Please try again later.";
+            model.TokenErrorMessage = _localizer["The password reset service is unavailable. Please try again later."];
         }
 
         return View("~/Views/Account/ResetPassword.cshtml", model);
@@ -256,14 +275,18 @@ public sealed class AccountController : Controller
         catch (HttpRequestException exception)
         {
             _logger.LogWarning("Authentication API could not be reached while resetting a password ({ExceptionType}).", exception.GetType().Name);
-            ModelState.AddModelError(string.Empty, "The password reset service is unavailable. Please try again.");
+            ModelState.AddModelError(string.Empty, _localizer["The password reset service is unavailable. Please try again."]);
             return View("~/Views/Account/ResetPassword.cshtml", model);
         }
     }
 
     [HttpGet("/password-updated")]
     [AllowAnonymous]
-    public IActionResult PasswordUpdated() => View("~/Views/Account/PasswordUpdated.cshtml");
+    public IActionResult PasswordUpdated([FromQuery] bool setup = false)
+    {
+        ViewData["IsAccountSetup"] = setup;
+        return View("~/Views/Account/PasswordUpdated.cshtml");
+    }
 
     [HttpPost("/logout")]
     [ValidateAntiForgeryToken]
@@ -293,10 +316,10 @@ public sealed class AccountController : Controller
         }
     }
 
-    private static string GetResetTokenMessage(string? reason) => reason?.ToLowerInvariant() switch
+    private string GetResetTokenMessage(string? reason) => reason?.ToLowerInvariant() switch
     {
-        "used" => "This password reset link has already been used.",
-        "expired" => "This password reset link has expired. Request a new link.",
-        _ => "This password reset link is invalid. Request a new link."
+        "used" => _localizer["This password reset link has already been used."],
+        "expired" => _localizer["This password reset link has expired. Request a new link."],
+        _ => _localizer["This password reset link is invalid. Request a new link."]
     };
 }

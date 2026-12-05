@@ -105,11 +105,14 @@ public sealed class AuthApiClient : IAuthApiClient
     {
         using var response = await _httpClient.PostAsJsonAsync(
             "/api/auth/setup-password",
-            new ResetPasswordApiRequest(token, newPassword),
+            new SetupPasswordApiRequest(token, newPassword),
             JsonOptions,
             cancellationToken);
+
         if (!response.IsSuccessStatusCode)
-            throw await CreateExceptionAsync("set up password", response, cancellationToken);
+        {
+            throw await CreateExceptionAsync("setup password", response, cancellationToken);
+        }
     }
 
     private async Task<AuthApiException> CreateExceptionAsync(
@@ -127,6 +130,7 @@ public sealed class AuthApiClient : IAuthApiClient
     private sealed record ForgotPasswordApiRequest(string Email);
     private sealed record ForgotPasswordApiResponse(string Message);
     private sealed record ResetPasswordApiRequest(string Token, string NewPassword);
+    private sealed record SetupPasswordApiRequest(string Token, string NewPassword);
 
     private sealed class AuthProblemDetails : ProblemDetails
     {

@@ -1,14 +1,16 @@
 @model SidebarMenuViewModel
+@using MDMS.Web.Resources
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> T
 
-<nav class="nav flex-column sidebar-nav" aria-label="@Model.RoleName navigation">
+<nav class="nav flex-column sidebar-nav" aria-label="@T[Model.RoleName] @T["navigation"]">
     @foreach (var item in Model.Items)
     {
-        <a class="sidebar-link @(item.IsActive ? "active" : string.Empty)" href="@item.Path" aria-label="@item.Label" title="@item.Label" aria-current="@(item.IsActive ? "page" : null)">
+        <a class="sidebar-link @(item.IsActive ? "active" : string.Empty)" href="@item.Path" aria-label="@T[item.Label]" title="@T[item.Label]" aria-current="@(item.IsActive ? "page" : null)">
             @await Html.PartialAsync("~/Views/Shared/Partials/_NavIcon.cshtml", item.Label, new ViewDataDictionary(ViewData) { ["IconClass"] = "sidebar-nav-icon" })
-            <span class="sidebar-link-label">@item.Label</span>
+            <span class="sidebar-link-label">@T[item.Label]</span>
             @if (item.IsActive)
             {
-                <span class="visually-hidden">(current page)</span>
+                <span class="visually-hidden">(@T["current page"])</span>
             }
         </a>
     }
