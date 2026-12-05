@@ -1,5 +1,6 @@
 import { getJson } from '../http';
 import type { ServerTableQuery } from '../tableQuery';
+import { downloadApiFile } from './fileDownloadsApi';
 import type { AuditLog, AuditLogStatus } from '../../shared/types';
 import type { AuditLogListQuery, AuditLogListSort, PagedResultDto } from './contracts';
 
@@ -13,6 +14,26 @@ type AuditLogDto = Omit<AuditLog, 'timestamp' | 'userId' | 'status'> & {
 export type AuditLogTableRow = AuditLog & { code: string };
 
 const SORT_FIELDS: readonly AuditLogListSort[] = ['code', 'timestampUtc', 'userName', 'action', 'resource', 'status'];
+export interface AuditLogExportFilters {
+  userId?: string;
+  resource?: string;
+  status?: AuditLogStatus;
+  fromUtc?: string;
+  toUtc?: string;
+  search?: string;
+  sortBy?: string;
+  sortDirection?: 'asc' | 'desc';
+}
+
+export function downloadAuditLogExport(
+  format: 'csv' | 'pdf',
+  filters: AuditLogExportFilters,
+): Promise<void> {
+  return downloadApiFile('/api/reports/audit-logs', `audit-logs.${format}`, {
+    format,
+    ...filters,
+  });
+}
 
 export async function loadAuditLogsPage(query: ServerTableQuery, signal?: AbortSignal) {
   const { userId, resource, status, fromDate, toDate } = query.filters ?? {};

@@ -8,9 +8,9 @@ import {
   useToast,
 } from '../../../shared/components';
 import type { DataTableFilter } from '../../../shared/components';
-import { getAuditLogUsers, loadAuditLogsPage, type AuditLogTableRow } from '../../../services/api/auditLogsApi';
+import { downloadAuditLogExport, getAuditLogUsers, loadAuditLogsPage, type AuditLogTableRow } from '../../../services/api/auditLogsApi';
 import { useServerTable } from '../../../shared/hooks/useServerTable';
-import type { AuditLog, TableColumn } from '../../../shared/types';
+import type { TableColumn } from '../../../shared/types';
 
 const STATUS_FILTER: DataTableFilter<AuditLogTableRow> = {
   key: 'status',
@@ -29,71 +29,6 @@ function formatDateTime(isoString: string): string {
     dateStyle: 'medium',
     timeStyle: 'short',
   });
-}
-
-function escapeCsvCell(value: string): string {
-  return `"${value.replaceAll('"', '""')}"`;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
-
-function saveCsv(fileName: string, rows: AuditLog[]) {
-  const lines = [
-    ['Log ID', 'Timestamp', 'User ID', 'User', 'Action', 'Resource', 'Status'],
-    ...rows.map((row) => [
-      row.id,
-      row.timestamp,
-      row.userId,
-      row.userName,
-      row.action,
-      row.resource,
-      row.status,
-    ]),
-  ];
-  const csv = lines.map((line) => line.map(escapeCsvCell).join(',')).join('\r\n');
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function writeAuditPrintDocument(
-  printWindow: Window,
-  title: string,
-  rows: AuditLog[],
-  rangeLabel: string,
-) {
-  const rowsHtml = rows
-    .map((row) => {
-      const cells = [
-        row.id,
-        formatDateTime(row.timestamp),
-        `${row.userName} (${row.userId})`,
-        row.action,
-        row.resource,
-        row.status,
-      ];
-      return `<tr>${cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`;
-    })
-    .join('');
-  const documentHtml = `<!doctype html><html><head><title>${escapeHtml(title)}</title>
-    <style>body{font:12px Arial,sans-serif;color:#172033;margin:28px}h1{font-size:22px}p{color:#475569}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #cbd5e1;padding:7px;text-align:left;vertical-align:top}th{background:#f1f5f9}td{overflow-wrap:anywhere}</style>
-    </head><body><h1>Enterprise audit logs</h1><p>${escapeHtml(rangeLabel)} · ${rows.length} records</p>
-    <table><thead><tr><th>Log ID</th><th>Timestamp</th><th>User</th><th>Action</th><th>Resource</th><th>Status</th></tr></thead>
-    <tbody>${rowsHtml}</tbody></table></body></html>`;
-  printWindow.document.write(documentHtml);
-  printWindow.document.close();
-  printWindow.focus();
-  window.setTimeout(() => printWindow.print(), 250);
 }
 
 const AUDIT_COLUMNS: TableColumn<AuditLogTableRow>[] = [
@@ -138,42 +73,22 @@ export default function EnterpriseAuditLogsPage() {
   const [exporting, setExporting] = useState(false);
 
   async function exportAuditLogs(format: 'csv' | 'pdf') {
-    const printWindow = format === 'pdf' ? window.open('', '_blank') : null;
-    if (format === 'pdf' && !printWindow) {
-      showToast({ type: 'error', message: 'Allow pop-ups to print or save audit logs as PDF.' });
-      return;
-    }
-
     setExporting(true);
     try {
       const query = table.server.query;
-      const pageSize = 100;
-      const rows: AuditLog[] = [];
-      let page = 1;
-      let total = Number.POSITIVE_INFINITY;
-
-      while (rows.length < total) {
-        const result = await loadAuditLogsPage({ ...query, page, limit: pageSize });
-        rows.push(...result.data);
-        total = result.total;
-        if (result.data.length === 0) break;
-        page += 1;
-      }
-
-      const fileStem = `enterprise-audit-logs-${fromDate || 'all'}-to-${toDate || 'all'}`;
-      if (format === 'csv') {
-        saveCsv(`${fileStem}.csv`, rows);
-      } else if (printWindow) {
-        writeAuditPrintDocument(
-          printWindow,
-          fileStem,
-          rows,
-          `Date range: ${fromDate || 'any'} to ${toDate || 'any'}`,
-        );
-      }
-      showToast({ type: 'success', message: `Exported ${rows.length} audit log records as ${format.toUpperCase()}.` });
+      const { userId, resource, status, fromDate, toDate } = query.filters ?? {};
+      await downloadAuditLogExport(format, {
+        userId: typeof userId === 'string' ? userId || undefined : undefined,
+        resource: typeof resource === 'string' ? resource.trim() || undefined : undefined,
+        status: status === 'success' || status === 'failed' ? status : undefined,
+        fromUtc: typeof fromDate === 'string' && fromDate ? `${fromDate}T00:00:00Z` : undefined,
+        toUtc: typeof toDate === 'string' && toDate ? `${toDate}T23:59:59.9999999Z` : undefined,
+        search: query.search?.trim() || undefined,
+        sortBy: query.sortBy,
+        sortDirection: query.sortOrder,
+      });
+      showToast({ type: 'success', message: `Downloaded audit log export as ${format.toUpperCase()}.` });
     } catch (error: unknown) {
-      printWindow?.close();
       showToast({
         type: 'error',
         message: error instanceof Error ? error.message : 'Unable to export audit logs.',
@@ -182,7 +97,6 @@ export default function EnterpriseAuditLogsPage() {
       setExporting(false);
     }
   }
-
   useEffect(() => {
     const controller = new AbortController();
     void getAuditLogUsers(controller.signal)

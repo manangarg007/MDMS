@@ -1,5 +1,6 @@
 import { getAllAlerts, getAllBills, getAllMeters, getAllZones } from '../../../services/listQuery';
-import { getZoneDashboard, mapDashboardChart } from '../../../services/api/dashboardApi';
+import { getConsumptionReport } from '../../../services/api/reportsApi';
+import { getConsumptionPeriod } from '../../../shared/utils/reporting';
 import type { Bill, ChartSeriesPoint } from '../../../shared/types';
 import type {
   EnterpriseBillingMonthPoint,
@@ -7,7 +8,6 @@ import type {
   EnterpriseReportQuery,
   EnterpriseZoneReportRow,
 } from '../types';
-import { getEnterpriseConsumptionTrend } from './enterpriseDashboardService';
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -19,12 +19,11 @@ export async function getEnterpriseConsumptionReportTrend(
 ): Promise<ChartSeriesPoint[]> {
   const range = query.range ?? 'month';
   const selectedZoneId = query.zoneId && query.zoneId !== 'all' ? query.zoneId : undefined;
-
-  if (selectedZoneId) {
-    return mapDashboardChart((await getZoneDashboard(selectedZoneId, range, signal)).consumptionTrend);
-  }
-
-  return getEnterpriseConsumptionTrend(range, signal);
+  return getConsumptionReport({
+    ...getConsumptionPeriod(range),
+    range,
+    zoneId: selectedZoneId,
+  }, signal);
 }
 
 function buildBillingMonthPoints(
@@ -120,7 +119,11 @@ export async function getEnterpriseZoneComparisonReport(
       (alert) => alert.zoneId === zone.id && alert.status !== 'resolved',
     ).length;
     const billing = billingByZone.get(zone.id) ?? { billed: 0, paid: 0, outstanding: 0 };
-    const consumptionPoints = (await getZoneDashboard(zone.id, range, signal)).consumptionTrend;
+    const consumptionPoints = await getConsumptionReport({
+      ...getConsumptionPeriod(range),
+      range,
+      zoneId: zone.id,
+    }, signal);
 
     return {
       zoneId: zone.id,

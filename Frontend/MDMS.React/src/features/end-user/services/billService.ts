@@ -1,4 +1,5 @@
 import { backendHttp } from '../../../services/http';
+import { downloadApiFile } from '../../../services/api/fileDownloadsApi';
 import type { PagedResultDto } from '../../../services/api/contracts';
 import type { Bill, BillDay, BillStatus, PaginatedResult } from '../../../shared/types';
 
@@ -83,6 +84,9 @@ function mapBillDay(dto: BackendBillDayDto): BillDay {
   };
 }
 
+export function downloadBillPdf(billId: string): Promise<void> {
+  return downloadApiFile(`/api/bills/${encodeURIComponent(billId)}/pdf`, `bill-${billId}.pdf`);
+}
 export interface GetBillsParams {
   userId: string;
   status?: BillStatus;

@@ -6,7 +6,8 @@ export interface CsvColumn<T> {
 }
 
 function escapeCell(value: CsvCell): string {
-  const text = String(value ?? '');
+  const rawText = String(value ?? '');
+  const text = /^[=+\-@]/.test(rawText) ? `'${rawText}` : rawText;
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
