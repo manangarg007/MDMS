@@ -58,14 +58,14 @@ public sealed class NotificationAndAlertServiceTests
             new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneA));
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
-            service.SetAlertStatusAsync(alertB.Id, new SetAlertStatusRequest(AlertStatus.Acknowledged)));
+            service.SetAlertStatusAsync(alertB.Id, new SetAlertStatusRequest(AlertStatus.Acknowledged, alertA.ConcurrencyToken)));
 
-        var ack = await service.SetAlertStatusAsync(alertA.Id, new SetAlertStatusRequest(AlertStatus.Acknowledged));
+        var ack = await service.SetAlertStatusAsync(alertA.Id, new SetAlertStatusRequest(AlertStatus.Acknowledged, alertA.ConcurrencyToken));
         Assert.Equal(AlertStatus.Acknowledged, ack.Status);
         Assert.NotNull(ack.AcknowledgedAtUtc);
         Assert.Null(ack.ResolvedAtUtc);
 
-        var resolved = await service.SetAlertStatusAsync(alertA.Id, new SetAlertStatusRequest(AlertStatus.Resolved));
+        var resolved = await service.SetAlertStatusAsync(alertA.Id, new SetAlertStatusRequest(AlertStatus.Resolved, alertA.ConcurrencyToken));
         Assert.Equal(AlertStatus.Resolved, resolved.Status);
         Assert.NotNull(resolved.ResolvedAtUtc);
         Assert.Equal(2, db.AuditLogStore.Count);

@@ -35,6 +35,7 @@ export interface ZoneDto {
   readonly totalMeters: number;
   readonly customerCount: number;
   readonly status: ZoneStatus;
+  readonly concurrencyToken?: string;
 }
 
 export interface CustomerDto {
@@ -48,6 +49,7 @@ export interface CustomerDto {
   readonly zoneName: string | null;
   readonly meterCount: number;
   readonly createdAtUtc: string;
+  readonly concurrencyToken?: string;
 }
 
 export interface MeterDto {
@@ -64,6 +66,7 @@ export interface MeterDto {
   readonly lastReadingAtUtc: string | null;
   readonly installedDate: string;
   readonly tariffCategory: TariffCategory;
+  readonly concurrencyToken?: string;
 }
 
 export interface MeterReadingDto {
@@ -94,6 +97,7 @@ export interface ZoneDetailsDto {
   readonly status: ZoneStatus;
   readonly meters: readonly MeterDto[];
   readonly customers: readonly CustomerDto[];
+  readonly concurrencyToken?: string;
 }
 
 export interface CustomerDetailsDto {
@@ -187,10 +191,12 @@ export interface UpdateZoneRequest {
   readonly latitude: number | null;
   readonly longitude: number | null;
   readonly adminId?: string | null;
+  readonly concurrencyToken?: string;
 }
 
 export interface SetZoneStatusRequest {
   readonly status: ZoneStatus;
+  readonly concurrencyToken?: string;
 }
 
 export interface ZoneImpactDto {
@@ -214,6 +220,7 @@ export interface UserDto {
   readonly meterCount: number;
   readonly createdAtUtc: string;
   readonly deactivatedAtUtc: string | null;
+  readonly concurrencyToken?: string;
 }
 
 export interface UserQueryParams {
@@ -232,10 +239,12 @@ export interface UpdateUserRequest {
   readonly email: string;
   readonly phone?: string | null;
   readonly zoneId?: string | null;
+  readonly concurrencyToken?: string;
 }
 
 export interface SetUserStatusRequest {
   readonly status: UserStatus;
+  readonly concurrencyToken?: string;
 }
 
 export interface CreateMeterRequest {
@@ -257,10 +266,12 @@ export interface UpdateMeterRequest {
   readonly installedDate: string;
   readonly tariffCategory: TariffCategory;
   readonly lastReading: number;
+  readonly concurrencyToken?: string;
 }
 
 export interface SetMeterStatusRequest {
   readonly status: MeterStatus;
+  readonly concurrencyToken?: string;
 }
 export interface TableListQuery<TSort extends string> {
   page: number;

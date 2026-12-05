@@ -15,9 +15,9 @@ public static class AuditLogFactory
         AuditLogStatus status = AuditLogStatus.Success)
     {
         var now = DateTimeOffset.UtcNow;
-        var userName = string.IsNullOrWhiteSpace(currentUser.UserName)
-            ? "System"
-            : currentUser.UserName;
+        var userName = !string.IsNullOrWhiteSpace(currentUser.UserName)
+            ? currentUser.UserName
+            : currentUser.UserId?.ToString() ?? "System";
 
         return new AuditLog(Guid.NewGuid())
         {

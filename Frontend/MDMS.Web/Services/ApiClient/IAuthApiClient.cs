@@ -6,6 +6,7 @@ public interface IAuthApiClient
     Task<string> RequestPasswordResetAsync(string email, CancellationToken cancellationToken = default);
     Task<AuthResetTokenValidation> ValidateResetTokenAsync(string token, CancellationToken cancellationToken = default);
     Task ResetPasswordAsync(string token, string newPassword, CancellationToken cancellationToken = default);
+    Task SetupPasswordAsync(string token, string newPassword, CancellationToken cancellationToken = default);
 }
 
 public sealed record AuthLoginRequest(string Email, string Password);

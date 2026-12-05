@@ -13,7 +13,8 @@ public sealed record MeterApiDto(
     decimal LastReading,
     DateTimeOffset? LastReadingAtUtc,
     DateOnly InstalledDate,
-    string TariffCategory);
+    string TariffCategory,
+    Guid ConcurrencyToken = default);
 
 public sealed record MeterReadingApiDto(
     Guid Id,
@@ -39,7 +40,8 @@ public sealed record MeterDetailsApiDto(
     DateTimeOffset? LastReadingAtUtc,
     DateOnly InstalledDate,
     string TariffCategory,
-    IReadOnlyList<MeterReadingApiDto> RecentReadings);
+    IReadOnlyList<MeterReadingApiDto> RecentReadings,
+    Guid ConcurrencyToken = default);
 
 public sealed record MeterQueryRequest(
     Guid? ZoneId = null,
@@ -75,6 +77,8 @@ public sealed record UpdateMeterApiRequest(
     string Address,
     DateOnly InstalledDate,
     string TariffCategory,
-    decimal LastReading);
+    decimal LastReading,
+    Guid? ConcurrencyToken = null);
 
-public sealed record SetMeterStatusApiRequest(string Status);
+public sealed record SetMeterStatusApiRequest(string Status,
+    Guid? ConcurrencyToken = null);

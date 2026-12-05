@@ -28,6 +28,23 @@ public sealed class ForgotPasswordViewModel
     public string Email { get; set; } = string.Empty;
 }
 
+public sealed class SetupPasswordViewModel
+{
+    [Required(ErrorMessage = "Open the complete setup link from your email.")]
+    public string Token { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Enter a new password.")]
+    [StringLength(100, MinimumLength = 8, ErrorMessage = "Use at least 8 characters.")]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$", ErrorMessage = "Include an uppercase letter, a lowercase letter, and a digit.")]
+    [DataType(DataType.Password)]
+    [Display(Name = "New password")]
+    public string NewPassword { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Confirm your new password.")]
+    [DataType(DataType.Password)]
+    [Compare(nameof(NewPassword), ErrorMessage = "The passwords do not match.")]
+    [Display(Name = "Confirm password")]
+    public string ConfirmPassword { get; set; } = string.Empty;
+}
+
 public sealed class ResetPasswordViewModel
 {
     public string Token { get; set; } = string.Empty;

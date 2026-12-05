@@ -15,7 +15,8 @@ public sealed record MeterDto(
     decimal LastReading,
     DateTimeOffset? LastReadingAtUtc,
     DateOnly InstalledDate,
-    TariffCategory TariffCategory);
+    TariffCategory TariffCategory,
+    Guid ConcurrencyToken = default);
 
 public sealed record MeterReadingDto(
     Guid Id,
@@ -41,7 +42,8 @@ public sealed record MeterDetailsDto(
     DateTimeOffset? LastReadingAtUtc,
     DateOnly InstalledDate,
     TariffCategory TariffCategory,
-    IReadOnlyList<MeterReadingDto> RecentReadings);
+    IReadOnlyList<MeterReadingDto> RecentReadings,
+    Guid ConcurrencyToken = default);
 
 public sealed record MeterQueryParams(
     Guid? ZoneId = null,
@@ -77,9 +79,10 @@ public sealed record UpdateMeterRequest(
     string Address,
     DateOnly InstalledDate,
     TariffCategory TariffCategory,
-    decimal LastReading);
+    decimal LastReading,
+    Guid? ConcurrencyToken = null);
 
-public sealed record SetMeterStatusRequest(MeterStatus Status);
+public sealed record SetMeterStatusRequest(MeterStatus Status, Guid? ConcurrencyToken = null);
 
 public sealed record BulkDeactivateMetersRequest(IReadOnlyList<Guid> MeterIds);
 

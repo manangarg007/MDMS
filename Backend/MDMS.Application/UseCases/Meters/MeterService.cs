@@ -2,6 +2,7 @@ using System.Globalization;
 using MDMS.Application.Common.Audit;
 using MDMS.Application.Common.Exceptions;
 using MDMS.Application.Common.Interfaces;
+using MDMS.Application.Common.Security;
 using MDMS.Application.DTOs;
 using MDMS.Domain.Common;
 using MDMS.Domain.Entities;
@@ -96,6 +97,8 @@ public sealed class MeterService : IMeterService
             throw new ResourceNotFoundException($"Meter '{id}' was not found.");
         }
 
+        ConcurrencyGuard.EnsureCurrent(existing.ConcurrencyToken, request.ConcurrencyToken, "Meter");
+
         EnsureZoneAccessForExistingMeter(existing);
 
         var targetZoneId = ResolveTargetZoneId(request.ZoneId ?? existing.ZoneId);
@@ -168,6 +171,8 @@ public sealed class MeterService : IMeterService
         {
             throw new ResourceNotFoundException($"Meter '{id}' was not found.");
         }
+
+        ConcurrencyGuard.EnsureCurrent(existing.ConcurrencyToken, request.ConcurrencyToken, "Meter");
 
         EnsureZoneAccessForExistingMeter(existing);
 
@@ -719,5 +724,6 @@ public sealed class MeterService : IMeterService
             meter.LastReading,
             meter.LastReadingAtUtc,
             meter.InstalledDate,
-            meter.TariffCategory);
+            meter.TariffCategory,
+            meter.ConcurrencyToken);
 }

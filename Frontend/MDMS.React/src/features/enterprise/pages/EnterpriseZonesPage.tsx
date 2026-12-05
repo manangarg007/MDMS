@@ -192,6 +192,7 @@ export default function EnterpriseZonesPage() {
             latitude: parsedLat,
             longitude: parsedLng,
             adminId: editingZone.adminId,
+            concurrencyToken: editingZone.concurrencyToken,
           });
         } else {
           await createZone({
@@ -275,7 +276,7 @@ export default function EnterpriseZonesPage() {
 
     try {
       const nextStatus: ZoneStatus = kind === 'activate' ? 'Active' : 'Deactivated';
-      await toggleZoneStatus(zone.id, nextStatus);
+      await toggleZoneStatus(zone.id, nextStatus, zone.concurrencyToken);
       showToast({
         type: 'success',
         message: `Zone "${zone.name}" ${kind === 'activate' ? 'activated' : 'deactivated'}.`,

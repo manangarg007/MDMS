@@ -46,5 +46,6 @@ public sealed record EnterpriseUserApiDto(
     string? ZoneName,
     int MeterCount,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? DeactivatedAtUtc);
+    DateTimeOffset? DeactivatedAtUtc,
+    Guid ConcurrencyToken = default);
 

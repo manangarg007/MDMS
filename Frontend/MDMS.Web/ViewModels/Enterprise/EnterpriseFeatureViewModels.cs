@@ -8,7 +8,9 @@ public sealed record EnterpriseDashboardPageViewModel(
     EnterpriseDashboardApiDto? Dashboard = null,
     ChartCardViewModel? ZoneConsumptionChart = null,
     IReadOnlyList<DataTableRowViewModel>? RecentAlerts = null,
-    ErrorStateViewModel? Error = null);
+    ErrorStateViewModel? Error = null,
+    IReadOnlyList<ZoneMarkerApiDto>? ZoneMarkers = null,
+    string? ZoneMarkerError = null);
 
 public sealed class ZoneFormInput : IValidatableObject
 {
@@ -48,6 +50,8 @@ public sealed class ZoneFormInput : IValidatableObject
             yield return new ValidationResult("Select a valid zone administrator.", [nameof(AdminId)]);
         }
     }
+    public Guid ConcurrencyToken { get; set; }
+
 }
 
 public sealed record ZoneFormPageViewModel(
@@ -62,7 +66,8 @@ public sealed record ZoneStatusPageViewModel(
     Guid ZoneId,
     string Status,
     ZoneImpactApiDto? Impact,
-    string? ErrorMessage = null)
+    string? ErrorMessage = null,
+    Guid ConcurrencyToken = default)
 {
     public string ActionLabel => Status == "Active" ? "Activate" : "Deactivate";
 }
@@ -95,6 +100,8 @@ public sealed class EnterpriseMeterEditInput
     public string TariffCategory { get; set; } = string.Empty;
     [Required, Range(typeof(decimal), "0", "79228162514264337593543950335")]
     public decimal? LastReading { get; set; }
+    public Guid ConcurrencyToken { get; set; }
+
 }
 
 public sealed record EnterpriseMeterEditPageViewModel(
@@ -110,6 +117,8 @@ public sealed class EnterpriseUserEditInput
     [StringLength(32)]
     public string? Phone { get; set; }
     public Guid? ZoneId { get; set; }
+    public Guid ConcurrencyToken { get; set; }
+
 }
 
 public sealed record EnterpriseUserEditPageViewModel(
@@ -117,7 +126,7 @@ public sealed record EnterpriseUserEditPageViewModel(
     ErrorStateViewModel? Error = null);
 
 public sealed record EnterpriseManagementStatusPageViewModel(
-    string Resource, string? Name, string Status, string ActionUrl, string ListUrl, string? Error = null)
+    string Resource, string? Name, string Status, string ActionUrl, string ListUrl, string? Error = null, Guid ConcurrencyToken = default)
 {
     public string ActionLabel => Status == "Active" ? "Activate" : "Deactivate";
 }
@@ -178,7 +187,7 @@ public sealed class EnterpriseSettingsInput
 
     public UpdateEnterpriseSettingsApiRequest ToRequest() => new(
         DataRetentionDays!.Value, AutoLogoutMinutes!.Value, AuditLogRetentionDays!.Value,
-        Timezone, DefaultLanguage, Currency, DefaultEmailNotifications, DefaultSmsNotifications);
+        Timezone, DefaultLanguage, Currency, DefaultEmailNotifications, DefaultSmsNotifications, ConcurrencyToken);
 
     public static EnterpriseSettingsInput FromSaved(EnterpriseSettingsApiDto settings) => new()
     {
@@ -189,7 +198,10 @@ public sealed class EnterpriseSettingsInput
         DefaultLanguage = settings.DefaultLanguage,
         Currency = settings.Currency,
         DefaultEmailNotifications = settings.DefaultEmailNotifications,
-        DefaultSmsNotifications = settings.DefaultSmsNotifications
+        DefaultSmsNotifications = settings.DefaultSmsNotifications,
+        ConcurrencyToken = settings.ConcurrencyToken
     };
+    public Guid ConcurrencyToken { get; set; }
+
 }
 

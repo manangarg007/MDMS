@@ -25,9 +25,11 @@
             Individual meter statuses will stay the same.</p>
         <form method="post" asp-controller="Enterprise" asp-action="ChangeZoneStatus" asp-route-id="@Model.ZoneId"
               class="d-flex gap-2" data-zone-write>
+        <input type="hidden" asp-for="ConcurrencyToken" />
             <input type="hidden" name="status" value="@Model.Status" />
             <a asp-controller="Enterprise" asp-action="Zones" class="btn btn-outline-secondary" autofocus>Cancel</a>
             <button type="submit" class="btn @(Model.Status == "Deactivated" ? "btn-danger" : "btn-primary")">@Model.ActionLabel zone</button>
+        <a class="btn btn-outline-secondary" href="/enterprise/zones/@Model.ZoneId.ToString("D")/status?status=@Model.Status">Reload latest data</a>
         </form>
     }
     else

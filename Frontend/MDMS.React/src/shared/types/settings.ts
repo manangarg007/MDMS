@@ -10,6 +10,7 @@ export interface ZoneSettings {
   inactiveMeterHours: number;
   emailNotifications: boolean;
   smsNotifications: boolean;
+  concurrencyToken?: string;
 }
 
 export interface EnterpriseSettings {
@@ -22,4 +23,5 @@ export interface EnterpriseSettings {
   currency: string;
   defaultEmailNotifications: boolean;
   defaultSmsNotifications: boolean;
+  concurrencyToken?: string;
 }

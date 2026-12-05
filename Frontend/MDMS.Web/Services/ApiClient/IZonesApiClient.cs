@@ -14,6 +14,7 @@ public interface IZonesApiClient
         CancellationToken cancellationToken = default);
 
     Task<ApiResult<ZoneDetailsApiDto>> GetZoneAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<ApiResult<IReadOnlyList<ZoneMarkerApiDto>>> GetMarkersAsync(CancellationToken cancellationToken = default);
     Task<ApiResult<ZoneDto>> CreateZoneAsync(CreateZoneApiRequest request, CancellationToken cancellationToken = default);
     Task<ApiResult<ZoneDto>> UpdateZoneAsync(Guid id, UpdateZoneApiRequest request, CancellationToken cancellationToken = default);
     Task<ApiResult<ZoneDto>> SetZoneStatusAsync(Guid id, SetZoneStatusApiRequest request, CancellationToken cancellationToken = default);

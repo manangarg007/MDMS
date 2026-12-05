@@ -11,6 +11,7 @@ public sealed class ZoneConfiguration : IEntityTypeConfiguration<Zone>
         builder.ToTable("Zones");
 
         builder.HasKey(z => z.Id);
+        builder.Property(x => x.ConcurrencyToken).IsConcurrencyToken().HasDefaultValue(Guid.Empty);
 
         builder.Property(z => z.Code).IsRequired().HasMaxLength(32);
         builder.Property(z => z.Name).IsRequired().HasMaxLength(150);

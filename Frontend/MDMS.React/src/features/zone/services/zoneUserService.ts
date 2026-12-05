@@ -24,6 +24,7 @@ function mapCustomer(dto: CustomerDto): User {
     zoneName: dto.zoneName ?? undefined,
     meterCount: dto.meterCount,
     createdAt: dto.createdAtUtc,
+    concurrencyToken: dto.concurrencyToken,
   };
 }
 
@@ -73,8 +74,8 @@ export async function getZoneUserDetails(userId: string, signal?: AbortSignal): 
   };
 }
 
-export async function updateZoneUserStatus(userId: string, status: UserStatus): Promise<User> {
-  const updated = await setCustomerStatus(userId, status === 'active' ? 'Active' : 'Deactivated');
+export async function updateZoneUserStatus(userId: string, status: UserStatus, concurrencyToken?: string): Promise<User> {
+  const updated = await setCustomerStatus(userId, status === 'active' ? 'Active' : 'Deactivated', concurrencyToken);
   return mapCustomer(updated);
 }
 

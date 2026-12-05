@@ -1,5 +1,6 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Domain.Entities;
+using MDMS.Domain.Common;
 using MDMS.Domain.Enums;
 using MDMS.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
@@ -87,6 +88,15 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        foreach (var entry in ChangeTracker.Entries().Where(entry => entry.Entity is IConcurrencyTracked))
+        {
+            var state = entry.State;
+            if (state is EntityState.Added or EntityState.Modified)
+            {
+                entry.Property(nameof(IConcurrencyTracked.ConcurrencyToken)).CurrentValue = Guid.NewGuid();
+            }
+        }
+
         var pendingLogs = ChangeTracker.Entries<AuditLog>()
             .Where(entry => entry.State == EntityState.Added && string.IsNullOrEmpty(entry.Entity.Code))
             .Select(entry => entry.Entity)

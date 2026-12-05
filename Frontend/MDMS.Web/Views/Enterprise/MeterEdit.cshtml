@@ -14,6 +14,7 @@
 else
 {
     <form method="post" asp-action="EditMeter" asp-route-id="@Model.Id" class="component-card" data-management-write novalidate>
+        <input type="hidden" asp-for="Form.ConcurrencyToken" />
         <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
         <div class="row g-3">
             <div class="col-12 col-md-6">
@@ -63,7 +64,8 @@ else
             </div>
         </div>
         <button class="btn btn-primary mt-3" type="submit">Save changes</button>
-    </form>
+    <a class="btn btn-outline-secondary" href="/enterprise/meters/@Model.Id/edit">Reload latest data</a>
+        </form>
 }
 
 @section Scripts {

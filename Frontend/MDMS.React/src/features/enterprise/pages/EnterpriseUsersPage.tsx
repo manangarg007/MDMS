@@ -250,6 +250,7 @@ export default function EnterpriseUsersPage() {
           email: formValues.email.trim(),
           phone: formValues.phone.trim() || null,
           zoneId: editingUser.role === 'EnterpriseAdmin' ? null : formValues.zoneId || null,
+          concurrencyToken: editingUser.concurrencyToken,
         });
 
         setEditingUser(null);
@@ -296,7 +297,7 @@ export default function EnterpriseUsersPage() {
 
     try {
       const nextStatus: UserStatus = kind === 'activate' ? 'Active' : 'Deactivated';
-      await setUserStatus(user.id, { status: nextStatus });
+      await setUserStatus(user.id, { status: nextStatus, concurrencyToken: user.concurrencyToken });
       showToast({
         type: 'success',
         message: `User "${user.name}" ${kind === 'activate' ? 'activated' : 'deactivated'}.`,

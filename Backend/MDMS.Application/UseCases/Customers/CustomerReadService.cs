@@ -54,7 +54,8 @@ public sealed class CustomerReadService : ICustomerReadService
                 u.Zone != null ? u.Zone.Name : null,
                 u.Meters.Count,
                 u.CreatedAtUtc,
-                u.DeactivatedAtUtc));
+                u.DeactivatedAtUtc,
+                u.ConcurrencyToken));
 
         var items = await _executor.ToListAsync(projected, cancellationToken);
         return new PagedResult<UserDto>(items, totalCount, page, pageSize);
@@ -82,7 +83,8 @@ public sealed class CustomerReadService : ICustomerReadService
                 u.ZoneId,
                 u.Zone != null ? u.Zone.Name : null,
                 u.Meters.Count,
-                u.CreatedAtUtc));
+                u.CreatedAtUtc,
+                u.ConcurrencyToken));
 
         var items = await _executor.ToListAsync(projected, cancellationToken);
         return new PagedResult<CustomerDto>(items, totalCount, page, pageSize);
@@ -105,7 +107,8 @@ public sealed class CustomerReadService : ICustomerReadService
                     u.Status,
                     u.ZoneId,
                     ZoneName = u.Zone != null ? u.Zone.Name : null,
-                    u.CreatedAtUtc
+                    u.CreatedAtUtc,
+                    u.ConcurrencyToken
                 }),
             cancellationToken);
 
@@ -131,7 +134,8 @@ public sealed class CustomerReadService : ICustomerReadService
                     m.LastReading,
                     m.LastReadingAtUtc,
                     m.InstalledDate,
-                    m.TariffCategory)),
+                    m.TariffCategory,
+                    m.ConcurrencyToken)),
             cancellationToken);
 
         return new CustomerDetailsDto(
@@ -144,7 +148,8 @@ public sealed class CustomerReadService : ICustomerReadService
             customer.ZoneId,
             customer.ZoneName,
             customer.CreatedAtUtc,
-            meters);
+            meters,
+            customer.ConcurrencyToken);
     }
 
     private static IQueryable<User> ApplyFilters(

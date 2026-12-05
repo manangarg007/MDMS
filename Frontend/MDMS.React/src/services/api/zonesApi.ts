@@ -60,11 +60,12 @@ export function updateZone(
 export function toggleZoneStatus(
   id: string,
   status: ZoneStatus,
+  concurrencyToken?: string,
   signal?: AbortSignal,
 ): Promise<ZoneDto> {
   return patchJson<ZoneDto, SetZoneStatusRequest>(
     `/api/zones/${encodeURIComponent(id)}/status`,
-    { status },
+    { status, concurrencyToken },
     { signal },
   );
 }

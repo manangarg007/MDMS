@@ -14,7 +14,8 @@ public sealed record UserDto(
     string? ZoneName,
     int MeterCount,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? DeactivatedAtUtc);
+    DateTimeOffset? DeactivatedAtUtc,
+    Guid ConcurrencyToken = default);
 
 public sealed record CustomerDto(
     Guid Id,
@@ -26,7 +27,8 @@ public sealed record CustomerDto(
     Guid? ZoneId,
     string? ZoneName,
     int MeterCount,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    Guid ConcurrencyToken = default);
 
 public sealed record CustomerDetailsDto(
     Guid Id,
@@ -38,7 +40,8 @@ public sealed record CustomerDetailsDto(
     Guid? ZoneId,
     string? ZoneName,
     DateTimeOffset CreatedAtUtc,
-    IReadOnlyList<MeterDto> Meters);
+    IReadOnlyList<MeterDto> Meters,
+    Guid ConcurrencyToken = default);
 
 public sealed record CustomerQueryParams(
     Guid? ZoneId = null,
@@ -50,17 +53,15 @@ public sealed record CustomerQueryParams(
     string? SortBy = null,
     string SortDirection = "asc");
 
-public sealed record CreateCustomerRequest(
-    string Name,
-    string Email,
-    string? Phone);
+public sealed record CreateCustomerRequest(string Name, string Email, string? Phone);
 
 public sealed record UpdateCustomerRequest(
     string Name,
     string Email,
-    string? Phone);
+    string? Phone,
+    Guid? ConcurrencyToken = null);
 
-public sealed record SetCustomerStatusRequest(UserStatus Status);
+public sealed record SetCustomerStatusRequest(UserStatus Status, Guid? ConcurrencyToken = null);
 
 public sealed record BatchImportCustomersRequest(IReadOnlyList<CreateCustomerRequest> Items);
 
@@ -68,9 +69,10 @@ public sealed record UpdateUserRequest(
     string Name,
     string Email,
     string? Phone,
-    Guid? ZoneId);
+    Guid? ZoneId,
+    Guid? ConcurrencyToken = null);
 
-public sealed record SetUserStatusRequest(UserStatus Status);
+public sealed record SetUserStatusRequest(UserStatus Status, Guid? ConcurrencyToken = null);
 
 public sealed record CreateUserRequest(
     string Name,

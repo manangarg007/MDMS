@@ -50,7 +50,11 @@ public sealed partial class EnterpriseController
             [new("View alerts", $"/enterprise/alerts?filters[zoneId]={alert.ZoneId:D}", "btn btn-sm btn-outline-primary")],
             new Dictionary<string, StatusBadgeViewModel> { ["status"] = new(StatusBadgeKind.Critical, alert.Severity) })).ToArray();
 
-        return View("~/Views/Enterprise/Dashboard.cshtml", new EnterpriseDashboardPageViewModel(dashboard, chart, alerts));
+        var markerResult = await _zonesApiClient.GetMarkersAsync(cancellationToken);
+        return View("~/Views/Enterprise/Dashboard.cshtml", new EnterpriseDashboardPageViewModel(
+            dashboard, chart, alerts,
+            ZoneMarkers: markerResult.Success ? markerResult.Value : [],
+            ZoneMarkerError: markerResult.Success ? null : markerResult.Message));
     }
 
     private async Task<IActionResult> LoadZoneDetailsAsync(Guid id, string? tab, CancellationToken cancellationToken)
@@ -141,7 +145,7 @@ public sealed partial class EnterpriseController
 
         var result = id is Guid zoneId
             ? await _zonesApiClient.UpdateZoneAsync(zoneId, new(form.Name, form.Location, form.Pincode,
-                form.Description, form.Latitude, form.Longitude, form.AdminId), cancellationToken)
+                form.Description, form.Latitude, form.Longitude, form.AdminId, form.ConcurrencyToken), cancellationToken)
             : await _zonesApiClient.CreateZoneAsync(new(form.Name, form.Location, form.Pincode,
                 form.Description, form.Latitude, form.Longitude, form.AdminName, form.AdminEmail, form.AdminPhone),
                 cancellationToken);
@@ -217,7 +221,8 @@ public sealed partial class EnterpriseController
             Pincode = zone.Pincode,
             Description = zone.Description,
             Latitude = zone.Latitude,
-            Longitude = zone.Longitude
+            Longitude = zone.Longitude,
+            ConcurrencyToken = zone.ConcurrencyToken
         }, id, cancellationToken);
     }
 
@@ -228,8 +233,11 @@ public sealed partial class EnterpriseController
             return BadRequest();
 
         var impact = await _zonesApiClient.GetDeactivationImpactAsync(id, cancellationToken);
+        var zone = await _zonesApiClient.GetZoneAsync(id, cancellationToken);
         return View("~/Views/Enterprise/ZoneStatus.cshtml", new ZoneStatusPageViewModel(
-            id, status, impact.Value, impact.Success ? message : impact.Message ?? "The meter count could not be loaded."));
+            id, status, impact.Value,
+            impact.Success ? message : impact.Message ?? "The meter count could not be loaded.",
+            zone.Value?.ConcurrencyToken ?? Guid.Empty));
     }
 
     private async Task<IActionResult> LoadEnterpriseMetersAsync(CancellationToken cancellationToken)

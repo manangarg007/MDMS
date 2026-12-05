@@ -161,6 +161,44 @@ public sealed class AccountController : Controller
     [AllowAnonymous]
     public IActionResult CheckEmail() => View("~/Views/Account/CheckEmail.cshtml");
 
+    [HttpGet("/setup-password")]
+    [AllowAnonymous]
+    public IActionResult SetupPassword() =>
+        View("~/Views/Account/SetupPassword.cshtml", new SetupPasswordViewModel());
+
+    [HttpPost("/setup-password")]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetupPassword(SetupPasswordViewModel model, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return View("~/Views/Account/SetupPassword.cshtml", model);
+        try
+        {
+            await _authApiClient.SetupPasswordAsync(model.Token, model.NewPassword, cancellationToken);
+            return RedirectToAction(nameof(SetupPasswordCompleted));
+        }
+        catch (AuthApiException exception)
+        {
+            AddFieldErrors(exception.FieldErrors);
+            ModelState.AddModelError(string.Empty, exception.StatusCode == 400
+                ? "This setup link is invalid, expired, or already used. Request a new setup link."
+                : exception.Message);
+            return View("~/Views/Account/SetupPassword.cshtml", model);
+        }
+        catch (HttpRequestException exception)
+        {
+            _logger.LogWarning("Authentication API could not be reached while setting up a password ({ExceptionType}).", exception.GetType().Name);
+            ModelState.AddModelError(string.Empty, "The account setup service is unavailable. Please try again.");
+            return View("~/Views/Account/SetupPassword.cshtml", model);
+        }
+    }
+
+    [HttpGet("/setup-password-completed")]
+    [AllowAnonymous]
+    public IActionResult SetupPasswordCompleted() =>
+        View("~/Views/Account/SetupPasswordCompleted.cshtml");
+
     [HttpGet("/reset-password/{token}")]
     [AllowAnonymous]
     public async Task<IActionResult> ResetPassword(string token, CancellationToken cancellationToken)

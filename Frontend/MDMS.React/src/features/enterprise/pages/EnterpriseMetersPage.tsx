@@ -302,6 +302,7 @@ export default function EnterpriseMetersPage() {
           installedDate: formValues.installedDate,
           tariffCategory: formValues.tariffCategory,
           lastReading: readingNum,
+          concurrencyToken: editingMeter.concurrencyToken,
         });
 
         setEditingMeter(null);
@@ -360,7 +361,7 @@ export default function EnterpriseMetersPage() {
 
     try {
       const nextStatus: MeterStatus = kind === 'activate' ? 'Active' : 'Deactivated';
-      await setMeterStatus(meter.id, { status: nextStatus });
+      await setMeterStatus(meter.id, { status: nextStatus, concurrencyToken: meter.concurrencyToken });
       showToast({
         type: 'success',
         message: `Meter "${meter.meterNumber}" ${kind === 'activate' ? 'activated' : 'deactivated'}.`,

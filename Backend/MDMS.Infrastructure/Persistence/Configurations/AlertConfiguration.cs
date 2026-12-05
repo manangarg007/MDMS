@@ -11,6 +11,7 @@ public sealed class AlertConfiguration : IEntityTypeConfiguration<Alert>
         builder.ToTable("Alerts");
 
         builder.HasKey(a => a.Id);
+        builder.Property(x => x.ConcurrencyToken).IsConcurrencyToken().HasDefaultValue(Guid.Empty);
 
         builder.Property(a => a.Code).IsRequired().HasMaxLength(32);
         builder.Property(a => a.Title).IsRequired().HasMaxLength(200);

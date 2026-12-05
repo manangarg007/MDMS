@@ -93,7 +93,7 @@ public sealed class DashboardReadService : IDashboardReadService
             .Take(5)
             .Select(a => new AlertDto(a.Id, a.Code, a.ZoneId, a.Zone.Name, a.MeterId,
                 a.Meter != null ? a.Meter.MeterNumber : null, a.Title, a.Message, a.Severity,
-                a.Status, a.CreatedAtUtc, a.AcknowledgedAtUtc, a.ResolvedAtUtc)), cancellationToken);
+                a.Status, a.CreatedAtUtc, a.AcknowledgedAtUtc, a.ResolvedAtUtc, a.ConcurrencyToken)), cancellationToken);
 
         return new ZoneDashboardDto(
             zone.Id, zone.Code, zone.Name, zone.Location,
@@ -184,7 +184,7 @@ public sealed class DashboardReadService : IDashboardReadService
             .Take(5)
             .Select(a => new AlertDto(a.Id, a.Code, a.ZoneId, a.Zone.Name, a.MeterId,
                 a.Meter != null ? a.Meter.MeterNumber : null, a.Title, a.Message, a.Severity,
-                a.Status, a.CreatedAtUtc, a.AcknowledgedAtUtc, a.ResolvedAtUtc)), cancellationToken);
+                a.Status, a.CreatedAtUtc, a.AcknowledgedAtUtc, a.ResolvedAtUtc, a.ConcurrencyToken)), cancellationToken);
         var activeUsers = await _executor.CountAsync(_db.Users
             .Where(u => u.Status == UserStatus.Active && u.CreatedAtUtc.Year == year), cancellationToken);
         var deactivatedUsers = await _executor.CountAsync(_db.Users
