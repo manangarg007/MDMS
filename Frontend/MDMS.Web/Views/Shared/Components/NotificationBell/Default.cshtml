@@ -1,0 +1,67 @@
+@model NotificationBellViewModel
+@using System.Globalization
+
+<div class="dropdown notification-inbox">
+    <button class="header-icon-button notification-button" id="notificationBell" type="button"
+            data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-haspopup="true"
+            aria-label="Notifications (@Model.UnreadCount unread)" title="Notifications">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+        @if (Model.UnreadCount > 0)
+        {
+            <span class="notification-count" aria-hidden="true">@(Model.UnreadCount > 99 ? "99+" : Model.UnreadCount.ToString(CultureInfo.InvariantCulture))</span>
+        }
+    </button>
+
+    <section class="dropdown-menu dropdown-menu-end notification-menu" aria-labelledby="notificationBell">
+        <div class="notification-menu-header">
+            <div>
+                <h2>Notifications</h2>
+                <p>@Model.UnreadCount unread</p>
+            </div>
+            <form action="/notifications/read-all" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                <button class="notification-action-link" type="submit" disabled="@(Model.UnreadCount == 0 || Model.HasError)">Mark all as read</button>
+            </form>
+        </div>
+
+        @if (TempData["NotificationActionError"] is string actionError)
+        {
+            <p class="notification-state notification-error" role="alert">@actionError</p>
+        }
+
+        @if (Model.HasError)
+        {
+            <p class="notification-state notification-error" role="alert">Unable to load notifications.</p>
+        }
+        else if (Model.Notifications.Count == 0)
+        {
+            <p class="notification-state">You are all caught up.</p>
+        }
+        else
+        {
+            <ul class="notification-list">
+                @foreach (var notification in Model.Notifications)
+                {
+                    <li class="notification-item @(notification.IsRead ? null : "is-unread")">
+                        <span class="notification-unread-marker" aria-hidden="true"></span>
+                        <div class="notification-item-content">
+                            <p class="notification-title">@notification.Title</p>
+                            <p class="notification-message">@notification.Message</p>
+                            @if (!notification.IsRead)
+                            {
+                                <form action="@($"/notifications/{notification.Id:D}/read")" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                    <button class="notification-action-link" type="submit">Mark as read</button>
+                                </form>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+
+        <a class="notification-view-all" href="@Model.AlertsPath">View all alerts and notifications</a>
+    </section>
+</div>
