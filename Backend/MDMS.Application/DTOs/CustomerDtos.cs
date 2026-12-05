@@ -72,7 +72,7 @@ public sealed record UpdateUserRequest(
 
 public sealed record SetUserStatusRequest(UserStatus Status);
 
-public sealed record CreateUserWithCredentialsRequest(
+public sealed record CreateUserRequest(
     string Name,
     string Email,
     string? Phone,

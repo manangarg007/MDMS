@@ -524,7 +524,7 @@ export default function ZoneUsersPage() {
           if (!isCreating) setIsAddOpen(false);
         }}
         title={t('actions.addCustomer')}
-        description={`Create a new customer in ${zoneName ?? 'your zone'} and send their login credentials email.`}
+        description={`Create a new customer in ${zoneName ?? 'your zone'} and send them an account setup link.`}
         size="md"
         footer={(
           <>

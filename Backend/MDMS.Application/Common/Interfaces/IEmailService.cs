@@ -7,10 +7,10 @@ public interface IEmailService
 {
     string BuildPasswordResetUrl(string rawToken);
 
-    Task SendCredentialsEmailAsync(
+    Task SendAccountSetupEmailAsync(
         string toEmail,
         string userName,
-        string temporaryPassword,
+        string setupToken,
         CancellationToken cancellationToken = default);
 
     Task SendPasswordResetEmailAsync(

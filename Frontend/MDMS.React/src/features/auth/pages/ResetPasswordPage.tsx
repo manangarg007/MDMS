@@ -1,12 +1,13 @@
 import axios from 'axios';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { FormField, PasswordField, useToast } from '../../../shared/components';
 import { Spinner } from '../../../shared/components/loading';
 import { matches, passwordRules } from '../../../shared/utils/validators';
 import { AuthCardShell } from '../components';
 import {
   resetPasswordWithToken,
+  setupPasswordWithToken,
   validateResetToken,
   type ResetTokenFailureReason,
 } from '../services/authService';
@@ -32,12 +33,15 @@ const FAILURE_MESSAGES: Record<
   },
 };
 
-export default function ResetPasswordPage() {
-  const { token = '' } = useParams<{ token: string }>();
+export default function ResetPasswordPage({ mode = 'reset' }: { mode?: 'reset' | 'setup' }) {
+  const setup = mode === 'setup';
+  const { token: resetToken = '' } = useParams<{ token: string }>();
+  const { hash } = useLocation();
+  const token = setup ? hash.slice(1) : resetToken;
   const navigate = useNavigate();
   const { showToast } = useToast();
 
-  const [checkingToken, setCheckingToken] = useState(true);
+  const [checkingToken, setCheckingToken] = useState(!setup);
   const [invalidReason, setInvalidReason] = useState<ResetTokenFailureReason | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
 
@@ -47,6 +51,8 @@ export default function ResetPasswordPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (setup) return;
+
     const controller = new AbortController();
     let cancelled = false;
 
@@ -80,7 +86,7 @@ export default function ResetPasswordPage() {
       cancelled = true;
       controller.abort();
     };
-  }, [token]);
+  }, [setup, token]);
 
   const rules = passwordRules(password);
   const allRulesPassed = rules.every((rule) => rule.passed);
@@ -101,10 +107,13 @@ export default function ResetPasswordPage() {
     setSubmitError(null);
 
     try {
-      await resetPasswordWithToken(token, password);
+      const submitPassword = setup ? setupPasswordWithToken : resetPasswordWithToken;
+      await submitPassword(token, password);
       showToast({
         type: 'success',
-        message: 'Password updated. Please sign in with your new password.',
+        message: setup
+          ? 'Account set up. You can now sign in.'
+          : 'Password updated. Please sign in with your new password.',
       });
       navigate('/login', { replace: true });
     } catch (err: unknown) {
@@ -116,7 +125,7 @@ export default function ResetPasswordPage() {
     }
   };
 
-  if (checkingToken) {
+  if (!setup && checkingToken) {
     return (
       <AuthCardShell>
         <div className="flex flex-col items-center gap-3 py-6 text-center">
@@ -129,7 +138,7 @@ export default function ResetPasswordPage() {
     );
   }
 
-  if (lookupError) {
+  if (!setup && lookupError) {
     return (
       <AuthCardShell>
         <div className="space-y-2 text-center">
@@ -146,8 +155,10 @@ export default function ResetPasswordPage() {
     );
   }
 
-  if (invalidReason) {
-    const { title, description } = FAILURE_MESSAGES[invalidReason];
+  if ((setup && !token) || (!setup && invalidReason)) {
+    const { title, description } = setup
+      ? { title: 'Invalid setup link', description: 'Open the link in your setup email or request a new one.' }
+      : FAILURE_MESSAGES[invalidReason ?? 'not-found'];
     return (
       <AuthCardShell>
         <div className="space-y-2 text-center">
@@ -166,7 +177,7 @@ export default function ResetPasswordPage() {
             to="/forgot-password"
             className="block w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-indigo-700"
           >
-            Request a new reset link
+            {setup ? 'Request a new setup link' : 'Request a new reset link'}
           </Link>
           <Link
             to="/login"
@@ -182,7 +193,7 @@ export default function ResetPasswordPage() {
   return (
     <AuthCardShell>
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Reset Password</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{setup ? 'Set up your password' : 'Reset Password'}</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
           Choose a strong new password for your account.
         </p>
@@ -194,6 +205,11 @@ export default function ResetPasswordPage() {
           className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
         >
           {submitError}
+          {setup && (
+            <Link to="/forgot-password" className="ml-1 font-medium underline">
+              Request a new setup link
+            </Link>
+          )}
         </p>
       ) : null}
 
@@ -247,7 +263,7 @@ export default function ResetPasswordPage() {
           disabled={!canSubmit}
           className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-slate-900"
         >
-          {isSubmitting ? 'Updating…' : 'Update password'}
+          {isSubmitting ? 'Saving…' : setup ? 'Set password' : 'Update password'}
         </button>
       </form>
 

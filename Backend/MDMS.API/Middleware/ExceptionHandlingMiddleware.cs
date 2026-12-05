@@ -23,6 +23,9 @@ public sealed class ExceptionHandlingMiddleware
 
     public async Task InvokeAsync(HttpContext context)
     {
+        var requestPath = context.Request.Path.StartsWithSegments("/api/auth/reset-password")
+            ? "/api/auth/reset-password"
+            : context.Request.Path.Value;
         try
         {
             await _next(context);
@@ -33,7 +36,7 @@ public sealed class ExceptionHandlingMiddleware
         }
         catch (AuthFailureException ex)
         {
-            _logger.LogWarning("Authentication failure ({Code}) on {Method} {Path}", ex.Code, context.Request.Method, context.Request.Path);
+            _logger.LogWarning("Authentication failure ({Code}) on {Method} {Path}", ex.Code, context.Request.Method, requestPath);
             await WriteProblemAsync(
                 context,
                 ex.StatusCode,
@@ -43,12 +46,12 @@ public sealed class ExceptionHandlingMiddleware
         }
         catch (DomainValidationException ex) when (ex.Errors.Count > 0)
         {
-            _logger.LogWarning(ex, "Validation error on {Method} {Path}", context.Request.Method, context.Request.Path);
+            _logger.LogWarning(ex, "Validation error on {Method} {Path}", context.Request.Method, requestPath);
             await WriteValidationProblemAsync(context, ex);
         }
         catch (DomainException ex)
         {
-            _logger.LogWarning(ex, "Domain rule violation on {Method} {Path}", context.Request.Method, context.Request.Path);
+            _logger.LogWarning(ex, "Domain rule violation on {Method} {Path}", context.Request.Method, requestPath);
             await WriteProblemAsync(
                 context,
                 StatusCodes.Status400BadRequest,
@@ -57,7 +60,7 @@ public sealed class ExceptionHandlingMiddleware
         }
         catch (ResourceNotFoundException ex)
         {
-            _logger.LogWarning(ex, "Resource not found on {Method} {Path}", context.Request.Method, context.Request.Path);
+            _logger.LogWarning(ex, "Resource not found on {Method} {Path}", context.Request.Method, requestPath);
             await WriteProblemAsync(
                 context,
                 StatusCodes.Status404NotFound,
@@ -66,7 +69,7 @@ public sealed class ExceptionHandlingMiddleware
         }
         catch (ForbiddenAccessException ex)
         {
-            _logger.LogWarning(ex, "Forbidden access on {Method} {Path}", context.Request.Method, context.Request.Path);
+            _logger.LogWarning(ex, "Forbidden access on {Method} {Path}", context.Request.Method, requestPath);
             await WriteProblemAsync(
                 context,
                 StatusCodes.Status403Forbidden,
@@ -76,7 +79,7 @@ public sealed class ExceptionHandlingMiddleware
         catch (Exception ex)
         {
             var traceId = Activity.Current?.Id ?? context.TraceIdentifier;
-            _logger.LogError(ex, "Unhandled exception (traceId: {TraceId}) on {Method} {Path}", traceId, context.Request.Method, context.Request.Path);
+            _logger.LogError(ex, "Unhandled exception (traceId: {TraceId}) on {Method} {Path}", traceId, context.Request.Method, requestPath);
             await WriteProblemAsync(
                 context,
                 StatusCodes.Status500InternalServerError,

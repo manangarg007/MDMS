@@ -6,14 +6,14 @@ using MDMS.Application.UseCases.Customers;
 using MDMS.Domain.Common;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
-using MDMS.Infrastructure.Security;
+using MDMS.Tests.UseCases.Auth;
 
 namespace MDMS.Tests.UseCases.Customers;
 
 public sealed class CustomerServiceTests
 {
     [Fact]
-    public async Task CreateCustomerAsync_WhenZoneAdmin_CreatesUserPreferencesAuditAndSendsCredentials()
+    public async Task CreateCustomerAsync_WhenZoneAdmin_CreatesUserPreferencesAuditAndSendsSetupLink()
     {
         var zoneId = Guid.NewGuid();
         var db = new InMemoryCustomerDbContext(
@@ -23,13 +23,12 @@ public sealed class CustomerServiceTests
                 new User(Guid.NewGuid()) { Code = "U999", Email = "u999@example.com", Role = UserRole.EndUser, ZoneId = Guid.NewGuid(), Status = UserStatus.Deactivated },
                 new User(Guid.NewGuid()) { Code = "USR-OLD", Email = "old@example.com", Role = UserRole.EndUser }
             ]);
-        var emailService = new CapturingEmailService();
+        var accountSetup = new RecordingAccountSetup();
         var service = new CustomerService(
             db,
             new InMemoryExecutor(),
             new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId),
-            new PasswordHasherService(),
-            emailService);
+            accountSetup);
 
         var created = await service.CreateCustomerAsync(new CreateCustomerRequest(
             "Aarav Sharma",
@@ -44,9 +43,9 @@ public sealed class CustomerServiceTests
         var audit = Assert.Single(db.AuditLogStore);
         Assert.Equal("CreateCustomer", audit.Action);
         Assert.Equal(created.Code, audit.ResourceId);
-        var sent = Assert.Single(emailService.CredentialsSent);
-        Assert.Equal("aarav@example.com", sent.ToEmail);
-        Assert.False(string.IsNullOrWhiteSpace(sent.Password));
+        var sent = Assert.Single(accountSetup.InvitedUsers);
+        Assert.Equal(created.Id, sent);
+        Assert.Empty(db.UserStore.Single(user => user.Id == created.Id).PasswordHash);
     }
 
     [Fact]
@@ -57,8 +56,7 @@ public sealed class CustomerServiceTests
             db,
             new InMemoryExecutor(),
             new TestCurrentUser(true, Guid.NewGuid(), "Enterprise", UserRole.EnterpriseAdmin, null),
-            new PasswordHasherService(),
-            new CapturingEmailService());
+            new RecordingAccountSetup());
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
             service.CreateCustomerAsync(new CreateCustomerRequest("Test", "test@example.com", null)));
@@ -71,13 +69,12 @@ public sealed class CustomerServiceTests
         var db = new InMemoryCustomerDbContext(
             [new Zone(zoneId) { Code = "Z01", Name = "Koramangala", Status = ZoneStatus.Active }],
             [new User(Guid.NewGuid()) { Code = "U017", Email = "existing@example.com", Role = UserRole.EndUser, ZoneId = zoneId }]);
-        var emailService = new CapturingEmailService();
+        var accountSetup = new RecordingAccountSetup();
         var service = new CustomerService(
             db,
             new InMemoryExecutor(),
             new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId),
-            new PasswordHasherService(),
-            emailService);
+            accountSetup);
 
         var ex = await Assert.ThrowsAsync<DomainValidationException>(() => service.ImportCustomersAsync(
             new BatchImportCustomersRequest([
@@ -87,7 +84,7 @@ public sealed class CustomerServiceTests
 
         Assert.True(ex.Errors.ContainsKey("items[1].email"));
         Assert.Single(db.UserStore);
-        Assert.Empty(emailService.CredentialsSent);
+        Assert.Empty(accountSetup.InvitedUsers);
 
         var imported = await service.ImportCustomersAsync(new BatchImportCustomersRequest([
             new CreateCustomerRequest("First Customer", "first@example.com", null),
@@ -95,6 +92,7 @@ public sealed class CustomerServiceTests
         ]));
 
         Assert.Equal(new[] { "U018", "U019" }, imported.Items.Select(customer => customer.Code));
+        Assert.Equal(imported.Items.Select(customer => customer.Id), accountSetup.InvitedUsers);
     }
 
     [Fact]
@@ -109,8 +107,7 @@ public sealed class CustomerServiceTests
             db,
             new InMemoryExecutor(),
             new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId),
-            new PasswordHasherService(),
-            new CapturingEmailService());
+            new RecordingAccountSetup());
 
         var deactivated = await service.SetCustomerStatusAsync(customerId, new SetCustomerStatusRequest(UserStatus.Deactivated));
         Assert.Equal(UserStatus.Deactivated, deactivated.Status);
@@ -127,35 +124,6 @@ public sealed class CustomerServiceTests
         string UserName,
         UserRole? Role,
         Guid? ZoneId) : ICurrentUser;
-
-    private sealed class CapturingEmailService : IEmailService
-    {
-        public List<(string ToEmail, string Password)> CredentialsSent { get; } = [];
-
-        public string BuildPasswordResetUrl(string rawToken) => string.Empty;
-
-        public Task SendCredentialsEmailAsync(
-            string toEmail,
-            string userName,
-            string temporaryPassword,
-            CancellationToken cancellationToken = default)
-        {
-            CredentialsSent.Add((toEmail, temporaryPassword));
-            return Task.CompletedTask;
-        }
-
-        public Task SendPasswordResetEmailAsync(string toEmail, string userName, string resetUrl, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
-
-        public Task<PagedResult<MailMessageDto>> GetMailMessagesAsync(string? toEmail = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new PagedResult<MailMessageDto>([], 0, page, pageSize));
-
-        public Task<MailMessageDto?> MarkMailAsReadAsync(Guid id, CancellationToken cancellationToken = default) =>
-            Task.FromResult<MailMessageDto?>(null);
-
-        public Task<bool> DeleteMailMessageAsync(Guid id, CancellationToken cancellationToken = default) =>
-            Task.FromResult(false);
-    }
 
     private sealed class InMemoryCustomerDbContext(
         List<Zone> zones,

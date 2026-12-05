@@ -10,7 +10,6 @@ interface BackendMailMessageDto {
   subject: string;
   body: string;
   type: string;
-  resetUrl?: string | null;
   sentAtUtc: string;
   isRead: boolean;
 }
@@ -22,8 +21,7 @@ function mapMailMessage(dto: BackendMailMessageDto): MailMessage {
     from: DEFAULT_FROM,
     subject: dto.subject,
     body: dto.body,
-    type: dto.type === 'password-reset' ? 'password-reset' : 'credentials',
-    resetUrl: dto.resetUrl ?? undefined,
+    type: dto.type === 'password-reset' ? 'password-reset' : 'account-setup',
     createdAt: dto.sentAtUtc,
     read: dto.isRead,
   };

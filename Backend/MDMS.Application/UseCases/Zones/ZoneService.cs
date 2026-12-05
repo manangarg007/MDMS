@@ -15,17 +15,20 @@ public sealed class ZoneService : IZoneService
     private readonly IAsyncQueryableExecutor _executor;
     private readonly ICurrentUser _currentUser;
     private readonly IUserService _userService;
+    private readonly IAccountSetupService _accountSetup;
 
     public ZoneService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
         ICurrentUser currentUser,
-        IUserService userService)
+        IUserService userService,
+        IAccountSetupService accountSetup)
     {
         _db = db;
         _executor = executor;
         _currentUser = currentUser;
         _userService = userService;
+        _accountSetup = accountSetup;
     }
 
     public async Task<ZoneDto> CreateZoneAsync(
@@ -147,8 +150,8 @@ public sealed class ZoneService : IZoneService
             }
             else
             {
-                var createdAdmin = await _userService.CreateUserWithCredentialsAsync(
-                    new CreateUserWithCredentialsRequest(
+                var createdAdmin = await _userService.CreateUserAsync(
+                    new CreateUserRequest(
                         request.AdminName!.Trim(),
                         newAdminEmail!,
                         request.AdminPhone,
@@ -172,6 +175,9 @@ public sealed class ZoneService : IZoneService
             _db.AddEntity(auditLog);
             await _db.SaveChangesAsync(txCt);
         }, cancellationToken);
+
+        if (existingAdmin is null)
+            await _accountSetup.SendSetupLinkAsync(assignedAdminId, cancellationToken);
 
         return await BuildZoneDtoAsync(zone, assignedAdminName, cancellationToken);
     }

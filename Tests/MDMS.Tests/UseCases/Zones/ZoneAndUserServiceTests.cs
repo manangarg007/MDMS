@@ -7,32 +7,31 @@ using MDMS.Application.UseCases.Zones;
 using MDMS.Domain.Common;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
-using MDMS.Infrastructure.Security;
+using MDMS.Tests.UseCases.Auth;
 
 namespace MDMS.Tests.UseCases.Zones;
 
 public sealed class ZoneAndUserServiceTests
 {
     [Fact]
-    public async Task CreateZoneAsync_CreatesZoneSettingsNewAdminAndSendsCredentials()
+    public async Task CreateZoneAsync_CreatesZoneSettingsNewAdminAndSendsSetupLink()
     {
         var db = new InMemoryZoneUserDbContext(
             [new Zone(Guid.NewGuid()) { Code = "Z09", Name = "Existing zone" }],
             [new User(Guid.NewGuid()) { Code = "ZA09", Role = UserRole.ZoneAdmin, Email = "existing@example.com" }],
             []);
-        var emailService = new CapturingEmailService();
+        var accountSetup = new RecordingAccountSetup();
         var currentUser = new TestCurrentUser(true, Guid.NewGuid(), "Enterprise", UserRole.EnterpriseAdmin, null);
         var userService = new UserService(
             db,
             new InMemoryExecutor(),
-            currentUser,
-            new PasswordHasherService(),
-            emailService);
+            currentUser);
         var zoneService = new ZoneService(
             db,
             new InMemoryExecutor(),
             currentUser,
-            userService);
+            userService,
+            accountSetup);
 
         var created = await zoneService.CreateZoneAsync(new CreateZoneRequest(
             "Mangalore",
@@ -57,8 +56,9 @@ public sealed class ZoneAndUserServiceTests
         Assert.Equal("ZA10", createdAdmin.Code);
         Assert.Equal(UserRole.ZoneAdmin, createdAdmin.Role);
         Assert.Equal(created.Id, createdAdmin.ZoneId);
-        var sent = Assert.Single(emailService.CredentialsSent);
-        Assert.Equal("raj.zone@mdms.in", sent.ToEmail);
+        var sent = Assert.Single(accountSetup.InvitedUsers);
+        Assert.Equal(createdAdmin.Id, sent);
+        Assert.Empty(createdAdmin.PasswordHash);
     }
 
     [Fact]
@@ -76,14 +76,13 @@ public sealed class ZoneAndUserServiceTests
         var userService = new UserService(
             db,
             new InMemoryExecutor(),
-            currentUser,
-            new PasswordHasherService(),
-            new CapturingEmailService());
+            currentUser);
         var zoneService = new ZoneService(
             db,
             new InMemoryExecutor(),
             currentUser,
-            userService);
+            userService,
+            new RecordingAccountSetup());
 
         var impact = await zoneService.GetDeactivationImpactAsync(zoneId);
 
@@ -109,9 +108,7 @@ public sealed class ZoneAndUserServiceTests
         var userService = new UserService(
             db,
             new InMemoryExecutor(),
-            new TestCurrentUser(true, selfId, "Enterprise", UserRole.EnterpriseAdmin, null),
-            new PasswordHasherService(),
-            new CapturingEmailService());
+            new TestCurrentUser(true, selfId, "Enterprise", UserRole.EnterpriseAdmin, null));
 
         await Assert.ThrowsAsync<DomainValidationException>(() =>
             userService.SetUserStatusAsync(selfId, new SetUserStatusRequest(UserStatus.Deactivated)));
@@ -129,35 +126,6 @@ public sealed class ZoneAndUserServiceTests
         string UserName,
         UserRole? Role,
         Guid? ZoneId) : ICurrentUser;
-
-    private sealed class CapturingEmailService : IEmailService
-    {
-        public List<(string ToEmail, string Password)> CredentialsSent { get; } = [];
-
-        public string BuildPasswordResetUrl(string rawToken) => string.Empty;
-
-        public Task SendCredentialsEmailAsync(
-            string toEmail,
-            string userName,
-            string temporaryPassword,
-            CancellationToken cancellationToken = default)
-        {
-            CredentialsSent.Add((toEmail, temporaryPassword));
-            return Task.CompletedTask;
-        }
-
-        public Task SendPasswordResetEmailAsync(string toEmail, string userName, string resetUrl, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
-
-        public Task<PagedResult<MailMessageDto>> GetMailMessagesAsync(string? toEmail = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new PagedResult<MailMessageDto>([], 0, page, pageSize));
-
-        public Task<MailMessageDto?> MarkMailAsReadAsync(Guid id, CancellationToken cancellationToken = default) =>
-            Task.FromResult<MailMessageDto?>(null);
-
-        public Task<bool> DeleteMailMessageAsync(Guid id, CancellationToken cancellationToken = default) =>
-            Task.FromResult(false);
-    }
 
     private sealed class InMemoryZoneUserDbContext(
         List<Zone> zones,

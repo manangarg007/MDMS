@@ -21,19 +21,22 @@ public sealed class AuthService : IAuthService
     private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtTokenGenerator _jwtTokenGenerator;
     private readonly IEmailService _emailService;
+    private readonly IAccountSetupService _accountSetup;
 
     public AuthService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
         IPasswordHasher passwordHasher,
         IJwtTokenGenerator jwtTokenGenerator,
-        IEmailService emailService)
+        IEmailService emailService,
+        IAccountSetupService accountSetup)
     {
         _db = db;
         _executor = executor;
         _passwordHasher = passwordHasher;
         _jwtTokenGenerator = jwtTokenGenerator;
         _emailService = emailService;
+        _accountSetup = accountSetup;
     }
 
     public async Task<LoginResponseDto> LoginAsync(
@@ -96,7 +99,11 @@ public sealed class AuthService : IAuthService
             _db.Users.Where(u => u.Email.ToLower() == normalizedEmail),
             cancellationToken);
 
-        if (user is not null && user.Status == UserStatus.Active)
+        if (user is { Status: UserStatus.Active, PasswordHash.Length: 0 })
+        {
+            await _accountSetup.SendSetupLinkAsync(user.Id, cancellationToken);
+        }
+        else if (user is { Status: UserStatus.Active })
         {
             var rawToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
             var tokenHash = HashResetToken(rawToken);
@@ -185,7 +192,7 @@ public sealed class AuthService : IAuthService
             _db.Users.Where(u => u.Id == record.UserId),
             cancellationToken);
 
-        if (user is null)
+        if (user is null || user.PasswordHash.Length == 0)
         {
             throw new AuthFailureException(
                 AuthFailureReason.TokenNotFound,

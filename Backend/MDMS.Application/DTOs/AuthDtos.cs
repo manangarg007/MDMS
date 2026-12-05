@@ -27,6 +27,8 @@ public sealed record ValidateResetTokenResponseDto(bool Valid, string? Reason);
 
 public sealed record ResetPasswordRequest(string Token, string NewPassword);
 
+public sealed record SetupPasswordRequest(string Token, string NewPassword);
+
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
 public sealed record MailMessageDto(
