@@ -2,10 +2,32 @@ using MDMS.Application.Common.Models;
 
 namespace MDMS.Application.UseCases.Reports;
 
+internal readonly record struct ConsumptionSample(
+    Guid MeterId, DateTimeOffset TimestampUtc, decimal Consumption, string? Notes);
+
 internal static class ConsumptionBuckets
 {
     internal static bool IsHourlySnapshot(string? notes) =>
         string.Equals(notes, "Hourly interval snapshot", StringComparison.OrdinalIgnoreCase);
+
+    internal static IReadOnlyList<ChartSeriesPointDto> Aggregate(
+        IEnumerable<ConsumptionSample> readings, ChartTimeRange range, DateOnly start) =>
+        Aggregate(SelectReadings(readings, range).Select(r => (r.TimestampUtc, r.Consumption)), range, start);
+
+    private static IEnumerable<ConsumptionSample> SelectReadings(
+        IEnumerable<ConsumptionSample> points, ChartTimeRange range)
+    {
+        // Daily totals have no hourly breakdown. Longer periods prefer the daily total
+        // for a meter-day when it exists, so hourly snapshots do not double-count it.
+        if (range == ChartTimeRange.Day)
+            return points.Where(r => IsHourlySnapshot(r.Notes));
+
+        return points.GroupBy(r => (r.MeterId, r.TimestampUtc.UtcDateTime.Date)).SelectMany(group =>
+        {
+            var daily = group.Where(r => !IsHourlySnapshot(r.Notes)).ToArray();
+            return daily.Length > 0 ? daily : group.AsEnumerable();
+        });
+    }
 
     internal static IReadOnlyList<ChartSeriesPointDto> Aggregate(
         IEnumerable<(DateTimeOffset TimestampUtc, decimal Consumption)> readings, ChartTimeRange range, DateOnly start)

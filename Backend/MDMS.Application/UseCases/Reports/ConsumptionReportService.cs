@@ -76,20 +76,10 @@ public sealed class ConsumptionReportService(
         if (ownerId is Guid selectedOwner) readings = readings.Where(r => r.Meter.OwnerId == selectedOwner);
 
         var points = await executor.ToListAsync(readings
-            .Select(r => new { r.MeterId, r.ReadingTimestampUtc, r.Consumption, r.Notes }), cancellationToken);
-
-        // Daily totals have no hourly breakdown. Longer periods prefer the daily total
-        // for a meter-day when it exists, so hourly snapshots do not double-count it.
-        var selected = query.Range == ChartTimeRange.Day
-            ? points.Where(r => ConsumptionBuckets.IsHourlySnapshot(r.Notes))
-            : points.GroupBy(r => (r.MeterId, r.ReadingTimestampUtc.UtcDateTime.Date)).SelectMany(group =>
-            {
-                var daily = group.Where(r => !ConsumptionBuckets.IsHourlySnapshot(r.Notes)).ToArray();
-                return daily.Length > 0 ? daily : group.AsEnumerable();
-            });
+            .Select(r => new ConsumptionSample(r.MeterId, r.ReadingTimestampUtc, r.Consumption, r.Notes)), cancellationToken);
 
         return new(query.FromDate, query.ToDate, query.Range, requestedZone, zoneName, query.MeterId, meterNumber,
-            ConsumptionBuckets.Aggregate(selected.Select(r => (r.ReadingTimestampUtc, r.Consumption)), query.Range, query.FromDate));
+            ConsumptionBuckets.Aggregate(points, query.Range, query.FromDate));
     }
 
     private static void ValidatePeriod(ConsumptionReportQuery query)

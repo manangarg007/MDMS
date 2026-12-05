@@ -20,6 +20,7 @@ public static class DependencyInjection
     {
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IZoneReadService, ZoneReadService>();
+        services.AddScoped<IZoneMarkerReadService, ZoneMarkerReadService>();
         services.AddScoped<IZoneService, ZoneService>();
         services.AddScoped<ICustomerReadService, CustomerReadService>();
         services.AddScoped<ICustomerService, CustomerService>();

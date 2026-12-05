@@ -9,6 +9,7 @@ using MDMS.Application.UseCases.AuditLogs;
 using MDMS.Application.UseCases.Bills;
 using MDMS.Application.UseCases.Meters;
 using MDMS.Application.UseCases.Reports;
+using MDMS.Application.UseCases.Zones;
 using MDMS.Domain.Common;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
@@ -22,6 +23,56 @@ public sealed class ReportingTests
 {
     private static readonly DateOnly January = new(2026, 1, 1);
     private static readonly DateTimeOffset Timestamp = new(2026, 1, 1, 6, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task ZoneMarkers_UseScopedCustomerAlertAndMonthlyReadingTotals()
+    {
+        var data = new ReportDatabase();
+        data.Zone.Latitude = 12.9;
+        data.Zone.Longitude = 77.6;
+        data.Owner.Role = UserRole.EndUser;
+        data.Zone.Users.Add(data.Owner);
+        data.Zone.Users.Add(new User(Guid.NewGuid()) { Role = UserRole.ZoneAdmin });
+        var now = DateTimeOffset.UtcNow;
+        var start = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
+        data.Readings.AddRange([
+            Reading(data.Meter, start, 18),
+            Reading(data.Meter, start, 6, "Hourly interval snapshot"),
+            Reading(data.Meter, start.AddDays(1), 4, "Hourly interval snapshot"),
+            Reading(data.Meter, start.AddSeconds(-1), 200),
+            Reading(data.OtherMeter, start, 99)
+        ]);
+        data.AlertStore.AddRange([
+            new Alert(Guid.NewGuid()) { ZoneId = data.Zone.Id, Severity = AlertSeverity.Critical, Status = AlertStatus.Pending },
+            new Alert(Guid.NewGuid()) { ZoneId = data.Zone.Id, Severity = AlertSeverity.Critical, Status = AlertStatus.Resolved },
+            new Alert(Guid.NewGuid()) { ZoneId = data.OtherZone.Id, Severity = AlertSeverity.Critical, Status = AlertStatus.Acknowledged }
+        ]);
+
+        var enterprise = await new ZoneMarkerReadService(data, new Executor(),
+            new Reporter(UserRole.EnterpriseAdmin)).GetMarkersAsync();
+        var assigned = await new ZoneMarkerReadService(data, new Executor(),
+            new Reporter(UserRole.ZoneAdmin, ZoneId: data.Zone.Id)).GetMarkersAsync();
+        var north = Assert.Single(assigned);
+        var south = Assert.Single(enterprise, marker => marker.Id == data.OtherZone.Id);
+
+        Assert.Equal(2, enterprise.Count);
+        Assert.Equal(new ZoneMarkerDto(data.Zone.Id, "North", 12.9, 77.6, 1, 22m, 1), north);
+        Assert.Contains(north, enterprise);
+        Assert.Null(south.Latitude);
+        Assert.Null(south.Longitude);
+        Assert.Equal(0, south.CustomerCount);
+        Assert.Equal(99m, south.MonthlyConsumptionKwh);
+        Assert.Equal(1, south.CriticalAlertCount);
+    }
+
+    [Theory]
+    [InlineData(UserRole.EndUser)]
+    [InlineData(UserRole.ZoneAdmin)]
+    public async Task ZoneMarkers_RejectsEndUsersAndZoneAdminsWithoutAnAssignment(UserRole role)
+    {
+        var service = new ZoneMarkerReadService(new ReportDatabase(), new Executor(), new Reporter(role));
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => service.GetMarkersAsync());
+    }
 
     [Theory]
     [InlineData(ChartTimeRange.Day, 1, 1, 24, 6, 4)]
@@ -211,6 +262,7 @@ public sealed class ReportingTests
         public Meter OtherMeter { get; }
         public List<MeterReading> Readings { get; } = [];
         public List<AuditLog> Logs { get; } = [];
+        public List<Alert> AlertStore { get; } = [];
         public List<Bill> BillStore { get; } = [];
         public List<BillDay> DayStore { get; } = [];
 
@@ -233,7 +285,7 @@ public sealed class ReportingTests
         public IQueryable<Bill> Bills => BillStore.AsQueryable();
         public IQueryable<BillDay> BillDays => DayStore.AsQueryable();
         public IQueryable<AuditLog> AuditLogs => Logs.AsQueryable();
-        public IQueryable<Alert> Alerts => Empty<Alert>();
+        public IQueryable<Alert> Alerts => AlertStore.AsQueryable();
         public IQueryable<Notification> Notifications => Empty<Notification>();
         public IQueryable<ZoneSettings> ZoneSettings => Empty<ZoneSettings>();
         public IQueryable<EnterpriseSettings> EnterpriseSettings => Empty<EnterpriseSettings>();
