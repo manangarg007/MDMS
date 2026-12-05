@@ -1,14 +1,17 @@
-﻿@model AlertsPageViewModel
+@model AlertsPageViewModel
+@using MDMS.Web.Resources
+@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> T
 @{
-    ViewData["Title"] = "Alerts & Notifications";
+    ViewData["LocalizeDataTable"] = true;
+    ViewData["Title"] = T["Alerts & Notifications title"];
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    "Alerts & Notifications",
-    "Review bill, payment, consumption, and maintenance notifications."))
+    T["Alerts & Notifications"].Value,
+    T["Review bill, payment, consumption, and maintenance notifications."].Value))
 
 <div data-page-loading hidden>
-    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading alerts", SkeletonRows: 4))
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel(T["Loading alerts"].Value, SkeletonRows: 4))
 </div>
 
 @if (Model.Error is not null)
@@ -22,5 +25,5 @@ else if (Model.Table is not null)
 else
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
-        "No alerts", "No alerts are available for this account."))
+        T["No alerts"].Value, T["No alerts are available for this account."].Value))
 }
