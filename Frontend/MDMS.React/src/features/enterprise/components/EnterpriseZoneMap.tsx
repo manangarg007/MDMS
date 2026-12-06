@@ -1,17 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { getZoneMarkers, type ZoneMarkerDto } from '../../../services/api/zoneMarkersApi';
 
 interface MapPosition { lat: number; lng: number }
 interface MapListener { remove(): void }
+interface MapInstance { fitBounds(bounds: MapBounds): void }
+interface MapBounds { extend(position: MapPosition): void }
 interface MapMarker {
   addListener(event: 'click' | 'mouseover', listener: () => void): MapListener;
   setMap(map: MapInstance | null): void;
 }
-interface MapInfoWindow { open(options: { map: MapInstance; anchor: MapMarker }): void }
-interface MapBounds { extend(position: MapPosition): void }
-interface MapInstance { fitBounds(bounds: MapBounds): void }
 interface GoogleMapsApi {
   maps: {
     Map: new (element: HTMLElement, options: {
@@ -22,7 +21,7 @@ interface GoogleMapsApi {
       map: MapInstance; position: MapPosition; title: string;
       icon: { path: string; fillColor: string; fillOpacity: number; strokeColor: string; strokeWeight: number; scale: number };
     }) => MapMarker;
-    InfoWindow: new (options: { content: HTMLElement }) => MapInfoWindow;
+    InfoWindow: new (options: { content: HTMLElement }) => { open(options: { map: MapInstance; anchor: MapMarker }): void };
     LatLngBounds: new () => MapBounds;
   };
 }
@@ -43,12 +42,12 @@ interface LeafletApi {
   marker(position: [number, number], options: { title: string; icon: unknown }): LeafletMarker;
   divIcon(options: { className: string; html: string; iconSize: [number, number]; iconAnchor: [number, number] }): unknown;
 }
+
 declare global {
   interface Window {
     google?: GoogleMapsApi;
     gm_authFailure?: () => void;
     __mdmsGoogleMapsReady?: () => void;
-    gm_authFailure?: () => void;
     L?: LeafletApi;
   }
 }
@@ -59,6 +58,7 @@ let leafletApiPromise: Promise<LeafletApi> | null = null;
 function loadGoogleMaps(apiKey: string): Promise<GoogleMapsApi> {
   if (window.google) return Promise.resolve(window.google);
   if (mapsApiPromise) return mapsApiPromise;
+
   mapsApiPromise = new Promise<GoogleMapsApi>((resolve, reject) => {
     const script = document.createElement('script');
     const timeout = window.setTimeout(() => reject(new Error('Google Maps did not finish loading.')), 12000);
@@ -68,10 +68,9 @@ function loadGoogleMaps(apiKey: string): Promise<GoogleMapsApi> {
       reject(new Error('Google Maps rejected the configured API key.'));
     };
     window.__mdmsGoogleMapsReady = () => {
-      const api = window.google;
       window.clearTimeout(timeout);
       delete window.__mdmsGoogleMapsReady;
-      if (api) resolve(api);
+      if (window.google) resolve(window.google);
       else reject(new Error('Google Maps loaded without exposing its map API.'));
     };
     script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&loading=async&callback=__mdmsGoogleMapsReady`;
@@ -92,11 +91,6 @@ function loadGoogleMaps(apiKey: string): Promise<GoogleMapsApi> {
   return mapsApiPromise;
 }
 
-function createInfoContent(
-  zone: ZoneMarkerDto,
-  translate: TFunction,
-  locale: string,
-): HTMLElement {
 function loadLeaflet(): Promise<LeafletApi> {
   if (window.L) return Promise.resolve(window.L);
   if (leafletApiPromise) return leafletApiPromise;
@@ -122,15 +116,20 @@ function loadLeaflet(): Promise<LeafletApi> {
   return leafletApiPromise;
 }
 
-function createInfoContent(zone: ZoneMarkerDto): HTMLElement {
+function createInfoContent(zone: ZoneMarkerDto, translate: TFunction): HTMLElement {
   const content = document.createElement('div');
+  // Google Maps and Leaflet render these elements outside React's themed
+  // component tree, so explicitly use readable colors in both app themes.
   content.className = 'space-y-1 p-1 text-sm';
+  content.style.color = '#0f172a';
+  content.style.backgroundColor = '#ffffff';
+  content.style.colorScheme = 'light';
   const heading = document.createElement('strong');
   heading.textContent = translate('map.zoneHeading', { name: zone.name });
   content.append(heading);
   for (const detail of [
     translate('map.userCount', { count: zone.customerCount }),
-    translate('map.monthlyConsumption', { value: consumption }),
+    translate('map.monthlyConsumption', { value: zone.monthlyConsumptionKwh }),
     translate('map.criticalAlertCount', { count: zone.criticalAlertCount }),
   ]) {
     const line = document.createElement('div');
@@ -145,29 +144,30 @@ function isLocated(zone: ZoneMarkerDto): zone is ZoneMarkerDto & { latitude: num
     && typeof zone.longitude === 'number' && Number.isFinite(zone.longitude);
 }
 
+function MapStatus({ children }: { children: React.ReactNode }) {
+  return <div role="status" className="flex min-h-24 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-6 text-sm text-[var(--text-secondary)]">{children}</div>;
+}
+
 export function EnterpriseZoneMap() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const mapElement = useRef<HTMLDivElement>(null);
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
   const [zones, setZones] = useState<ZoneMarkerDto[]>([]);
-  const [markersLoading, setMarkersLoading] = useState(Boolean(apiKey));
-  const [markersError, setMarkersError] = useState(false);
+  const [markersLoading, setMarkersLoading] = useState(true);
+  const [markersError, setMarkersError] = useState<string | null>(null);
   const [mapsApi, setMapsApi] = useState<GoogleMapsApi | null>(null);
   const [mapsLoading, setMapsLoading] = useState(Boolean(apiKey));
-  const [loadError, setLoadError] = useState<'auth' | 'load' | null>(null);
+  const [loadError, setLoadError] = useState<'auth' | 'load' | null>(apiKey ? null : 'load');
   const [retryCount, setRetryCount] = useState(0);
   const [leafletApi, setLeafletApi] = useState<LeafletApi | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [fallbackError, setFallbackError] = useState<string | null>(null);
-  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
   const locatedZones = useMemo(() => zones.filter(isLocated), [zones]);
-  const useFallback = !apiKey || loadError !== null;
+  const useFallback = loadError !== null;
 
   useEffect(() => {
-    if (!apiKey) return;
-
     const controller = new AbortController();
-
+    setMarkersLoading(true);
+    setMarkersError(null);
     void getZoneMarkers(controller.signal)
       .then(setZones)
       .catch((error: unknown) => {
@@ -175,24 +175,28 @@ export function EnterpriseZoneMap() {
       })
       .finally(() => { if (!controller.signal.aborted) setMarkersLoading(false); });
     return () => controller.abort();
-  }, [apiKey, retryCount]);
+  }, [retryCount]);
 
   useEffect(() => {
     if (!apiKey) return;
     let active = true;
+    setMapsLoading(true);
     void loadGoogleMaps(apiKey).then((api) => {
-      if (active) setMapsApi(api);
+      if (active) { setMapsApi(api); setLoadError(null); setMapsLoading(false); }
     }).catch((error: unknown) => {
-      if (active) setLoadError(error instanceof Error ? error.message : 'Google Maps failed to load.');
+      if (active) {
+        setLoadError(error instanceof Error && error.message.includes('rejected') ? 'auth' : 'load');
+        setMapsLoading(false);
+      }
     });
     return () => { active = false; };
-  }, [apiKey]);
+  }, [apiKey, retryCount]);
 
   useEffect(() => {
     if (!useFallback) return;
     let active = true;
     void loadLeaflet().then((api) => {
-      if (active) setLeafletApi(api);
+      if (active) { setLeafletApi(api); setFallbackError(null); }
     }).catch((error: unknown) => {
       if (active) setFallbackError(error instanceof Error ? error.message : 'Unable to load the OpenStreetMap fallback.');
     });
@@ -220,7 +224,7 @@ export function EnterpriseZoneMap() {
         icon: { path: 'M 0,0 C -2,-4 -7,-8 -7,-12 A 7,7 0 1,1 7,-12 C 7,-8 2,-4 0,0 Z',
           fillColor: '#dc2626', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2, scale: 1.4 },
       });
-      const open = () => { infoContent.replaceChildren(createInfoContent(zone)); infoWindow.open({ map, anchor: marker }); };
+      const open = () => { infoContent.replaceChildren(createInfoContent(zone, t)); infoWindow.open({ map, anchor: marker }); };
       listeners.push(marker.addListener('click', open), marker.addListener('mouseover', open));
       markers.push(marker);
     }
@@ -230,73 +234,45 @@ export function EnterpriseZoneMap() {
       markers.forEach((marker) => marker.setMap(null));
       element.replaceChildren();
     };
-  }, [locatedZones, mapsApi, useFallback]);
+  }, [locatedZones, mapsApi, t, useFallback]);
 
   useEffect(() => {
-    if (!useFallback || !leafletApi || !mapElement.current || locatedZones.length === 0) return;
+    const element = mapElement.current;
+    if (!useFallback || !leafletApi || !element || locatedZones.length === 0) return;
     const points = locatedZones.map((zone): [number, number] => [zone.latitude, zone.longitude]);
-    const map = leafletApi.map(mapElement.current).setView(points[0], 8);
+    const map = leafletApi.map(element).setView(points[0], 8);
     leafletApi.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
-    const redIcon = leafletApi.divIcon({
+    const icon = leafletApi.divIcon({
       className: 'mdms-zone-marker',
       html: '<span aria-hidden="true" style="display:block;width:18px;height:18px;border:3px solid white;border-radius:50% 50% 50% 0;background:#dc2626;transform:rotate(-45deg);box-shadow:0 1px 4px #333"></span>',
       iconSize: [22, 22], iconAnchor: [11, 11],
     });
     for (const zone of locatedZones) {
-      const marker = leafletApi.marker([zone.latitude, zone.longitude], { title: zone.name, icon: redIcon });
-      marker.bindPopup(createInfoContent(zone))
+      const marker = leafletApi.marker([zone.latitude, zone.longitude], { title: zone.name, icon });
+      marker.bindPopup(createInfoContent(zone, t))
         .on('mouseover', () => marker.openPopup())
         .on('click', () => marker.openPopup())
         .addTo(map);
     }
     if (points.length > 1) map.fitBounds(points, { padding: [24, 24] });
     return () => map.remove();
-  }, [locatedZones, leafletApi, useFallback]);
+  }, [locatedZones, leafletApi, t, useFallback]);
 
-  if (markersError) {
-    return <div role="status" className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-6 text-sm text-[var(--text-secondary)]">{markersError}</div>;
+  if (markersError) return <MapStatus>{markersError}</MapStatus>;
+  if (markersLoading) return <MapStatus>{t('map.loadingMap')}</MapStatus>;
+  if (locatedZones.length === 0) return <MapStatus>{t('map.noCoordinates')}</MapStatus>;
+  if (useFallback && fallbackError) {
+    return <MapStatus><span>{t('map.loadFailed')} {fallbackError} <button className="ml-2 font-medium text-[var(--accent-text)] hover:underline" type="button" onClick={() => { setFallbackError(null); setRetryCount((count) => count + 1); }}>{t('actions.retry')}</button></span></MapStatus>;
   }
-  if (markersLoading) {
-    return <div role="status" className="flex h-[420px] items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-sm text-[var(--text-secondary)]">Loading zone markers...</div>;
-  }
-  if (locatedZones.length === 0) {
-    return <MapStatus>{t('map.noCoordinates')}</MapStatus>;
-  }
-
-  if (loadError) {
-    return (
-      <MapStatus>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span>{t(loadError === 'auth' ? 'map.authFailed' : 'map.loadFailed')}</span>
-          {loadError !== 'auth' && (
-            <button className="font-medium text-[var(--accent-text)] hover:underline" type="button" onClick={retry}>
-              {t('actions.retry')}
-            </button>
-          )}
-        </div>
-      </MapStatus>
-    );
-  }
-
-  if (mapsLoading || !mapsApi) {
-    return <MapStatus>{t('map.loadingMap')}</MapStatus>;
-  }
+  if (mapsLoading || (useFallback && !leafletApi) || (!useFallback && !mapsApi)) return <MapStatus>{t('map.loadingMap')}</MapStatus>;
 
   return (
     <div className="space-y-3">
-      {locatedZones.length < zones.length && (
-        <p className="text-sm text-[var(--text-secondary)]" role="status">
-          {t('map.zonesWithoutCoordinates', { count: zones.length - locatedZones.length })}
-        </p>
-      )}
-      <div
-        ref={mapElement}
-        role="region"
-        aria-label={t('map.ariaLabel')}
-        className="h-[420px] w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]"
-      />
+      {useFallback && <p className="text-sm text-[var(--text-secondary)]" role="status">{t(loadError === 'auth' ? 'map.authFailed' : 'map.loadFailed')}</p>}
+      {locatedZones.length < zones.length && <p className="text-sm text-[var(--text-secondary)]" role="status">{t('map.zonesWithoutCoordinates', { count: zones.length - locatedZones.length })}</p>}
+      <div ref={mapElement} role="region" aria-label={t('map.ariaLabel')} className="h-[420px] w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]" style={{ colorScheme: 'light' }} />
     </div>
   );
 }
