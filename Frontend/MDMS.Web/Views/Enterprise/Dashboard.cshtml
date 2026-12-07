@@ -47,7 +47,11 @@ else
         }
         else
         {
+            <div id="enterprise-zone-map-message" class="text-muted small mb-2" role="status" hidden></div>
+            <div id="enterprise-zone-map-missing-coordinates" class="text-muted small mb-2" role="status" hidden></div>
             <div id="enterprise-zone-map" class="w-100 rounded border" role="region" aria-label="Enterprise map of zones" style="height:420px"></div>
+            <button id="enterprise-zone-map-retry" type="button" class="btn btn-sm btn-outline-primary mt-2" hidden>Retry map</button>
+            <span id="enterprise-zone-map-config" data-google-maps-key="@Model.GoogleMapsApiKey" data-google-maps-enabled="@Model.GoogleMapsEnabled.ToString().ToLowerInvariant()"></span>
             <script type="application/json" id="enterprise-zone-markers">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ZoneMarkers))</script>
         }
     </section>
@@ -88,60 +92,96 @@ else
     const element = document.getElementById('enterprise-zone-map');
     const dataElement = document.getElementById('enterprise-zone-markers');
     if (!element || !dataElement) return;
-    const setError = message => {
-        const error = document.createElement('p');
-        error.className = 'alert alert-warning';
-        error.setAttribute('role', 'status');
-        error.textContent = message;
-        element.replaceWith(error);
+    const config = document.getElementById('enterprise-zone-map-config');
+    const message = document.getElementById('enterprise-zone-map-message');
+    const missing = document.getElementById('enterprise-zone-map-missing-coordinates');
+    const retry = document.getElementById('enterprise-zone-map-retry');
+    let googleMap, leafletMap, requestId = 0;
+    const showMessage = text => { message.textContent = text; message.hidden = false; };
+    const makeInfo = zone => {
+        const box = document.createElement('div');
+        box.style.cssText = 'color:#0f172a;background:#fff;color-scheme:light';
+        const heading = document.createElement('strong');
+        heading.textContent = zone.Name + ' (' + zone.Id + ')';
+        box.append(heading);
+        [zone.CustomerCount + ' users', new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(zone.MonthlyConsumptionKwh) + ' kWh this month', zone.CriticalAlertCount + ' critical alerts'].forEach(value => {
+            const line = document.createElement('div'); line.textContent = value; box.append(line);
+        });
+        return box;
     };
-    const stylesheet = document.createElement('link');
-    stylesheet.rel = 'stylesheet';
-    stylesheet.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-    document.head.append(stylesheet);
-    const script = document.createElement('script');
-    script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-    script.async = true;
-    script.onerror = () => setError('The OpenStreetMap map library could not be loaded.');
-    script.onload = () => {
-        const L = window.L;
-        if (!L) { setError('The OpenStreetMap map library is unavailable.'); return; }
-        let zones;
-        try { zones = JSON.parse(dataElement.textContent || '[]'); }
-        catch { setError('Zone map data could not be read.'); return; }
+    const readZones = () => {
+        const zones = JSON.parse(dataElement.textContent || '[]');
         const located = zones.filter(zone => Number.isFinite(zone.Latitude) && Number.isFinite(zone.Longitude));
-        if (!located.length) { setError('Zone coordinates are not available yet.'); return; }
-        const points = located.map(zone => [zone.Latitude, zone.Longitude]);
-        const map = L.map(element).setView(points[0], 8);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(map);
-        const icon = L.divIcon({
-            className: 'mdms-zone-marker',
-            html: '<span aria-hidden="true" style="display:block;width:18px;height:18px;border:3px solid white;border-radius:50% 50% 50% 0;background:#dc2626;transform:rotate(-45deg);box-shadow:0 1px 4px #333"></span>',
-            iconSize: [22, 22], iconAnchor: [11, 11]
-        });
-        located.forEach(zone => {
-            const content = document.createElement('div');
-            const heading = document.createElement('strong');
-            heading.textContent = zone.Name + ' (' + zone.Id + ')';
-            content.append(heading);
-            [
-                zone.CustomerCount + ' users',
-                new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(zone.MonthlyConsumptionKwh) + ' kWh this month',
-                zone.CriticalAlertCount + ' critical alerts'
-            ].forEach(detail => {
-                const line = document.createElement('div');
-                line.textContent = detail;
-                content.append(line);
-            });
-            L.marker([zone.Latitude, zone.Longitude], { title: zone.Name, icon })
-                .addTo(map).bindPopup(content).on('mouseover', function () { this.openPopup(); });
-        });
-        if (points.length > 1) map.fitBounds(points, { padding: [24, 24] });
-        window.addEventListener('pagehide', () => map.remove(), { once: true });
+        if (located.length < zones.length) {
+            missing.textContent = (zones.length - located.length) + ' zone(s) do not have map coordinates.';
+            missing.hidden = false;
+        }
+        return located;
     };
-    document.head.append(script);
+    const loadScript = (src, marker, onerror) => new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[' + marker + ']');
+        if (existing) existing.remove();
+        const script = document.createElement('script'); script.src = src; script.async = true; script.setAttribute(marker, 'true');
+        script.onload = resolve; script.onerror = () => { onerror?.(); reject(new Error('Map provider failed to load.')); };
+        document.head.append(script);
+    });
+    const renderGoogle = async zones => {
+        const key = config?.dataset.googleMapsKey?.trim();
+        if (!key) throw new Error('Google Maps API key is not configured.');
+        const id = ++requestId;
+        await new Promise((resolve, reject) => {
+            const callback = '__mdmsRazorGoogleReady';
+            const timer = setTimeout(() => reject(new Error('Google Maps timed out.')), 12000);
+            window[callback] = () => { clearTimeout(timer); delete window[callback]; resolve(); };
+            window.gm_authFailure = () => { clearTimeout(timer); delete window[callback]; reject(new Error('Google Maps rejected the API key.')); };
+            loadScript('https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&loading=async&callback=' + callback, 'data-mdms-google-map', () => reject(new Error('Google Maps could not be loaded.'))).catch(reject);
+        });
+        if (id !== requestId) return;
+        const points = zones.map(zone => ({ lat: zone.Latitude, lng: zone.Longitude }));
+        googleMap = new google.maps.Map(element, { center: points[0], zoom: 8, mapTypeControl: false, streetViewControl: false, fullscreenControl: true });
+        const bounds = new google.maps.LatLngBounds();
+        const info = new google.maps.InfoWindow();
+        zones.forEach((zone, index) => {
+            const position = points[index]; bounds.extend(position);
+            const marker = new google.maps.Marker({ map: googleMap, position, title: zone.Name, icon: { path: 'M 0,0 C -2,-4 -7,-8 -7,-12 A 7,7 0 1,1 7,-12 C 7,-8 2,-4 0,0 Z', fillColor: '#dc2626', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2, scale: 1.4 } });
+            const open = () => info.setContent(makeInfo(zone)) || info.open({ map: googleMap, anchor: marker });
+            marker.addListener('click', open); marker.addListener('mouseover', open);
+        });
+        if (points.length > 1) googleMap.fitBounds(bounds);
+    };
+    const renderLeaflet = async zones => {
+        if (!document.querySelector('link[data-mdms-leaflet]')) {
+            const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; css.dataset.mdmsLeaflet = 'true'; document.head.append(css);
+        }
+        if (!window.L) await loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'data-mdms-leaflet');
+        const L = window.L;
+        if (!L) throw new Error('OpenStreetMap fallback is unavailable.');
+        const points = zones.map(zone => [zone.Latitude, zone.Longitude]);
+        leafletMap = L.map(element).setView(points[0], 8);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(leafletMap);
+        const icon = L.divIcon({ className: 'mdms-zone-marker', html: '<span aria-hidden="true" style="display:block;width:18px;height:18px;border:3px solid white;border-radius:50% 50% 50% 0;background:#dc2626;transform:rotate(-45deg);box-shadow:0 1px 4px #333"></span>', iconSize: [22, 22], iconAnchor: [11, 11] });
+        zones.forEach(zone => L.marker([zone.Latitude, zone.Longitude], { title: zone.Name, icon }).addTo(leafletMap).bindPopup(makeInfo(zone)).on('mouseover', function () { this.openPopup(); }).on('click', function () { this.openPopup(); }));
+        if (points.length > 1) leafletMap.fitBounds(points, { padding: [24, 24] });
+    };
+    const start = async () => {
+        retry.hidden = true; message.hidden = true; message.textContent = 'Loading zone map…'; message.hidden = false;
+        element.replaceChildren();
+        try {
+            const zones = readZones();
+            if (!zones.length) { showMessage('No zones with map coordinates are available.'); retry.hidden = true; return; }
+            if (config?.dataset.googleMapsEnabled === 'false') {
+                showMessage('Google Maps is disabled. Showing the OpenStreetMap fallback.');
+                await renderLeaflet(zones);
+            } else {
+                try { await renderGoogle(zones); }
+                catch (error) { showMessage((error.message.includes('rejected') ? 'Google Maps rejected its API key. ' : 'Google Maps is unavailable. ') + 'Showing the OpenStreetMap fallback.'); await renderLeaflet(zones); }
+            }
+            message.hidden = message.textContent === 'Loading zone map…';
+        } catch (error) { showMessage(error.message || 'Zone map could not be loaded.'); retry.hidden = false; }
+    };
+    retry.addEventListener('click', start);
+    start();
+    window.addEventListener('pagehide', () => { leafletMap?.remove(); googleMap = null; }, { once: true });
 })();
 </script>
 }

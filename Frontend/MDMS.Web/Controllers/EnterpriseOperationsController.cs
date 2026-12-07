@@ -54,7 +54,11 @@ public sealed partial class EnterpriseController
         return View("~/Views/Enterprise/Dashboard.cshtml", new EnterpriseDashboardPageViewModel(
             dashboard, chart, alerts,
             ZoneMarkers: markerResult.Success ? markerResult.Value : [],
-            ZoneMarkerError: markerResult.Success ? null : markerResult.Message));
+            ZoneMarkerError: markerResult.Success ? null : markerResult.Message,
+            GoogleMapsApiKey: (_configuration.GetValue<bool?>("GoogleMaps:Enabled") ?? true)
+                ? _configuration["GoogleMaps:ApiKey"]
+                : null,
+            GoogleMapsEnabled: _configuration.GetValue<bool?>("GoogleMaps:Enabled") ?? true));
     }
 
     private async Task<IActionResult> LoadZoneDetailsAsync(Guid id, string? tab, CancellationToken cancellationToken)
