@@ -5,15 +5,15 @@
     <span class="component-state-mark" aria-hidden="true">!</span>
     @if (!string.IsNullOrWhiteSpace(Model.Title))
     {
-        <h2>@Model.Title</h2>
+        <h2>@T[Model.Title]</h2>
     }
-    <p>@Model.Message</p>
+    <p>@T[Model.Message]</p>
     @if (Model.Actions is { Count: > 0 })
     {
         <div class="component-state-actions">
             @foreach (var action in Model.Actions)
             {
-                <a class="btn btn-sm @action.CssClass" href="@action.Url">@action.Label</a>
+                <a class="btn btn-sm @action.CssClass" href="@action.Url">@T[action.Label]</a>
             }
         </div>
     }

@@ -13,7 +13,7 @@
 
 @if (TempData["ZoneNotice"] is string notice)
 {
-    <div class="alert alert-success" role="status">@notice</div>
+    <div class="alert alert-success" role="status">@T[notice]</div>
 }
 
 @switch (Model.State)

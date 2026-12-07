@@ -92,6 +92,19 @@ export default function MeterDataPage() {
     setPage(1);
   };
 
+  const handleRangeChange = (nextRange: TimeRange) => {
+    setRange(nextRange);
+    setDateError(null);
+    const days =
+      nextRange === 'day' ? 1 : nextRange === 'week' ? 7 : nextRange === 'year' ? 365 : 30;
+    const end = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - days);
+    setFrom(start.toISOString().slice(0, 10));
+    setTo(end.toISOString().slice(0, 10));
+    setPage(1);
+  };
+
   const handleResetDates = () => {
     setDateError(null);
     setFrom(DEFAULT_FROM);
@@ -147,7 +160,7 @@ export default function MeterDataPage() {
         actions={
           <TimeRangeToggle
             value={range}
-            onChange={setRange}
+            onChange={handleRangeChange}
             options={RANGE_OPTIONS}
           />
         }

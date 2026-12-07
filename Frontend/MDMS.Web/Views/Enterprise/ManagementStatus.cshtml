@@ -1,34 +1,34 @@
 @model EnterpriseManagementStatusPageViewModel
 @{
-    ViewData["Title"] = $"{Model.ActionLabel} {Model.Resource}";
+    ViewData["Title"] = T["{0} {1}", T[Model.ActionLabel].Value, T[Model.Resource].Value].Value;
 }
 
 <dialog open data-management-status-dialog class="component-card border rounded shadow" aria-labelledby="management-status-title">
-    <h1 id="management-status-title" class="h4">@(Model.Name is null ? ViewData["Title"] : $"{Model.ActionLabel} {Model.Name}?")</h1>
+    <h1 id="management-status-title" class="h4">@(Model.Name is null ? ViewData["Title"] : T["{0} {1}?", T[Model.ActionLabel].Value, Model.Name].Value)</h1>
     @if (Model.Error is not null)
     {
-        <div class="alert alert-danger" role="alert">@Model.Error</div>
+        <div class="alert alert-danger" role="alert">@T[Model.Error]</div>
     }
     @if (Model.Name is not null)
     {
         @if (Model.Resource == "user" && Model.Status == "Deactivated")
         {
-            <p>This user will be unable to sign in while their account is deactivated.</p>
+            <p>@T["This user will be unable to sign in while their account is deactivated."]</p>
         }
         <form method="post" action="@Model.ActionUrl" class="d-flex gap-2" data-management-write>
             @Html.AntiForgeryToken()
         <input type="hidden" asp-for="ConcurrencyToken" />
             <input type="hidden" name="status" value="@Model.Status" />
-            <a href="@Model.ListUrl" class="btn btn-outline-secondary" autofocus>Cancel</a>
-            <a href="@($"{Model.ActionUrl}?status={Model.Status}")" class="btn btn-outline-secondary">Reload latest data</a>
+            <a href="@Model.ListUrl" class="btn btn-outline-secondary" autofocus>@T["Cancel"]</a>
+            <a href="@($"{Model.ActionUrl}?status={Model.Status}")" class="btn btn-outline-secondary">@T["Reload latest data"]</a>
             <button type="submit" class="btn @(Model.Status == "Deactivated" ? "btn-danger" : "btn-primary")">
-                @Model.ActionLabel @Model.Resource
+                @T[Model.ActionLabel] @T[Model.Resource]
             </button>
         </form>
     }
     else
     {
-        <a href="@Model.ListUrl" class="btn btn-outline-secondary" autofocus>Back to list</a>
+        <a href="@Model.ListUrl" class="btn btn-outline-secondary" autofocus>@T["Back to list"]</a>
     }
 </dialog>
 

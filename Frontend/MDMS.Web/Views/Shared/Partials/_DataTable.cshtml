@@ -1,11 +1,10 @@
 @* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", a DataTableViewModel; search and links issue GET query parameters for server-side processing) *@
 @using Microsoft.AspNetCore.WebUtilities
 @using MDMS.Web.Resources
-@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> T
 @model DataTableViewModel
 @{
     var filters = Model.Pagination.Filters ?? new Dictionary<string, string>();
-    var localize = ViewData["LocalizeDataTable"] as bool? == true;
+    var localize = true;
 }
 @functions {
     private string QueryUrl(int page, string? sort = null, string? direction = null)
@@ -96,7 +95,7 @@
                     <tr>
                         @if (Model.EnableSelection)
                         {
-                            <th scope="col" class="selection-column"><input class="form-check-input" type="checkbox" data-select-all aria-label="Select all visible rows" /></th>
+                            <th scope="col" class="selection-column"><input class="form-check-input" type="checkbox" data-select-all aria-label="@T["Select all visible rows"]" /></th>
                         }
                         @foreach (var column in Model.Columns)
                         {
@@ -119,7 +118,7 @@
                         }
                         @if (Model.Rows.Any(row => row.Actions is { Count: > 0 }))
                         {
-                            <th scope="col">@(localize ? T["Actions"] : "Actions")</th>
+                            <th scope="col">@T["Actions"]</th>
                         }
                     </tr>
                 </thead>
@@ -129,7 +128,7 @@
                         <tr class="@row.CssClass">
                             @if (Model.EnableSelection)
                             {
-                                <td class="selection-cell"><input class="form-check-input" type="checkbox" name="selectedIds" value="@row.Key" form="@Model.SelectionFormId" data-row-select aria-label="Select row @row.Key" /></td>
+                                <td class="selection-cell"><input class="form-check-input" type="checkbox" name="selectedIds" value="@row.Key" form="@Model.SelectionFormId" data-row-select aria-label="@T["Select row"] @row.Key" /></td>
                             }
                             @foreach (var column in Model.Columns)
                             {
@@ -146,7 +145,7 @@
                             }
                             @if (Model.Rows.Any(item => item.Actions is { Count: > 0 }))
                             {
-                                <td class="component-row-actions" data-label="Actions">
+                                <td class="component-row-actions" data-label="@T["Actions"]">
                                     @foreach (var action in row.Actions ?? Array.Empty<DataTableActionViewModel>())
                                     {
                                         @if (action.ConfirmDialog is not null)
@@ -155,11 +154,11 @@
                                         }
                                         else if (action.IsDisabled)
                                         {
-                                            <button class="btn btn-sm @action.CssClass" type="button" disabled title="@action.DisabledReason">@action.Label</button>
+                                            <button class="btn btn-sm @action.CssClass" type="button" disabled title="@T[action.DisabledReason ?? string.Empty]">@T[action.Label]</button>
                                         }
                                         else
                                         {
-                                            <a class="@action.CssClass" href="@action.Url">@action.Label</a>
+                                            <a class="@action.CssClass" href="@action.Url">@T[action.Label]</a>
                                         }
                                     }
                                 </td>
@@ -171,5 +170,8 @@
         </div>
     }
 
-    @await Html.PartialAsync("~/Views/Shared/Partials/_Pagination.cshtml", Model.Pagination)
+    @if (!string.Equals(Model.Pagination.BaseUrl, "#", StringComparison.Ordinal))
+    {
+        @await Html.PartialAsync("~/Views/Shared/Partials/_Pagination.cshtml", Model.Pagination)
+    }
 </section>

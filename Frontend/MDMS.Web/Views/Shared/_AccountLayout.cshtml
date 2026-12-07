@@ -1,11 +1,10 @@
 @using MDMS.Web.Resources
-@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> T
 <!DOCTYPE html>
 <html lang="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - MDMS</title>
+    <title>@T[ViewData["Title"]?.ToString() ?? "MDMS"] - MDMS</title>
     <script>
         (() => {
             let theme = "light";

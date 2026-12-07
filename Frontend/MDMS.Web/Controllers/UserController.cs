@@ -1,11 +1,13 @@
 using System.Globalization;
 using System.Security.Claims;
 using MDMS.Web.Models.Api;
+using MDMS.Web.Resources;
 using MDMS.Web.Services.ApiClient;
 using MDMS.Web.ViewModels.EndUser;
 using MDMS.Web.ViewModels.Shared;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Localization;
 
 namespace MDMS.Web.Controllers;
 
@@ -20,19 +22,22 @@ public sealed class UserController : Controller
     private readonly IMeterDataApiClient _meterDataApiClient;
     private readonly INotificationsApiClient _notificationsApiClient;
     private readonly ILogger<UserController> _logger;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
     public UserController(
         IDashboardApiClient dashboardApiClient,
         IBillsApiClient billsApiClient,
         IMeterDataApiClient meterDataApiClient,
         INotificationsApiClient notificationsApiClient,
-        ILogger<UserController> logger)
+        ILogger<UserController> logger,
+        IStringLocalizer<SharedResource> localizer)
     {
         _dashboardApiClient = dashboardApiClient;
         _billsApiClient = billsApiClient;
         _meterDataApiClient = meterDataApiClient;
         _notificationsApiClient = notificationsApiClient;
         _logger = logger;
+        _localizer = localizer;
     }
 
     [HttpGet("dashboard")]
@@ -70,7 +75,7 @@ public sealed class UserController : Controller
             return CreateApiError(result, "The end-user dashboard could not be loaded.");
         }
 
-        return Json(EndUserDashboardDataViewModel.FromApi(result.Value, selectedRange));
+        return Json(EndUserDashboardDataViewModel.FromApi(result.Value, selectedRange, _localizer));
     }
 
     [HttpGet("bills")]
@@ -121,7 +126,7 @@ public sealed class UserController : Controller
             new Dictionary<string, string>
             {
                 ["billingMonth"] = bill.BillingMonth,
-                ["amount"] = bill.Amount.ToString("C", CultureInfo.CurrentCulture),
+                ["amount"] = bill.Amount.ToString("C", CultureInfo.GetCultureInfo("en-IN")),
                 ["dueDate"] = bill.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 ["status"] = bill.Status
             },
@@ -188,7 +193,7 @@ public sealed class UserController : Controller
                 ["date"] = day.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 ["reading"] = day.Reading.ToString("N2", CultureInfo.CurrentCulture),
                 ["consumption"] = day.Consumption.ToString("N2", CultureInfo.CurrentCulture),
-                ["cost"] = day.Cost.ToString("C", CultureInfo.CurrentCulture)
+                    ["cost"] = day.Cost.ToString("C", CultureInfo.GetCultureInfo("en-IN"))
             })).ToArray();
 
         var dailyTable = new DataTableViewModel(
@@ -500,8 +505,9 @@ public sealed class UserController : Controller
         return StatusCode(statusCode, new { message = result.Message ?? fallback });
     }
 
-    private static ErrorStateViewModel CreatePageError(string message) =>
-        new(message, "Unable to load data", [new("Retry", "#", "btn-outline-primary")]);
+    private ErrorStateViewModel CreatePageError(string message) =>
+        new(message, "Unable to load data",
+            [new("Retry", $"{Request.Path}{Request.QueryString}", "btn-outline-primary")]);
 
     private static string? NormalizeBillStatus(string? status)
     {
@@ -546,7 +552,7 @@ public sealed class UserController : Controller
             ? range.Trim().ToLowerInvariant()
             : "week";
 
-    private static MeterDataPageViewModel CreateMeterError(
+    private MeterDataPageViewModel CreateMeterError(
         DateOnly start,
         DateOnly end,
         string range,

@@ -20,7 +20,7 @@
 <article class="component-stat-card">
     <div class="component-stat-top">
         <div class="component-stat-main">
-            <div class="component-stat-label">@Model.Label</div>
+            <div class="component-stat-label">@T[Model.Label]</div>
             <div class="component-stat-value">@Model.Value</div>
         </div>
         @if (!string.IsNullOrWhiteSpace(Model.Icon))
@@ -36,14 +36,14 @@
         {
             <span class="component-stat-trend @trendToneClass">
                 <span aria-hidden="true">@trendArrow</span>
-                @Model.Trend.Value
+                @T[Model.Trend.Value]
             </span>
         }
-        <p class="component-stat-hint" hidden="@string.IsNullOrWhiteSpace(hintText)">@hintText</p>
+        <p class="component-stat-hint" hidden="@string.IsNullOrWhiteSpace(hintText)">@T[hintText ?? string.Empty]</p>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(Model.LinkUrl) && !string.IsNullOrWhiteSpace(Model.LinkLabel))
     {
-        <a class="component-stat-link" href="@Model.LinkUrl">@Model.LinkLabel</a>
+        <a class="component-stat-link" href="@Model.LinkUrl">@T[Model.LinkLabel]</a>
     }
 </article>

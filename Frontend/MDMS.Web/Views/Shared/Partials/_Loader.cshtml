@@ -6,7 +6,7 @@
     {
         <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
     }
-    <span class="visually-hidden">@Model.Label</span>
+    <span class="visually-hidden">@T[Model.Label]</span>
     @if (Model.SkeletonRows > 0)
     {
         <div class="component-skeleton-list" aria-hidden="true">
@@ -18,6 +18,6 @@
     }
     else
     {
-        <span aria-hidden="true">@Model.Label</span>
+        <span aria-hidden="true">@T[Model.Label]</span>
     }
 </div>

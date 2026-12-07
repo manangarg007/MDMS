@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using System.Globalization;
 using MDMS.Web.Models.Api;
 using MDMS.Web.Services.ApiClient;
 using MDMS.Web.Services.Localization;
@@ -7,6 +8,7 @@ using MDMS.Web.Resources;
 using MDMS.Web.ViewModels.EndUser;
 using MDMS.Web.ViewModels.Shared;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 
@@ -71,26 +73,40 @@ public sealed class ProfileController(
             return await RenderProfileAsync("profile", cancellationToken);
         }
 
+        // Apply the choice locally before contacting the API. This keeps the UI
+        // responsive even if preference persistence is temporarily unavailable.
+        Response.Cookies.Append(
+            CookieRequestCultureProvider.DefaultCookieName,
+            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(normalized)),
+            new CookieOptions
+            {
+                Path = "/",
+                Expires = DateTimeOffset.UtcNow.AddYears(1),
+                IsEssential = true,
+                HttpOnly = true,
+                SameSite = SameSiteMode.Lax,
+                Secure = Request.IsHttps
+            });
+        HttpContext.Items[SavedPreferenceRequestCultureProvider.PreferenceItemKey] = normalized;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(normalized);
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(normalized);
+
         var result = await userPreferencesApiClient.UpdateMyPreferencesAsync(
             new(normalized), cancellationToken);
-        if (result.Success)
+        var safeReturnUrl = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? returnUrl
+            : null;
+        if (safeReturnUrl is null || safeReturnUrl.Equals("/profile", StringComparison.OrdinalIgnoreCase) ||
+            safeReturnUrl.StartsWith("/profile?", StringComparison.OrdinalIgnoreCase))
         {
-            var safeReturnUrl = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
-                ? returnUrl
-                : null;
-            if (safeReturnUrl is null || safeReturnUrl.Equals("/profile", StringComparison.OrdinalIgnoreCase) ||
-                safeReturnUrl.StartsWith("/profile?", StringComparison.OrdinalIgnoreCase))
-            {
-                TempData["ProfileNotice"] = T["Language preference saved."].Value;
-            }
-
-            return safeReturnUrl is not null
-                ? LocalRedirect(safeReturnUrl)
-                : RedirectToAction(nameof(Index), new { tab = "profile" });
+            TempData["ProfileNotice"] = result.Success
+                ? T["Language preference saved."].Value
+                : T["Language changed on this device, but the account preference could not be saved."].Value;
         }
 
-        ModelState.AddModelError(string.Empty, result.Message ?? T["Language preference could not be saved."].Value);
-        return await RenderProfileAsync("profile", cancellationToken);
+        return safeReturnUrl is not null
+            ? LocalRedirect(safeReturnUrl)
+            : RedirectToAction(nameof(Index), new { tab = "profile" });
     }
 
     [HttpPost("/profile/security")]

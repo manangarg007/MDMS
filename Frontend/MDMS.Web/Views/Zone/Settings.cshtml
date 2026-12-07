@@ -4,11 +4,11 @@
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    "Zone Settings", Model.ZoneName is null ? "Manage alert thresholds and notification channels." : $"Settings for {Model.ZoneName}."))
+    "Zone Settings", Model.ZoneName is null ? T["Manage alert thresholds and notification channels."].Value : T["Settings for {0}.", Model.ZoneName].Value))
 
 @if (TempData["ZoneSettingsNotice"] is string notice)
 {
-    <div class="alert alert-success" role="status">@notice</div>
+    <div class="alert alert-success" role="status">@T[notice]</div>
 }
 
 @if (Model.Error is not null)
@@ -20,59 +20,59 @@ else if (Model.Form is not null)
     <form asp-action="SaveSettings" method="post" class="component-card" data-management-write novalidate>
         <input type="hidden" asp-for="Form.ConcurrencyToken" />
         <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
-        <h2 class="h5">Alert thresholds</h2>
+        <h2 class="h5">@T["Alert thresholds"]</h2>
         <div class="row g-3">
             <div class="col-12 col-md-6">
-                <label asp-for="Form!.HighConsumptionThreshold" class="form-label">High consumption threshold (kWh)</label>
+                <label asp-for="Form!.HighConsumptionThreshold" class="form-label">@T["High consumption threshold (kWh)"]</label>
                 <input asp-for="Form!.HighConsumptionThreshold" class="form-control" inputmode="decimal" />
                 <span asp-validation-for="Form!.HighConsumptionThreshold" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form!.LowConsumptionThreshold" class="form-label">Low consumption threshold (kWh)</label>
+                <label asp-for="Form!.LowConsumptionThreshold" class="form-label">@T["Low consumption threshold (kWh)"]</label>
                 <input asp-for="Form!.LowConsumptionThreshold" class="form-control" inputmode="decimal" />
                 <span asp-validation-for="Form!.LowConsumptionThreshold" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form!.AbnormalFrequencyMinutes" class="form-label">Abnormal reading frequency (minutes)</label>
+                <label asp-for="Form!.AbnormalFrequencyMinutes" class="form-label">@T["Abnormal reading frequency (minutes)"]</label>
                 <input asp-for="Form!.AbnormalFrequencyMinutes" class="form-control" />
                 <span asp-validation-for="Form!.AbnormalFrequencyMinutes" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form!.InactiveMeterHours" class="form-label">Inactive meter duration (hours)</label>
+                <label asp-for="Form!.InactiveMeterHours" class="form-label">@T["Inactive meter duration (hours)"]</label>
                 <input asp-for="Form!.InactiveMeterHours" class="form-control" />
                 <span asp-validation-for="Form!.InactiveMeterHours" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form!.LowVoltageThreshold" class="form-label">Low voltage threshold (V)</label>
+                <label asp-for="Form!.LowVoltageThreshold" class="form-label">@T["Low voltage threshold (V)"]</label>
                 <input asp-for="Form!.LowVoltageThreshold" class="form-control" inputmode="decimal" aria-describedby="voltage-help" />
                 <span asp-validation-for="Form!.LowVoltageThreshold" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form!.HighVoltageThreshold" class="form-label">High voltage threshold (V)</label>
+                <label asp-for="Form!.HighVoltageThreshold" class="form-label">@T["High voltage threshold (V)"]</label>
                 <input asp-for="Form!.HighVoltageThreshold" class="form-control" inputmode="decimal" aria-describedby="voltage-help" />
                 <span asp-validation-for="Form!.HighVoltageThreshold" class="field-validation-error"></span>
             </div>
         </div>
-        <p id="voltage-help" class="form-text">Leave either voltage threshold blank to disable that limit.</p>
+        <p id="voltage-help" class="form-text">@T["Leave either voltage threshold blank to disable that limit."]</p>
 
-        <h2 class="h5 mt-4">Alerts and notifications</h2>
+        <h2 class="h5 mt-4">@T["Alerts and notifications"]</h2>
         <div class="form-check mb-2">
             <input asp-for="Form!.TamperAlertsEnabled" class="form-check-input" />
-            <label asp-for="Form!.TamperAlertsEnabled" class="form-check-label">Tamper alerts</label>
+            <label asp-for="Form!.TamperAlertsEnabled" class="form-check-label">@T["Tamper alerts"]</label>
             <span asp-validation-for="Form!.TamperAlertsEnabled" class="field-validation-error"></span>
         </div>
         <div class="form-check mb-2">
             <input asp-for="Form!.EmailNotifications" class="form-check-input" />
-            <label asp-for="Form!.EmailNotifications" class="form-check-label">Email notifications</label>
+            <label asp-for="Form!.EmailNotifications" class="form-check-label">@T["Email notifications"]</label>
             <span asp-validation-for="Form!.EmailNotifications" class="field-validation-error"></span>
         </div>
         <div class="form-check mb-2">
             <input asp-for="Form!.SmsNotifications" class="form-check-input" />
-            <label asp-for="Form!.SmsNotifications" class="form-check-label">SMS notifications</label>
+            <label asp-for="Form!.SmsNotifications" class="form-check-label">@T["SMS notifications"]</label>
             <span asp-validation-for="Form!.SmsNotifications" class="field-validation-error"></span>
         </div>
-        <button class="btn btn-primary mt-3" type="submit">Save settings</button>
-    <a class="btn btn-outline-secondary" href="/zone/settings">Reload latest data</a>
+        <button class="btn btn-primary mt-3" type="submit">@T["Save settings"]</button>
+    <a class="btn btn-outline-secondary" href="/zone/settings">@T["Reload latest data"]</a>
         </form>
 }
 

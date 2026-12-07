@@ -1,6 +1,8 @@
 using System.Globalization;
 using MDMS.Web.Models.Api;
+using MDMS.Web.Resources;
 using MDMS.Web.ViewModels.Shared;
+using Microsoft.Extensions.Localization;
 
 namespace MDMS.Web.ViewModels.EndUser;
 
@@ -55,18 +57,20 @@ public sealed record EndUserDashboardDataViewModel(
 
     public static EndUserDashboardDataViewModel FromApi(
         EndUserDashboardApiDto dashboard,
-        string range)
+        string range,
+        IStringLocalizer<SharedResource> localizer)
     {
+        var hasCurrentMonthBill = dashboard.CurrentMonthBillDueDate.HasValue;
         var dueDate = dashboard.CurrentMonthBillDueDate is { } due
-            ? $"Due {due.ToString("d MMM yyyy", DisplayCulture)}"
-            : "Due date unavailable";
+            ? localizer["Due {0}", due.ToString("d MMM yyyy", DisplayCulture)].Value
+            : null;
         var lastPaymentValue = dashboard.LastPaymentAmount is { } amount
             ? FormatCurrency(amount)
-            : "No payment recorded";
+            : localizer["No payment recorded"].Value;
         var lastPaymentHint = dashboard.LastPaymentAmount.HasValue
             ? dashboard.LastPaymentDate is { } paidOn
                 ? $"Paid on {paidOn.ToString("d MMM yyyy", DisplayCulture)}"
-                : "Payment date unavailable"
+                : localizer["Payment date unavailable"].Value
             : null;
 
         var statCards = new[]
@@ -77,7 +81,9 @@ public sealed record EndUserDashboardDataViewModel(
                 Icon: "consumption"),
             new StatCardViewModel(
                 "This month's bill",
-                FormatCurrency(dashboard.CurrentMonthBillAmount),
+                hasCurrentMonthBill
+                    ? FormatCurrency(dashboard.CurrentMonthBillAmount)
+                    : localizer["No bill issued"].Value,
                 dueDate,
                 Icon: "bills"),
             new StatCardViewModel(

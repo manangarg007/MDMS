@@ -1,4 +1,4 @@
-@model MeterDataPageViewModel
+﻿@model MeterDataPageViewModel
 @{
     ViewData["Title"] = "Meter Data";
 }
@@ -13,8 +13,8 @@
 
 <form class="meter-data-filters" method="get" action="/user/meter-data">
     <div class="component-form-field">
-        <label class="form-label" for="meterId">Meter</label>
-        <select class="form-select" id="meterId" name="meterId" required>
+        <label class="form-label" for="meterId">@T["Meter"]</label>
+        <select class="form-select" id="meterId" name="meterId" required onchange="this.form.submit()">
             @foreach (var meter in Model.Meters)
             {
                 <option value="@meter.Id" selected="@(meter.Id == Model.SelectedMeterId)">@meter.MeterNumber</option>
@@ -22,22 +22,22 @@
         </select>
     </div>
     <div class="component-form-field">
-        <label class="form-label" for="start">Start date</label>
+        <label class="form-label" for="start">@T["Start date"]</label>
         <input class="form-control" type="date" id="start" name="start" value="@Model.StartDate" required />
     </div>
     <div class="component-form-field">
-        <label class="form-label" for="end">End date</label>
+        <label class="form-label" for="end">@T["End date"]</label>
         <input class="form-control" type="date" id="end" name="end" value="@Model.EndDate" required />
     </div>
     <div class="component-form-field">
-        <label class="form-label" for="range">Chart grouping</label>
-        <select class="form-select" id="range" name="range">
-            <option value="day" selected="@(Model.Range == "day")">Day (hourly)</option>
-            <option value="week" selected="@(Model.Range == "week")">Week (daily)</option>
-            <option value="month" selected="@(Model.Range == "month")">Month (weekly)</option>
+        <label class="form-label" for="range">@T["Chart grouping"]</label>
+        <select class="form-select" id="range" name="range" onchange="this.form.submit()">
+            <option value="day" selected="@(Model.Range == "day")">@T["Day (hourly)"]</option>
+            <option value="week" selected="@(Model.Range == "week")">@T["Week (daily)"]</option>
+            <option value="month" selected="@(Model.Range == "month")">@T["Month (weekly)"]</option>
         </select>
     </div>
-    <button class="btn btn-primary align-self-end" type="submit">Apply</button>
+    <button class="btn btn-primary align-self-end" type="submit">@T["Apply"]</button>
 </form>
 
 @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))
@@ -59,7 +59,7 @@ else
 {
     @if (Model.Chart is not null)
     {
-        <div class="meter-data-legend" aria-label="Chart series">
+        <div class="meter-data-legend" aria-label="@T["Chart series"]">
             @foreach (var dataset in Model.Chart.Datasets)
             {
                 <span><i aria-hidden="true"></i>@dataset.Label</span>
@@ -71,8 +71,13 @@ else
     @if (Model.Table is not null)
     {
         <section class="meter-readings-table" aria-labelledby="readings-title">
-            <h2 class="section-title" id="readings-title">Selected period readings</h2>
+            <h2 class="section-title" id="readings-title">@T["Selected period readings"]</h2>
             @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
         </section>
     }
+}
+
+@section ChartScripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
+    <script src="~/js/mdms-charts.js" asp-append-version="true" defer></script>
 }

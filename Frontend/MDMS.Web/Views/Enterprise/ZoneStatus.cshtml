@@ -1,17 +1,17 @@
 @model ZoneStatusPageViewModel
 @{
-    ViewData["Title"] = $"{Model.ActionLabel} Zone";
+    ViewData["Title"] = T["{0} Zone", T[Model.ActionLabel].Value].Value;
 }
 
 <dialog open data-zone-status-dialog class="component-card border rounded shadow" aria-labelledby="zone-status-title">
     <h1 id="zone-status-title" class="h4">
         @if (Model.Impact is { } impact)
         {
-            <text>@Model.ActionLabel @impact.ZoneName?</text>
+            <text>@T[Model.ActionLabel] @impact.ZoneName?</text>
         }
         else
         {
-            <text>@Model.ActionLabel zone</text>
+            <text>@T[Model.ActionLabel] @T["zone"]</text>
         }
     </h1>
     @if (Model.ErrorMessage is not null)
@@ -20,21 +20,21 @@
     }
     @if (Model.Impact is { } zoneImpact)
     {
-        <p>This zone has <strong>@zoneImpact.TotalMeters.ToString("N0")</strong> assigned meters,
-            including <strong>@zoneImpact.ActiveMeters.ToString("N0")</strong> active meters.
-            Individual meter statuses will stay the same.</p>
+        <p>@T["This zone has"] <strong>@zoneImpact.TotalMeters.ToString("N0")</strong> @T["assigned meters, including"]
+            <strong>@zoneImpact.ActiveMeters.ToString("N0")</strong> @T["active meters."]
+            @T["Individual meter statuses will stay the same."]</p>
         <form method="post" asp-controller="Enterprise" asp-action="ChangeZoneStatus" asp-route-id="@Model.ZoneId"
               class="d-flex gap-2" data-zone-write>
         <input type="hidden" asp-for="ConcurrencyToken" />
             <input type="hidden" name="status" value="@Model.Status" />
-            <a asp-controller="Enterprise" asp-action="Zones" class="btn btn-outline-secondary" autofocus>Cancel</a>
-            <button type="submit" class="btn @(Model.Status == "Deactivated" ? "btn-danger" : "btn-primary")">@Model.ActionLabel zone</button>
-        <a class="btn btn-outline-secondary" href="/enterprise/zones/@Model.ZoneId.ToString("D")/status?status=@Model.Status">Reload latest data</a>
+            <a asp-controller="Enterprise" asp-action="Zones" class="btn btn-outline-secondary" autofocus>@T["Cancel"]</a>
+            <button type="submit" class="btn @(Model.Status == "Deactivated" ? "btn-danger" : "btn-primary")">@T[Model.ActionLabel] @T["zone"]</button>
+        <a class="btn btn-outline-secondary" href="/enterprise/zones/@Model.ZoneId.ToString("D")/status?status=@Model.Status">@T["Reload latest data"]</a>
         </form>
     }
     else
     {
-        <a asp-controller="Enterprise" asp-action="Zones" class="btn btn-outline-secondary" autofocus>Back to zones</a>
+        <a asp-controller="Enterprise" asp-action="Zones" class="btn btn-outline-secondary" autofocus>@T["Back to zones"]</a>
     }
 </dialog>
 

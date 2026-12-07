@@ -2,18 +2,19 @@
 @model InputFieldViewModel
 @{
     var id = Model.Id ?? Model.Name;
+    var hasError = ViewData.ModelState.TryGetValue(Model.Name, out var fieldState) && fieldState.Errors.Count > 0;
 }
 
 <div class="component-form-field">
-    <label class="form-label" for="@id">@Model.Label@if (Model.Required) { <span aria-hidden="true"> *</span> }</label>
-    <input class="form-control" id="@id" name="@Model.Name" type="@Model.InputType" value="@Model.Value" placeholder="@Model.Placeholder" required="@Model.Required" aria-describedby="@(Model.Hint is null ? null : $"{id}-hint")" />
+    <label class="form-label" for="@id">@T[Model.Label]@if (Model.Required) { <span aria-hidden="true"> *</span> }</label>
+    <input class="form-control @(hasError ? "input-validation-error" : string.Empty)" id="@id" name="@Model.Name" type="@Model.InputType" value="@Model.Value" placeholder="@T[Model.Placeholder ?? string.Empty]" required="@Model.Required" aria-invalid="@(hasError ? "true" : null)" aria-describedby="@(string.IsNullOrWhiteSpace(Model.Hint) ? null : $"{id}-hint")" />
     @if (!string.IsNullOrWhiteSpace(Model.Hint))
     {
-        <div class="form-text" id="@($"{id}-hint")">@Model.Hint</div>
+        <div class="form-text" id="@($"{id}-hint")">@T[Model.Hint]</div>
     }
     @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))
     {
-        <div class="field-validation-error" role="alert">@Model.ValidationMessage</div>
+        <div class="field-validation-error" role="alert">@T[Model.ValidationMessage]</div>
     }
     else
     {

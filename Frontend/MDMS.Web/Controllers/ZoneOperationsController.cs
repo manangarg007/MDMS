@@ -60,8 +60,11 @@ public sealed class ZoneOperationsController : Controller
                 ValidationMessage: "Start date must be on or before the end date."));
         }
 
-        var meterPageResult = await _apiClient.GetMetersAsync(
+        var meterPageTask = _apiClient.GetMetersAsync(
             zoneId, page, pageSize, search, selectedSort, direction, cancellationToken);
+        var allMetersTask = LoadAllZoneMetersAsync(zoneId, cancellationToken);
+        await Task.WhenAll(meterPageTask, allMetersTask);
+        var meterPageResult = await meterPageTask;
         if (!meterPageResult.Success || meterPageResult.Value is null)
         {
             return View("~/Views/Zone/ReportsAnalytics.cshtml", new ZoneReportsPageViewModel(
@@ -69,7 +72,7 @@ public sealed class ZoneOperationsController : Controller
                     meterPageResult.Message ?? "Meters for this zone could not be loaded.", "/zone/reports")));
         }
 
-        var allMetersResult = await LoadAllZoneMetersAsync(zoneId, cancellationToken);
+        var allMetersResult = await allMetersTask;
         if (!allMetersResult.Success || allMetersResult.Value is null)
         {
             return View("~/Views/Zone/ReportsAnalytics.cshtml", new ZoneReportsPageViewModel(

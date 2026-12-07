@@ -32,11 +32,18 @@
     }
 }
 
-<nav class="component-pagination" aria-label="Pagination">
-    <span class="component-pagination-summary">Showing @firstItem–@lastItem of @Model.TotalItems</span>
+<nav class="component-pagination" aria-label="@T["Pagination"]">
+    <span class="component-pagination-summary">@T["Showing"] @firstItem–@lastItem @T["of"] @Model.TotalItems</span>
     <ul class="pagination pagination-sm mb-0">
         <li class="page-item @(currentPage <= 1 ? "disabled" : string.Empty)">
-            <a class="page-link" href="@(currentPage <= 1 ? "#" : PageUrl(currentPage - 1))" aria-label="Previous page" aria-disabled="@(currentPage <= 1 ? "true" : "false")">Previous</a>
+            @if (currentPage <= 1)
+            {
+                <span class="page-link" aria-label="@T["Previous page"]" aria-disabled="true">@T["Previous"]</span>
+            }
+            else
+            {
+                <a class="page-link" href="@PageUrl(currentPage - 1)" aria-label="@T["Previous page"]">@T["Previous"]</a>
+            }
         </li>
         @for (var page = startPage; page <= endPage; page++)
         {
@@ -45,7 +52,14 @@
             </li>
         }
         <li class="page-item @(currentPage >= pageCount ? "disabled" : string.Empty)">
-            <a class="page-link" href="@(currentPage >= pageCount ? "#" : PageUrl(currentPage + 1))" aria-label="Next page" aria-disabled="@(currentPage >= pageCount ? "true" : "false")">Next</a>
+            @if (currentPage >= pageCount)
+            {
+                <span class="page-link" aria-label="@T["Next page"]" aria-disabled="true">@T["Next"]</span>
+            }
+            else
+            {
+                <a class="page-link" href="@PageUrl(currentPage + 1)" aria-label="@T["Next page"]">@T["Next"]</a>
+            }
         </li>
     </ul>
 </nav>

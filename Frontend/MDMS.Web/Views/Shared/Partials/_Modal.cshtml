@@ -5,8 +5,8 @@
     <div class="modal-dialog @Model.Size">
         <div class="modal-content component-modal">
             <div class="modal-header">
-                <h2 class="modal-title fs-5" id="@($"{Model.Id}-title")">@Model.Title</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Model.CloseLabel"></button>
+                <h2 class="modal-title fs-5" id="@($"{Model.Id}-title")">@T[Model.Title]</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T[Model.CloseLabel]"></button>
             </div>
             @if (!string.IsNullOrWhiteSpace(Model.FormAction))
             {
@@ -16,24 +16,24 @@
                     {
                         <input type="hidden" name="@Model.FormFieldName" value="@Model.FormFieldValue" />
                     }
-                    <div class="modal-body">@Model.Body</div>
+                    <div class="modal-body">@T[Model.Body]</div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Model.CloseLabel</button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@T[Model.CloseLabel]</button>
                         @if (!string.IsNullOrWhiteSpace(Model.ConfirmLabel))
                         {
-                            <button type="submit" class="btn @Model.ConfirmButtonCssClass">@Model.ConfirmLabel</button>
+                            <button type="submit" class="btn @Model.ConfirmButtonCssClass">@T[Model.ConfirmLabel]</button>
                         }
                     </div>
                 </form>
             }
             else
             {
-                <div class="modal-body">@Model.Body</div>
+                <div class="modal-body">@T[Model.Body]</div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Model.CloseLabel</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@T[Model.CloseLabel]</button>
                     @if (!string.IsNullOrWhiteSpace(Model.ConfirmLabel))
                     {
-                        <button type="button" class="btn btn-primary" data-bs-dismiss="modal" data-modal-confirm="@Model.ConfirmEvent" data-modal-id="@Model.Id">@Model.ConfirmLabel</button>
+                        <button type="button" class="btn btn-primary" data-bs-dismiss="modal" data-modal-confirm="@Model.ConfirmEvent" data-modal-id="@Model.Id">@T[Model.ConfirmLabel]</button>
                     }
                 </div>
             }

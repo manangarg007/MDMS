@@ -1,23 +1,23 @@
 @model MeterCsvImportPanelViewModel
 <section class="component-card mb-4" aria-labelledby="meter-import-heading">
     <div class="component-card-body">
-        <h2 class="h4" id="meter-import-heading">Import meters from CSV</h2>
+        <h2 class="h4" id="meter-import-heading">@T["Import meters from CSV"]</h2>
         @if (Model.ImportedCount is int imported && Model.SkippedCount is int skipped)
         {
-            <div class="alert alert-success" role="status">Import complete: @imported imported, @skipped skipped.</div>
+            <div class="alert alert-success" role="status">@T["Import complete:"] @imported @T["imported"] · @skipped @T["skipped"]</div>
         }
         @if (!string.IsNullOrWhiteSpace(Model.Message))
         {
-            <div class="alert alert-danger" role="alert">@Model.Message</div>
+            <div class="alert alert-danger" role="alert">@T[Model.Message]</div>
         }
         @if (Model.Errors.Count > 0)
         {
             <div class="alert alert-warning" role="alert">
-                <strong>@Model.Errors.Count issue(s) found</strong>
+                <strong>@Model.Errors.Count @T["issue(s) found"]</strong>
                 <ul class="mb-0">
                     @foreach (var error in Model.Errors)
                     {
-                        <li>Row @error.Row, @error.Column: @error.Message</li>
+                        <li>@T["Row {0}, {1}: {2}", error.Row, error.Column, T[error.Message].Value]</li>
                     }
                 </ul>
             </div>
@@ -27,24 +27,24 @@
             <form method="post" action="/zone/meters/import/preview" enctype="multipart/form-data" class="d-flex flex-wrap align-items-end gap-2">
                 @Html.AntiForgeryToken()
                 <div>
-                    <label class="form-label" for="meterCsvFile">CSV file</label>
+                    <label class="form-label" for="meterCsvFile">@T["CSV file"]</label>
                     <input class="form-control" id="meterCsvFile" type="file" name="file" accept=".csv,text/csv" required />
                 </div>
-                <button class="btn btn-outline-primary" type="submit">Upload and preview</button>
+                <button class="btn btn-outline-primary" type="submit">@T["Upload and preview"]</button>
             </form>
-            <p class="small text-body-secondary mt-2 mb-0">Headers: meterNumber, ownerId, address, installedDate. Optional: tariffCategory, lastReading, status.</p>
+            <p class="small text-body-secondary mt-2 mb-0">@T["Headers:"] meterNumber, ownerId, address, installedDate. @T["Optional:"] tariffCategory, lastReading, status.</p>
         }
         else
         {
             <p>Preview: <strong>@Model.Input.FileName</strong> · @Model.Input.Rows.Count data row(s). Valid rows will be imported; invalid rows will be skipped.</p>
             <div class="table-responsive mb-3">
                 <table class="table table-sm align-middle">
-                    <thead><tr><th>Row</th><th>Meter number</th><th>Owner ID</th><th>Address</th><th>Installed</th><th>Tariff</th><th>Reading</th><th>Status</th></tr></thead>
+                    <thead><tr><th>@T["Row"]</th><th>@T["Meter number"]</th><th>@T["Owner ID"]</th><th>@T["Address"]</th><th>@T["Installed"]</th><th>@T["Tariff"]</th><th>@T["Reading"]</th><th>@T["Status"]</th></tr></thead>
                     <tbody>
                     @for (var index = 0; index < Model.Input.Rows.Count; index++)
                     {
                         var row = Model.Input.Rows[index];
-                        <tr><td>@(index + 2)</td><td>@row.MeterNumber</td><td>@row.OwnerId</td><td>@row.Address</td><td>@row.InstalledDate</td><td>@row.TariffCategory</td><td>@row.LastReading</td><td>@row.Status</td></tr>
+                    <tr><td>@(index + 2)</td><td>@row.MeterNumber</td><td>@row.OwnerId</td><td>@row.Address</td><td>@row.InstalledDate</td><td>@T[row.TariffCategory ?? string.Empty]</td><td>@row.LastReading</td><td>@T[row.Status ?? string.Empty]</td></tr>
                     }
                     </tbody>
                 </table>
@@ -65,20 +65,20 @@
                         <input type="hidden" name="MeterImport.Rows[@index].LastReading" value="@row.LastReading" />
                         <input type="hidden" name="MeterImport.Rows[@index].Status" value="@row.Status" />
                     }
-                    <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#confirm-meter-import">Review and confirm import</button>
-                    <a class="btn btn-outline-secondary" href="/zone/meters">Cancel</a>
+                    <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#confirm-meter-import">@T["Review and confirm import"]</button>
+                    <a class="btn btn-outline-secondary" href="/zone/meters">@T["Cancel"]</a>
                     <div class="modal fade" id="confirm-meter-import" tabindex="-1" aria-labelledby="confirm-meter-import-title" aria-hidden="true">
                         <div class="modal-dialog"><div class="modal-content">
-                            <div class="modal-header"><h2 class="modal-title fs-5" id="confirm-meter-import-title">Confirm meter import</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-                            <div class="modal-body">Import the valid rows from this file now? Invalid rows will be skipped and included in the summary.</div>
-                            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Go back</button><button type="submit" class="btn btn-primary">Confirm import</button></div>
+                            <div class="modal-header"><h2 class="modal-title fs-5" id="confirm-meter-import-title">@T["Confirm meter import"]</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button></div>
+                            <div class="modal-body">@T["Import the valid rows from this file now? Invalid rows will be skipped and included in the summary."]</div>
+                            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@T["Go back"]</button><button type="submit" class="btn btn-primary">@T["Confirm import"]</button></div>
                         </div></div>
                     </div>
                 </form>
             }
             else
             {
-                <a class="btn btn-outline-secondary" href="/zone/meters">Choose another file</a>
+                <a class="btn btn-outline-secondary" href="/zone/meters">@T["Choose another file"]</a>
             }
         }
     </div>

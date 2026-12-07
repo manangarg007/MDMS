@@ -1,4 +1,4 @@
-@* Usage: GET /dev/components in Development to preview the shared component partials with illustrative values. *@
+﻿@* Usage: GET /dev/components in Development to preview the shared component partials with illustrative values. *@
 @model DevComponentsGalleryViewModel
 @{
     ViewData["Title"] = "Component gallery";
@@ -7,7 +7,7 @@
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", Model.PageHeader)
 
 <section class="gallery-section" id="component-cards">
-    <h2 class="gallery-section-title">Stat cards and status badges</h2>
+    <h2 class="gallery-section-title">@T["Stat cards and status badges"]</h2>
     <div class="component-stat-grid">
         @foreach (var card in Model.StatCards)
         {
@@ -23,43 +23,43 @@
 </section>
 
 <section class="gallery-section" id="component-table">
-    <h2 class="gallery-section-title">Server-side data table</h2>
-    <p class="component-note">Search, filters, sorting, and pagination use GET query parameters; this gallery does not filter rows in the browser.</p>
+    <h2 class="gallery-section-title">@T["Server-side data table"]</h2>
+    <p class="component-note">@T["Search, filters, sorting, and pagination use GET query parameters; this gallery does not filter rows in the browser."]</p>
     @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.DataTable)
     <div class="gallery-table-state-grid">
         <div>
-            <h3 class="gallery-subsection-title">Loading state</h3>
+            <h3 class="gallery-subsection-title">@T["Loading state"]</h3>
             @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.DataTableLoading)
         </div>
         <div>
-            <h3 class="gallery-subsection-title">Empty table state</h3>
+            <h3 class="gallery-subsection-title">@T["Empty table state"]</h3>
             @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.DataTableEmpty)
         </div>
     </div>
 </section>
 
 <section class="gallery-section" id="component-tabs">
-    <h2 class="gallery-section-title">Tabs</h2>
+    <h2 class="gallery-section-title">@T["Tabs"]</h2>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Tabs.cshtml", Model.Tabs)
 </section>
 
 <section class="gallery-section gallery-state-grid">
     <div>
-        <h2 class="gallery-section-title">Empty state</h2>
+        <h2 class="gallery-section-title">@T["Empty state"]</h2>
         @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", Model.EmptyState)
     </div>
     <div>
-        <h2 class="gallery-section-title">Loader and skeleton</h2>
+        <h2 class="gallery-section-title">@T["Loader and skeleton"]</h2>
         @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", Model.Loader)
     </div>
     <div>
-        <h2 class="gallery-section-title">Error state</h2>
+        <h2 class="gallery-section-title">@T["Error state"]</h2>
         @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.ErrorState)
     </div>
 </section>
 
 <section class="gallery-section" id="component-forms">
-    <h2 class="gallery-section-title">Form fields</h2>
+    <h2 class="gallery-section-title">@T["Form fields"]</h2>
     <div class="component-form-grid">
         @await Html.PartialAsync("~/Views/Shared/Partials/_InputField.cshtml", Model.InputField)
         @await Html.PartialAsync("~/Views/Shared/Partials/_SelectField.cshtml", Model.SelectField)
@@ -69,9 +69,9 @@
 </section>
 
 <section class="gallery-section" id="component-overlays">
-    <h2 class="gallery-section-title">Modal, confirm dialog, and toast</h2>
+    <h2 class="gallery-section-title">@T["Modal, confirm dialog, and toast"]</h2>
     <div class="component-overlay-actions">
-        <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#@Model.Modal.Id">Open modal</button>
+        <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#@Model.Modal.Id">@T["Open modal"]</button>
         @await Html.PartialAsync("~/Views/Shared/Partials/_ConfirmDialog.cshtml", Model.ConfirmDialog)
         @await Html.PartialAsync("~/Views/Shared/Partials/_Toast.cshtml", Model.Toast)
     </div>
@@ -81,8 +81,8 @@
 <section class="gallery-section" id="component-charts">
     <div class="component-chart-toolbar">
         <div>
-            <h2 class="gallery-section-title">Chart card and time range</h2>
-            <p class="component-note">The selected range emits a browser event for the containing page to handle.</p>
+            <h2 class="gallery-section-title">@T["Chart card and time range"]</h2>
+            <p class="component-note">@T["The selected range emits a browser event for the containing page to handle."]</p>
         </div>
         @await Html.PartialAsync("~/Views/Shared/Partials/_TimeRangeToggle.cshtml", Model.TimeRangeToggle)
     </div>
@@ -95,7 +95,7 @@
 </section>
 
 <section class="gallery-section">
-    <h2 class="gallery-section-title">Pagination</h2>
+    <h2 class="gallery-section-title">@T["Pagination"]</h2>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Pagination.cshtml", Model.Pagination)
 </section>
 
@@ -106,3 +106,8 @@
         if (output) output.textContent = `Selected range: ${event.detail.range}`;
     });
 </script>
+
+@section ChartScripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
+    <script src="~/js/mdms-charts.js" asp-append-version="true" defer></script>
+}

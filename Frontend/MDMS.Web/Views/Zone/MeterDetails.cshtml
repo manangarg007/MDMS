@@ -1,11 +1,11 @@
-@model MeterDetailsPageViewModel
+﻿@model MeterDetailsPageViewModel
 @{
     ViewData["Title"] = "Meter Details";
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Meter Details",
-    Model.Meter is null ? "Meter specification and recent readings." : $"Meter {Model.Meter.MeterNumber} ({Model.Meter.Code})",
+    Model.Meter is null ? T["Meter specification and recent readings."].Value : T["Meter {0} ({1})", Model.Meter.MeterNumber, Model.Meter.Code].Value,
     Model.Meter is null
         ? [new("Back to meters", "/zone/meters", "btn-outline-primary")]
         : [new("Edit meter", $"/zone/meters/{Model.Meter.Id:D}/edit", "btn-primary"), new("Back to meters", "/zone/meters", "btn-outline-secondary")]))
@@ -26,7 +26,7 @@ else if (Model.Meter is not null)
         <div class="bill-summary-heading">
             <div>
                 <h2 id="meter-summary-title">@Model.Meter.MeterNumber</h2>
-                <p>Code @Model.Meter.Code · Installed @Model.Meter.InstalledDate.ToString("yyyy-MM-dd")</p>
+                <p>@T["Code"] @Model.Meter.Code Â· @T["Installed"] @Model.Meter.InstalledDate.ToString("yyyy-MM-dd")</p>
             </div>
             @await Html.PartialAsync("~/Views/Shared/Partials/_StatusBadge.cshtml",
                 new StatusBadgeViewModel(isActive ? StatusBadgeKind.Active : StatusBadgeKind.Deactivated, Model.Meter.Status))
@@ -34,19 +34,19 @@ else if (Model.Meter is not null)
 
         <dl class="bill-summary-grid">
             <div>
-                <dt>Owner</dt>
+                <dt>@T["Owner"]</dt>
                 <dd><a href="/zone/users/@Model.Meter.OwnerId.ToString("D")">@Model.Meter.OwnerName</a></dd>
             </div>
             <div>
-                <dt>Address</dt>
+                <dt>@T["Address"]</dt>
                 <dd>@Model.Meter.Address</dd>
             </div>
             <div>
-                <dt>Tariff category</dt>
+                <dt>@T["Tariff category"]</dt>
                 <dd>@Model.Meter.TariffCategory</dd>
             </div>
             <div>
-                <dt>Last reading</dt>
+                <dt>@T["Last reading"]</dt>
                 <dd>
                     @Model.Meter.LastReading.ToString("N2") kWh
                     @if (Model.Meter.LastReadingAtUtc is DateTimeOffset lastAt)
@@ -60,13 +60,13 @@ else if (Model.Meter is not null)
 
     @if (Model.UsageChart is not null)
     {
-        <section class="dashboard-consumption" aria-label="Meter usage chart">
+        <section class="dashboard-consumption" aria-label="@T["Meter usage chart"]">
             @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", Model.UsageChart)
         </section>
     }
 
     <section class="meter-readings-table" aria-labelledby="recent-readings-title">
-        <h2 class="section-title" id="recent-readings-title">Recent readings</h2>
+        <h2 class="section-title" id="recent-readings-title">@T["Recent readings"]</h2>
         @if (Model.ReadingsTable is not null)
         {
             @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.ReadingsTable)
@@ -82,4 +82,9 @@ else
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
         "Meter not found", "No meter details are available for this request.", "Back to meters", "/zone/meters"))
+}
+
+@section ChartScripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
+    <script src="~/js/mdms-charts.js" asp-append-version="true" defer></script>
 }

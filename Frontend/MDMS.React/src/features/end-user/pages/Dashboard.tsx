@@ -20,6 +20,7 @@ import { Skeleton } from '../../../shared/components/loading';
 import type { TimeRange } from '../../../shared/types';
 import { useDashboardData } from '../hooks/useDashboardData';
 import type { DashboardSummary } from '../types/dashboard';
+import { formatInr } from '../utils/formatters';
 
 const REFERENCE_DATE_FORMATTER = new Intl.DateTimeFormat('en-IN', {
   day: '2-digit',
@@ -45,7 +46,7 @@ function formatTimestamp(value?: string): string {
 }
 
 function formatMoney(value: number): string {
-  return `Rs ${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(value)}`;
+  return formatInr(value);
 }
 
 function formatConsumption(value: number | null): string {

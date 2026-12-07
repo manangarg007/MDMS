@@ -1,9 +1,9 @@
 @* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_Tabs.cshtml", new TabsViewModel(items, "Section tabs")) *@
 @model TabsViewModel
 
-<nav class="component-tabs" aria-label="@(Model.AriaLabel ?? "Content tabs")">
+<nav class="component-tabs" aria-label="@T[Model.AriaLabel ?? "Content tabs"]">
     @foreach (var item in Model.Items)
     {
-        <a class="component-tab @(item.IsActive ? "active" : string.Empty)" href="@item.Url" aria-current="@(item.IsActive ? "page" : null)">@item.Label</a>
+        <a class="component-tab @(item.IsActive ? "active" : string.Empty)" href="@item.Url" aria-current="@(item.IsActive ? "page" : null)">@T[item.Label]</a>
     }
 </nav>

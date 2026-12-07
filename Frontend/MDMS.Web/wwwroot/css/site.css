@@ -164,6 +164,15 @@ button:focus-visible, a:focus-visible, select:focus-visible {
   outline-offset: 2px;
 }
 
+.btn {
+  min-height: 38px;
+  border-radius: var(--radius-sm);
+  font-weight: 550;
+  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.btn-sm { min-height: 32px; }
+
 .skip-link {
   position: fixed;
   top: 8px;
@@ -361,7 +370,8 @@ button:focus-visible, a:focus-visible, select:focus-visible {
 @media (max-width: 639.98px) {
   .profile-button { padding-right: 4px; }
   .profile-button-text { display: none; }
-  .language-control { display: none; }
+  .language-control { display: block; }
+  .language-control .form-select { width: 60px; padding-right: 1.5rem; }
 }
 
 .app-frame { display: flex; min-height: calc(100vh - var(--header-h)); }
@@ -580,7 +590,7 @@ button:focus-visible, a:focus-visible, select:focus-visible {
 .component-stat-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: 18px;
 }
 
 @media (min-width: 640px) {
@@ -988,6 +998,8 @@ html[data-bs-theme="dark"] .component-data-table .table { --bs-table-striped-bg:
 .dashboard-chart-status[data-state="empty"] { color: var(--text-muted); }
 .dashboard-chart-status span { font-size: .86rem; }
 
+.dashboard-consumption { margin-top: 24px; }
+
 /* End-user bills, meter data, alerts, and shared profile */
 .table-row-unread > td {
   background: color-mix(in srgb, var(--accent) 6%, var(--bg-card));
@@ -1304,5 +1316,42 @@ body.account-page { min-height: 100vh; background: var(--bg-app); }
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
+  }
+}
+
+/* Keep top-level cards separated consistently on every role and utility page. */
+.page-content > :is(
+  .component-card,
+  .component-stat-grid,
+  .component-data-table,
+  .component-chart-card,
+  .component-chart-grid,
+  .component-overlay-actions,
+  .component-state,
+  .component-loader,
+  .bill-summary-card,
+  .profile-card,
+  .bill-breakdown-section,
+  .meter-readings-table
+) {
+  margin-block: 0 24px;
+}
+
+@media (max-width: 639.98px) {
+  .page-content > :is(
+    .component-card,
+    .component-stat-grid,
+    .component-data-table,
+    .component-chart-card,
+    .component-chart-grid,
+    .component-overlay-actions,
+    .component-state,
+    .component-loader,
+    .bill-summary-card,
+    .profile-card,
+    .bill-breakdown-section,
+    .meter-readings-table
+  ) {
+    margin-block-end: 18px;
   }
 }

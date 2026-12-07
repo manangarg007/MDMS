@@ -1,4 +1,4 @@
-@model EnterpriseReportsPageViewModel
+﻿@model EnterpriseReportsPageViewModel
 @{
     ViewData["Title"] = "Reports & Analytics";
 }
@@ -21,18 +21,18 @@ else if (Model.Error is not null)
 else
 {
     <section class="component-card mb-4" aria-labelledby="enterprise-report-filter-title">
-        <h2 id="enterprise-report-filter-title" class="h5">Report period</h2>
-        <p class="section-note">Each zone is compared with the same elapsed portion of the previous period.</p>
+        <h2 id="enterprise-report-filter-title" class="h5">@T["Report period"]</h2>
+        <p class="section-note">@T["Each zone is compared with the same elapsed portion of the previous period."]</p>
         <form method="get" action="/enterprise/reports" class="row g-3 align-items-end">
             <div class="col-12 col-sm-6 col-md-4">
-                <label class="form-label" for="enterprise-report-period">Period</label>
+                <label class="form-label" for="enterprise-report-period">@T["Period"]</label>
                 <select class="form-select" id="enterprise-report-period" name="period">
-                    <option value="Month" selected="@(Model.SelectedPeriod == "Month")">This month</option>
-                    <option value="Year" selected="@(Model.SelectedPeriod == "Year")">This year</option>
+                    <option value="Month" selected="@(Model.SelectedPeriod == "Month")">@T["This month"]</option>
+                    <option value="Year" selected="@(Model.SelectedPeriod == "Year")">@T["This year"]</option>
                 </select>
             </div>
             <div class="col-12 col-sm-auto">
-                <button class="btn btn-primary" type="submit">Apply period</button>
+                <button class="btn btn-primary" type="submit">@T["Apply period"]</button>
             </div>
         </form>
     </section>
@@ -46,4 +46,9 @@ else
     {
         @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", Model.ConsumptionChart)
     }
+}
+
+@section ChartScripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
+    <script src="~/js/mdms-charts.js" asp-append-version="true" defer></script>
 }

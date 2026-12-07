@@ -1,4 +1,4 @@
-@model ZoneDashboardPageViewModel
+﻿@model ZoneDashboardPageViewModel
 @{
     ViewData["Title"] = "Zone Dashboard";
 }
@@ -11,38 +11,42 @@
         new("Generate Report", "/zone/reports/generate", "btn-outline-primary")
     ]))
 
-<div data-zone-dashboard data-data-url="@Model.DataUrl" data-initial-range="@Model.InitialRange">
+<div data-zone-dashboard data-data-url="@Model.DataUrl" data-initial-range="@Model.InitialRange"
+     data-i18n-not-available="@T["Not available"]" data-i18n-incomplete="@T["The Backend returned an incomplete zone dashboard summary."]"
+     data-i18n-invalid-data="@T["The Backend returned invalid zone consumption data."]" data-i18n-chart-init="@T["The zone consumption chart could not be initialized."]"
+     data-i18n-empty-chart="@T["No consumption data is available for this range."]" data-i18n-loading="@T["Loading zone consumption..."]"
+     data-i18n-the-zone-dashboard-could-not-be-loaded="@T["The zone dashboard could not be loaded."]" data-chart-label="@T["Zone consumption (kWh)"]">
     <div id="zone-dashboard-loading">
         @await Html.PartialAsync("~/Views/Shared/Partials/_DashboardSkeleton.cshtml", 3)
     </div>
 
     <section id="zone-dashboard-load-error" class="component-state component-error-state" role="alert" hidden>
         <span class="component-state-mark" aria-hidden="true">!</span>
-        <h2>Unable to load zone dashboard</h2>
-        <p data-zone-dashboard-error-message>The zone dashboard could not be loaded.</p>
-        <button class="btn btn-sm btn-outline-primary" type="button" data-zone-dashboard-retry>Retry</button>
+        <h2>@T["Unable to load zone dashboard"]</h2>
+        <p data-zone-dashboard-error-message>@T["The zone dashboard could not be loaded."]</p>
+        <button class="btn btn-sm btn-outline-primary" type="button" data-zone-dashboard-retry>@T["Retry"]</button>
     </section>
 
     <div id="zone-dashboard-content" hidden>
         <section class="dashboard-welcome" aria-labelledby="zone-welcome-title">
             <div>
-                <p class="dashboard-eyebrow">Assigned Zone</p>
-                <h2 id="zone-welcome-title"><span data-zone-dashboard-field="zoneName">—</span></h2>
-                <p class="dashboard-date" data-zone-dashboard-field="today">—</p>
+                <p class="dashboard-eyebrow">@T["Assigned Zone"]</p>
+                <h2 id="zone-welcome-title"><span data-zone-dashboard-field="zoneName">&#8212;</span></h2>
+                <p class="dashboard-date" data-zone-dashboard-field="today">&#8212;</p>
             </div>
             <dl class="dashboard-welcome-details">
                 <div>
-                    <dt>Zone code</dt>
-                    <dd data-zone-dashboard-field="zoneCode">—</dd>
+                    <dt>@T["Zone code"]</dt>
+                    <dd data-zone-dashboard-field="zoneCode">&#8212;</dd>
                 </div>
                 <div>
-                    <dt>Location</dt>
-                    <dd data-zone-dashboard-field="location">—</dd>
+                    <dt>@T["Location"]</dt>
+                    <dd data-zone-dashboard-field="location">&#8212;</dd>
                 </div>
             </dl>
         </section>
 
-        <section aria-label="Zone summary">
+        <section aria-label="@T["Zone summary"]">
             <div id="zone-dashboard-stat-cards" class="component-stat-grid component-stat-grid-3">
                 @foreach (var card in Model.StatCards)
                 {
@@ -61,15 +65,15 @@
         <section class="dashboard-consumption" aria-labelledby="zone-consumption-title">
             <div class="component-chart-toolbar">
                 <div>
-                    <h2 class="section-title" id="zone-consumption-title">Zone consumption</h2>
-                    <p class="section-note">Consumption totals for the selected period in your zone.</p>
+                    <h2 class="section-title" id="zone-consumption-title">@T["Zone consumption"]</h2>
+                    <p class="section-note">@T["Consumption totals for the selected period in your zone."]</p>
                 </div>
                 @await Html.PartialAsync("~/Views/Shared/Partials/_TimeRangeToggle.cshtml", Model.RangeToggle)
             </div>
 
             <div id="zone-consumption-chart-status" class="dashboard-chart-status" role="status" aria-live="polite" hidden>
                 <span data-zone-chart-status-message></span>
-                <button class="btn btn-sm btn-outline-primary" type="button" data-zone-consumption-retry hidden>Retry</button>
+                <button class="btn btn-sm btn-outline-primary" type="button" data-zone-consumption-retry hidden>@T["Retry"]</button>
             </div>
 
             @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", Model.ConsumptionChart)
@@ -79,4 +83,9 @@
 
 @section Scripts {
     <script src="~/js/zone-dashboard.js" asp-append-version="true"></script>
+}
+
+@section ChartScripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
+    <script src="~/js/mdms-charts.js" asp-append-version="true" defer></script>
 }

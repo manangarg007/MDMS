@@ -450,10 +450,13 @@ public sealed class ZoneController : Controller
 
         try
         {
-            var meter = await _metersApiClient.GetMeterByIdAsync(id, cancellationToken);
+            var meterTask = _metersApiClient.GetMeterByIdAsync(id, cancellationToken);
+            var ownersTask = LoadZoneOwnerOptionsAsync(zoneId, cancellationToken);
+            await Task.WhenAll(meterTask, ownersTask);
+            var meter = await meterTask;
             if (meter is null || meter.ZoneId != zoneId) return NotFound();
 
-            var owners = await LoadZoneOwnerOptionsAsync(zoneId, cancellationToken);
+            var owners = await ownersTask;
             var form = new EditMeterInput
             {
                 MeterNumber = meter.MeterNumber,
@@ -490,9 +493,12 @@ public sealed class ZoneController : Controller
         IReadOnlyList<SelectOptionViewModel> owners;
         try
         {
-            var meter = await _metersApiClient.GetMeterByIdAsync(id, cancellationToken);
+            var meterTask = _metersApiClient.GetMeterByIdAsync(id, cancellationToken);
+            var ownersTask = LoadZoneOwnerOptionsAsync(zoneId, cancellationToken);
+            await Task.WhenAll(meterTask, ownersTask);
+            var meter = await meterTask;
             if (meter is null || meter.ZoneId != zoneId) return NotFound();
-            owners = await LoadZoneOwnerOptionsAsync(zoneId, cancellationToken);
+            owners = await ownersTask;
         }
         catch (ApiClientException ex)
         {
@@ -1133,17 +1139,27 @@ public sealed class ZoneController : Controller
         Guid zoneId,
         CancellationToken cancellationToken)
     {
-        var customers = await _customersApiClient.GetCustomersAsync(
-            new CustomerQueryRequest(zoneId, 1, 100, SortBy: "name", SortDirection: "asc"),
+        const int pageSize = 100;
+        var firstPage = await _customersApiClient.GetCustomersAsync(
+            new CustomerQueryRequest(zoneId, 1, pageSize, Status: "Active", SortBy: "name", SortDirection: "asc"),
             cancellationToken);
+        var customers = firstPage.Items.ToList();
+        for (var page = 2; page <= firstPage.TotalPages; page++)
+        {
+            var nextPage = await _customersApiClient.GetCustomersAsync(
+                new CustomerQueryRequest(zoneId, page, pageSize, Status: "Active", SortBy: "name", SortDirection: "asc"),
+                cancellationToken);
+            customers.AddRange(nextPage.Items);
+        }
 
-        return customers.Items
+        return customers
             .Select(c => new SelectOptionViewModel(c.Id.ToString("D"), $"{c.Name} ({c.Code})"))
             .ToArray();
     }
 
-    private static ErrorStateViewModel CreatePageError(string message) =>
-        new(message, "Unable to load zone data", [new("Retry", "#", "btn-outline-primary")]);
+    private ErrorStateViewModel CreatePageError(string message) =>
+        new(message, "Unable to load zone data",
+            [new("Retry", $"{Request.Path}{Request.QueryString}", "btn-outline-primary")]);
 
     private void AddApiErrorsToModelState(ApiClientException exception, params string[] formFields)
     {

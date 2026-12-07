@@ -11,7 +11,7 @@
 
 @if (TempData["MeterNotice"] is string notice)
 {
-    <div class="alert alert-success" role="status">@notice</div>
+    <div class="alert alert-success" role="status">@T[notice]</div>
 }
 
 @if (Model.Error is not null)
@@ -38,4 +38,9 @@ else
         @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
             "No meters", "No meter data is available across the zones."))
     }
+}
+
+@section ChartScripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
+    <script src="~/js/mdms-charts.js" asp-append-version="true" defer></script>
 }

@@ -1,46 +1,52 @@
-@model EndUserDashboardPageViewModel
+﻿@model EndUserDashboardPageViewModel
 @{
     ViewData["Title"] = "Dashboard";
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel("Dashboard", "Your electricity usage and account summary."))
 
-<div data-end-user-dashboard data-data-url="@Model.DataUrl" data-initial-range="@Model.InitialRange">
+<div data-end-user-dashboard data-data-url="@Model.DataUrl" data-initial-range="@Model.InitialRange"
+     data-i18n-not-available="@T["Not available"]" data-i18n-incomplete="@T["The Backend returned an incomplete dashboard summary."]"
+     data-i18n-invalid-data="@T["The Backend returned invalid consumption data."]" data-i18n-chart-init="@T["The consumption chart could not be initialized."]"
+     data-i18n-empty-chart="@T["No consumption data is available for this range."]" data-i18n-loading="@T["Loading consumption..."]"
+     data-i18n-response="@T["The dashboard response could not be read."]" data-i18n-no-response="@T["The dashboard response did not contain usable data."]"
+     data-i18n-chart-update="@T["The chart could not be updated."]" data-i18n-service-error="@T["The dashboard service could not be reached. Check that the Backend is running, then retry."]"
+     data-i18n-the-dashboard-data-could-not-be-loaded="@T["The dashboard data could not be loaded."]" data-chart-label="@T["Consumption (kWh)"]">
     <div id="dashboard-loading">
         @await Html.PartialAsync("~/Views/Shared/Partials/_DashboardSkeleton.cshtml", 4)
     </div>
 
     <section id="dashboard-load-error" class="component-state component-error-state" role="alert" hidden>
         <span class="component-state-mark" aria-hidden="true">!</span>
-        <h2>Unable to load dashboard</h2>
-        <p data-dashboard-error-message>The dashboard data could not be loaded.</p>
-        <button class="btn btn-sm btn-outline-primary" type="button" data-dashboard-retry>Retry</button>
+        <h2>@T["Unable to load dashboard"]</h2>
+        <p data-dashboard-error-message>@T["The dashboard data could not be loaded."]</p>
+        <button class="btn btn-sm btn-outline-primary" type="button" data-dashboard-retry>@T["Retry"]</button>
     </section>
 
     <div id="dashboard-content" hidden>
         <section class="dashboard-welcome" aria-labelledby="dashboard-welcome-title">
             <div>
-                <p class="dashboard-eyebrow">Welcome</p>
-                <h2 id="dashboard-welcome-title"><span data-dashboard-field="customerName">—</span></h2>
-                <p class="dashboard-date" data-dashboard-field="today">—</p>
+                <p class="dashboard-eyebrow">@T["Welcome"]</p>
+                <h2 id="dashboard-welcome-title"><span data-dashboard-field="customerName">&#8212;</span></h2>
+                <p class="dashboard-date" data-dashboard-field="today">&#8212;</p>
             </div>
             <dl class="dashboard-welcome-details">
                 <div>
-                    <dt>Zone</dt>
-                    <dd data-dashboard-field="zoneName">—</dd>
+                    <dt>@T["Zone"]</dt>
+                    <dd data-dashboard-field="zoneName">&#8212;</dd>
                 </div>
                 <div>
-                    <dt>Source meter</dt>
-                    <dd data-dashboard-field="sourceMeterNumber">—</dd>
+                    <dt>@T["Source meter"]</dt>
+                    <dd data-dashboard-field="sourceMeterNumber">&#8212;</dd>
                 </div>
                 <div>
-                    <dt>Last synced</dt>
-                    <dd data-dashboard-field="lastSynced">—</dd>
+                    <dt>@T["Last synced"]</dt>
+                    <dd data-dashboard-field="lastSynced">&#8212;</dd>
                 </div>
             </dl>
         </section>
 
-        <section aria-label="Account summary">
+        <section aria-label="@T["Account summary"]">
             <div id="dashboard-stat-cards" class="component-stat-grid">
                 @foreach (var card in Model.StatCards)
                 {
@@ -58,27 +64,26 @@
         </section>
 
         <section class="dashboard-quick-actions" aria-labelledby="dashboard-quick-actions-title">
-            <h2 id="dashboard-quick-actions-title">Quick actions</h2>
+            <h2 id="dashboard-quick-actions-title">@T["Quick actions"]</h2>
             <div class="dashboard-quick-action-list">
-                <a class="btn btn-primary" href="/user/bills">Pay Bill</a>
-                <a class="btn btn-outline-primary" href="/user/bills">View Bill History</a>
-                <a class="btn btn-outline-primary" href="/user/meter-data">View Detailed Usage</a>
-                <a class="btn btn-outline-primary" href="/user/alerts">Manage Notifications</a>
+                <a class="btn btn-primary" href="/user/bills">@T["View bills"]</a>
+                <a class="btn btn-outline-primary" href="/user/meter-data">@T["View Detailed Usage"]</a>
+                <a class="btn btn-outline-primary" href="/user/alerts">@T["Manage Notifications"]</a>
             </div>
         </section>
 
         <section class="dashboard-consumption" aria-labelledby="dashboard-consumption-title">
             <div class="component-chart-toolbar">
                 <div>
-                    <h2 class="section-title" id="dashboard-consumption-title">Consumption overview</h2>
-                    <p class="section-note">Consumption values are provided by the Backend for the selected range.</p>
+                    <h2 class="section-title" id="dashboard-consumption-title">@T["Consumption overview"]</h2>
+                    <p class="section-note">@T["Consumption values are provided by the Backend for the selected range."]</p>
                 </div>
                 @await Html.PartialAsync("~/Views/Shared/Partials/_TimeRangeToggle.cshtml", Model.RangeToggle)
             </div>
 
             <div id="consumption-chart-status" class="dashboard-chart-status" role="status" aria-live="polite" hidden>
                 <span data-chart-status-message></span>
-                <button class="btn btn-sm btn-outline-primary" type="button" data-consumption-retry hidden>Retry</button>
+                <button class="btn btn-sm btn-outline-primary" type="button" data-consumption-retry hidden>@T["Retry"]</button>
             </div>
 
             @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", Model.ConsumptionChart)
@@ -88,4 +93,9 @@
 
 @section Scripts {
     <script src="~/js/end-user-dashboard.js" asp-append-version="true"></script>
+}
+
+@section ChartScripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
+    <script src="~/js/mdms-charts.js" asp-append-version="true" defer></script>
 }

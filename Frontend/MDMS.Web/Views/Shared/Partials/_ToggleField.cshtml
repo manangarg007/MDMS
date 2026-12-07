@@ -7,15 +7,15 @@
 <div class="component-form-field">
     <div class="form-check form-switch">
         <input class="form-check-input" type="checkbox" role="switch" id="@id" name="@Model.Name" value="true" checked="@Model.IsChecked" aria-describedby="@(Model.Hint is null ? null : $"{id}-hint")" />
-        <label class="form-check-label" for="@id">@Model.Label</label>
+        <label class="form-check-label" for="@id">@T[Model.Label]</label>
     </div>
     @if (!string.IsNullOrWhiteSpace(Model.Hint))
     {
-        <div class="form-text" id="@($"{id}-hint")">@Model.Hint</div>
+        <div class="form-text" id="@($"{id}-hint")">@T[Model.Hint]</div>
     }
     @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))
     {
-        <div class="field-validation-error" role="alert">@Model.ValidationMessage</div>
+        <div class="field-validation-error" role="alert">@T[Model.ValidationMessage]</div>
     }
     else
     {

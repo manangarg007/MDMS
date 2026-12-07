@@ -26,7 +26,7 @@ else if (Model.Customer is not null)
         <div class="bill-summary-heading">
             <div>
                 <h2 id="customer-summary-title">@Model.Customer.Name</h2>
-                <p>Customer ID @Model.Customer.Code</p>
+                <p>@T["Customer ID"] @Model.Customer.Code</p>
             </div>
             @await Html.PartialAsync("~/Views/Shared/Partials/_StatusBadge.cshtml",
                 new StatusBadgeViewModel(isActive ? StatusBadgeKind.Active : StatusBadgeKind.Deactivated, Model.Customer.Status))
@@ -34,26 +34,26 @@ else if (Model.Customer is not null)
 
         <dl class="bill-summary-grid">
             <div>
-                <dt>Email</dt>
+                <dt>@T["Email"]</dt>
                 <dd>@Model.Customer.Email</dd>
             </div>
             <div>
-                <dt>Phone</dt>
+                <dt>@T["Phone"]</dt>
                 <dd>@(string.IsNullOrWhiteSpace(Model.Customer.Phone) ? "Not provided" : Model.Customer.Phone)</dd>
             </div>
             <div>
-                <dt>Meters</dt>
+                <dt>@T["Meters"]</dt>
                 <dd>@Model.Customer.Meters.Count</dd>
             </div>
             <div>
-                <dt>Joined</dt>
+                <dt>@T["Joined"]</dt>
                 <dd>@Model.Customer.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</dd>
             </div>
         </dl>
     </section>
 
     <section class="meter-readings-table" aria-labelledby="customer-meters-title">
-        <h2 class="section-title" id="customer-meters-title">Associated meters</h2>
+        <h2 class="section-title" id="customer-meters-title">@T["Associated meters"]</h2>
         @if (Model.MetersTable is not null)
         {
             @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.MetersTable)

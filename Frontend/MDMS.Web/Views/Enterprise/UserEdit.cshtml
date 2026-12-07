@@ -20,31 +20,31 @@ else
         <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
         <div class="row g-3">
             <div class="col-12 col-md-6">
-                <label asp-for="Form.Name" class="form-label">Name</label>
+                <label asp-for="Form.Name" class="form-label">@T["Name"]</label>
                 <input asp-for="Form.Name" class="form-control" />
                 <span asp-validation-for="Form.Name" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form.Email" class="form-label">Email</label>
+                <label asp-for="Form.Email" class="form-label">@T["Email"]</label>
                 <input asp-for="Form.Email" class="form-control" />
                 <span asp-validation-for="Form.Email" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form.Phone" class="form-label">Phone</label>
+                <label asp-for="Form.Phone" class="form-label">@T["Phone"]</label>
                 <input asp-for="Form.Phone" class="form-control" type="tel" />
                 <span asp-validation-for="Form.Phone" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form.ZoneId" class="form-label">Zone</label>
+                <label asp-for="Form.ZoneId" class="form-label">@T["Zone"]</label>
                 <select asp-for="Form.ZoneId" class="form-select"
                         asp-items="@(Model.Zones.Select(option => new SelectListItem(option.Label, option.Value)))">
-                    <option value="">Unassigned</option>
+                    <option value="">@T["Unassigned"]</option>
                 </select>
                 <span asp-validation-for="Form.ZoneId" class="field-validation-error"></span>
             </div>
         </div>
-        <button class="btn btn-primary mt-3" type="submit">Save changes</button>
-    <a class="btn btn-outline-secondary" href="@($"/enterprise/user-role-management/{Model.Id:D}/edit?code={Uri.EscapeDataString(Model.Code)}")">Reload latest data</a>
+        <button class="btn btn-primary mt-3" type="submit">@T["Save changes"]</button>
+    <a class="btn btn-outline-secondary" href="@($"/enterprise/user-role-management/{Model.Id:D}/edit?code={Uri.EscapeDataString(Model.Code)}")">@T["Reload latest data"]</a>
         </form>
 }
 

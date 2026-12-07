@@ -25,11 +25,11 @@ else
         @await Html.PartialAsync("~/Views/Shared/Partials/_Tabs.cshtml", new TabsViewModel(
             [new("Admins", $"/enterprise/user-role-management?role=ZoneAdmin&year={Model.SelectedYear}", currentRole == "ZoneAdmin"),
              new("Consumers", $"/enterprise/user-role-management?role=EndUser&year={Model.SelectedYear}", currentRole == "EndUser")],
-            "User roles"))
+            T["User roles"].Value))
         <form method="get" action="/enterprise/user-role-management" class="row g-2 align-items-end mt-3">
             <input type="hidden" name="role" value="@currentRole" />
             <div class="col-auto">
-                <label for="user-status-year" class="form-label">Year for status chart</label>
+                <label for="user-status-year" class="form-label">@T["Year for status chart"]</label>
                 <select id="user-status-year" name="year" class="form-select">
                     @foreach (var year in Model.AvailableYears ?? [Model.SelectedYear])
                     {
@@ -37,7 +37,7 @@ else
                     }
                 </select>
             </div>
-            <div class="col-auto"><button class="btn btn-outline-primary" type="submit">Load year</button></div>
+            <div class="col-auto"><button class="btn btn-outline-primary" type="submit">@T["Load year"]</button></div>
         </form>
     </div>
 
@@ -55,4 +55,9 @@ else
         @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
             "No users", "No users are available for the selected role."))
     }
+}
+
+@section ChartScripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
+    <script src="~/js/mdms-charts.js" asp-append-version="true" defer></script>
 }

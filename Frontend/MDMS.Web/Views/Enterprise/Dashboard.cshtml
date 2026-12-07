@@ -1,4 +1,4 @@
-@model EnterpriseDashboardPageViewModel
+﻿@model EnterpriseDashboardPageViewModel
 @{
     ViewData["Title"] = "Enterprise Dashboard";
 }
@@ -20,7 +20,7 @@ else if (Model.Dashboard is null)
 }
 else
 {
-    <section class="component-stat-grid component-stat-grid-3" aria-label="Enterprise summary">
+    <section class="component-stat-grid component-stat-grid-3" aria-label="@T["Enterprise summary"]">
         @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Total zones", Model.Dashboard.TotalZones.ToString("N0"), $"{Model.Dashboard.ActiveZones:N0} active", Icon: "zones"))
         @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Total meters", Model.Dashboard.TotalMeters.ToString("N0"), "Across all enterprise zones", Icon: "meters"))
         @await Html.PartialAsync("~/Views/Shared/Partials/_StatCard.cshtml", new StatCardViewModel("Critical alerts", Model.Dashboard.CriticalAlerts.ToString("N0"), "Unresolved alerts", "/enterprise/alerts", "Review alerts", Icon: "alerts"))
@@ -36,24 +36,24 @@ else
     }
 
     <section class="component-card mt-4" aria-labelledby="enterprise-zone-map-title">
-        <h2 id="enterprise-zone-map-title" class="h5">Zone map</h2>
+        <h2 id="enterprise-zone-map-title" class="h5">@T["Zone map"]</h2>
         @if (!string.IsNullOrWhiteSpace(Model.ZoneMarkerError))
         {
             <div class="alert alert-warning" role="status">@Model.ZoneMarkerError</div>
         }
         else if (Model.ZoneMarkers is not { Count: > 0 })
         {
-            <div class="text-muted" role="status">No zones with map data are available.</div>
+            <div class="text-muted" role="status">@T["No zones with map data are available."]</div>
         }
         else
         {
-            <div id="enterprise-zone-map" class="w-100 rounded border" role="region" aria-label="Enterprise map of zones" style="height:420px"></div>
+            <div id="enterprise-zone-map" class="w-100 rounded border" role="region" aria-label="@T["Enterprise map of zones"]" style="height:420px"></div>
             <script type="application/json" id="enterprise-zone-markers">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ZoneMarkers))</script>
         }
     </section>
 
     <section class="component-card mt-4" aria-labelledby="recent-critical-alerts-title">
-        <h2 id="recent-critical-alerts-title" class="h5">Recent critical alerts</h2>
+        <h2 id="recent-critical-alerts-title" class="h5">@T["Recent critical alerts"]</h2>
         @if (Model.RecentAlerts is not { Count: > 0 })
         {
             @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel("No critical alerts", "There are no critical alerts to review."))
@@ -62,7 +62,7 @@ else
         {
             <div class="table-responsive">
                 <table class="table component-table align-middle mb-0">
-                    <thead><tr><th>Alert</th><th>Zone</th><th>Meter</th><th>Status</th><th>Created</th><th>Action</th></tr></thead>
+                    <thead><tr><th>@T["Alert"]</th><th>@T["Zone"]</th><th>@T["Meter"]</th><th>@T["Status"]</th><th>@T["Created"]</th><th>@T["Action"]</th></tr></thead>
                     <tbody>
                     @foreach (var row in Model.RecentAlerts)
                     {
@@ -72,7 +72,7 @@ else
                             <td>@row.Values["meter"]</td>
                             <td>@await Html.PartialAsync("~/Views/Shared/Partials/_StatusBadge.cshtml", row.Badges!["status"])</td>
                             <td>@row.Values["createdAt"]</td>
-                            <td><a class="btn btn-sm btn-outline-primary" href="@row.Actions![0].Url">View alerts</a></td>
+                            <td><a class="btn btn-sm btn-outline-primary" href="@row.Actions![0].Url">@T["View alerts"]</a></td>
                         </tr>
                     }
                     </tbody>
@@ -144,4 +144,9 @@ else
     document.head.append(script);
 })();
 </script>
+}
+
+@section ChartScripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
+    <script src="~/js/mdms-charts.js" asp-append-version="true" defer></script>
 }

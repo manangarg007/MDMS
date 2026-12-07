@@ -1,12 +1,11 @@
 @using System.Security.Claims
 @using MDMS.Web.Resources
-@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> T
 <!DOCTYPE html>
 <html lang="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - MDMS</title>
+    <title>@T[ViewData["Title"]?.ToString() ?? "MDMS"] - MDMS</title>
     <script>
         (() => {
             let theme = "light";
@@ -55,15 +54,26 @@
                 var currentRoleName = T[RoleMenuConfiguration.GetRoleName(currentRole)].Value;
                 var alertsPath = RoleMenuConfiguration.GetItems(currentRole)
                     .FirstOrDefault(item => item.Action == "Alerts")?.Path;
+                var authenticated = User.Identity?.IsAuthenticated == true;
+                var notificationTask = alertsPath is not null && authenticated
+                    ? Component.InvokeAsync("NotificationBell")
+                    : null;
+                var idleTimeoutTask = authenticated
+                    ? Component.InvokeAsync("IdleTimeout")
+                    : null;
+                var componentTasks = new List<Task>();
+                if (notificationTask is not null) componentTasks.Add(notificationTask);
+                if (idleTimeoutTask is not null) componentTasks.Add(idleTimeoutTask);
+                await Task.WhenAll(componentTasks);
             }
-            @if (alertsPath is not null && User.Identity?.IsAuthenticated == true)
+            @if (notificationTask is not null)
             {
-                @await Component.InvokeAsync("NotificationBell")
+                @await notificationTask
             }
 
-            @if (User.Identity?.IsAuthenticated == true)
+            @if (idleTimeoutTask is not null)
             {
-                @await Component.InvokeAsync("IdleTimeout")
+                @await idleTimeoutTask
             }
 
             <div class="dropdown profile-dropdown">
@@ -87,7 +97,7 @@
 
     <div class="app-frame">
         <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
-        <aside class="app-sidebar" id="appSidebar" aria-label="Main navigation">
+        <aside class="app-sidebar" id="appSidebar" aria-label="@T["Main navigation"]">
             <div class="sidebar-role-label">@currentRoleName</div>
             @await Component.InvokeAsync("SidebarMenu")
             <div class="sidebar-footer">MDMS <span>v1.0</span></div>
@@ -101,9 +111,8 @@
     </div>
 
     <script src="~/vendor/bootstrap/5.3.9/bootstrap.bundle.min.js" asp-append-version="true"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
-    <script src="~/js/mdms-charts.js" asp-append-version="true" defer></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("ChartScripts", required: false)
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
