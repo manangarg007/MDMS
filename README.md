@@ -53,7 +53,7 @@ npm run dev
 
 Vite serves the app at `http://localhost:5173`. The React app calls the API at `http://localhost:5000` by default. Set `VITE_BACKEND_API_BASE_URL` in a local `.env` file to use a different API URL. Optional map configuration uses `VITE_GOOGLE_MAPS_API_KEY`; the API-backed development mailbox is available at `/dev/mailbox`.
 
-The Google Maps key is included in the browser bundle. Use a browser key restricted to the frontend's HTTP referrers and the required Maps JavaScript API; do not place a server credential in `VITE_GOOGLE_MAPS_API_KEY`.
+The Google Maps key is included in the browser bundle. Use a browser key restricted to the frontend's HTTP referrers and the required Maps JavaScript API; do not place a server credential in `VITE_GOOGLE_MAPS_API_KEY`. Razor reads the same kind of browser key from `GoogleMaps:ApiKey` (for local development, set `GoogleMaps__ApiKey`). Set `GoogleMaps__Enabled` to `false` in User Secrets to disable Google Maps; Razor then uses its OpenStreetMap fallback without sending the key to Google. It also falls back automatically when Google Maps is unavailable or rejects the key.
 
 ## Run the application
 
