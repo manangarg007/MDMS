@@ -1,7 +1,6 @@
 @model NotificationBellViewModel
 @using System.Globalization
 @using MDMS.Web.Resources
-@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> T
 
 <div class="dropdown notification-inbox">
     <button class="header-icon-button notification-button" id="notificationBell" type="button"
@@ -29,7 +28,7 @@
 
         @if (TempData["NotificationActionError"] is string actionError)
         {
-            <p class="notification-state notification-error" role="alert">@actionError</p>
+            <p class="notification-state notification-error" role="alert">@T[actionError]</p>
         }
 
         @if (Model.HasError)

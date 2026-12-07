@@ -3,10 +3,10 @@
 
 <section class="component-state component-empty-state" role="status">
     <span class="component-state-mark" aria-hidden="true">—</span>
-    <h2>@Model.Title</h2>
-    <p>@Model.Message</p>
+    <h2>@T[Model.Title]</h2>
+    <p>@T[Model.Message]</p>
     @if (!string.IsNullOrWhiteSpace(Model.ActionUrl) && !string.IsNullOrWhiteSpace(Model.ActionLabel))
     {
-        <a class="btn btn-sm btn-outline-primary" href="@Model.ActionUrl">@Model.ActionLabel</a>
+        <a class="btn btn-sm btn-outline-primary" href="@Model.ActionUrl">@T[Model.ActionLabel]</a>
     }
 </section>

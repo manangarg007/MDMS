@@ -119,6 +119,7 @@
   <data name="The passwords do not match." xml:space="preserve"><value>पासवर्ड मेल नहीं खाते।</value></data>
   <data name="The account could not be signed in. Please contact support." xml:space="preserve"><value>खाते में लॉग इन नहीं हो सका। सहायता से संपर्क करें।</value></data>
   <data name="Language preference saved." xml:space="preserve"><value>भाषा प्राथमिकता सहेजी गई।</value></data>
+  <data name="Language changed on this device, but the account preference could not be saved." xml:space="preserve"><value>इस डिवाइस पर भाषा बदल गई, लेकिन खाते की प्राथमिकता सहेजी नहीं जा सकी।</value></data>
   <data name="Choose a supported language." xml:space="preserve"><value>समर्थित भाषा चुनें।</value></data>
   <data name="Language preference could not be saved." xml:space="preserve"><value>भाषा प्राथमिकता सहेजी नहीं जा सकी।</value></data>
   <data name="Actions" xml:space="preserve"><value>कार्रवाइयाँ</value></data>
@@ -185,4 +186,396 @@
   <data name="This password reset link has expired. Request a new link." xml:space="preserve"><value>इस पासवर्ड रीसेट लिंक की समय सीमा समाप्त हो गई है। नया लिंक माँगें।</value></data>
   <data name="This password reset link is invalid. Request a new link." xml:space="preserve"><value>यह पासवर्ड रीसेट लिंक मान्य नहीं है। नया लिंक माँगें।</value></data>
   <data name="Unread" xml:space="preserve"><value>अपठित</value></data>
+  <data name="Your electricity usage and account summary." xml:space="preserve"><value>आपकी बिजली की खपत और खाते का सारांश।</value></data>
+  <data name="Unable to load dashboard" xml:space="preserve"><value>डैशबोर्ड लोड नहीं हो सका</value></data>
+  <data name="The dashboard data could not be loaded." xml:space="preserve"><value>डैशबोर्ड का डेटा लोड नहीं हो सका।</value></data>
+  <data name="Retry" xml:space="preserve"><value>पुनः प्रयास करें</value></data>
+  <data name="Welcome" xml:space="preserve"><value>स्वागत है</value></data>
+  <data name="Source meter" xml:space="preserve"><value>मुख्य मीटर</value></data>
+  <data name="Last synced" xml:space="preserve"><value>अंतिम सिंक</value></data>
+  <data name="Account summary" xml:space="preserve"><value>खाता सारांश</value></data>
+  <data name="Quick actions" xml:space="preserve"><value>त्वरित कार्रवाइयाँ</value></data>
+  <data name="Pay Bill" xml:space="preserve"><value>बिल का भुगतान करें</value></data>
+  <data name="View outstanding bills" xml:space="preserve"><value>बकाया बिल देखें</value></data>
+  <data name="View bills" xml:space="preserve"><value>बिल देखें</value></data>
+  <data name="No bill issued" xml:space="preserve"><value>कोई बिल जारी नहीं हुआ</value></data>
+  <data name="Due {0}" xml:space="preserve"><value>देय तिथि: {0}</value></data>
+  <data name="No payment recorded" xml:space="preserve"><value>कोई भुगतान दर्ज नहीं है</value></data>
+  <data name="Payment date unavailable" xml:space="preserve"><value>भुगतान की तारीख उपलब्ध नहीं है</value></data>
+  <data name="View Bill History" xml:space="preserve"><value>बिल इतिहास देखें</value></data>
+  <data name="View Detailed Usage" xml:space="preserve"><value>विस्तृत खपत देखें</value></data>
+  <data name="Manage Notifications" xml:space="preserve"><value>सूचनाएँ प्रबंधित करें</value></data>
+  <data name="Consumption overview" xml:space="preserve"><value>खपत का सारांश</value></data>
+  <data name="Consumption values are provided by the Backend for the selected range." xml:space="preserve"><value>चुनी गई अवधि की खपत का डेटा बैकएंड से मिलता है।</value></data>
+  <data name="Zone Dashboard" xml:space="preserve"><value>ज़ोन डैशबोर्ड</value></data>
+  <data name="Overview of meters, consumption, and alerts for your assigned zone." xml:space="preserve"><value>आपको सौंपे गए ज़ोन के मीटर, खपत और अलर्ट का सारांश।</value></data>
+  <data name="Add Meter" xml:space="preserve"><value>मीटर जोड़ें</value></data>
+  <data name="Generate Report" xml:space="preserve"><value>रिपोर्ट बनाएँ</value></data>
+  <data name="Unable to load zone dashboard" xml:space="preserve"><value>ज़ोन डैशबोर्ड लोड नहीं हो सका</value></data>
+  <data name="The zone dashboard could not be loaded." xml:space="preserve"><value>ज़ोन डैशबोर्ड का डेटा लोड नहीं हो सका।</value></data>
+  <data name="Assigned Zone" xml:space="preserve"><value>सौंपा गया ज़ोन</value></data>
+  <data name="Zone code" xml:space="preserve"><value>ज़ोन कोड</value></data>
+  <data name="Zone summary" xml:space="preserve"><value>ज़ोन सारांश</value></data>
+  <data name="Zone consumption" xml:space="preserve"><value>ज़ोन की खपत</value></data>
+  <data name="Consumption totals for the selected period in your zone." xml:space="preserve"><value>आपके ज़ोन में चुनी गई अवधि की कुल खपत।</value></data>
+  <data name="Enterprise Dashboard" xml:space="preserve"><value>एंटरप्राइज़ डैशबोर्ड</value></data>
+  <data name="A live overview of zones, meters, consumption, and critical alerts." xml:space="preserve"><value>ज़ोन, मीटर, खपत और गंभीर अलर्ट का ताज़ा सारांश।</value></data>
+  <data name="Loading enterprise dashboard" xml:space="preserve"><value>एंटरप्राइज़ डैशबोर्ड लोड हो रहा है</value></data>
+  <data name="No dashboard data" xml:space="preserve"><value>डैशबोर्ड का डेटा उपलब्ध नहीं है</value></data>
+  <data name="The Backend returned no enterprise dashboard summary." xml:space="preserve"><value>बैकएंड से एंटरप्राइज़ डैशबोर्ड का सारांश नहीं मिला।</value></data>
+  <data name="Enterprise summary" xml:space="preserve"><value>एंटरप्राइज़ सारांश</value></data>
+  <data name="Total zones" xml:space="preserve"><value>कुल ज़ोन</value></data>
+  <data name="Total meters" xml:space="preserve"><value>कुल मीटर</value></data>
+  <data name="Across all enterprise zones" xml:space="preserve"><value>एंटरप्राइज़ के सभी ज़ोन में</value></data>
+  <data name="Critical alerts" xml:space="preserve"><value>गंभीर अलर्ट</value></data>
+  <data name="Unresolved alerts" xml:space="preserve"><value>अनसुलझे अलर्ट</value></data>
+  <data name="Review alerts" xml:space="preserve"><value>अलर्ट देखें</value></data>
+  <data name="No zone consumption data" xml:space="preserve"><value>ज़ोन की खपत का डेटा उपलब्ध नहीं है</value></data>
+  <data name="The Backend has no consumption totals for the zones yet." xml:space="preserve"><value>बैकएंड में अभी ज़ोन की कुल खपत उपलब्ध नहीं है।</value></data>
+  <data name="Zone map" xml:space="preserve"><value>ज़ोन का मानचित्र</value></data>
+  <data name="No zones with map data are available." xml:space="preserve"><value>मानचित्र के लिए किसी ज़ोन का डेटा उपलब्ध नहीं है।</value></data>
+  <data name="Enterprise map of zones" xml:space="preserve"><value>एंटरप्राइज़ ज़ोन मानचित्र</value></data>
+  <data name="Recent critical alerts" xml:space="preserve"><value>हाल के गंभीर अलर्ट</value></data>
+  <data name="View alerts" xml:space="preserve"><value>अलर्ट देखें</value></data>
+  <data name="Review your bills and payment status. Payments are not available yet." xml:space="preserve"><value>अपने बिल और भुगतान की स्थिति देखें। भुगतान अभी उपलब्ध नहीं है।</value></data>
+  <data name="Loading bills" xml:space="preserve"><value>बिल लोड हो रहे हैं</value></data>
+  <data name="No bills" xml:space="preserve"><value>कोई बिल नहीं</value></data>
+  <data name="No bill data is available for this account." xml:space="preserve"><value>इस खाते के लिए बिल का डेटा उपलब्ध नहीं है।</value></data>
+  <data name="Bill Details" xml:space="preserve"><value>बिल का विवरण</value></data>
+  <data name="Bill information and daily breakdown." xml:space="preserve"><value>बिल की जानकारी और दैनिक विवरण।</value></data>
+  <data name="Back to bills" xml:space="preserve"><value>बिलों पर वापस जाएँ</value></data>
+  <data name="Loading bill details" xml:space="preserve"><value>बिल का विवरण लोड हो रहा है</value></data>
+  <data name="Bill" xml:space="preserve"><value>बिल</value></data>
+  <data name="Month" xml:space="preserve"><value>महीना</value></data>
+  <data name="Total" xml:space="preserve"><value>कुल</value></data>
+  <data name="Due date" xml:space="preserve"><value>देय तिथि</value></data>
+  <data name="Daily breakdown" xml:space="preserve"><value>दैनिक विवरण</value></data>
+  <data name="No daily breakdown" xml:space="preserve"><value>दैनिक विवरण उपलब्ध नहीं है</value></data>
+  <data name="No daily usage rows are available for this bill." xml:space="preserve"><value>इस बिल के लिए दैनिक खपत का डेटा उपलब्ध नहीं है।</value></data>
+  <data name="Print" xml:space="preserve"><value>प्रिंट करें</value></data>
+  <data name="Download PDF" xml:space="preserve"><value>PDF डाउनलोड करें</value></data>
+  <data name="Available in a later phase" xml:space="preserve"><value>बाद के चरण में उपलब्ध होगा</value></data>
+  <data name="Pay Now" xml:space="preserve"><value>अभी भुगतान करें</value></data>
+  <data name="Bill not found" xml:space="preserve"><value>बिल नहीं मिला</value></data>
+  <data name="No bill details are available for this request." xml:space="preserve"><value>इस अनुरोध के लिए बिल का विवरण उपलब्ध नहीं है।</value></data>
+  <data name="Start date" xml:space="preserve"><value>आरंभ तिथि</value></data>
+  <data name="End date" xml:space="preserve"><value>समाप्ति तिथि</value></data>
+  <data name="Chart grouping" xml:space="preserve"><value>चार्ट समूह</value></data>
+  <data name="Day (hourly)" xml:space="preserve"><value>दिन (प्रति घंटा)</value></data>
+  <data name="Week (daily)" xml:space="preserve"><value>सप्ताह (प्रति दिन)</value></data>
+  <data name="Month (weekly)" xml:space="preserve"><value>महीना (प्रति सप्ताह)</value></data>
+  <data name="Selected period readings" xml:space="preserve"><value>चुनी गई अवधि की रीडिंग</value></data>
+  <data name="Customer name" xml:space="preserve"><value>ग्राहक का नाम</value></data>
+  <data name="The customer is assigned to your signed-in zone automatically." xml:space="preserve"><value>ग्राहक को आपके साइन-इन ज़ोन में अपने आप जोड़ा जाता है।</value></data>
+  <data name="Save customer" xml:space="preserve"><value>ग्राहक सहेजें</value></data>
+  <data name="Create customer" xml:space="preserve"><value>ग्राहक बनाएँ</value></data>
+  <data name="Cancel" xml:space="preserve"><value>रद्द करें</value></data>
+  <data name="Reload latest data" xml:space="preserve"><value>नवीनतम डेटा फिर से लोड करें</value></data>
+  <data name="Add Customer" xml:space="preserve"><value>ग्राहक जोड़ें</value></data>
+  <data name="Edit Customer" xml:space="preserve"><value>ग्राहक संपादित करें</value></data>
+  <data name="Customer details are saved through the authenticated Zone Admin API." xml:space="preserve"><value>ग्राहक का विवरण प्रमाणित ज़ोन एडमिन API के माध्यम से सहेजा जाता है।</value></data>
+  <data name="Meter number" xml:space="preserve"><value>मीटर नंबर</value></data>
+  <data name="Customer" xml:space="preserve"><value>ग्राहक</value></data>
+  <data name="Select customer..." xml:space="preserve"><value>ग्राहक चुनें...</value></data>
+  <data name="Installation address" xml:space="preserve"><value>स्थापना का पता</value></data>
+  <data name="Street, block, or unit" xml:space="preserve"><value>सड़क, ब्लॉक या यूनिट</value></data>
+  <data name="Installed date" xml:space="preserve"><value>स्थापना तिथि</value></data>
+  <data name="Tariff category" xml:space="preserve"><value>टैरिफ श्रेणी</value></data>
+  <data name="Initial status" xml:space="preserve"><value>प्रारंभिक स्थिति</value></data>
+  <data name="Create meter" xml:space="preserve"><value>मीटर बनाएँ</value></data>
+  <data name="Save meter" xml:space="preserve"><value>मीटर सहेजें</value></data>
+  <data name="Residential" xml:space="preserve"><value>आवासीय</value></data>
+  <data name="Commercial" xml:space="preserve"><value>व्यावसायिक</value></data>
+  <data name="Industrial" xml:space="preserve"><value>औद्योगिक</value></data>
+  <data name="Agricultural" xml:space="preserve"><value>कृषि</value></data>
+  <data name="Active" xml:space="preserve"><value>सक्रिय</value></data>
+  <data name="Deactivated" xml:space="preserve"><value>निष्क्रिय</value></data>
+  <data name="Create a meter assigned to your signed-in zone." xml:space="preserve"><value>अपने साइन-इन ज़ोन के लिए मीटर बनाएँ।</value></data>
+  <data name="Loading customer options" xml:space="preserve"><value>ग्राहक विकल्प लोड हो रहे हैं</value></data>
+  <data name="No customers available" xml:space="preserve"><value>कोई ग्राहक उपलब्ध नहीं है</value></data>
+  <data name="A meter cannot be assigned until the Backend returns customers for this zone." xml:space="preserve"><value>जब तक बैकएंड इस ज़ोन के ग्राहक नहीं देता, मीटर असाइन नहीं किया जा सकता।</value></data>
+  <data name="Edit Meter" xml:space="preserve"><value>मीटर संपादित करें</value></data>
+  <data name="Update meter details. Your assigned zone is enforced by the signed-in account." xml:space="preserve"><value>मीटर का विवरण अपडेट करें। आपका ज़ोन साइन-इन खाते से तय होता है।</value></data>
+  <data name="Last reading (kWh)" xml:space="preserve"><value>अंतिम रीडिंग (kWh)</value></data>
+  <data name="Save changes" xml:space="preserve"><value>बदलाव सहेजें</value></data>
+  <data name="Add Zone" xml:space="preserve"><value>ज़ोन जोड़ें</value></data>
+  <data name="Edit Zone" xml:space="preserve"><value>ज़ोन संपादित करें</value></data>
+  <data name="Create a zone and email setup instructions to its administrator." xml:space="preserve"><value>ज़ोन बनाएँ और उसके एडमिन को सेटअप निर्देश ईमेल करें।</value></data>
+  <data name="Update this zone&apos;s details." xml:space="preserve"><value>इस ज़ोन का विवरण अपडेट करें।</value></data>
+  <data name="Back to zones" xml:space="preserve"><value>ज़ोन पर वापस जाएँ</value></data>
+  <data name="Loading zone administrators" xml:space="preserve"><value>ज़ोन एडमिन लोड हो रहे हैं</value></data>
+  <data name="Zone name" xml:space="preserve"><value>ज़ोन का नाम</value></data>
+  <data name="Location" xml:space="preserve"><value>स्थान</value></data>
+  <data name="Pincode" xml:space="preserve"><value>पिनकोड</value></data>
+  <data name="Description" xml:space="preserve"><value>विवरण</value></data>
+  <data name="Latitude" xml:space="preserve"><value>अक्षांश</value></data>
+  <data name="Longitude" xml:space="preserve"><value>देशांतर</value></data>
+  <data name="Administrator name" xml:space="preserve"><value>एडमिन का नाम</value></data>
+  <data name="Administrator email" xml:space="preserve"><value>एडमिन का ईमेल</value></data>
+  <data name="Administrator phone" xml:space="preserve"><value>एडमिन का फ़ोन</value></data>
+  <data name="Zone administrator" xml:space="preserve"><value>ज़ोन एडमिन</value></data>
+  <data name="Create zone" xml:space="preserve"><value>ज़ोन बनाएँ</value></data>
+  <data name="Select a zone" xml:space="preserve"><value>ज़ोन चुनें</value></data>
+  <data name="Select a customer" xml:space="preserve"><value>ग्राहक चुनें</value></data>
+  <data name="Unassigned" xml:space="preserve"><value>असाइन नहीं किया गया</value></data>
+  <data name="Email" xml:space="preserve"><value>ईमेल</value></data>
+  <data name="Save settings" xml:space="preserve"><value>सेटिंग सहेजें</value></data>
+  <data name="Select all visible rows" xml:space="preserve"><value>दिखाई गई सभी पंक्तियाँ चुनें</value></data>
+  <data name="Select row" xml:space="preserve"><value>पंक्ति चुनें</value></data>
+  <data name="Pagination" xml:space="preserve"><value>पृष्ठांकन</value></data>
+  <data name="Showing" xml:space="preserve"><value>दिखा रहे हैं</value></data>
+  <data name="of" xml:space="preserve"><value>में से</value></data>
+  <data name="Previous page" xml:space="preserve"><value>पिछला पृष्ठ</value></data>
+  <data name="Previous" xml:space="preserve"><value>पिछला</value></data>
+  <data name="Next page" xml:space="preserve"><value>अगला पृष्ठ</value></data>
+  <data name="Next" xml:space="preserve"><value>अगला</value></data>
+  <data name="Chart time range" xml:space="preserve"><value>चार्ट की समय अवधि</value></data>
+  <data name="Abnormal reading frequency (minutes)" xml:space="preserve"><value>असामान्य रीडिंग अंतराल (मिनट)</value></data>
+  <data name="Access denied" xml:space="preserve"><value>प्रवेश अस्वीकृत</value></data>
+  <data name="Account ready" xml:space="preserve"><value>खाता तैयार है</value></data>
+  <data name="Account setup" xml:space="preserve"><value>खाता सेटअप</value></data>
+  <data name="Action" xml:space="preserve"><value>कार्रवाई</value></data>
+  <data name="active meters." xml:space="preserve"><value>सक्रिय मीटर।</value></data>
+  <data name="Address" xml:space="preserve"><value>पता</value></data>
+  <data name="Alert thresholds" xml:space="preserve"><value>अलर्ट सीमाएँ</value></data>
+  <data name="Alerts and notifications" xml:space="preserve"><value>अलर्ट और सूचनाएँ</value></data>
+  <data name="Apply filters" xml:space="preserve"><value>फ़िल्टर लागू करें</value></data>
+  <data name="Apply period" xml:space="preserve"><value>अवधि लागू करें</value></data>
+  <data name="assigned meters, including" xml:space="preserve"><value>असाइन किए गए मीटर, जिनमें</value></data>
+  <data name="Associated meters" xml:space="preserve"><value>जुड़े हुए मीटर</value></data>
+  <data name="Audit log filters" xml:space="preserve"><value>ऑडिट लॉग फ़िल्टर</value></data>
+  <data name="Audit log retention (days)" xml:space="preserve"><value>ऑडिट लॉग रखने की अवधि (दिन)</value></data>
+  <data name="Auto logout after (minutes)" xml:space="preserve"><value>ऑटो लॉगआउट (मिनट बाद)</value></data>
+  <data name="Back to list" xml:space="preserve"><value>सूची पर वापस जाएँ</value></data>
+  <data name="Bulk deactivation results" xml:space="preserve"><value>एक साथ निष्क्रिय करने के परिणाम</value></data>
+  <data name="Choose a strong password to finish setting up your account." xml:space="preserve"><value>खाता सेटअप पूरा करने के लिए मज़बूत पासवर्ड चुनें।</value></data>
+  <data name="Choose another file" xml:space="preserve"><value>दूसरी फ़ाइल चुनें</value></data>
+  <data name="Close" xml:space="preserve"><value>बंद करें</value></data>
+  <data name="Code" xml:space="preserve"><value>कोड</value></data>
+  <data name="Confirm bulk deactivation" xml:space="preserve"><value>एक साथ निष्क्रिय करने की पुष्टि करें</value></data>
+  <data name="Confirm customer import" xml:space="preserve"><value>ग्राहक आयात की पुष्टि करें</value></data>
+  <data name="Confirm deactivation" xml:space="preserve"><value>निष्क्रिय करने की पुष्टि करें</value></data>
+  <data name="Confirm import" xml:space="preserve"><value>आयात की पुष्टि करें</value></data>
+  <data name="Confirm meter import" xml:space="preserve"><value>मीटर आयात की पुष्टि करें</value></data>
+  <data name="Consumption (kWh)" xml:space="preserve"><value>खपत (kWh)</value></data>
+  <data name="Consumption totals reflect the selected date range. Hourly snapshots are excluded when daily summaries exist." xml:space="preserve"><value>कुल खपत चुनी गई तारीखों की अवधि दिखाती है। दैनिक सारांश मौजूद होने पर प्रति घंटे के स्नैपशॉट शामिल नहीं होते।</value></data>
+  <data name="CSV file" xml:space="preserve"><value>CSV फ़ाइल</value></data>
+  <data name="Currency" xml:space="preserve"><value>मुद्रा</value></data>
+  <data name="Customer ID" xml:space="preserve"><value>ग्राहक आईडी</value></data>
+  <data name="Data retention period (days)" xml:space="preserve"><value>डेटा रखने की अवधि (दिन)</value></data>
+  <data name="Dates and meter selections are sent to the Backend readings API." xml:space="preserve"><value>तारीखें और मीटर चयन बैकएंड रीडिंग API को भेजे जाते हैं।</value></data>
+  <data name="Deactivate all selected meters? Already deactivated meters will be reported as skipped." xml:space="preserve"><value>चुने गए सभी मीटर निष्क्रिय करें? पहले से निष्क्रिय मीटर छोड़े गए के रूप में दिखाए जाएँगे।</value></data>
+  <data name="Deactivate selected" xml:space="preserve"><value>चुने गए मीटर निष्क्रिय करें</value></data>
+  <data name="Default language" xml:space="preserve"><value>डिफ़ॉल्ट भाषा</value></data>
+  <data name="Default notifications" xml:space="preserve"><value>डिफ़ॉल्ट सूचनाएँ</value></data>
+  <data name="Download report" xml:space="preserve"><value>रिपोर्ट डाउनलोड करें</value></data>
+  <data name="Each zone is compared with the same elapsed portion of the previous period." xml:space="preserve"><value>हर ज़ोन की तुलना पिछली अवधि के उतने ही बीते हिस्से से की जाती है।</value></data>
+  <data name="Email notifications enabled by default" xml:space="preserve"><value>ईमेल सूचनाएँ डिफ़ॉल्ट रूप से चालू</value></data>
+  <data name="Export CSV" xml:space="preserve"><value>CSV निर्यात करें</value></data>
+  <data name="Export filtered meters CSV" xml:space="preserve"><value>फ़िल्टर किए गए मीटर CSV निर्यात करें</value></data>
+  <data name="Export PDF" xml:space="preserve"><value>PDF निर्यात करें</value></data>
+  <data name="Failed" xml:space="preserve"><value>विफल</value></data>
+  <data name="File format" xml:space="preserve"><value>फ़ाइल फ़ॉर्मैट</value></data>
+  <data name="From" xml:space="preserve"><value>से</value></data>
+  <data name="From date" xml:space="preserve"><value>आरंभ तिथि</value></data>
+  <data name="Go back" xml:space="preserve"><value>वापस जाएँ</value></data>
+  <data name="Go to MDMS home" xml:space="preserve"><value>MDMS होम पर जाएँ</value></data>
+  <data name="Headers:" xml:space="preserve"><value>हेडर:</value></data>
+  <data name="High consumption threshold (kWh)" xml:space="preserve"><value>अधिक खपत की सीमा (kWh)</value></data>
+  <data name="High voltage threshold (V)" xml:space="preserve"><value>उच्च वोल्टेज सीमा (V)</value></data>
+  <data name="Import complete:" xml:space="preserve"><value>आयात पूरा हुआ:</value></data>
+  <data name="Import customers from CSV" xml:space="preserve"><value>CSV से ग्राहक आयात करें</value></data>
+  <data name="Import meters from CSV" xml:space="preserve"><value>CSV से मीटर आयात करें</value></data>
+  <data name="Import the valid rows from this file now? Invalid rows will be skipped and included in the summary." xml:space="preserve"><value>इस फ़ाइल की मान्य पंक्तियाँ अभी आयात करें? अमान्य पंक्तियाँ छोड़ी जाएँगी और सारांश में दिखाई जाएँगी।</value></data>
+  <data name="imported" xml:space="preserve"><value>आयात हुए</value></data>
+  <data name="Inactive meter duration (hours)" xml:space="preserve"><value>मीटर निष्क्रिय रहने की अवधि (घंटे)</value></data>
+  <data name="Individual meter statuses will stay the same." xml:space="preserve"><value>अलग-अलग मीटर की स्थिति वैसी ही रहेगी।</value></data>
+  <data name="Installation date" xml:space="preserve"><value>स्थापना तिथि</value></data>
+  <data name="Installed" xml:space="preserve"><value>स्थापित</value></data>
+  <data name="issue(s) found" xml:space="preserve"><value>समस्या मिली</value></data>
+  <data name="Joined" xml:space="preserve"><value>शामिल हुए</value></data>
+  <data name="Last reading" xml:space="preserve"><value>अंतिम रीडिंग</value></data>
+  <data name="Leave either voltage threshold blank to disable that limit." xml:space="preserve"><value>सीमा बंद करने के लिए किसी एक वोल्टेज सीमा को खाली छोड़ें।</value></data>
+  <data name="Leave the selection empty to include all meters in your zone." xml:space="preserve"><value>अपने ज़ोन के सभी मीटर शामिल करने के लिए चयन खाली छोड़ें।</value></data>
+  <data name="Load year" xml:space="preserve"><value>वर्ष लोड करें</value></data>
+  <data name="Loading consumption..." xml:space="preserve"><value>खपत लोड हो रही है...</value></data>
+  <data name="Loading dashboard" xml:space="preserve"><value>डैशबोर्ड लोड हो रहा है</value></data>
+  <data name="Loading zone consumption..." xml:space="preserve"><value>ज़ोन की खपत लोड हो रही है...</value></data>
+  <data name="Localisation" xml:space="preserve"><value>स्थानीयकरण</value></data>
+  <data name="Low consumption threshold (kWh)" xml:space="preserve"><value>कम खपत की सीमा (kWh)</value></data>
+  <data name="Low voltage threshold (V)" xml:space="preserve"><value>कम वोल्टेज सीमा (V)</value></data>
+  <data name="MDMS is under maintenance. Please check back later." xml:space="preserve"><value>MDMS रखरखाव के लिए बंद है। कृपया बाद में फिर देखें।</value></data>
+  <data name="Meter summary" xml:space="preserve"><value>मीटर सारांश</value></data>
+  <data name="Meters" xml:space="preserve"><value>मीटर</value></data>
+  <data name="No consumption data is available for this range." xml:space="preserve"><value>इस अवधि के लिए खपत का डेटा उपलब्ध नहीं है।</value></data>
+  <data name="Not available" xml:space="preserve"><value>उपलब्ध नहीं</value></data>
+  <data name="Optional:" xml:space="preserve"><value>वैकल्पिक:</value></data>
+  <data name="Owner" xml:space="preserve"><value>स्वामी</value></data>
+  <data name="Owner ID" xml:space="preserve"><value>स्वामी आईडी</value></data>
+  <data name="Page not found" xml:space="preserve"><value>पृष्ठ नहीं मिला</value></data>
+  <data name="Password rules:" xml:space="preserve"><value>पासवर्ड नियम:</value></data>
+  <data name="Period" xml:space="preserve"><value>अवधि</value></data>
+  <data name="Reading" xml:space="preserve"><value>रीडिंग</value></data>
+  <data name="Recent readings" xml:space="preserve"><value>हाल की रीडिंग</value></data>
+  <data name="Report filters" xml:space="preserve"><value>रिपोर्ट फ़िल्टर</value></data>
+  <data name="Report period" xml:space="preserve"><value>रिपोर्ट अवधि</value></data>
+  <data name="Request a new setup link" xml:space="preserve"><value>नया सेटअप लिंक माँगें</value></data>
+  <data name="Retention and session policies" xml:space="preserve"><value>डेटा और सत्र रखने की नीतियाँ</value></data>
+  <data name="Review and confirm import" xml:space="preserve"><value>आयात की समीक्षा करके पुष्टि करें</value></data>
+  <data name="Row" xml:space="preserve"><value>पंक्ति</value></data>
+  <data name="Selected user" xml:space="preserve"><value>चुना गया उपयोगकर्ता</value></data>
+  <data name="Set password" xml:space="preserve"><value>पासवर्ड सेट करें</value></data>
+  <data name="Set up your password" xml:space="preserve"><value>अपना पासवर्ड सेट करें</value></data>
+  <data name="skipped" xml:space="preserve"><value>छोड़े गए</value></data>
+  <data name="SMS notifications enabled by default" xml:space="preserve"><value>SMS सूचनाएँ डिफ़ॉल्ट रूप से चालू</value></data>
+  <data name="Something went wrong" xml:space="preserve"><value>कुछ गड़बड़ हुई</value></data>
+  <data name="Success" xml:space="preserve"><value>सफल</value></data>
+  <data name="Tamper alerts" xml:space="preserve"><value>छेड़छाड़ अलर्ट</value></data>
+  <data name="Tariff" xml:space="preserve"><value>टैरिफ</value></data>
+  <data name="Temporarily unavailable" xml:space="preserve"><value>अस्थायी रूप से अनुपलब्ध</value></data>
+  <data name="The Backend returned an incomplete dashboard summary." xml:space="preserve"><value>बैकएंड से डैशबोर्ड का अधूरा सारांश मिला।</value></data>
+  <data name="The Backend returned an incomplete zone dashboard summary." xml:space="preserve"><value>बैकएंड से ज़ोन डैशबोर्ड का अधूरा सारांश मिला।</value></data>
+  <data name="The Backend returned invalid consumption data." xml:space="preserve"><value>बैकएंड से खपत का अमान्य डेटा मिला।</value></data>
+  <data name="The Backend returned invalid zone consumption data." xml:space="preserve"><value>बैकएंड से ज़ोन की खपत का अमान्य डेटा मिला।</value></data>
+  <data name="The chart could not be displayed. Reload the page to try again." xml:space="preserve"><value>चार्ट नहीं दिखाया जा सका। फिर कोशिश करने के लिए पृष्ठ दोबारा लोड करें।</value></data>
+  <data name="The chart could not be updated." xml:space="preserve"><value>चार्ट अपडेट नहीं हो सका।</value></data>
+  <data name="The consumption chart could not be initialized." xml:space="preserve"><value>खपत चार्ट शुरू नहीं हो सका।</value></data>
+  <data name="The dashboard response could not be read." xml:space="preserve"><value>डैशबोर्ड का जवाब पढ़ा नहीं जा सका।</value></data>
+  <data name="The dashboard response did not contain usable data." xml:space="preserve"><value>डैशबोर्ड के जवाब में उपयोगी डेटा नहीं था।</value></data>
+  <data name="The dashboard service could not be reached. Check that the Backend is running, then retry." xml:space="preserve"><value>डैशबोर्ड सेवा से संपर्क नहीं हो सका। बैकएंड चालू है या नहीं जाँचें और फिर कोशिश करें।</value></data>
+  <data name="The page you requested could not be found." xml:space="preserve"><value>आपका अनुरोधित पृष्ठ नहीं मिला।</value></data>
+  <data name="The request could not be completed. Please try again later." xml:space="preserve"><value>अनुरोध पूरा नहीं हो सका। कृपया बाद में फिर कोशिश करें।</value></data>
+  <data name="The zone consumption chart could not be initialized." xml:space="preserve"><value>ज़ोन खपत चार्ट शुरू नहीं हो सका।</value></data>
+  <data name="This month" xml:space="preserve"><value>इस महीने</value></data>
+  <data name="This setup link is missing its token. Open the link from your setup email or request a new one." xml:space="preserve"><value>इस सेटअप लिंक में टोकन नहीं है। सेटअप ईमेल में मिला लिंक खोलें या नया लिंक माँगें।</value></data>
+  <data name="This user will be unable to sign in while their account is deactivated." xml:space="preserve"><value>खाता निष्क्रिय रहने तक यह उपयोगकर्ता साइन इन नहीं कर पाएगा।</value></data>
+  <data name="This year" xml:space="preserve"><value>इस वर्ष</value></data>
+  <data name="This zone has" xml:space="preserve"><value>इस ज़ोन में</value></data>
+  <data name="Time zone" xml:space="preserve"><value>समय क्षेत्र</value></data>
+  <data name="To" xml:space="preserve"><value>तक</value></data>
+  <data name="To date" xml:space="preserve"><value>अंतिम तिथि</value></data>
+  <data name="Upload and preview" xml:space="preserve"><value>अपलोड करके पूर्वावलोकन करें</value></data>
+  <data name="Use this page to detail your site&apos;s privacy policy." xml:space="preserve"><value>इस पृष्ठ पर अपनी साइट की गोपनीयता नीति लिखें।</value></data>
+  <data name="User" xml:space="preserve"><value>उपयोगकर्ता</value></data>
+  <data name="Year for status chart" xml:space="preserve"><value>स्थिति चार्ट के लिए वर्ष</value></data>
+  <data name="You do not have access to this page." xml:space="preserve"><value>आपको इस पृष्ठ तक पहुँच नहीं है।</value></data>
+  <data name="Your password is set. You can now sign in to MDMS." xml:space="preserve"><value>आपका पासवर्ड सेट हो गया है। अब आप MDMS में साइन इन कर सकते हैं।</value></data>
+  <data name="Zone consumption (kWh)" xml:space="preserve"><value>ज़ोन की खपत (kWh)</value></data>
+  <data name="Zone Details" xml:space="preserve"><value>ज़ोन का विवरण</value></data>
+  <data name="Manage the enterprise zone directory." xml:space="preserve"><value>एंटरप्राइज़ ज़ोन निर्देशिका प्रबंधित करें।</value></data>
+  <data name="Review meters across zones. Search, filter, sort, and paginate through Backend data." xml:space="preserve"><value>ज़ोन के मीटर देखें। बैकएंड डेटा में खोजें, फ़िल्टर करें, क्रमबद्ध करें और पृष्ठ बदलें।</value></data>
+  <data name="Enterprise Meter Management" xml:space="preserve"><value>एंटरप्राइज़ मीटर प्रबंधन</value></data>
+  <data name="Review enterprise activity by user, status, and date range." xml:space="preserve"><value>उपयोगकर्ता, स्थिति और तारीखों के अनुसार एंटरप्राइज़ गतिविधि देखें।</value></data>
+  <data name="Review daily energy consumption for your assigned zone." xml:space="preserve"><value>अपने सौंपे गए ज़ोन की दैनिक ऊर्जा खपत देखें।</value></data>
+  <data name="Compare consumption across zones for the selected period." xml:space="preserve"><value>चुनी गई अवधि के लिए ज़ोन की खपत की तुलना करें।</value></data>
+  <data name="Enterprise Settings" xml:space="preserve"><value>एंटरप्राइज़ सेटिंग्स</value></data>
+  <data name="Manage enterprise policies, localisation, and notification defaults." xml:space="preserve"><value>एंटरप्राइज़ नीतियाँ, स्थानीयकरण और डिफ़ॉल्ट सूचनाएँ प्रबंधित करें।</value></data>
+  <data name="Zone Settings" xml:space="preserve"><value>ज़ोन सेटिंग्स</value></data>
+  <data name="Manage alert thresholds and notification channels." xml:space="preserve"><value>अलर्ट सीमाएँ और सूचना माध्यम प्रबंधित करें।</value></data>
+  <data name="Generate Zone Report" xml:space="preserve"><value>ज़ोन रिपोर्ट बनाएँ</value></data>
+  <data name="Download daily consumption for the selected meters and UTC date range." xml:space="preserve"><value>चुने गए मीटर और UTC तारीख अवधि की दैनिक खपत डाउनलोड करें।</value></data>
+  <data name="Back to Reports" xml:space="preserve"><value>रिपोर्ट पर वापस जाएँ</value></data>
+  <data name="Customer Details" xml:space="preserve"><value>ग्राहक का विवरण</value></data>
+  <data name="Meter Details" xml:space="preserve"><value>मीटर का विवरण</value></data>
+  <data name="Customer profile and associated meters." xml:space="preserve"><value>ग्राहक प्रोफ़ाइल और जुड़े मीटर।</value></data>
+  <data name="Meter specification and recent readings." xml:space="preserve"><value>मीटर का विवरण और हाल की रीडिंग।</value></data>
+  <data name="Manage meters assigned to your zone." xml:space="preserve"><value>अपने ज़ोन को असाइन किए गए मीटर प्रबंधित करें।</value></data>
+  <data name="Customers assigned to your zone and their meter counts." xml:space="preserve"><value>आपके ज़ोन के ग्राहक और उनके मीटर की संख्या।</value></data>
+  <data name="Settings for {0}." xml:space="preserve"><value>{0} की सेटिंग्स।</value></data>
+  <data name="No admin assigned" xml:space="preserve"><value>कोई एडमिन असाइन नहीं है</value></data>
+  <data name="For this zone" xml:space="preserve"><value>इस ज़ोन के लिए</value></data>
+  <data name="Open alerts" xml:space="preserve"><value>खुले अलर्ट</value></data>
+  <data name="Consumers" xml:space="preserve"><value>उपभोक्ता</value></data>
+  <data name="An error occurred while processing your request." xml:space="preserve"><value>आपके अनुरोध को संसाधित करते समय त्रुटि हुई।</value></data>
+  <data name="Chart card and time range" xml:space="preserve"><value>चार्ट कार्ड और समय अवधि</value></data>
+  <data name="Development Mode" xml:space="preserve"><value>डेवलपमेंट मोड</value></data>
+  <data name="Empty state" xml:space="preserve"><value>खाली स्थिति</value></data>
+  <data name="Empty table state" xml:space="preserve"><value>खाली तालिका स्थिति</value></data>
+  <data name="environment will display more detailed information about the error that occurred." xml:space="preserve"><value>एनवायरनमेंट में त्रुटि की अधिक जानकारी दिखाई जाएगी।</value></data>
+  <data name="Error state" xml:space="preserve"><value>त्रुटि स्थिति</value></data>
+  <data name="Error." xml:space="preserve"><value>त्रुटि।</value></data>
+  <data name="For local debugging, enable the Development environment by setting ASPNETCORE_ENVIRONMENT to Development and restarting the app." xml:space="preserve"><value>स्थानीय डीबगिंग के लिए ASPNETCORE_ENVIRONMENT का मान Development सेट करके ऐप फिर से शुरू करें।</value></data>
+  <data name="Form fields" xml:space="preserve"><value>फ़ॉर्म फ़ील्ड</value></data>
+  <data name="It can result in displaying sensitive information from exceptions to end users." xml:space="preserve"><value>इससे अपवादों की संवेदनशील जानकारी उपयोगकर्ताओं को दिखाई दे सकती है।</value></data>
+  <data name="Loader and skeleton" xml:space="preserve"><value>लोडर और स्केलेटन</value></data>
+  <data name="Loading state" xml:space="preserve"><value>लोड होने की स्थिति</value></data>
+  <data name="Modal, confirm dialog, and toast" xml:space="preserve"><value>मोडल, पुष्टि संवाद और टोस्ट</value></data>
+  <data name="Open modal" xml:space="preserve"><value>मोडल खोलें</value></data>
+  <data name="Request ID:" xml:space="preserve"><value>अनुरोध आईडी:</value></data>
+  <data name="Search, filters, sorting, and pagination use GET query parameters; this gallery does not filter rows in the browser." xml:space="preserve"><value>खोज, फ़िल्टर, क्रम और पृष्ठांकन GET क्वेरी पैरामीटर का उपयोग करते हैं; यह गैलरी ब्राउज़र में पंक्तियाँ फ़िल्टर नहीं करती।</value></data>
+  <data name="Server-side data table" xml:space="preserve"><value>सर्वर-साइड डेटा तालिका</value></data>
+  <data name="Show toast" xml:space="preserve"><value>टोस्ट दिखाएँ</value></data>
+  <data name="Stat cards and status badges" xml:space="preserve"><value>आँकड़ा कार्ड और स्थिति बैज</value></data>
+  <data name="Swapping to" xml:space="preserve"><value>बदलने पर</value></data>
+  <data name="Tabs" xml:space="preserve"><value>टैब</value></data>
+  <data name="The Development environment shouldn&apos;t be enabled for deployed applications." xml:space="preserve"><value>तैनात ऐप्लिकेशन में Development एनवायरनमेंट चालू नहीं होना चाहिए।</value></data>
+  <data name="The selected range emits a browser event for the containing page to handle." xml:space="preserve"><value>चुनी गई अवधि एक ब्राउज़र इवेंट भेजती है जिसे संबंधित पृष्ठ संभालता है।</value></data>
+  <data name="Compare consumption for the selected period with the immediately preceding period of equal length." xml:space="preserve"><value>चुनी गई अवधि की खपत की तुलना ठीक उतनी ही पिछली अवधि से करें।</value></data>
+  <data name="Billing period {0}." xml:space="preserve"><value>बिलिंग अवधि {0}।</value></data>
+  <data name="Review administrators and consumers, with status totals for the selected year." xml:space="preserve"><value>चुने गए वर्ष के लिए एडमिन और उपभोक्ताओं की स्थिति का सारांश देखें।</value></data>
+  <data name="Edit User" xml:space="preserve"><value>उपयोगकर्ता संपादित करें</value></data>
+  <data name="Update the meter and its assignment." xml:space="preserve"><value>मीटर और उसका असाइनमेंट अपडेट करें।</value></data>
+  <data name="ID" xml:space="preserve"><value>आईडी</value></data>
+  <data name="Meter ID" xml:space="preserve"><value>मीटर आईडी</value></data>
+  <data name="Source" xml:space="preserve"><value>स्रोत</value></data>
+  <data name="Notes" xml:space="preserve"><value>टिप्पणियाँ</value></data>
+  <data name="Recorded" xml:space="preserve"><value>रिकॉर्ड किया गया</value></data>
+  <data name="Daily readings" xml:space="preserve"><value>दैनिक रीडिंग</value></data>
+  <data name="Latest reading" xml:space="preserve"><value>नवीनतम रीडिंग</value></data>
+  <data name="Latest" xml:space="preserve"><value>नवीनतम</value></data>
+  <data name="Timestamp" xml:space="preserve"><value>समय</value></data>
+  <data name="Log ID" xml:space="preserve"><value>लॉग आईडी</value></data>
+  <data name="Resource" xml:space="preserve"><value>संसाधन</value></data>
+  <data name="All users" xml:space="preserve"><value>सभी उपयोगकर्ता</value></data>
+  <data name="All meters" xml:space="preserve"><value>सभी मीटर</value></data>
+  <data name="Paid" xml:space="preserve"><value>भुगतान किया गया</value></data>
+  <data name="Overdue" xml:space="preserve"><value>बकाया</value></data>
+  <data name="Activate" xml:space="preserve"><value>सक्रिय करें</value></data>
+  <data name="Deactivate" xml:space="preserve"><value>निष्क्रिय करें</value></data>
+  <data name="Edit" xml:space="preserve"><value>संपादित करें</value></data>
+  <data name="Back to meters" xml:space="preserve"><value>मीटरों पर वापस जाएँ</value></data>
+  <data name="Back to users" xml:space="preserve"><value>उपयोगकर्ताओं पर वापस जाएँ</value></data>
+  <data name="No users" xml:space="preserve"><value>कोई उपयोगकर्ता नहीं</value></data>
+  <data name="No users are available for the selected role." xml:space="preserve"><value>चुनी गई भूमिका के लिए कोई उपयोगकर्ता उपलब्ध नहीं है।</value></data>
+  <data name="No readings" xml:space="preserve"><value>कोई रीडिंग नहीं</value></data>
+  <data name="No meter readings are available yet." xml:space="preserve"><value>अभी तक मीटर रीडिंग उपलब्ध नहीं हैं।</value></data>
+  <data name="No meter readings" xml:space="preserve"><value>कोई मीटर रीडिंग नहीं</value></data>
+  <data name="No meter details are available for this request." xml:space="preserve"><value>इस अनुरोध के लिए मीटर का विवरण उपलब्ध नहीं है।</value></data>
+  <data name="Meter not found" xml:space="preserve"><value>मीटर नहीं मिला</value></data>
+  <data name="No customer details are available for this request." xml:space="preserve"><value>इस अनुरोध के लिए ग्राहक का विवरण उपलब्ध नहीं है।</value></data>
+  <data name="Customer not found" xml:space="preserve"><value>ग्राहक नहीं मिला</value></data>
+  <data name="No associated meters" xml:space="preserve"><value>कोई जुड़े हुए मीटर नहीं</value></data>
+  <data name="No meters are assigned to this customer." xml:space="preserve"><value>इस ग्राहक को कोई मीटर असाइन नहीं है।</value></data>
+  <data name="Zone not found" xml:space="preserve"><value>ज़ोन नहीं मिला</value></data>
+  <data name="The Backend did not return this zone." xml:space="preserve"><value>बैकएंड से इस ज़ोन का डेटा नहीं मिला।</value></data>
+  <data name="No zones found" xml:space="preserve"><value>कोई ज़ोन नहीं मिला</value></data>
+  <data name="No zones match the current search or filters." xml:space="preserve"><value>मौजूदा खोज या फ़िल्टर से कोई ज़ोन नहीं मिला।</value></data>
+  <data name="Clear filters" xml:space="preserve"><value>फ़िल्टर हटाएँ</value></data>
+  <data name="No consumption by zone" xml:space="preserve"><value>ज़ोन के अनुसार खपत उपलब्ध नहीं</value></data>
+  <data name="The Backend has no zone consumption values for this month." xml:space="preserve"><value>बैकएंड में इस महीने की ज़ोन खपत उपलब्ध नहीं है।</value></data>
+  <data name="No meters" xml:space="preserve"><value>कोई मीटर नहीं</value></data>
+  <data name="No meter data is available across the zones." xml:space="preserve"><value>किसी भी ज़ोन का मीटर डेटा उपलब्ध नहीं है।</value></data>
+  <data name="No meter summary" xml:space="preserve"><value>मीटर सारांश उपलब्ध नहीं</value></data>
+  <data name="No meter summary is available for the selected period." xml:space="preserve"><value>चुनी गई अवधि के लिए मीटर सारांश उपलब्ध नहीं है।</value></data>
+  <data name="No consumption data" xml:space="preserve"><value>खपत का डेटा उपलब्ध नहीं</value></data>
+  <data name="No readings were found for the selected meter and date range." xml:space="preserve"><value>चुने गए मीटर और तारीख अवधि के लिए रीडिंग नहीं मिली।</value></data>
+  <data name="No data" xml:space="preserve"><value>कोई डेटा नहीं</value></data>
+  <data name="No zones" xml:space="preserve"><value>कोई ज़ोन नहीं</value></data>
+  <data name="User roles" xml:space="preserve"><value>उपयोगकर्ता भूमिकाएँ</value></data>
+  <data name="Admins" xml:space="preserve"><value>एडमिन</value></data>
+  <data name="Meter usage chart" xml:space="preserve"><value>मीटर उपयोग चार्ट</value></data>
+  <data name="Meter usage" xml:space="preserve"><value>मीटर उपयोग</value></data>
+  <data name="User ID" xml:space="preserve"><value>उपयोगकर्ता आईडी</value></data>
+  <data name="Select customer" xml:space="preserve"><value>ग्राहक चुनें</value></data>
+  <data name="{0} {1}" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="{0} {1}?" xml:space="preserve"><value>{0} {1}?</value></data>
+  <data name="{0} Zone" xml:space="preserve"><value>{0} ज़ोन</value></data>
+  <data name="Meter {0} ({1})" xml:space="preserve"><value>मीटर {0} ({1})</value></data>
+  <data name="Your account" xml:space="preserve"><value>आपका खाता</value></data>
+  <data name="Your bills and payment status." xml:space="preserve"><value>आपके बिल और भुगतान की स्थिति।</value></data>
+  <data name="Chart series" xml:space="preserve"><value>चार्ट श्रृंखला</value></data>
+  <data name="e.g. MTR-Z01-099" xml:space="preserve"><value>उदाहरण: MTR-Z01-099</value></data>
+  <data name="Main navigation" xml:space="preserve"><value>मुख्य नेविगेशन</value></data>
+  <data name="Row {0}, {1}: {2}" xml:space="preserve"><value>पंक्ति {0}, {1}: {2}</value></data>
+  <data name="Search logs" xml:space="preserve"><value>लॉग खोजें</value></data>
 </root>

@@ -3,10 +3,10 @@
 
 <header class="component-page-header">
     <div>
-        <h1 class="page-title">@Model.Title</h1>
+        <h1 class="page-title">@T[Model.Title]</h1>
         @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
         {
-            <p class="component-page-subtitle">@Model.Subtitle</p>
+            <p class="component-page-subtitle">@T[Model.Subtitle]</p>
         }
     </div>
     @if (Model.Actions is { Count: > 0 })
@@ -14,7 +14,7 @@
         <div class="component-page-actions">
             @foreach (var action in Model.Actions)
             {
-                <a class="btn @action.CssClass" href="@action.Url">@action.Label</a>
+                <a class="btn @action.CssClass" href="@action.Url">@T[action.Label]</a>
             }
         </div>
     }

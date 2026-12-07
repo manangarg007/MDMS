@@ -28,6 +28,18 @@ public sealed class SavedPreferenceRequestCultureProvider(IUserPreferencesApiCli
                     SupportedLanguages.Contains(savedLanguage.Trim()))
                 {
                     language = savedLanguage.Trim().ToLowerInvariant();
+                    httpContext.Response.Cookies.Append(
+                        CookieRequestCultureProvider.DefaultCookieName,
+                        CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(language)),
+                        new CookieOptions
+                        {
+                            Path = "/",
+                            Expires = DateTimeOffset.UtcNow.AddYears(1),
+                            IsEssential = true,
+                            HttpOnly = true,
+                            SameSite = SameSiteMode.Lax,
+                            Secure = httpContext.Request.IsHttps
+                        });
                 }
             }
             catch (Exception) when (!httpContext.RequestAborted.IsCancellationRequested)

@@ -9,7 +9,7 @@
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Bill Details",
-    Model.Bill is null ? "Bill information and daily breakdown." : $"Billing period {Model.Bill.BillingMonth}.",
+    Model.Bill is null ? T["Bill information and daily breakdown."].Value : T["Billing period {0}.", Model.Bill.BillingMonth].Value,
     [new("Back to bills", "/user/bills", "btn-outline-primary")]))
 
 <div data-page-loading hidden>
@@ -32,7 +32,7 @@ else if (Model.Bill is not null)
             <div class="bill-summary-heading">
                 <div>
                     <h2 id="bill-summary-title">@Model.Bill.BillingMonth bill</h2>
-                    <p>Bill @Model.Bill.Code · Meter @Model.Bill.MeterNumber</p>
+            <p>@T["Bill"] @Model.Bill.Code · @T["Meter"] @Model.Bill.MeterNumber</p>
                 </div>
                 @await Html.PartialAsync("~/Views/Shared/Partials/_StatusBadge.cshtml",
                     new StatusBadgeViewModel(
@@ -45,15 +45,15 @@ else if (Model.Bill is not null)
                         Model.Bill.Status))
             </div>
             <dl class="bill-summary-grid">
-                <div><dt>Month</dt><dd>@Model.Bill.BillingMonth</dd></div>
-                <div><dt>Total</dt><dd>@Model.Bill.Amount.ToString("C")</dd></div>
-                <div><dt>Due date</dt><dd>@Model.Bill.DueDate.ToString("yyyy-MM-dd")</dd></div>
-                <div><dt>Status</dt><dd>@Model.Bill.Status</dd></div>
+                <div><dt>@T["Month"]</dt><dd>@Model.Bill.BillingMonth</dd></div>
+                <div><dt>@T["Total"]</dt><dd>@Model.Bill.Amount.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</dd></div>
+                <div><dt>@T["Due date"]</dt><dd>@Model.Bill.DueDate.ToString("yyyy-MM-dd")</dd></div>
+                <div><dt>@T["Status"]</dt><dd>@T[Model.Bill.Status]</dd></div>
             </dl>
         </section>
 
         <section class="bill-breakdown-section" aria-labelledby="bill-breakdown-title">
-            <h2 class="section-title" id="bill-breakdown-title">Daily breakdown</h2>
+            <h2 class="section-title" id="bill-breakdown-title">@T["Daily breakdown"]</h2>
             @if (Model.DailyTable is not null)
             {
                 @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.DailyTable)
@@ -67,9 +67,9 @@ else if (Model.Bill is not null)
     </article>
 
     <div class="bill-detail-actions">
-        <button class="btn btn-primary" type="button" onclick="window.print()">Print</button>
-        <a class="btn btn-outline-secondary" asp-action="DownloadBillPdf" asp-route-billId="@Model.Bill.Id" data-file-download>Download PDF</a>
-        <button class="btn btn-outline-secondary" type="button" disabled title="Available in a later phase">Pay Now</button>
+        <button class="btn btn-primary" type="button" onclick="window.print()">@T["Print"]</button>
+        <a class="btn btn-outline-secondary" asp-action="DownloadBillPdf" asp-route-billId="@Model.Bill.Id" data-file-download>@T["Download PDF"]</a>
+        <button class="btn btn-outline-secondary" type="button" disabled title="@T["Available in a later phase"]">@T["Pay Now"]</button>
     </div>
 }
 else

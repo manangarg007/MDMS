@@ -46,6 +46,7 @@
             }
         }
 
+        const isMultiLine = kind === "line" && chart.data.datasets.length > 1;
         chart.data.datasets.forEach((dataset, index) => {
             const color = colors[index % colors.length];
             if (kind === "donut") {
@@ -55,7 +56,20 @@
                 dataset.borderWidth = 3;
             } else {
                 dataset.borderColor = color;
-                dataset.backgroundColor = kind === "line" ? alphaColor(color) : color;
+                dataset.backgroundColor = kind === "line" ? alphaColor(color, "1f") : color;
+                if (kind === "line") {
+                    dataset.borderWidth = 2;
+                    dataset.tension = 0.32;
+                    dataset.pointRadius = 0;
+                    dataset.pointHoverRadius = 4;
+                    dataset.pointHitRadius = 12;
+                    dataset.fill = !isMultiLine;
+                }
+                if (kind === "bar" || kind === "groupedbar") {
+                    dataset.borderRadius = 6;
+                    dataset.borderSkipped = false;
+                    dataset.maxBarThickness = 48;
+                }
             }
         });
     };
@@ -104,7 +118,18 @@
                     stacked: false,
                     beginAtZero: true,
                     border: { display: false, dash: [4, 4] },
-                    ticks: { color: muted },
+                    ticks: {
+                        color: muted,
+                        callback(value) {
+                            const numeric = Number(value);
+                            return Number.isFinite(numeric)
+                                ? new Intl.NumberFormat(
+                                    document.documentElement.lang?.startsWith("hi") ? "hi-IN" : "en-IN",
+                                    { maximumFractionDigits: 1 }
+                                ).format(numeric)
+                                : value;
+                        }
+                    },
                     grid: { color: border }
                 }
             }
@@ -180,13 +205,20 @@
 
     const initializeCharts = () => {
         document.querySelectorAll("canvas[data-mdms-chart]").forEach((canvas) => {
+            const chartCard = canvas.closest(".component-chart-card");
+            const errorMessage = chartCard?.querySelector("[data-chart-error]");
+            if (!window.Chart) {
+                if (errorMessage instanceof HTMLElement) errorMessage.hidden = false;
+                canvas.setAttribute("aria-hidden", "true");
+                return;
+            }
             try {
                 const data = JSON.parse(canvas.dataset.chartConfig || "{}");
                 const kind = canvas.dataset.chartKind || "line";
                 createOrUpdate(canvas, kind, data);
+                if (errorMessage instanceof HTMLElement) errorMessage.hidden = true;
+                canvas.removeAttribute("aria-hidden");
             } catch {
-                const chartCard = canvas.closest(".component-chart-card");
-                const errorMessage = chartCard?.querySelector("[data-chart-error]");
                 if (errorMessage instanceof HTMLElement) errorMessage.hidden = false;
                 canvas.setAttribute("aria-hidden", "true");
             }

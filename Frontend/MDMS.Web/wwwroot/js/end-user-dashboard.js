@@ -11,6 +11,7 @@
     const chartRetry = chartStatus?.querySelector("[data-consumption-retry]");
     const rangeToggle = root.querySelector("[data-time-range-toggle]");
     const chartId = "end-user-consumption-chart";
+    const text = key => root.dataset[`i18n${key}`] || "";
     let selectedRange = root.dataset.initialRange || "month";
     let requestId = 0;
     let isReady = false;
@@ -47,19 +48,19 @@
 
         for (const [field, value] of Object.entries(fields)) {
             const element = root.querySelector(`[data-dashboard-field="${field}"]`);
-            if (element) element.textContent = value || "Not available";
+            if (element) element.textContent = value || text("NotAvailable");
         }
 
         const cards = root.querySelectorAll("#dashboard-stat-cards .component-stat-card");
         if (!Array.isArray(payload.statCards) || payload.statCards.length !== cards.length) {
-            throw new Error("The Backend returned an incomplete dashboard summary.");
+            throw new Error(text("Incomplete"));
         }
 
         payload.statCards.forEach((cardData, index) => {
             const card = cards[index];
             const value = card.querySelector(".component-stat-value");
             const hint = card.querySelector(".component-stat-hint");
-            if (value) value.textContent = cardData.value || "Not available";
+            if (value) value.textContent = cardData.value || text("NotAvailable");
             if (hint) {
                 hint.textContent = cardData.hint || "";
                 hint.hidden = !cardData.hint;
@@ -72,18 +73,18 @@
             !Array.isArray(payload.values) ||
             payload.labels.length !== payload.values.length ||
             !payload.values.every(value => typeof value === "number" && Number.isFinite(value))) {
-            throw new Error("The Backend returned invalid consumption data.");
+            throw new Error(text("InvalidData"));
         }
 
         const chartData = {
             labels: payload.labels,
-            datasets: [{ label: "Consumption (kWh)", data: payload.values }]
+            datasets: [{ label: root.dataset.chartLabel || "Consumption (kWh)", data: payload.values }]
         };
         const chart = window.MDMSCharts?.update(chartId, chartData);
-        if (!chart) throw new Error("The consumption chart could not be initialized.");
+        if (!chart) throw new Error(text("ChartInit"));
 
         if (payload.values.length === 0) {
-            setChartStatus("empty", "No consumption data is available for this range.");
+            setChartStatus("empty", text("EmptyChart"));
         } else {
             clearChartStatus();
         }
@@ -105,7 +106,7 @@
             if (content) content.hidden = true;
             if (loadError) loadError.hidden = true;
         } else {
-            setChartStatus("loading", `Loading ${range} consumption...`);
+            setChartStatus("loading", text("Loading"));
         }
         setRangeButtonsDisabled(true);
 
@@ -117,13 +118,13 @@
             try {
                 payload = await response.json();
             } catch {
-                throw new Error("The dashboard response could not be read.");
+                throw new Error(text("Response"));
             }
             if (!payload || typeof payload !== "object") {
-                throw new Error("The dashboard response did not contain usable data.");
+                throw new Error(text("NoResponse"));
             }
             if (!response.ok) {
-                throw new Error(payload.message || "The dashboard data could not be loaded.");
+                throw new Error(payload.message || text("TheDashboardDataCouldNotBeLoaded"));
             }
             if (currentRequestId !== requestId) return;
 
@@ -136,13 +137,13 @@
             try {
                 updateChart(payload);
             } catch (error) {
-                setChartStatus("error", error.message || "The chart could not be updated.", true);
+                setChartStatus("error", error.message || text("ChartUpdate"), true);
             }
         } catch (error) {
             if (currentRequestId !== requestId) return;
             const message = error instanceof TypeError
-                ? "The dashboard service could not be reached. Check that the Backend is running, then retry."
-                : error.message || "The dashboard data could not be loaded.";
+                ? text("ServiceError")
+                : error.message || text("TheDashboardDataCouldNotBeLoaded");
             if (!isReady) {
                 showLoadError(message);
             } else {

@@ -10,20 +10,20 @@
 
 @if (TempData["ZoneSuccessMessage"] is string successMessage)
 {
-    <div class="alert alert-success" role="status">@successMessage</div>
+    <div class="alert alert-success" role="status">@T[successMessage]</div>
 }
 @if (TempData["ZoneErrorMessage"] is string errorMessage)
 {
-    <div class="alert alert-danger" role="alert">@errorMessage</div>
+    <div class="alert alert-danger" role="alert">@T[errorMessage]</div>
 }
 @if (Model.BulkError is not null)
 {
-    <div class="alert alert-danger" role="alert">@Model.BulkError</div>
+    <div class="alert alert-danger" role="alert">@T[Model.BulkError]</div>
 }
 @if (Model.BulkOutcomes is { Count: > 0 } outcomes)
 {
     <section class="alert alert-info" aria-labelledby="bulk-result-heading">
-        <h2 class="h5" id="bulk-result-heading">Bulk deactivation results</h2>
+        <h2 class="h5" id="bulk-result-heading">@T["Bulk deactivation results"]</h2>
         <ul class="mb-0">
         @foreach (var outcome in outcomes)
         {
@@ -58,11 +58,11 @@ else if (Model.Table is not null)
             <input type="hidden" name="status" value="@(Model.Table.Pagination.Filters?.GetValueOrDefault("status"))" />
             <input type="hidden" name="sortBy" value="@Model.Table.Pagination.Sort" />
             <input type="hidden" name="sortDirection" value="@Model.Table.Pagination.Direction" />
-            <button class="btn btn-outline-primary" type="submit">Export filtered meters CSV</button>
+            <button class="btn btn-outline-primary" type="submit">@T["Export filtered meters CSV"]</button>
         </form>
         @if (Model.Table.Rows.Count > 0)
         {
-            <button class="btn btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#confirm-bulk-deactivate">Deactivate selected</button>
+            <button class="btn btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#confirm-bulk-deactivate">@T["Deactivate selected"]</button>
         }
     </div>
     <form id="bulk-deactivate-form" method="post" action="/zone/meters/bulk-deactivate">
@@ -77,9 +77,9 @@ else if (Model.Table is not null)
     {
         <div class="modal fade" id="confirm-bulk-deactivate" tabindex="-1" aria-labelledby="confirm-bulk-deactivate-title" aria-hidden="true">
             <div class="modal-dialog"><div class="modal-content">
-                <div class="modal-header"><h2 class="modal-title fs-5" id="confirm-bulk-deactivate-title">Confirm bulk deactivation</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-                <div class="modal-body">Deactivate all selected meters? Already deactivated meters will be reported as skipped.</div>
-                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" form="bulk-deactivate-form" class="btn btn-danger">Confirm deactivation</button></div>
+                <div class="modal-header"><h2 class="modal-title fs-5" id="confirm-bulk-deactivate-title">@T["Confirm bulk deactivation"]</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button></div>
+                <div class="modal-body">@T["Deactivate all selected meters? Already deactivated meters will be reported as skipped."]</div>
+                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@T["Cancel"]</button><button type="submit" form="bulk-deactivate-form" class="btn btn-danger">@T["Confirm deactivation"]</button></div>
             </div></div>
         </div>
     }

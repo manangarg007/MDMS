@@ -1,10 +1,10 @@
 @* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_TimeRangeToggle.cshtml", new TimeRangeToggleViewModel("usage-range", options, "week")); listen for mdms:time-range-change on document. *@
 @model TimeRangeToggleViewModel
 
-<div class="component-time-range" role="group" aria-label="Chart time range" data-time-range-toggle="@Model.Id">
+<div class="component-time-range" role="group" aria-label="@T["Chart time range"]" data-time-range-toggle="@Model.Id">
     @foreach (var option in Model.Options)
     {
         var selected = string.Equals(option.Value, Model.SelectedRange, StringComparison.OrdinalIgnoreCase);
-        <button class="btn btn-sm @(selected ? "btn-primary" : "btn-outline-secondary")" type="button" data-time-range="@option.Value" aria-pressed="@selected">@option.Label</button>
+        <button class="btn btn-sm @(selected ? "btn-primary" : "btn-outline-secondary")" type="button" data-time-range="@option.Value" aria-pressed="@selected">@T[option.Label]</button>
     }
 </div>

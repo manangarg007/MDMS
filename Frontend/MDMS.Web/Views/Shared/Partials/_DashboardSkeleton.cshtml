@@ -4,8 +4,8 @@
     var gridClass = cardCount == 3 ? "component-stat-grid component-stat-grid-3" : "component-stat-grid";
 }
 
-<div class="dashboard-skeleton" role="status" aria-live="polite" aria-label="Loading dashboard">
-    <span class="visually-hidden">Loading dashboard...</span>
+<div class="dashboard-skeleton" role="status" aria-live="polite" aria-label="@T["Loading dashboard"]">
+    <span class="visually-hidden">@T["Loading dashboard"]</span>
     <div class="@gridClass">
         @for (var i = 0; i < cardCount; i++)
         {

@@ -1,5 +1,6 @@
 using System.Globalization;
 using MDMS.Web.Models.Api;
+using MDMS.Web.Configuration;
 using MDMS.Web.Services.ApiClient;
 using MDMS.Web.ViewModels.Enterprise;
 using MDMS.Web.ViewModels.Shared;
@@ -134,7 +135,7 @@ public sealed partial class EnterpriseController
             {
                 ["code"] = alert.Code,
                 ["title"] = alert.Title,
-                ["zone"] = $"{alert.ZoneName} ({alert.ZoneId:D})",
+                ["zone"] = alert.ZoneName,
                 ["meter"] = alert.MeterNumber ?? "—",
                 ["severity"] = alert.Severity,
                 ["status"] = alert.Status,
@@ -261,7 +262,7 @@ public sealed partial class EnterpriseController
                 ["timestamp"] = log.TimestampUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture),
                 ["user"] = log.UserName,
                 ["action"] = log.Action,
-                ["resource"] = log.Resource,
+                ["resource"] = HideTrailingGuid(log.Resource),
                 ["status"] = log.Status
             },
             Badges: new Dictionary<string, StatusBadgeViewModel>
@@ -295,6 +296,16 @@ public sealed partial class EnterpriseController
             table, userOptions, selectedFrom, selectedTo, selectedUserId, selectedStatus));
     }
 
+    private static string HideTrailingGuid(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return value;
+        var separator = value.LastIndexOf(" (", StringComparison.Ordinal);
+        if (separator < 0 || value[^1] != ')') return value;
+
+        var candidate = value.AsSpan(separator + 2, value.Length - separator - 3);
+        return Guid.TryParse(candidate, out _) ? value[..separator] : value;
+    }
+
     private async Task<IActionResult> LoadEnterpriseSettingsAsync(CancellationToken cancellationToken)
     {
         var result = await _enterpriseApiClient.GetEnterpriseSettingsAsync(cancellationToken);
@@ -320,6 +331,7 @@ public sealed partial class EnterpriseController
             return View("~/Views/Enterprise/Settings.cshtml", new EnterpriseSettingsPageViewModel(form));
         }
 
+        _memoryCache.Remove(AppCacheKeys.EnterpriseAutoLogoutMinutes);
         TempData["EnterpriseSettingsNotice"] = "Enterprise settings saved.";
         return RedirectToAction(nameof(Settings));
     }

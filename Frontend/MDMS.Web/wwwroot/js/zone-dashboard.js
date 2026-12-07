@@ -11,6 +11,7 @@
     const chartRetry = chartStatus?.querySelector("[data-zone-consumption-retry]");
     const rangeToggle = root.querySelector("[data-time-range-toggle]");
     const chartId = "zone-consumption-chart";
+    const text = key => root.dataset[`i18n${key}`] || "";
     let selectedRange = root.dataset.initialRange || "week";
     let requestId = 0;
     let isReady = false;
@@ -46,19 +47,19 @@
 
         for (const [field, value] of Object.entries(fields)) {
             const element = root.querySelector(`[data-zone-dashboard-field="${field}"]`);
-            if (element) element.textContent = value || "Not available";
+            if (element) element.textContent = value || text("NotAvailable");
         }
 
         const cards = root.querySelectorAll("#zone-dashboard-stat-cards .component-stat-card");
         if (!Array.isArray(payload.statCards) || payload.statCards.length !== cards.length) {
-            throw new Error("The Backend returned an incomplete zone dashboard summary.");
+            throw new Error(text("Incomplete"));
         }
 
         payload.statCards.forEach((cardData, index) => {
             const card = cards[index];
             const value = card.querySelector(".component-stat-value");
             const hint = card.querySelector(".component-stat-hint");
-            if (value) value.textContent = cardData.value || "Not available";
+            if (value) value.textContent = cardData.value || text("NotAvailable");
             if (hint) {
                 hint.textContent = cardData.hint || "";
                 hint.hidden = !cardData.hint;
@@ -71,18 +72,18 @@
             !Array.isArray(payload.values) ||
             payload.labels.length !== payload.values.length ||
             !payload.values.every(value => typeof value === "number" && Number.isFinite(value))) {
-            throw new Error("The Backend returned invalid zone consumption data.");
+            throw new Error(text("InvalidData"));
         }
 
         const chartData = {
             labels: payload.labels,
-            datasets: [{ label: "Zone consumption (kWh)", data: payload.values }]
+            datasets: [{ label: root.dataset.chartLabel || "Zone consumption (kWh)", data: payload.values }]
         };
         const chart = window.MDMSCharts?.update(chartId, chartData);
-        if (!chart) throw new Error("The zone consumption chart could not be initialized.");
+        if (!chart) throw new Error(text("ChartInit"));
 
         if (payload.values.length === 0) {
-            setChartStatus("empty", "No consumption data is available for this range.");
+            setChartStatus("empty", text("EmptyChart"));
         } else {
             clearChartStatus();
         }
@@ -105,7 +106,7 @@
             if (content) content.hidden = true;
         } else {
             setRangeButtonsDisabled(true);
-            setChartStatus("loading", "Loading zone consumption...");
+            setChartStatus("loading", text("Loading"));
         }
 
         try {
@@ -126,7 +127,7 @@
             if (currentRequest !== requestId) return;
 
             if (!response.ok) {
-                throw new Error(payload?.message || "The zone dashboard could not be loaded.");
+                throw new Error(payload?.message || text("TheZoneDashboardCouldNotBeLoaded"));
             }
 
             if (!isReady) {
@@ -140,7 +141,7 @@
             updateChart(payload);
         } catch (error) {
             if (currentRequest !== requestId) return;
-            const message = error instanceof Error ? error.message : "The zone dashboard could not be loaded.";
+            const message = error instanceof Error ? error.message : text("TheZoneDashboardCouldNotBeLoaded");
             if (!isReady) {
                 showLoadError(message);
             } else {

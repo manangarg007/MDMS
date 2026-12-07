@@ -5,7 +5,7 @@
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Bills & Payments",
-    "Review your bills and payment status. Payments are not available in Phase 1."))
+    "Review your bills and payment status. Payments are not available yet."))
 
 <div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading bills", SkeletonRows: 4))

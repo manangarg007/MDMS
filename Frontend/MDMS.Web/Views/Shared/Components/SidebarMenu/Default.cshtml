@@ -1,6 +1,5 @@
 @model SidebarMenuViewModel
 @using MDMS.Web.Resources
-@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> T
 
 <nav class="nav flex-column sidebar-nav" aria-label="@T[Model.RoleName] @T["navigation"]">
     @foreach (var item in Model.Items)

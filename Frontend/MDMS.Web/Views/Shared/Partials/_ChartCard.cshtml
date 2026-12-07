@@ -5,22 +5,22 @@
     var config = JsonSerializer.Serialize(new
     {
         labels = Model.Labels,
-        datasets = Model.Datasets.Select(dataset => new { label = dataset.Label, data = dataset.Values })
+        datasets = Model.Datasets.Select(dataset => new { label = T[dataset.Label].Value, data = dataset.Values })
     });
 }
 
 <section class="component-chart-card" aria-labelledby="@($"{Model.Id}-title")">
     <div class="component-chart-heading">
         <div>
-            <h3 id="@($"{Model.Id}-title")">@Model.Title</h3>
+            <h3 id="@($"{Model.Id}-title")">@T[Model.Title]</h3>
             @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
             {
-                <p>@Model.Subtitle</p>
+                <p>@T[Model.Subtitle]</p>
             }
         </div>
     </div>
     <div class="component-chart-canvas">
-        <canvas id="@Model.Id" data-mdms-chart data-chart-kind="@Model.Kind.ToString().ToLowerInvariant()" data-chart-config="@config" role="img" aria-label="@Model.Title"></canvas>
-        <p class="component-chart-error" data-chart-error role="alert" hidden>The chart could not be displayed. Reload the page to try again.</p>
+        <canvas id="@Model.Id" data-mdms-chart data-chart-kind="@Model.Kind.ToString().ToLowerInvariant()" data-chart-config="@config" role="img" aria-label="@T[Model.Title]"></canvas>
+        <p class="component-chart-error" data-chart-error role="alert" hidden>@T["The chart could not be displayed. Reload the page to try again."]</p>
     </div>
 </section>

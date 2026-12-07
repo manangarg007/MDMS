@@ -21,14 +21,14 @@ else
         <div asp-validation-summary="ModelOnly" class="validation-summary" style="grid-column: 1 / -1;"></div>
 
         <div class="component-form-field">
-            <label class="form-label" asp-for="Form.MeterNumber">Meter number <span class="required-indicator" aria-hidden="true">*</span></label>
+            <label class="form-label" asp-for="Form.MeterNumber">@T["Meter number"] <span class="required-indicator" aria-hidden="true">*</span></label>
             <input class="form-control" asp-for="Form.MeterNumber" />
             <span asp-validation-for="Form.MeterNumber" class="field-validation-error"></span>
         </div>
         <div class="component-form-field">
-            <label class="form-label" asp-for="Form.OwnerId">Customer <span class="required-indicator" aria-hidden="true">*</span></label>
+            <label class="form-label" asp-for="Form.OwnerId">@T["Customer"] <span class="required-indicator" aria-hidden="true">*</span></label>
             <select class="form-select" asp-for="Form.OwnerId">
-                <option value="">Select customer...</option>
+                <option value="">@T["Select customer..."]</option>
                 @foreach (var owner in Model.OwnerOptions)
                 {
                     <option value="@owner.Value">@owner.Label</option>
@@ -37,35 +37,35 @@ else
             <span asp-validation-for="Form.OwnerId" class="field-validation-error"></span>
         </div>
         <div class="component-form-field">
-            <label class="form-label" asp-for="Form.Address">Installation address <span class="required-indicator" aria-hidden="true">*</span></label>
+            <label class="form-label" asp-for="Form.Address">@T["Installation address"] <span class="required-indicator" aria-hidden="true">*</span></label>
             <input class="form-control" asp-for="Form.Address" />
             <span asp-validation-for="Form.Address" class="field-validation-error"></span>
         </div>
         <div class="component-form-field">
-            <label class="form-label" asp-for="Form.InstalledDate">Installed date <span class="required-indicator" aria-hidden="true">*</span></label>
+            <label class="form-label" asp-for="Form.InstalledDate">@T["Installed date"] <span class="required-indicator" aria-hidden="true">*</span></label>
             <input class="form-control" asp-for="Form.InstalledDate" type="date" />
             <span asp-validation-for="Form.InstalledDate" class="field-validation-error"></span>
         </div>
         <div class="component-form-field">
-            <label class="form-label" asp-for="Form.TariffCategory">Tariff category <span class="required-indicator" aria-hidden="true">*</span></label>
+            <label class="form-label" asp-for="Form.TariffCategory">@T["Tariff category"] <span class="required-indicator" aria-hidden="true">*</span></label>
             <select class="form-select" asp-for="Form.TariffCategory">
                 @foreach (var category in tariffOptions)
                 {
-                    <option value="@category">@category</option>
+                    <option value="@category">@T[category]</option>
                 }
             </select>
             <span asp-validation-for="Form.TariffCategory" class="field-validation-error"></span>
         </div>
         <div class="component-form-field">
-            <label class="form-label" asp-for="Form.LastReading">Last reading (kWh) <span class="required-indicator" aria-hidden="true">*</span></label>
+            <label class="form-label" asp-for="Form.LastReading">@T["Last reading (kWh)"] <span class="required-indicator" aria-hidden="true">*</span></label>
             <input class="form-control" asp-for="Form.LastReading" type="number" min="0" step="0.01" />
             <span asp-validation-for="Form.LastReading" class="field-validation-error"></span>
         </div>
         <div class="profile-form-actions">
-            <button class="btn btn-primary" type="submit">Save meter</button>
-            <a class="btn btn-outline-secondary" href="/zone/meters">Cancel</a>
+            <button class="btn btn-primary" type="submit">@T["Save meter"]</button>
+            <a class="btn btn-outline-secondary" href="/zone/meters">@T["Cancel"]</a>
         </div>
-    <a class="btn btn-outline-secondary" href="/zone/meters/@Model.MeterId.ToString("D")/edit">Reload latest data</a>
+    <a class="btn btn-outline-secondary" href="/zone/meters/@Model.MeterId.ToString("D")/edit">@T["Reload latest data"]</a>
         </form>
 }
 

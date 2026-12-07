@@ -19,7 +19,10 @@ public sealed partial class EnterpriseController
             selectedYear = DateTime.UtcNow.Year;
         }
 
-        var result = await _dashboardApiClient.GetEnterpriseDashboardAsync(selectedYear, cancellationToken);
+        var dashboardTask = _dashboardApiClient.GetEnterpriseDashboardAsync(selectedYear, cancellationToken);
+        var markerTask = _zonesApiClient.GetMarkersAsync(cancellationToken);
+        await Task.WhenAll(dashboardTask, markerTask);
+        var result = await dashboardTask;
         if (!result.Success || result.Value is null)
         {
             return View("~/Views/Enterprise/Dashboard.cshtml", new EnterpriseDashboardPageViewModel(
@@ -50,7 +53,7 @@ public sealed partial class EnterpriseController
             [new("View alerts", $"/enterprise/alerts?filters[zoneId]={alert.ZoneId:D}", "btn btn-sm btn-outline-primary")],
             new Dictionary<string, StatusBadgeViewModel> { ["status"] = new(StatusBadgeKind.Critical, alert.Severity) })).ToArray();
 
-        var markerResult = await _zonesApiClient.GetMarkersAsync(cancellationToken);
+        var markerResult = await markerTask;
         return View("~/Views/Enterprise/Dashboard.cshtml", new EnterpriseDashboardPageViewModel(
             dashboard, chart, alerts,
             ZoneMarkers: markerResult.Success ? markerResult.Value : [],
@@ -236,8 +239,11 @@ public sealed partial class EnterpriseController
         if (status is not ("Active" or "Deactivated"))
             return BadRequest();
 
-        var impact = await _zonesApiClient.GetDeactivationImpactAsync(id, cancellationToken);
-        var zone = await _zonesApiClient.GetZoneAsync(id, cancellationToken);
+        var impactTask = _zonesApiClient.GetDeactivationImpactAsync(id, cancellationToken);
+        var zoneTask = _zonesApiClient.GetZoneAsync(id, cancellationToken);
+        await Task.WhenAll(impactTask, zoneTask);
+        var impact = await impactTask;
+        var zone = await zoneTask;
         return View("~/Views/Enterprise/ZoneStatus.cshtml", new ZoneStatusPageViewModel(
             id, status, impact.Value,
             impact.Success ? message : impact.Message ?? "The meter count could not be loaded.",

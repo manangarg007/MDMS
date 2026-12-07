@@ -3,6 +3,7 @@ using MDMS.Web.ViewModels.Enterprise;
 using MDMS.Web.ViewModels.Shared;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace MDMS.Web.Controllers;
 
@@ -14,20 +15,20 @@ public sealed partial class EnterpriseController : Controller
     private readonly IDashboardApiClient _dashboardApiClient;
     private readonly IEnterpriseOperationsApiClient _enterpriseApiClient;
     private readonly IZoneOperationsApiClient _zoneOperationsApiClient;
-    private readonly IConfiguration _configuration;
+    private readonly IMemoryCache _memoryCache;
 
     public EnterpriseController(
         IZonesApiClient zonesApiClient,
         IDashboardApiClient dashboardApiClient,
         IEnterpriseOperationsApiClient enterpriseApiClient,
         IZoneOperationsApiClient zoneOperationsApiClient,
-        IConfiguration configuration)
+        IMemoryCache memoryCache)
     {
         _zonesApiClient = zonesApiClient;
         _dashboardApiClient = dashboardApiClient;
         _enterpriseApiClient = enterpriseApiClient;
         _zoneOperationsApiClient = zoneOperationsApiClient;
-        _configuration = configuration;
+        _memoryCache = memoryCache;
     }
 
     [HttpGet("dashboard")]
@@ -160,6 +161,7 @@ public sealed partial class EnterpriseController : Controller
         LoadEnterpriseMetersAsync(cancellationToken);
 
     [HttpGet("user-role-management")]
+    [HttpGet("users")]
     public Task<IActionResult> UserRoleManagement(CancellationToken cancellationToken = default) =>
         LoadEnterpriseUsersAsync(cancellationToken);
 

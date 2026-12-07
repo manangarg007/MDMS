@@ -24,49 +24,49 @@ else
         <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
         <div class="row g-3">
             <div class="col-12 col-md-6">
-                <label class="form-label" for="zone-name">Zone name</label>
+                <label class="form-label" for="zone-name">@T["Zone name"]</label>
                 <input asp-for="Form.Name" class="form-control" id="zone-name" required maxlength="150" />
                 <span asp-validation-for="Form.Name" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label class="form-label" for="zone-location">Location</label>
+                <label class="form-label" for="zone-location">@T["Location"]</label>
                 <input asp-for="Form.Location" class="form-control" id="zone-location" required maxlength="200" />
                 <span asp-validation-for="Form.Location" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label class="form-label" for="zone-pincode">Pincode</label>
+                <label class="form-label" for="zone-pincode">@T["Pincode"]</label>
                 <input asp-for="Form.Pincode" class="form-control" id="zone-pincode" inputmode="numeric" required maxlength="10" />
                 <span asp-validation-for="Form.Pincode" class="field-validation-error"></span>
             </div>
             <div class="col-12">
-                <label class="form-label" for="zone-description">Description</label>
+                <label class="form-label" for="zone-description">@T["Description"]</label>
                 <textarea asp-for="Form.Description" class="form-control" id="zone-description" rows="3" maxlength="500"></textarea>
                 <span asp-validation-for="Form.Description" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form.Latitude" class="form-label">Latitude</label>
+                <label asp-for="Form.Latitude" class="form-label">@T["Latitude"]</label>
                 <input asp-for="Form.Latitude" class="form-control" inputmode="decimal" />
                 <span asp-validation-for="Form.Latitude" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form.Longitude" class="form-label">Longitude</label>
+                <label asp-for="Form.Longitude" class="form-label">@T["Longitude"]</label>
                 <input asp-for="Form.Longitude" class="form-control" inputmode="decimal" />
                 <span asp-validation-for="Form.Longitude" class="field-validation-error"></span>
             </div>
             @if (Model.IsCreate)
             {
                 <div class="col-12 col-md-6">
-                    <label asp-for="Form.AdminName" class="form-label">Administrator name</label>
+                    <label asp-for="Form.AdminName" class="form-label">@T["Administrator name"]</label>
                     <input asp-for="Form.AdminName" class="form-control" required />
                     <span asp-validation-for="Form.AdminName" class="field-validation-error"></span>
                 </div>
                 <div class="col-12 col-md-6">
-                    <label asp-for="Form.AdminEmail" class="form-label">Administrator email</label>
+                    <label asp-for="Form.AdminEmail" class="form-label">@T["Administrator email"]</label>
                     <input asp-for="Form.AdminEmail" class="form-control" required />
                     <span asp-validation-for="Form.AdminEmail" class="field-validation-error"></span>
                 </div>
                 <div class="col-12 col-md-6">
-                    <label asp-for="Form.AdminPhone" class="form-label">Administrator phone</label>
+                    <label asp-for="Form.AdminPhone" class="form-label">@T["Administrator phone"]</label>
                     <input asp-for="Form.AdminPhone" class="form-control" type="tel" />
                     <span asp-validation-for="Form.AdminPhone" class="field-validation-error"></span>
                 </div>
@@ -74,15 +74,15 @@ else
             else
             {
                 <div class="col-12 col-md-6">
-                    <label asp-for="Form.AdminId" class="form-label">Zone administrator</label>
+                    <label asp-for="Form.AdminId" class="form-label">@T["Zone administrator"]</label>
                     <select asp-for="Form.AdminId" class="form-select"
                             asp-items="@(Model.AdminOptions.Select(option => new SelectListItem(option.Label, option.Value)))"></select>
                     <span asp-validation-for="Form.AdminId" class="field-validation-error"></span>
                 </div>
             }
         </div>
-        <button class="btn btn-primary mt-3" type="submit">@(Model.IsCreate ? "Create zone" : "Save changes")</button>
-    <a class="btn btn-outline-secondary" href="@Model.ActionUrl">Reload latest data</a>
+        <button class="btn btn-primary mt-3" type="submit">@T[Model.IsCreate ? "Create zone" : "Save changes"]</button>
+    <a class="btn btn-outline-secondary" href="@Model.ActionUrl">@T["Reload latest data"]</a>
         </form>
 }
 

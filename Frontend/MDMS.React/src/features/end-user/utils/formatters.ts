@@ -1,4 +1,7 @@
 const inrFormatter = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  currencyDisplay: 'symbol',
   maximumFractionDigits: 2,
 });
 
@@ -26,10 +29,10 @@ const dateTimeFormatter = new Intl.DateTimeFormat('en-IN', {
 });
 
 /**
- * Formats an INR amount like `Rs 1,230`.
+ * Formats an INR amount with the rupee symbol.
  */
 export function formatInr(amount: number): string {
-  return `Rs ${inrFormatter.format(amount)}`;
+  return inrFormatter.format(amount);
 }
 
 /**

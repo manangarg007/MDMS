@@ -1,11 +1,11 @@
 @* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_Toast.cshtml", new ToastViewModel("toast-id", "Saved", "A short message")) *@
 @model ToastViewModel
 
-<button class="btn btn-sm btn-outline-primary" type="button" data-toast-trigger="#@Model.Id">Show toast</button>
+<button class="btn btn-sm btn-outline-primary" type="button" data-toast-trigger="#@Model.Id">@T["Show toast"]</button>
 <div class="toast component-toast text-bg-@Model.Tone" id="@Model.Id" role="status" aria-live="polite" aria-atomic="true" data-bs-autohide="@Model.Autohide.ToString().ToLowerInvariant()" data-bs-delay="@Model.DelayMilliseconds">
     <div class="toast-header">
-        <strong class="me-auto">@Model.Title</strong>
-        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+        <strong class="me-auto">@T[Model.Title]</strong>
+        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="@T["Close"]"></button>
     </div>
-    <div class="toast-body">@Model.Message</div>
+    <div class="toast-body">@T[Model.Message]</div>
 </div>

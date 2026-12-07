@@ -28,25 +28,25 @@ else
         <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
         <div class="row g-3">
             <div class="col-12 col-md-4">
-                <label class="form-label" for="form-from-date">From date</label>
+                <label class="form-label" for="form-from-date">@T["From date"]</label>
                 <input class="form-control" id="form-from-date" name="Form.FromDate" type="date" value="@(Model.Form.FromDate?.ToString("yyyy-MM-dd"))" required />
                 <span asp-validation-for="Form.FromDate" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-4">
-                <label class="form-label" for="form-to-date">To date</label>
+                <label class="form-label" for="form-to-date">@T["To date"]</label>
                 <input class="form-control" id="form-to-date" name="Form.ToDate" type="date" value="@(Model.Form.ToDate?.ToString("yyyy-MM-dd"))" required />
                 <span asp-validation-for="Form.ToDate" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-4">
-                <label class="form-label" asp-for="Form.MeterIds">Meters</label>
+                <label class="form-label" asp-for="Form.MeterIds">@T["Meters"]</label>
                 <select class="form-select" asp-for="Form.MeterIds" multiple aria-describedby="report-meter-help"
                         asp-items="@(Model.MeterOptions.Select(option => new SelectListItem(option.Label, option.Value)))">
                 </select>
-                <div id="report-meter-help" class="form-text">Leave the selection empty to include all meters in your zone.</div>
+                <div id="report-meter-help" class="form-text">@T["Leave the selection empty to include all meters in your zone."]</div>
                 <span asp-validation-for="Form.MeterIds" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-4">
-                <label class="form-label" asp-for="Form.Format">File format</label>
+                <label class="form-label" asp-for="Form.Format">@T["File format"]</label>
                 <select class="form-select" asp-for="Form.Format">
                     <option value="csv">CSV</option>
                     <option value="pdf">PDF</option>
@@ -54,7 +54,7 @@ else
                 <span asp-validation-for="Form.Format" class="field-validation-error"></span>
             </div>
         </div>
-        <button class="btn btn-primary mt-3" type="submit">Download report</button>
+        <button class="btn btn-primary mt-3" type="submit">@T["Download report"]</button>
     </form>
 }
 

@@ -47,8 +47,12 @@ public sealed class DashboardReadService : IDashboardReadService
             .Where(b => b.UserId == userId)
             .OrderByDescending(b => b.BillingMonth)
             .Select(b => new { b.BillingMonth, b.Amount, b.Status, b.DueDate, b.PaidDate }), cancellationToken);
-        var currentBill = bills.FirstOrDefault(b => b.BillingMonth == $"{now.Year:D4}-{now.Month:D2}") ?? bills.FirstOrDefault();
-        var lastPayment = bills.FirstOrDefault(b => b.Status == BillStatus.Paid);
+        // The current-month dashboard card must never display an older bill as this month's bill.
+        var currentBill = bills.FirstOrDefault(b => b.BillingMonth == $"{now.Year:D4}-{now.Month:D2}");
+        var lastPayment = bills
+            .Where(b => b.Status == BillStatus.Paid)
+            .OrderByDescending(b => b.PaidDate)
+            .FirstOrDefault();
         var outstanding = bills.Where(b => b.Status is BillStatus.Pending or BillStatus.Overdue).Sum(b => b.Amount);
 
         return new EndUserDashboardDto(

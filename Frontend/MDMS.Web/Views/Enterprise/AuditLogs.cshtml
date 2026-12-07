@@ -21,14 +21,14 @@ else if (Model.Error is not null)
 else
 {
     <section class="component-card mb-4" aria-labelledby="audit-filter-title">
-        <h2 id="audit-filter-title" class="h5">Audit log filters</h2>
+        <h2 id="audit-filter-title" class="h5">@T["Audit log filters"]</h2>
         <form method="get" action="/enterprise/audit-logs" class="row g-3 align-items-end">
             <input type="hidden" name="page" value="1" />
             <input type="hidden" name="pageSize" value="@(Model.Table?.Pagination.PageSize ?? 15)" />
             <input type="hidden" name="sort" value="@(Model.Table?.Pagination.Sort ?? Model.Sort ?? "timestampUtc")" />
             <input type="hidden" name="dir" value="@(Model.Table?.Pagination.Direction ?? Model.SortDirection ?? "desc")" />
             <div class="col-12 col-md-6 col-xl-3">
-                <label class="form-label" for="audit-user">User</label>
+                <label class="form-label" for="audit-user">@T["User"]</label>
                 <select class="form-select" id="audit-user" name="filters[userId]">
                     @foreach (var option in Model.UserOptions ?? [new SelectOptionViewModel(string.Empty, "All users")])
                     {
@@ -36,20 +36,20 @@ else
                     }
                     @if (Model.UserOptions is null && Model.SelectedUserId is Guid selectedUserId)
                     {
-                        <option value="@selectedUserId.ToString("D")" selected>Selected user</option>
+                        <option value="@selectedUserId.ToString("D")" selected>@T["Selected user"]</option>
                     }
                 </select>
             </div>
             <div class="col-12 col-sm-6 col-xl-2">
-                <label class="form-label" for="audit-status">Status</label>
+                <label class="form-label" for="audit-status">@T["Status"]</label>
                 <select class="form-select" id="audit-status" name="filters[status]">
-                    <option value="" selected="@(string.IsNullOrEmpty(Model.SelectedStatus))">All statuses</option>
-                    <option value="Success" selected="@(Model.SelectedStatus == "Success")">Success</option>
-                    <option value="Failed" selected="@(Model.SelectedStatus == "Failed")">Failed</option>
+                    <option value="" selected="@(string.IsNullOrEmpty(Model.SelectedStatus))">@T["All statuses"]</option>
+                    <option value="Success" selected="@(Model.SelectedStatus == "Success")">@T["Success"]</option>
+                    <option value="Failed" selected="@(Model.SelectedStatus == "Failed")">@T["Failed"]</option>
                 </select>
             </div>
             <div class="col-12 col-sm-6 col-xl-2">
-                <label class="form-label" for="audit-from-date">From</label>
+                <label class="form-label" for="audit-from-date">@T["From"]</label>
                 <input class="form-control" id="audit-from-date" type="date" name="filters[fromDate]" value="@Model.FromDate?.ToString("yyyy-MM-dd")" required />
             </div>
             <div class="col-12 col-sm-6 col-xl-2">
@@ -57,17 +57,17 @@ else
                 <input class="form-control" id="audit-to-date" type="date" name="filters[toDate]" value="@Model.ToDate?.ToString("yyyy-MM-dd")" required />
             </div>
             <div class="col-12 col-sm-6 col-xl-2">
-                <label class="form-label" for="audit-search">Search</label>
-                <input class="form-control" id="audit-search" type="search" name="search" value="@(Model.Table?.Pagination.Search ?? Model.Search)" placeholder="Search logs" />
+                <label class="form-label" for="audit-search">@T["Search"]</label>
+                <input class="form-control" id="audit-search" type="search" name="search" value="@(Model.Table?.Pagination.Search ?? Model.Search)" placeholder="@T["Search logs"]" />
             </div>
             <div class="col-12 col-xl-1">
-                <button class="btn btn-primary w-100" type="submit">Apply</button>
+                <button class="btn btn-primary w-100" type="submit">@T["Apply"]</button>
             </div>
             <div class="col-12 d-flex flex-wrap gap-2">
                 <button class="btn btn-outline-secondary" type="submit" name="format" value="csv"
-                        formaction="/enterprise/audit-logs/export" data-file-download>Export CSV</button>
+                        formaction="/enterprise/audit-logs/export" data-file-download>@T["Export CSV"]</button>
                 <button class="btn btn-outline-secondary" type="submit" name="format" value="pdf"
-                        formaction="/enterprise/audit-logs/export" data-file-download>Export PDF</button>
+                        formaction="/enterprise/audit-logs/export" data-file-download>@T["Export PDF"]</button>
             </div>
         </form>
         @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))

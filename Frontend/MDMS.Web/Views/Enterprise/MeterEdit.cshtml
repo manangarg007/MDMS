@@ -18,53 +18,53 @@ else
         <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
         <div class="row g-3">
             <div class="col-12 col-md-6">
-                <label asp-for="Form.MeterNumber" class="form-label">Meter number</label>
+                <label asp-for="Form.MeterNumber" class="form-label">@T["Meter number"]</label>
                 <input asp-for="Form.MeterNumber" class="form-control" />
                 <span asp-validation-for="Form.MeterNumber" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form.ZoneId" class="form-label">Zone</label>
+                <label asp-for="Form.ZoneId" class="form-label">@T["Zone"]</label>
                 <select asp-for="Form.ZoneId" class="form-select"
                         asp-items="@(Model.Zones.Select(option => new SelectListItem(option.Label, option.Value)))">
-                    <option value="">Select a zone</option>
+                    <option value="">@T["Select a zone"]</option>
                 </select>
                 <span asp-validation-for="Form.ZoneId" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form.OwnerId" class="form-label">Customer</label>
+                <label asp-for="Form.OwnerId" class="form-label">@T["Customer"]</label>
                 <select asp-for="Form.OwnerId" class="form-select"
                         asp-items="@(Model.Owners.Select(option => new SelectListItem(option.Label, option.Value)))">
-                    <option value="">Select a customer</option>
+                    <option value="">@T["Select a customer"]</option>
                 </select>
                 <span asp-validation-for="Form.OwnerId" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form.Address" class="form-label">Installation address</label>
+                <label asp-for="Form.Address" class="form-label">@T["Installation address"]</label>
                 <input asp-for="Form.Address" class="form-control" />
                 <span asp-validation-for="Form.Address" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form.InstalledDate" class="form-label">Installation date</label>
+                <label asp-for="Form.InstalledDate" class="form-label">@T["Installation date"]</label>
                 <input asp-for="Form.InstalledDate" class="form-control" type="date" asp-format="{0:yyyy-MM-dd}" />
                 <span asp-validation-for="Form.InstalledDate" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form.TariffCategory" class="form-label">Tariff category</label>
+                <label asp-for="Form.TariffCategory" class="form-label">@T["Tariff category"]</label>
                 <select asp-for="Form.TariffCategory" class="form-select">
-                    <option value="Residential">Residential</option>
-                    <option value="Commercial">Commercial</option>
-                    <option value="Industrial">Industrial</option>
+                    <option value="Residential">@T["Residential"]</option>
+                    <option value="Commercial">@T["Commercial"]</option>
+                    <option value="Industrial">@T["Industrial"]</option>
                 </select>
                 <span asp-validation-for="Form.TariffCategory" class="field-validation-error"></span>
             </div>
             <div class="col-12 col-md-6">
-                <label asp-for="Form.LastReading" class="form-label">Last reading (kWh)</label>
+                <label asp-for="Form.LastReading" class="form-label">@T["Last reading (kWh)"]</label>
                 <input asp-for="Form.LastReading" class="form-control" inputmode="decimal" />
                 <span asp-validation-for="Form.LastReading" class="field-validation-error"></span>
             </div>
         </div>
-        <button class="btn btn-primary mt-3" type="submit">Save changes</button>
-    <a class="btn btn-outline-secondary" href="/enterprise/meters/@Model.Id/edit">Reload latest data</a>
+        <button class="btn btn-primary mt-3" type="submit">@T["Save changes"]</button>
+    <a class="btn btn-outline-secondary" href="/enterprise/meters/@Model.Id/edit">@T["Reload latest data"]</a>
         </form>
 }
 

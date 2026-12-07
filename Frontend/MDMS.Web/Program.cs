@@ -17,6 +17,7 @@ builder.Services.AddControllersWithViews()
         options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResource)));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddDistributedMemoryCache();
+builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<ITicketStore, DistributedCacheTicketStore>();
 builder.Services.AddTransient<BearerTokenHandler>();
 
@@ -68,30 +69,22 @@ void ConfigureMdmsApiClient(HttpClient client)
 
 builder.Services.AddHttpClient<IAuthApiClient, AuthApiClient>(ConfigureMdmsApiClient);
 
-builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>("MDMS.API", ConfigureMdmsApiClient)
+// Share the authenticated handler pool across API clients so calls can reuse
+// connections instead of opening a separate pool for every typed client.
+builder.Services.AddHttpClient("MDMS.API", ConfigureMdmsApiClient)
     .AddHttpMessageHandler<BearerTokenHandler>();
-builder.Services.AddHttpClient<IDashboardApiClient, DashboardApiClient>(ConfigureMdmsApiClient)
-    .AddHttpMessageHandler<BearerTokenHandler>();
-builder.Services.AddHttpClient<IBillsApiClient, BillsApiClient>(ConfigureMdmsApiClient)
-    .AddHttpMessageHandler<BearerTokenHandler>();
-builder.Services.AddHttpClient<IMeterDataApiClient, MeterDataApiClient>(ConfigureMdmsApiClient)
-    .AddHttpMessageHandler<BearerTokenHandler>();
-builder.Services.AddHttpClient<INotificationsApiClient, NotificationsApiClient>(ConfigureMdmsApiClient)
-    .AddHttpMessageHandler<BearerTokenHandler>();
-builder.Services.AddHttpClient<IUserProfileApiClient, UserProfileApiClient>(ConfigureMdmsApiClient)
-    .AddHttpMessageHandler<BearerTokenHandler>();
-builder.Services.AddHttpClient<IUserPreferencesApiClient, UserPreferencesApiClient>(ConfigureMdmsApiClient)
-    .AddHttpMessageHandler<BearerTokenHandler>();
-builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>(ConfigureMdmsApiClient)
-    .AddHttpMessageHandler<BearerTokenHandler>();
-builder.Services.AddHttpClient<ICustomersApiClient, CustomersApiClient>(ConfigureMdmsApiClient)
-    .AddHttpMessageHandler<BearerTokenHandler>();
-builder.Services.AddHttpClient<IMetersApiClient, MetersApiClient>(ConfigureMdmsApiClient)
-    .AddHttpMessageHandler<BearerTokenHandler>();
-builder.Services.AddHttpClient<IZoneOperationsApiClient, ZoneOperationsApiClient>(ConfigureMdmsApiClient)
-    .AddHttpMessageHandler<BearerTokenHandler>();
-builder.Services.AddHttpClient<IEnterpriseOperationsApiClient, EnterpriseOperationsApiClient>(ConfigureMdmsApiClient)
-    .AddHttpMessageHandler<BearerTokenHandler>();
+builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>("MDMS.API");
+builder.Services.AddHttpClient<IDashboardApiClient, DashboardApiClient>("MDMS.API");
+builder.Services.AddHttpClient<IBillsApiClient, BillsApiClient>("MDMS.API");
+builder.Services.AddHttpClient<IMeterDataApiClient, MeterDataApiClient>("MDMS.API");
+builder.Services.AddHttpClient<INotificationsApiClient, NotificationsApiClient>("MDMS.API");
+builder.Services.AddHttpClient<IUserProfileApiClient, UserProfileApiClient>("MDMS.API");
+builder.Services.AddHttpClient<IUserPreferencesApiClient, UserPreferencesApiClient>("MDMS.API");
+builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>("MDMS.API");
+builder.Services.AddHttpClient<ICustomersApiClient, CustomersApiClient>("MDMS.API");
+builder.Services.AddHttpClient<IMetersApiClient, MetersApiClient>("MDMS.API");
+builder.Services.AddHttpClient<IZoneOperationsApiClient, ZoneOperationsApiClient>("MDMS.API");
+builder.Services.AddHttpClient<IEnterpriseOperationsApiClient, EnterpriseOperationsApiClient>("MDMS.API");
 
 var app = builder.Build();
 
@@ -104,7 +97,9 @@ var localizationOptions = new RequestLocalizationOptions
     FallBackToParentCultures = false,
     FallBackToParentUICultures = false
 };
-localizationOptions.RequestCultureProviders.Insert(0,
+// A local culture cookie applies the user's selection immediately. The saved
+// account preference remains the fallback for other browsers and devices.
+localizationOptions.RequestCultureProviders.Insert(2,
     new SavedPreferenceRequestCultureProvider(app.Services.GetRequiredService<IUserPreferencesApiClient>()));
 
 app.UseExceptionHandler("/utility/server-error");
