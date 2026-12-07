@@ -10,7 +10,9 @@ public sealed record EnterpriseDashboardPageViewModel(
     IReadOnlyList<DataTableRowViewModel>? RecentAlerts = null,
     ErrorStateViewModel? Error = null,
     IReadOnlyList<ZoneMarkerApiDto>? ZoneMarkers = null,
-    string? ZoneMarkerError = null);
+    string? ZoneMarkerError = null,
+    string? GoogleMapsApiKey = null,
+    bool GoogleMapsEnabled = true);
 
 public sealed class ZoneFormInput : IValidatableObject
 {

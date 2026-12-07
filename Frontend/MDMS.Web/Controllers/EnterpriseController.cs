@@ -14,17 +14,20 @@ public sealed partial class EnterpriseController : Controller
     private readonly IDashboardApiClient _dashboardApiClient;
     private readonly IEnterpriseOperationsApiClient _enterpriseApiClient;
     private readonly IZoneOperationsApiClient _zoneOperationsApiClient;
+    private readonly IConfiguration _configuration;
 
     public EnterpriseController(
         IZonesApiClient zonesApiClient,
         IDashboardApiClient dashboardApiClient,
         IEnterpriseOperationsApiClient enterpriseApiClient,
-        IZoneOperationsApiClient zoneOperationsApiClient)
+        IZoneOperationsApiClient zoneOperationsApiClient,
+        IConfiguration configuration)
     {
         _zonesApiClient = zonesApiClient;
         _dashboardApiClient = dashboardApiClient;
         _enterpriseApiClient = enterpriseApiClient;
         _zoneOperationsApiClient = zoneOperationsApiClient;
+        _configuration = configuration;
     }
 
     [HttpGet("dashboard")]
