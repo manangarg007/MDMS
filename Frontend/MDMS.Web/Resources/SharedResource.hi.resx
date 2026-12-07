@@ -235,6 +235,18 @@
   <data name="Zone map" xml:space="preserve"><value>ज़ोन का मानचित्र</value></data>
   <data name="No zones with map data are available." xml:space="preserve"><value>मानचित्र के लिए किसी ज़ोन का डेटा उपलब्ध नहीं है।</value></data>
   <data name="Enterprise map of zones" xml:space="preserve"><value>एंटरप्राइज़ ज़ोन मानचित्र</value></data>
+  <data name="Retry map" xml:space="preserve"><value>मानचित्र पुनः प्रयास करें</value></data>
+  <data name="Loading zone map..." xml:space="preserve"><value>ज़ोन मानचित्र लोड हो रहा है...</value></data>
+  <data name="{0} zone(s) do not have map coordinates." xml:space="preserve"><value>{0} ज़ोन के लिए मानचित्र निर्देशांक उपलब्ध नहीं हैं।</value></data>
+  <data name="Google Maps API key is not configured." xml:space="preserve"><value>Google Maps API कुंजी कॉन्फ़िगर नहीं है।</value></data>
+  <data name="Google Maps is unavailable. Showing the OpenStreetMap fallback." xml:space="preserve"><value>Google Maps उपलब्ध नहीं है। OpenStreetMap मानचित्र दिखाया जा रहा है।</value></data>
+  <data name="Google Maps is disabled. Showing the OpenStreetMap fallback." xml:space="preserve"><value>Google Maps बंद है। OpenStreetMap मानचित्र दिखाया जा रहा है।</value></data>
+  <data name="Google Maps rejected its API key. Showing the OpenStreetMap fallback." xml:space="preserve"><value>Google Maps ने API कुंजी अस्वीकार कर दी। OpenStreetMap मानचित्र दिखाया जा रहा है।</value></data>
+  <data name="OpenStreetMap fallback is unavailable." xml:space="preserve"><value>OpenStreetMap मानचित्र उपलब्ध नहीं है।</value></data>
+  <data name="The zone map could not be loaded." xml:space="preserve"><value>ज़ोन मानचित्र लोड नहीं हो सका।</value></data>
+  <data name="{0} users" xml:space="preserve"><value>{0} उपयोगकर्ता</value></data>
+  <data name="{0} kWh this month" xml:space="preserve"><value>इस महीने {0} kWh</value></data>
+  <data name="{0} critical alerts" xml:space="preserve"><value>{0} गंभीर अलर्ट</value></data>
   <data name="Recent critical alerts" xml:space="preserve"><value>हाल के गंभीर अलर्ट</value></data>
   <data name="View alerts" xml:space="preserve"><value>अलर्ट देखें</value></data>
   <data name="Review your bills and payment status. Payments are not available yet." xml:space="preserve"><value>अपने बिल और भुगतान की स्थिति देखें। भुगतान अभी उपलब्ध नहीं है।</value></data>

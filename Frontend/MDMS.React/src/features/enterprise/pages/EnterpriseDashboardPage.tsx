@@ -24,14 +24,11 @@ import {
 import { Skeleton, SkeletonCard } from "../../../shared/components/loading";
 import { EnterpriseZoneMap } from "../components/EnterpriseZoneMap";
 import type { Alert, ChartSeriesPoint, TimeRange } from "../../../shared/types";
-import type {
-  ZoneConsumptionPeriod,
-  ZoneConsumptionTotal,
-} from "../../../shared/utils/chartGrouping";
+import type { ZoneDailyConsumptionDto } from "../../../services/api/reportsApi";
 import {
   getEnterpriseConsumptionTrend,
   getEnterpriseDashboardOverview,
-  getEnterpriseZoneConsumptionHeatmap,
+  getEnterpriseZoneDailyConsumption,
   getEnterpriseZoneComparison,
 } from "../services";
 import type { EnterpriseDashboardOverview, ZoneComparisonItem } from "../types";
@@ -276,90 +273,108 @@ function ZoneComparisonChart({ items }: ZoneComparisonChartProps) {
 }
 
 interface ZoneConsumptionHeatMapProps {
-  zones: ZoneConsumptionTotal[];
-  period: ZoneConsumptionPeriod;
+  readings: ZoneDailyConsumptionDto[];
 }
 
 function ZoneConsumptionHeatMap({
-  zones,
-  period,
+  readings,
 }: ZoneConsumptionHeatMapProps) {
-  const { t } = useTranslation();
-  if (zones.length === 0) {
+  const { t, i18n } = useTranslation();
+  if (readings.length === 0) {
     return (
       <EmptyState
         title={t('messages.noZoneReadings')}
-        description={`No meter readings are available for ${period === "month" ? "this month" : "this year"}.`}
+        description={t('map.noDailyHeatmapData')}
         className="min-h-44"
       />
     );
   }
 
-  const highestConsumption = Math.max(
-    ...zones.map((zone) => zone.consumptionKwh),
-  );
-  const orderedZones = [...zones].sort(
-    (left, right) => right.consumptionKwh - left.consumptionKwh,
-  );
+  const zonesById = new Map<string, string>();
+  const consumptionByCell = new Map<string, number>();
+  const dates = [...new Set(readings.map((reading) => reading.date))].sort();
+  for (const reading of readings) {
+    zonesById.set(reading.zoneId, reading.zoneName);
+    consumptionByCell.set(`${reading.date}:${reading.zoneId}`, reading.consumptionKwh);
+  }
+  const zones = [...zonesById].map(([zoneId, zoneName]) => ({ zoneId, zoneName }))
+    .sort((left, right) => left.zoneName.localeCompare(right.zoneName));
+  const consumptions = readings.map((reading) => reading.consumptionKwh);
+  const lowestConsumption = Math.min(...consumptions);
+  const highestConsumption = Math.max(...consumptions);
+  const dayFormatter = new Intl.DateTimeFormat(i18n.resolvedLanguage || i18n.language, {
+    day: 'numeric', month: 'short', timeZone: 'UTC',
+  });
 
   return (
-    <div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-        {orderedZones.map((zone, index) => {
-          const intensity =
-            highestConsumption > 0
-              ? Math.round(18 + (zone.consumptionKwh / highestConsumption) * 65)
-              : 0;
-          const tooltipId = `zone-consumption-tooltip-${index}`;
-          return (
-            <div key={zone.zoneId} className="group relative min-w-0">
-              <div
-                role="img"
-                tabIndex={0}
-                aria-label={`${zone.zoneName}: ${formatExactKwh(zone.consumptionKwh)} consumed.`}
-                aria-describedby={tooltipId}
-                className="flex min-h-24 flex-col justify-between rounded-lg border border-[var(--border-subtle)] p-3 shadow-[var(--shadow-sm)] outline-none transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                style={{
-                  backgroundColor:
-                    zone.consumptionKwh > 0
-                      ? `color-mix(in srgb, var(--accent) ${intensity}%, var(--bg-surface))`
-                      : "var(--bg-subtle)",
-                }}
-              >
-                <span className="truncate text-sm font-medium text-[var(--text-primary)]">
+    <div className="space-y-3">
+      <div
+        role="region"
+        aria-label={t('map.dailyHeatmapAriaLabel')}
+        tabIndex={0}
+        className="overflow-x-scroll rounded-lg border border-[var(--border-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
+      >
+        <table className="min-w-max border-separate border-spacing-1 text-sm" aria-label={t('map.dailyHeatmapAriaLabel')}>
+          <thead>
+            <tr>
+              <th scope="col" className="sticky left-0 z-20 min-w-40 bg-[var(--bg-card)] px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                {t('common.zone')}
+              </th>
+              {dates.map((date) => (
+                <th key={date} scope="col" className="min-w-28 px-2 py-2 text-center text-xs font-semibold text-[var(--text-secondary)]">
+                  {dayFormatter.format(new Date(`${date}T00:00:00Z`))}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {zones.map((zone) => (
+              <tr key={zone.zoneId}>
+                <th scope="row" className="sticky left-0 z-10 max-w-48 truncate bg-[var(--bg-card)] px-3 py-1.5 text-left text-xs font-medium text-[var(--text-secondary)]" title={zone.zoneName}>
                   {zone.zoneName}
-                </span>
-                <span className="mt-3 text-sm font-semibold tabular-nums text-[var(--text-primary)]">
-                  {formatExactKwh(zone.consumptionKwh)}
-                </span>
-              </div>
-              <div
-                id={tooltipId}
-                role="tooltip"
-                className="pointer-events-none absolute bottom-[calc(100%+0.5rem)] left-1/2 z-10 w-max max-w-56 -translate-x-1/2 rounded-md bg-[var(--text-primary)] px-3 py-2 text-xs font-medium text-[var(--bg-surface)] opacity-0 shadow-[var(--shadow-md)] transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-              >
-                {zone.zoneName} ({zone.zoneId}):{" "}
-                {formatExactKwh(zone.consumptionKwh)}
-              </div>
-            </div>
-          );
-        })}
+                </th>
+                {dates.map((date) => {
+                  const consumption = consumptionByCell.get(`${date}:${zone.zoneId}`) ?? 0;
+                  const ratio = highestConsumption === lowestConsumption
+                    ? 0.5
+                    : Math.max(0, Math.min(1,
+                      (consumption - lowestConsumption) / (highestConsumption - lowestConsumption)));
+                  const intensity = Math.round(12 + ratio * 63);
+                  const formatted = formatExactKwh(consumption);
+                  return (
+                    <td key={date} className="p-0.5">
+                      <div
+                        role="img"
+                        aria-label={t('map.dailyHeatmapCell', { date: dayFormatter.format(new Date(`${date}T00:00:00Z`)), zone: zone.zoneName, consumption: formatted })}
+                        title={`${zone.zoneName} · ${formatted}`}
+                        className="flex min-h-9 min-w-28 items-center justify-end rounded px-2 text-xs font-medium tabular-nums text-[var(--text-primary)]"
+                        style={{ backgroundColor: `color-mix(in srgb, #f97316 ${intensity}%, var(--bg-surface))` }}
+                      >
+                        {formatted}
+                      </div>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
       <div
         role="img"
-        aria-label="Consumption intensity scale from lower to higher"
+        aria-label={t('map.heatmapScaleAriaLabel')}
         className="mt-4 flex items-center gap-3 text-xs text-[var(--text-secondary)]"
       >
-        <span>Lower</span>
+        <span>{t('map.lower')}</span>
         <span
           aria-hidden="true"
           className="h-2.5 flex-1 rounded-full"
           style={{
             backgroundImage:
-              "linear-gradient(to right, var(--bg-subtle), color-mix(in srgb, var(--accent) 83%, var(--bg-surface)))",
+              "linear-gradient(to right, color-mix(in srgb, #f97316 12%, var(--bg-surface)), color-mix(in srgb, #f97316 75%, var(--bg-surface)))",
           }}
         />
-        <span>Higher</span>
+        <span>{t('map.higher')}</span>
       </div>
     </div>
   );
@@ -417,14 +432,7 @@ export default function EnterpriseDashboardPage() {
     [],
   );
   const [chartLoading, setChartLoading] = useState(false);
-  const [heatmapPeriod, setHeatmapPeriod] =
-    useState<ZoneConsumptionPeriod>("month");
-  const [heatmapData, setHeatmapData] = useState<
-    Record<ZoneConsumptionPeriod, ZoneConsumptionTotal[]>
-  >({
-    month: [],
-    year: [],
-  });
+  const [heatmapData, setHeatmapData] = useState<ZoneDailyConsumptionDto[]>([]);
   const [heatmapLoading, setHeatmapLoading] = useState(true);
   const [heatmapError, setHeatmapError] = useState<string | null>(null);
 
@@ -525,7 +533,16 @@ export default function EnterpriseDashboardPage() {
       setHeatmapLoading(true);
       setHeatmapError(null);
       try {
-        const data = await getEnterpriseZoneConsumptionHeatmap(
+        const now = new Date();
+        const fromDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
+          .toISOString()
+          .slice(0, 10);
+        const toDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0))
+          .toISOString()
+          .slice(0, 10);
+        const data = await getEnterpriseZoneDailyConsumption(
+          fromDate,
+          toDate,
           controller.signal,
         );
         if (!cancelled) setHeatmapData(data);
@@ -733,21 +750,7 @@ export default function EnterpriseDashboardPage() {
 
       <ChartCard
         title={t('pageTitles.zoneHeatmap')}
-        description={`Compare each zone's total meter consumption for ${heatmapPeriod === "month" ? "this month" : "this year"}.`}
-        actions={
-          <TimeRangeToggle
-            value={heatmapPeriod}
-            onChange={(period) => {
-              if (period === "month" || period === "year")
-                setHeatmapPeriod(period);
-            }}
-            options={[
-              { value: "month", label: "This Month" },
-              { value: "year", label: "This Year" },
-            ]}
-            ariaLabel="Select zone heat map period"
-          />
-        }
+        description={t('map.dailyHeatmapDescription')}
       >
         {heatmapLoading ? (
           <Skeleton className="h-48 w-full rounded-lg" />
@@ -760,8 +763,7 @@ export default function EnterpriseDashboardPage() {
           />
         ) : (
           <ZoneConsumptionHeatMap
-            zones={heatmapData[heatmapPeriod]}
-            period={heatmapPeriod}
+            readings={heatmapData}
           />
         )}
       </ChartCard>

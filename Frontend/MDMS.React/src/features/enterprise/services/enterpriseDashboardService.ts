@@ -1,5 +1,5 @@
 import { getEnterpriseDashboard } from '../../../services/api/dashboardApi';
-import { getConsumptionReport } from '../../../services/api/reportsApi';
+import { getConsumptionReport, getZoneDailyConsumption, type ZoneDailyConsumptionDto } from '../../../services/api/reportsApi';
 import { mapAlertDto } from '../../../services/api/alertsApi';
 import { getAllAlerts, getAllBills, getAllMeters, getAllUsers, getAllZones } from '../../../services/listQuery';
 import { getConsumptionPeriod } from '../../../shared/utils/reporting';
@@ -9,10 +9,6 @@ import type {
   ChartSeriesPoint,
   TimeRange,
 } from "../../../shared/types";
-import type {
-  ZoneConsumptionPeriod,
-  ZoneConsumptionTotal,
-} from '../../../shared/utils/chartGrouping';
 import type {
   EnterpriseDashboardOverview,
   EnterpriseKpiSummary,
@@ -215,32 +211,12 @@ export async function getEnterpriseZoneComparison(
   }));
 }
 
-export async function getEnterpriseZoneConsumptionHeatmap(
+export function getEnterpriseZoneDailyConsumption(
+  fromDate: string,
+  toDate: string,
   signal?: AbortSignal,
-): Promise<Record<ZoneConsumptionPeriod, ZoneConsumptionTotal[]>> {
-  const zones = await getAllZones(undefined, signal);
-  const monthPeriod = getConsumptionPeriod('month');
-  const yearPeriod = getConsumptionPeriod('year');
-  const zoneConsumption = await Promise.all(zones.map(async (zone) => {
-    const [monthPoints, yearPoints] = await Promise.all([
-      getConsumptionReport({ ...monthPeriod, range: 'month', zoneId: zone.id }, signal),
-      getConsumptionReport({ ...yearPeriod, range: 'year', zoneId: zone.id }, signal),
-    ]);
-    return {
-      zoneId: zone.id,
-      zoneName: zone.name,
-      totalConsumptionKwh: monthPoints.reduce((sum, point) => sum + point.value, 0),
-      yearConsumptionKwh: yearPoints.reduce((sum, point) => sum + point.value, 0),
-    };
-  }));
-  return {
-    month: zoneConsumption.map(({ zoneId, zoneName, totalConsumptionKwh }) => ({
-      zoneId, zoneName, consumptionKwh: totalConsumptionKwh,
-    })),
-    year: zoneConsumption.map(({ zoneId, zoneName, yearConsumptionKwh }) => ({
-      zoneId, zoneName, consumptionKwh: yearConsumptionKwh,
-    })),
-  };
+): Promise<ZoneDailyConsumptionDto[]> {
+  return getZoneDailyConsumption(fromDate, toDate, signal);
 }
 
 export async function getEnterpriseDashboardOverview(

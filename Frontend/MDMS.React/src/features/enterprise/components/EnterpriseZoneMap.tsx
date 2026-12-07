@@ -166,10 +166,11 @@ export function EnterpriseZoneMap() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setMarkersLoading(true);
-    setMarkersError(null);
     void getZoneMarkers(controller.signal)
-      .then(setZones)
+      .then((loadedZones) => {
+        setZones(loadedZones);
+        setMarkersError(null);
+      })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setMarkersError(error instanceof Error ? error.message : 'Unable to load zone markers.');
       })
@@ -180,7 +181,6 @@ export function EnterpriseZoneMap() {
   useEffect(() => {
     if (!apiKey) return;
     let active = true;
-    setMapsLoading(true);
     void loadGoogleMaps(apiKey).then((api) => {
       if (active) { setMapsApi(api); setLoadError(null); setMapsLoading(false); }
     }).catch((error: unknown) => {
@@ -264,7 +264,7 @@ export function EnterpriseZoneMap() {
   if (markersLoading) return <MapStatus>{t('map.loadingMap')}</MapStatus>;
   if (locatedZones.length === 0) return <MapStatus>{t('map.noCoordinates')}</MapStatus>;
   if (useFallback && fallbackError) {
-    return <MapStatus><span>{t('map.loadFailed')} {fallbackError} <button className="ml-2 font-medium text-[var(--accent-text)] hover:underline" type="button" onClick={() => { setFallbackError(null); setRetryCount((count) => count + 1); }}>{t('actions.retry')}</button></span></MapStatus>;
+    return <MapStatus><span>{t('map.loadFailed')} {fallbackError} <button className="ml-2 font-medium text-[var(--accent-text)] hover:underline" type="button" onClick={() => { setFallbackError(null); setMarkersError(null); setMarkersLoading(true); setMapsLoading(Boolean(apiKey)); setRetryCount((count) => count + 1); }}>{t('actions.retry')}</button></span></MapStatus>;
   }
   if (mapsLoading || (useFallback && !leafletApi) || (!useFallback && !mapsApi)) return <MapStatus>{t('map.loadingMap')}</MapStatus>;
 

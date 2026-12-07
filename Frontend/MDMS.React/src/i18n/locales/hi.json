@@ -313,6 +313,13 @@
     "navbarLoading": "नेविगेशन लोड हो रहा है..."
   },
   "map": {
+    "dailyHeatmapDescription": "पिछले पूरे महीने में प्रत्येक ज़ोन की दैनिक मीटर खपत।",
+    "dailyHeatmapAriaLabel": "ज़ोन की दैनिक खपत का हीट मैप",
+    "dailyHeatmapCell": "{{date}}, {{zone}}: {{consumption}}",
+    "noDailyHeatmapData": "इस महीने की दैनिक खपत उपलब्ध नहीं है।",
+    "heatmapScaleAriaLabel": "कम से अधिक खपत का पैमाना",
+    "lower": "कम",
+    "higher": "अधिक",
     "description": "उपयोगकर्ताओं, इस महीने की खपत और गंभीर अलर्ट देखने के लिए मार्कर चुनें।",
     "zoneHeading": "{{name}}",
     "userCount": "उपयोगकर्ता: {{count}}",

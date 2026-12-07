@@ -49,9 +49,23 @@ else
         {
             <div id="enterprise-zone-map-message" class="text-muted small mb-2" role="status" hidden></div>
             <div id="enterprise-zone-map-missing-coordinates" class="text-muted small mb-2" role="status" hidden></div>
-            <div id="enterprise-zone-map" class="w-100 rounded border" role="region" aria-label="Enterprise map of zones" style="height:420px"></div>
-            <button id="enterprise-zone-map-retry" type="button" class="btn btn-sm btn-outline-primary mt-2" hidden>Retry map</button>
-            <span id="enterprise-zone-map-config" data-google-maps-key="@Model.GoogleMapsApiKey" data-google-maps-enabled="@Model.GoogleMapsEnabled.ToString().ToLowerInvariant()"></span>
+            <div id="enterprise-zone-map" class="w-100 rounded border" role="region" aria-label="@T["Enterprise map of zones"]" style="height:420px"></div>
+            <button id="enterprise-zone-map-retry" type="button" class="btn btn-sm btn-outline-primary mt-2" hidden>@T["Retry map"]</button>
+            <span id="enterprise-zone-map-config"
+                  data-google-maps-key="@Model.GoogleMapsApiKey"
+                  data-google-maps-enabled="@Model.GoogleMapsEnabled.ToString().ToLowerInvariant()"
+                  data-msg-loading="@T["Loading zone map..."]"
+                  data-msg-no-coordinates="@T["No zones with map coordinates are available."]"
+                  data-msg-missing-coordinates="@T["{0} zone(s) do not have map coordinates."]"
+                  data-msg-key-not-configured="@T["Google Maps API key is not configured."]"
+                  data-msg-google-fallback="@T["Google Maps is unavailable. Showing the OpenStreetMap fallback."]"
+                  data-msg-google-disabled="@T["Google Maps is disabled. Showing the OpenStreetMap fallback."]"
+                  data-msg-google-auth-fallback="@T["Google Maps rejected its API key. Showing the OpenStreetMap fallback."]"
+                  data-msg-fallback-failed="@T["OpenStreetMap fallback is unavailable."]"
+                  data-msg-map-failed="@T["The zone map could not be loaded."]"
+                  data-msg-users="@T["{0} users"]"
+                  data-msg-monthly-consumption="@T["{0} kWh this month"]"
+                  data-msg-critical-alerts="@T["{0} critical alerts"]"></span>
             <script type="application/json" id="enterprise-zone-markers">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ZoneMarkers))</script>
         }
     </section>
@@ -96,15 +110,21 @@ else
     const message = document.getElementById('enterprise-zone-map-message');
     const missing = document.getElementById('enterprise-zone-map-missing-coordinates');
     const retry = document.getElementById('enterprise-zone-map-retry');
+    const messageText = key => config?.dataset['msg' + key[0].toUpperCase() + key.slice(1)] || '';
+    const format = (template, value) => template.replace('{0}', value);
     let googleMap, leafletMap, requestId = 0;
     const showMessage = text => { message.textContent = text; message.hidden = false; };
     const makeInfo = zone => {
         const box = document.createElement('div');
         box.style.cssText = 'color:#0f172a;background:#fff;color-scheme:light';
         const heading = document.createElement('strong');
-        heading.textContent = zone.Name + ' (' + zone.Id + ')';
+        heading.textContent = zone.Name;
         box.append(heading);
-        [zone.CustomerCount + ' users', new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(zone.MonthlyConsumptionKwh) + ' kWh this month', zone.CriticalAlertCount + ' critical alerts'].forEach(value => {
+        [
+            format(messageText('users'), zone.CustomerCount),
+            format(messageText('monthlyConsumption'), new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(zone.MonthlyConsumptionKwh)),
+            format(messageText('criticalAlerts'), zone.CriticalAlertCount)
+        ].forEach(value => {
             const line = document.createElement('div'); line.textContent = value; box.append(line);
         });
         return box;
@@ -113,7 +133,7 @@ else
         const zones = JSON.parse(dataElement.textContent || '[]');
         const located = zones.filter(zone => Number.isFinite(zone.Latitude) && Number.isFinite(zone.Longitude));
         if (located.length < zones.length) {
-            missing.textContent = (zones.length - located.length) + ' zone(s) do not have map coordinates.';
+            missing.textContent = format(messageText('missingCoordinates'), zones.length - located.length);
             missing.hidden = false;
         }
         return located;
@@ -155,7 +175,7 @@ else
         }
         if (!window.L) await loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'data-mdms-leaflet');
         const L = window.L;
-        if (!L) throw new Error('OpenStreetMap fallback is unavailable.');
+        if (!L) throw new Error(messageText('fallbackFailed'));
         const points = zones.map(zone => [zone.Latitude, zone.Longitude]);
         leafletMap = L.map(element).setView(points[0], 8);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(leafletMap);
@@ -164,20 +184,29 @@ else
         if (points.length > 1) leafletMap.fitBounds(points, { padding: [24, 24] });
     };
     const start = async () => {
-        retry.hidden = true; message.hidden = true; message.textContent = 'Loading zone map…'; message.hidden = false;
+        retry.hidden = true; message.hidden = true; message.textContent = messageText('loading'); message.hidden = false;
+        missing.hidden = true; missing.textContent = '';
         element.replaceChildren();
         try {
             const zones = readZones();
-            if (!zones.length) { showMessage('No zones with map coordinates are available.'); retry.hidden = true; return; }
+            if (!zones.length) { showMessage(messageText('noCoordinates')); retry.hidden = true; return; }
             if (config?.dataset.googleMapsEnabled === 'false') {
-                showMessage('Google Maps is disabled. Showing the OpenStreetMap fallback.');
+                showMessage(messageText('googleDisabled'));
                 await renderLeaflet(zones);
             } else {
                 try { await renderGoogle(zones); }
-                catch (error) { showMessage((error.message.includes('rejected') ? 'Google Maps rejected its API key. ' : 'Google Maps is unavailable. ') + 'Showing the OpenStreetMap fallback.'); await renderLeaflet(zones); }
+                catch (error) {
+                    const text = error.message.includes('rejected')
+                        ? messageText('googleAuthFallback')
+                        : error.message.includes('not configured')
+                            ? messageText('keyNotConfigured')
+                            : messageText('googleFallback');
+                    showMessage(text);
+                    await renderLeaflet(zones);
+                }
             }
-            message.hidden = message.textContent === 'Loading zone map…';
-        } catch (error) { showMessage(error.message || 'Zone map could not be loaded.'); retry.hidden = false; }
+            message.hidden = message.textContent === messageText('loading');
+        } catch { showMessage(messageText('mapFailed')); retry.hidden = false; }
     };
     retry.addEventListener('click', start);
     start();

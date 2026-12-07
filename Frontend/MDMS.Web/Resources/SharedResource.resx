@@ -235,6 +235,18 @@
   <data name="Zone map" xml:space="preserve"><value>Zone map</value></data>
   <data name="No zones with map data are available." xml:space="preserve"><value>No zones with map data are available.</value></data>
   <data name="Enterprise map of zones" xml:space="preserve"><value>Enterprise map of zones</value></data>
+  <data name="Retry map" xml:space="preserve"><value>Retry map</value></data>
+  <data name="Loading zone map..." xml:space="preserve"><value>Loading zone map...</value></data>
+  <data name="{0} zone(s) do not have map coordinates." xml:space="preserve"><value>{0} zone(s) do not have map coordinates.</value></data>
+  <data name="Google Maps API key is not configured." xml:space="preserve"><value>Google Maps API key is not configured.</value></data>
+  <data name="Google Maps is unavailable. Showing the OpenStreetMap fallback." xml:space="preserve"><value>Google Maps is unavailable. Showing the OpenStreetMap fallback.</value></data>
+  <data name="Google Maps is disabled. Showing the OpenStreetMap fallback." xml:space="preserve"><value>Google Maps is disabled. Showing the OpenStreetMap fallback.</value></data>
+  <data name="Google Maps rejected its API key. Showing the OpenStreetMap fallback." xml:space="preserve"><value>Google Maps rejected its API key. Showing the OpenStreetMap fallback.</value></data>
+  <data name="OpenStreetMap fallback is unavailable." xml:space="preserve"><value>OpenStreetMap fallback is unavailable.</value></data>
+  <data name="The zone map could not be loaded." xml:space="preserve"><value>The zone map could not be loaded.</value></data>
+  <data name="{0} users" xml:space="preserve"><value>{0} users</value></data>
+  <data name="{0} kWh this month" xml:space="preserve"><value>{0} kWh this month</value></data>
+  <data name="{0} critical alerts" xml:space="preserve"><value>{0} critical alerts</value></data>
   <data name="Recent critical alerts" xml:space="preserve"><value>Recent critical alerts</value></data>
   <data name="View alerts" xml:space="preserve"><value>View alerts</value></data>
   <data name="Review your bills and payment status. Payments are not available yet." xml:space="preserve"><value>Review your bills and payment status. Payments are not available yet.</value></data>

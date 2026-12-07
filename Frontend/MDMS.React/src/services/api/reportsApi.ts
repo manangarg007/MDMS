@@ -14,6 +14,13 @@ interface ConsumptionReportDto {
   buckets: ConsumptionBucketDto[];
 }
 
+export interface ZoneDailyConsumptionDto {
+  date: string;
+  zoneId: string;
+  zoneName: string;
+  consumptionKwh: number;
+}
+
 export async function getConsumptionReport(
   query: ConsumptionReportQuery,
   signal?: AbortSignal,
@@ -23,4 +30,15 @@ export async function getConsumptionReport(
     signal,
   });
   return mapConsumptionBuckets(report.buckets);
+}
+
+export function getZoneDailyConsumption(
+  fromDate: string,
+  toDate: string,
+  signal?: AbortSignal,
+): Promise<ZoneDailyConsumptionDto[]> {
+  return getJson<ZoneDailyConsumptionDto[]>('/api/reports/zone-daily-consumption', {
+    params: { fromDate, toDate },
+    signal,
+  });
 }

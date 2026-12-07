@@ -10,6 +10,71 @@ namespace MDMS.Application.UseCases.Reports;
 public sealed class ConsumptionReportService(
     IApplicationDbContext database, IAsyncQueryableExecutor executor, ICurrentUser currentUser) : IConsumptionReportService
 {
+    public async Task<IReadOnlyList<ZoneDailyConsumptionDto>> GetZoneDailyConsumptionAsync(
+        DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.IsAuthenticated || currentUser.Role != UserRole.EnterpriseAdmin)
+            throw new ForbiddenAccessException();
+        if (fromDate > toDate || toDate.DayNumber - fromDate.DayNumber > 30)
+            throw new DomainValidationException("The heat map date range must include between 1 and 31 days.");
+
+        var zones = await executor.ToListAsync(database.Zones
+            .OrderBy(zone => zone.Code)
+            .Select(zone => new { zone.Id, zone.Name }), cancellationToken);
+        if (zones.Count == 0) return [];
+
+        var zoneIds = zones.Select(zone => zone.Id).ToArray();
+        var fromUtc = fromDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var toUtcExclusive = toDate.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var readings = await executor.ToListAsync(database.MeterReadings
+            .Where(reading => zoneIds.Contains(reading.Meter.ZoneId) &&
+                              reading.ReadingTimestampUtc >= fromUtc &&
+                              reading.ReadingTimestampUtc < toUtcExclusive)
+            .Select(reading => new
+            {
+                ZoneId = reading.Meter.ZoneId,
+                reading.MeterId,
+                reading.ReadingTimestampUtc,
+                reading.Consumption,
+                reading.Notes
+            }), cancellationToken);
+
+        var byZoneAndDate = readings
+            .GroupBy(reading => new
+            {
+                reading.ZoneId,
+                reading.MeterId,
+                Date = DateOnly.FromDateTime(reading.ReadingTimestampUtc.UtcDateTime)
+            })
+            .Select(group =>
+            {
+                var hasDailyReadings = group.Any(reading => !ConsumptionBuckets.IsHourlySnapshot(reading.Notes));
+                return new
+                {
+                    group.Key.ZoneId,
+                    group.Key.Date,
+                    ConsumptionKwh = group
+                        .Where(reading => !hasDailyReadings || !ConsumptionBuckets.IsHourlySnapshot(reading.Notes))
+                        .Sum(reading => reading.Consumption)
+                };
+            })
+            .GroupBy(item => (item.ZoneId, item.Date))
+            .ToDictionary(group => group.Key, group => group.Sum(item => item.ConsumptionKwh));
+
+        var result = new List<ZoneDailyConsumptionDto>((toDate.DayNumber - fromDate.DayNumber + 1) * zones.Count);
+        for (var date = fromDate; date <= toDate; date = date.AddDays(1))
+        {
+            foreach (var zone in zones)
+            {
+                result.Add(new ZoneDailyConsumptionDto(
+                    date, zone.Id, zone.Name,
+                    byZoneAndDate.GetValueOrDefault((zone.Id, date))));
+            }
+        }
+
+        return result;
+    }
+
     public async Task<ConsumptionReportDto> GetConsumptionAsync(
         ConsumptionReportQuery query, CancellationToken cancellationToken = default)
     {

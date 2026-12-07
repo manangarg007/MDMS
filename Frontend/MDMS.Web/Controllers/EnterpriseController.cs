@@ -3,6 +3,7 @@ using MDMS.Web.ViewModels.Enterprise;
 using MDMS.Web.ViewModels.Shared;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace MDMS.Web.Controllers;
@@ -16,19 +17,22 @@ public sealed partial class EnterpriseController : Controller
     private readonly IEnterpriseOperationsApiClient _enterpriseApiClient;
     private readonly IZoneOperationsApiClient _zoneOperationsApiClient;
     private readonly IMemoryCache _memoryCache;
+    private readonly IConfiguration _configuration;
 
     public EnterpriseController(
         IZonesApiClient zonesApiClient,
         IDashboardApiClient dashboardApiClient,
         IEnterpriseOperationsApiClient enterpriseApiClient,
         IZoneOperationsApiClient zoneOperationsApiClient,
-        IMemoryCache memoryCache)
+        IMemoryCache memoryCache,
+        IConfiguration configuration)
     {
         _zonesApiClient = zonesApiClient;
         _dashboardApiClient = dashboardApiClient;
         _enterpriseApiClient = enterpriseApiClient;
         _zoneOperationsApiClient = zoneOperationsApiClient;
         _memoryCache = memoryCache;
+        _configuration = configuration;
     }
 
     [HttpGet("dashboard")]

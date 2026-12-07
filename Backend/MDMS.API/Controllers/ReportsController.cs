@@ -28,6 +28,22 @@ public sealed class ReportsController(
             new(fromDate.Value, toDate.Value, range, meterId, zoneId), cancellationToken));
     }
 
+    [HttpGet("zone-daily-consumption")]
+    [ProducesResponseType(typeof(IReadOnlyList<ZoneDailyConsumptionDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetZoneDailyConsumption(
+        [FromQuery] DateOnly? fromDate, [FromQuery] DateOnly? toDate,
+        CancellationToken cancellationToken)
+    {
+        var roleError = RequireRole(UserRole.EnterpriseAdmin);
+        if (roleError is not null) return roleError;
+        if (fromDate is null || toDate is null)
+            return BadRequestProblem("Supply fromDate and toDate for the zone daily consumption heat map.");
+        if (fromDate > toDate || toDate.Value.DayNumber - fromDate.Value.DayNumber > 30)
+            return BadRequestProblem("The heat map date range must include between 1 and 31 days.");
+
+        return Ok(await consumption.GetZoneDailyConsumptionAsync(fromDate.Value, toDate.Value, cancellationToken));
+    }
+
     [HttpGet("audit-logs")]
     [Authorize(Policy = "EnterpriseOnly")]
     public async Task<IActionResult> ExportAuditLogs(

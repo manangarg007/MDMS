@@ -11,9 +11,9 @@ namespace MDMS.Infrastructure.Persistence.Seed;
 internal static class MdmsSeedData
 {
     private const string DemoPassword = "MdmsDemo123!";
-    // Anchor seed timestamps deterministically so re-runs produce identical relational data.
-    private static readonly DateOnly AnchorMonthStart = new(2026, 12, 1);
-    private static readonly DateTimeOffset AnchorUtc = new(2026, 12, 2, 10, 0, 0, TimeSpan.Zero);
+    // Keep seeded activity aligned with the current date so rolling dashboards stay populated.
+    private static readonly DateTimeOffset AnchorUtc = DateTimeOffset.UtcNow;
+    private static readonly DateOnly AnchorMonthStart = DateOnly.FromDateTime(AnchorUtc.UtcDateTime);
 
     private static readonly (string Code, string Name, string Location, string Pincode, string Description, double Lat, double Lng)[] ZoneSpecs =
     [
@@ -49,7 +49,7 @@ internal static class MdmsSeedData
         var (zones, customers) = await EnsureZonesAndUsersAsync(context, logger, cancellationToken);
         await EnsurePasswordHashesAsync(context, logger, cancellationToken);
         var meters = await EnsureMetersAsync(context, zones, customers, logger, cancellationToken);
-        await EnsureMeterReadingsAsync(context, meters, logger, cancellationToken);
+        await EnsureMeterReadingsAsync(context, meters, zones, logger, cancellationToken);
         await EnsureBillsAsync(context, customers, meters, logger, cancellationToken);
         await EnsureAlertsAsync(context, zones, meters, logger, cancellationToken);
         await EnsureNotificationsAsync(context, customers, logger, cancellationToken);
@@ -347,27 +347,38 @@ internal static class MdmsSeedData
     private static async Task EnsureMeterReadingsAsync(
         ApplicationDbContext context,
         List<Meter> meters,
+        List<Zone> zones,
         ILogger logger,
         CancellationToken cancellationToken)
     {
-        if (await context.MeterReadings.AnyAsync(cancellationToken))
-        {
-            return;
-        }
+        // Only create/update readings for meters created by this demo seeder.
+        // Other meters and their readings are left untouched.
+        var seededMeters = meters
+            .Where(meter => meter.Id == DeterministicGuid($"meter:{meter.Code}"))
+            .ToList();
+        if (seededMeters.Count == 0) return;
 
         // Select 2 meters per zone (10 meters total) for full 365-day + 24-hour reading history
-        var fullHistoryMeterIds = meters
+        var fullHistoryMeterIds = seededMeters
             .GroupBy(m => m.ZoneId)
             .SelectMany(g => g.OrderBy(m => m.Code).Take(2))
             .Select(m => m.Id)
             .ToHashSet();
 
-        var readings = new List<MeterReading>();
+        var zoneIndexById = zones
+            .OrderBy(zone => zone.Code)
+            .Select((zone, index) => (ZoneId: zone.Id, Index: index))
+            .ToDictionary(item => item.ZoneId, item => item.Index);
+        var seededMeterIds = seededMeters.Select(meter => meter.Id).ToArray();
+        var existingReadingsById = await context.MeterReadings
+            .Where(reading => seededMeterIds.Contains(reading.MeterId))
+            .ToDictionaryAsync(reading => reading.Id, cancellationToken);
+        var newReadings = new List<MeterReading>();
         var anchorDay = DateOnly.FromDateTime(AnchorUtc.UtcDateTime);
 
-        for (var mi = 0; mi < meters.Count; mi++)
+        for (var mi = 0; mi < seededMeters.Count; mi++)
         {
-            var meter = meters[mi];
+            var meter = seededMeters[mi];
             var isFullHistory = fullHistoryMeterIds.Contains(meter.Id);
             var dayCount = isFullHistory ? 365 : 30;
             var runningValue = Math.Max(100m, meter.LastReading - (dayCount * 12m));
@@ -375,10 +386,11 @@ internal static class MdmsSeedData
             for (var d = dayCount; d >= 1; d--)
             {
                 var date = anchorDay.AddDays(-d);
-                var dailyConsumption = Math.Round(8.5m + ((mi * 3 + d) % 9) * 1.15m, 3);
+                var dailyConsumption = Math.Round(
+                    8.5m + (zoneIndexById[meter.ZoneId] * 1.5m) + ((mi * 3 + d) % 9) * 1.15m, 3);
                 runningValue += dailyConsumption;
 
-                readings.Add(new MeterReading(DeterministicGuid($"reading:{meter.Code}:d:{d}"))
+                UpsertSeededReading(new MeterReading(DeterministicGuid($"reading:{meter.Code}:d:{d}"))
                 {
                     MeterId = meter.Id,
                     ReadingValue = runningValue,
@@ -400,7 +412,7 @@ internal static class MdmsSeedData
                     var hourlyConsumption = Math.Round(loadFactor + ((mi + hour) % 4) * 0.08m, 3);
                     hourlyBase += hourlyConsumption;
 
-                    readings.Add(new MeterReading(DeterministicGuid($"reading:{meter.Code}:h:{hour:D2}"))
+                    UpsertSeededReading(new MeterReading(DeterministicGuid($"reading:{meter.Code}:h:{hour:D2}"))
                     {
                         MeterId = meter.Id,
                         ReadingValue = hourlyBase,
@@ -413,9 +425,26 @@ internal static class MdmsSeedData
             }
         }
 
-        await context.MeterReadings.AddRangeAsync(readings, cancellationToken);
+        await context.MeterReadings.AddRangeAsync(newReadings, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
-        logger.LogInformation("Seeded {ReadingCount} MeterReadings (including 365-day & 24-hour series).", readings.Count);
+        logger.LogInformation(
+            "Seeded or refreshed {ReadingCount} demo MeterReadings (including 365-day & 24-hour series).",
+            seededMeters.Sum(meter => fullHistoryMeterIds.Contains(meter.Id) ? 365 + 24 : 30));
+
+        void UpsertSeededReading(MeterReading seededReading)
+        {
+            if (existingReadingsById.TryGetValue(seededReading.Id, out var existingReading))
+            {
+                existingReading.ReadingValue = seededReading.ReadingValue;
+                existingReading.Consumption = seededReading.Consumption;
+                existingReading.ReadingTimestampUtc = seededReading.ReadingTimestampUtc;
+                existingReading.Source = seededReading.Source;
+                existingReading.Notes = seededReading.Notes;
+                return;
+            }
+
+            newReadings.Add(seededReading);
+        }
     }
 
     private static async Task EnsureBillsAsync(

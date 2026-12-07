@@ -313,6 +313,13 @@
     "navbarLoading": "Loading navigation..."
   },
   "map": {
+    "dailyHeatmapDescription": "Daily meter consumption for each zone during the last complete month.",
+    "dailyHeatmapAriaLabel": "Daily zone consumption heat map",
+    "dailyHeatmapCell": "{{date}}, {{zone}}: {{consumption}}",
+    "noDailyHeatmapData": "No daily consumption data is available for this month.",
+    "heatmapScaleAriaLabel": "Consumption intensity scale from lower to higher",
+    "lower": "Lower",
+    "higher": "Higher",
     "description": "Select a marker to view users, this month's consumption, and critical alerts.",
     "zoneHeading": "{{name}}",
     "userCount": "Users: {{count}}",
