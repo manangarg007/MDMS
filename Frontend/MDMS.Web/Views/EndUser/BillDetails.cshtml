@@ -1,6 +1,6 @@
 @model BillDetailsPageViewModel
 @{
-    ViewData["Title"] = "Bill Details";
+    ViewData["Title"] = T["Bill Details"];
 }
 
 @section Styles {
@@ -46,8 +46,8 @@ else if (Model.Bill is not null)
             </div>
             <dl class="bill-summary-grid">
                 <div><dt>@T["Month"]</dt><dd>@Model.Bill.BillingMonth</dd></div>
-                <div><dt>@T["Total"]</dt><dd>@Model.Bill.Amount.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</dd></div>
-                <div><dt>@T["Due date"]</dt><dd>@Model.Bill.DueDate.ToString("yyyy-MM-dd")</dd></div>
+                <div><dt>@T["Total"]</dt><dd>@Model.Bill.Amount.ToString("C", System.Globalization.CultureInfo.CurrentCulture)</dd></div>
+                <div><dt>@T["Due date"]</dt><dd>@Model.Bill.DueDate.ToString("d", System.Globalization.CultureInfo.CurrentCulture)</dd></div>
                 <div><dt>@T["Status"]</dt><dd>@T[Model.Bill.Status]</dd></div>
             </dl>
         </section>

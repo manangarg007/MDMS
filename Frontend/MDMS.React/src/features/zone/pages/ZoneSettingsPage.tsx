@@ -237,8 +237,8 @@ export default function ZoneSettingsPage() {
       ) : (
         <form id="zone-settings-form" onSubmit={(event) => void handleSubmit(event)} className="space-y-6">
           <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
-            <h2 className="text-base font-semibold text-[var(--text-primary)]">Consumption and meter rules</h2>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">Set thresholds used to flag unusual usage and meter activity.</p>
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">{t('zoneSettings.consumptionRulesTitle')}</h2>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('zoneSettings.consumptionRulesDescription')}</p>
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
               <FormField
                 id="high-consumption-threshold"
@@ -358,7 +358,7 @@ export default function ZoneSettingsPage() {
 
           <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">{t('navigation.notifications')}</h2>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">Choose which channels receive zone alerts.</p>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('zoneSettings.alertChannelsDescription')}</p>
             <div className="mt-5 divide-y divide-[var(--border-subtle)]">
               <Toggle
                 checked={values.emailNotifications}

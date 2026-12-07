@@ -31,6 +31,7 @@ import type {
   TimeRange,
 } from '../../../shared/types';
 import { numberRange, required } from '../../../shared/utils/validators';
+import { formatNumber } from '../../../shared/utils/localeFormatting';
 import { ApiClientError } from '../../../services/http';
 import type {
   CustomerDto,
@@ -117,7 +118,7 @@ const METER_COLUMNS: TableColumn<MeterDto>[] = [
     header: 'table.headers.lastReading',
     sortable: true,
     align: 'right',
-    render: (meter) => `${meter.lastReading.toLocaleString('en-IN')} kWh`,
+    render: (meter) => `${formatNumber(meter.lastReading)} kWh`,
   },
   {
     key: 'status',
@@ -494,7 +495,7 @@ export default function EnterpriseMetersPage() {
                   contentStyle={theme.tooltipContentStyle}
                   labelStyle={theme.tooltipLabelStyle}
                   itemStyle={theme.tooltipItemStyle}
-                  formatter={(value) => [`${Number(value).toLocaleString('en-IN')} kWh`, 'Consumption']}
+                  formatter={(value) => [`${formatNumber(Number(value))} kWh`, 'Consumption']}
                 />
                 <Bar dataKey="consumptionKwh" name="Total consumption" fill="var(--accent)" radius={[5, 5, 0, 0]} />
               </BarChart>
@@ -559,7 +560,7 @@ export default function EnterpriseMetersPage() {
               <div>
                 <dt className="text-xs text-[var(--text-muted)]">{t('table.headers.lastReading')}</dt>
                 <dd className="font-medium text-[var(--text-primary)]">
-                  {selectedMeter.lastReading.toLocaleString('en-IN')} kWh
+                  {formatNumber(selectedMeter.lastReading)} kWh
                 </dd>
               </div>
               <div className="col-span-2">

@@ -1,4 +1,5 @@
 import type { ChartSeriesPoint, Meter, MeterReading, Zone } from "../types";
+import { getDisplayLocale } from "./localeFormatting";
 
 const DAILY_CLOSING_TIME = "23:59";
 
@@ -99,7 +100,7 @@ function addUtcDays(date: string, days: number): string {
 }
 
 function getDayLabel(date: string): string {
-  return new Date(`${date}T00:00:00.000Z`).toLocaleDateString("en-US", {
+  return new Date(`${date}T00:00:00.000Z`).toLocaleDateString(getDisplayLocale(), {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
@@ -165,7 +166,7 @@ export function sumReadingsByWeek(
     weekTotals[weekIndex] += dailyTotals.get(date) ?? 0;
   }
 
-  const monthLabel = monthStart.toLocaleDateString("en-US", {
+  const monthLabel = monthStart.toLocaleDateString(getDisplayLocale(), {
     month: "short",
     timeZone: "UTC",
   });
@@ -192,7 +193,7 @@ export function sumReadingsByMonth(
   }
 
   return monthTotals.map((value, index) => ({
-    label: new Date(Date.UTC(year, index, 1)).toLocaleDateString("en-US", {
+    label: new Date(Date.UTC(year, index, 1)).toLocaleDateString(getDisplayLocale(), {
       month: "short",
       timeZone: "UTC",
     }),

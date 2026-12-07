@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { useEffect, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { FormField, PasswordField, useToast } from '../../../shared/components';
 import { Spinner } from '../../../shared/components/loading';
@@ -12,28 +13,14 @@ import {
   type ResetTokenFailureReason,
 } from '../services/authService';
 
-const FAILURE_MESSAGES: Record<
-  ResetTokenFailureReason,
-  { title: string; description: string }
-> = {
-  expired: {
-    title: 'Reset link expired',
-    description:
-      'This password reset link has expired (links are valid for 30 minutes). Please request a new one.',
-  },
-  used: {
-    title: 'Reset link already used',
-    description:
-      'This password reset link has already been used. Each link can only be used once.',
-  },
-  'not-found': {
-    title: 'Invalid reset link',
-    description:
-      'We could not verify this password reset link. Please request a new reset email.',
-  },
+const FAILURE_MESSAGE_KEYS: Record<ResetTokenFailureReason, [string, string]> = {
+  expired: ['auth.expiredLinkTitle', 'auth.expiredLinkDescription'],
+  used: ['auth.usedLinkTitle', 'auth.usedLinkDescription'],
+  'not-found': ['auth.invalidLinkTitle', 'auth.invalidLinkDescription'],
 };
 
 export default function ResetPasswordPage({ mode = 'reset' }: { mode?: 'reset' | 'setup' }) {
+  const { t } = useTranslation();
   const setup = mode === 'setup';
   const { token: resetToken = '' } = useParams<{ token: string }>();
   const { hash } = useLocation();
@@ -71,7 +58,7 @@ export default function ResetPasswordPage({ mode = 'reset' }: { mode?: 'reset' |
           return;
         }
         setLookupError(
-          err instanceof Error ? err.message : 'Unable to verify reset link.',
+          err instanceof Error ? err.message : t('auth.resetLinkVerificationFailed'),
         );
       } finally {
         if (!cancelled) {
@@ -86,13 +73,13 @@ export default function ResetPasswordPage({ mode = 'reset' }: { mode?: 'reset' |
       cancelled = true;
       controller.abort();
     };
-  }, [setup, token]);
+  }, [setup, t, token]);
 
   const rules = passwordRules(password);
   const allRulesPassed = rules.every((rule) => rule.passed);
   const matchError =
     confirmPassword.length > 0
-      ? matches(password, confirmPassword, 'Passwords do not match.')
+      ? matches(password, confirmPassword, t('auth.passwordsDoNotMatch'))
       : undefined;
   const isMatchValid = confirmPassword.length > 0 && !matchError;
   const canSubmit = allRulesPassed && isMatchValid && !isSubmitting;
@@ -112,13 +99,13 @@ export default function ResetPasswordPage({ mode = 'reset' }: { mode?: 'reset' |
       showToast({
         type: 'success',
         message: setup
-          ? 'Account set up. You can now sign in.'
-          : 'Password updated. Please sign in with your new password.',
+          ? t('auth.passwordSetupSuccess')
+          : t('auth.passwordUpdatedSuccess'),
       });
       navigate('/login', { replace: true });
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : 'Unable to update password.';
+        err instanceof Error ? err.message : t('auth.passwordUpdateFailed');
       setSubmitError(message);
     } finally {
       setIsSubmitting(false);
@@ -131,7 +118,7 @@ export default function ResetPasswordPage({ mode = 'reset' }: { mode?: 'reset' |
         <div className="flex flex-col items-center gap-3 py-6 text-center">
           <Spinner size="lg" />
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Verifying your password reset link…
+            {t('auth.verifyingResetLink')}
           </p>
         </div>
       </AuthCardShell>
@@ -142,23 +129,23 @@ export default function ResetPasswordPage({ mode = 'reset' }: { mode?: 'reset' |
     return (
       <AuthCardShell>
         <div className="space-y-2 text-center">
-          <h1 className="text-xl font-bold tracking-tight">Verification failed</h1>
+          <h1 className="text-xl font-bold tracking-tight">{t('auth.verificationFailed')}</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">{lookupError}</p>
         </div>
         <Link
           to="/forgot-password"
           className="block w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-indigo-700"
         >
-          Request a new link
+          {t('auth.requestNewLink')}
         </Link>
       </AuthCardShell>
     );
   }
 
   if ((setup && !token) || (!setup && invalidReason)) {
-    const { title, description } = setup
-      ? { title: 'Invalid setup link', description: 'Open the link in your setup email or request a new one.' }
-      : FAILURE_MESSAGES[invalidReason ?? 'not-found'];
+    const [titleKey, descriptionKey] = setup
+      ? ['auth.invalidSetupTitle', 'auth.invalidSetupDescription']
+      : FAILURE_MESSAGE_KEYS[invalidReason ?? 'not-found'];
     return (
       <AuthCardShell>
         <div className="space-y-2 text-center">
@@ -168,8 +155,8 @@ export default function ResetPasswordPage({ mode = 'reset' }: { mode?: 'reset' |
               <path d="M12 8v4M12 16h.01" strokeLinecap="round" />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{description}</p>
+          <h1 className="text-2xl font-bold tracking-tight">{t(titleKey)}</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{t(descriptionKey)}</p>
         </div>
 
         <div className="space-y-3">
@@ -177,13 +164,13 @@ export default function ResetPasswordPage({ mode = 'reset' }: { mode?: 'reset' |
             to="/forgot-password"
             className="block w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-indigo-700"
           >
-            {setup ? 'Request a new setup link' : 'Request a new reset link'}
+            {setup ? t('auth.requestSetupLink') : t('auth.requestResetLink')}
           </Link>
           <Link
             to="/login"
             className="block text-center text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400"
           >
-            Back to Login
+            {t('systemPages.backToLogin')}
           </Link>
         </div>
       </AuthCardShell>
@@ -193,9 +180,9 @@ export default function ResetPasswordPage({ mode = 'reset' }: { mode?: 'reset' |
   return (
     <AuthCardShell>
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">{setup ? 'Set up your password' : 'Reset Password'}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{setup ? t('auth.setUpPassword') : t('auth.resetPassword')}</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Choose a strong new password for your account.
+          {t('auth.chooseStrongPassword')}
         </p>
       </div>
 
@@ -207,25 +194,25 @@ export default function ResetPasswordPage({ mode = 'reset' }: { mode?: 'reset' |
           {submitError}
           {setup && (
             <Link to="/forgot-password" className="ml-1 font-medium underline">
-              Request a new setup link
+              {t('auth.requestSetupLink')}
             </Link>
           )}
         </p>
       ) : null}
 
       <form onSubmit={(event) => void handleSubmit(event)} noValidate className="space-y-4">
-        <FormField id="reset-password" label="New password" required>
+        <FormField id="reset-password" label={t('auth.newPassword')} required>
           <PasswordField
             id="reset-password"
             autoComplete="new-password"
-            placeholder="Create a strong password"
+            placeholder={t('auth.createStrongPassword')}
             value={password}
             disabled={isSubmitting}
             onChange={(e) => setPassword(e.target.value)}
           />
         </FormField>
 
-        <ul aria-label="Password requirements" className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+        <ul aria-label={t('auth.passwordRequirements')} className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-950/60">
           {rules.map((rule) => (
             <li
               key={rule.label}
@@ -243,14 +230,14 @@ export default function ResetPasswordPage({ mode = 'reset' }: { mode?: 'reset' |
 
         <FormField
           id="reset-confirm"
-          label="Confirm password"
+          label={t('auth.confirmPassword')}
           required
           error={matchError}
         >
           <PasswordField
             id="reset-confirm"
             autoComplete="new-password"
-            placeholder="Re-enter your new password"
+            placeholder={t('auth.reenterPassword')}
             value={confirmPassword}
             error={matchError}
             disabled={isSubmitting}
@@ -263,7 +250,7 @@ export default function ResetPasswordPage({ mode = 'reset' }: { mode?: 'reset' |
           disabled={!canSubmit}
           className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-slate-900"
         >
-          {isSubmitting ? 'Saving…' : setup ? 'Set password' : 'Update password'}
+          {isSubmitting ? t('auth.savingPassword') : setup ? t('auth.setPassword') : t('auth.updatePassword')}
         </button>
       </form>
 
@@ -272,7 +259,7 @@ export default function ResetPasswordPage({ mode = 'reset' }: { mode?: 'reset' |
           to="/login"
           className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
         >
-          Back to Login
+          {t('systemPages.backToLogin')}
         </Link>
       </div>
     </AuthCardShell>

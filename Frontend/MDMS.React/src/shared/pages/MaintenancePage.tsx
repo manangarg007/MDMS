@@ -1,7 +1,9 @@
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ThemeToggle } from '../components';
 
 export default function MaintenancePage() {
+  const { t } = useTranslation();
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-10 text-center text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <div className="absolute top-4 right-4">
@@ -26,12 +28,11 @@ export default function MaintenancePage() {
       </svg>
 
       <p className="text-sm font-semibold uppercase tracking-widest text-amber-600 dark:text-amber-400">
-        Scheduled Maintenance
+        {t('systemPages.maintenanceCode')}
       </p>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">We will be back shortly</h1>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t('systemPages.maintenanceTitle')}</h1>
       <p className="mt-3 max-w-sm text-sm text-slate-500 dark:text-slate-400">
-        MDMS is undergoing scheduled maintenance to improve your experience. Please check back
-        in a little while.
+        {t('systemPages.maintenanceDescription')}
       </p>
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -40,13 +41,13 @@ export default function MaintenancePage() {
           onClick={() => window.location.reload()}
           className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
         >
-          Try again
+          {t('systemPages.tryAgain')}
         </button>
         <Link
           to="/login"
           className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         >
-          Back to Login
+          {t('systemPages.backToLogin')}
         </Link>
       </div>
     </div>

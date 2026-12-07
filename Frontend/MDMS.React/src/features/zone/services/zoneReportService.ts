@@ -2,6 +2,7 @@ import { getAllBills, getAllMeters } from '../../../services/listQuery';
 import { getMeterReadings } from '../../../services/readingAnalytics';
 import { getConsumptionReport } from '../../../services/api/reportsApi';
 import { getConsumptionPeriod, sumConsumptionSeries } from '../../../shared/utils/reporting';
+import { getDisplayLocale } from '../../../shared/utils/localeFormatting';
 import type { ChartSeriesPoint, Meter, MeterReading } from '../../../shared/types';
 import type {
   ZoneBillingPoint,
@@ -145,7 +146,7 @@ export async function getZoneBillingSummary(
     if (toMonth && bill.month > toMonth) continue;
 
     const point = monthly.get(bill.month) ?? {
-      label: new Date(`${bill.month}-01T00:00:00.000Z`).toLocaleDateString('en-IN', {
+      label: new Date(`${bill.month}-01T00:00:00.000Z`).toLocaleDateString(getDisplayLocale(), {
         month: 'short',
         year: '2-digit',
         timeZone: 'UTC',

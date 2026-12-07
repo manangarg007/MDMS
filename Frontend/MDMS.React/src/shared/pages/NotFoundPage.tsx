@@ -1,7 +1,9 @@
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ThemeToggle } from '../components';
 
 export default function NotFoundPage() {
+  const { t } = useTranslation();
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-10 text-center text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <div className="absolute top-4 right-4">
@@ -24,12 +26,11 @@ export default function NotFoundPage() {
       </svg>
 
       <p className="text-sm font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
-        404 Error
+        {t('systemPages.notFoundCode')}
       </p>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Page not found</h1>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t('systemPages.notFoundTitle')}</h1>
       <p className="mt-3 max-w-sm text-sm text-slate-500 dark:text-slate-400">
-        The address you requested does not match any MDMS route. Double-check the URL or head back
-        somewhere safe.
+        {t('systemPages.notFoundDescription')}
       </p>
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -37,14 +38,14 @@ export default function NotFoundPage() {
           to="/login"
           className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
         >
-          Go to Login
+          {t('systemPages.goToLogin')}
         </Link>
         <button
           type="button"
           onClick={() => window.history.back()}
           className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         >
-          Go back
+          {t('systemPages.goBack')}
         </button>
       </div>
     </div>

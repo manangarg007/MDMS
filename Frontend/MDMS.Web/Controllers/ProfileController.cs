@@ -77,7 +77,8 @@ public sealed class ProfileController(
         // responsive even if preference persistence is temporarily unavailable.
         Response.Cookies.Append(
             CookieRequestCultureProvider.DefaultCookieName,
-            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(normalized)),
+            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(
+                normalized == "hi" ? "hi-IN" : "en-IN", normalized)),
             new CookieOptions
             {
                 Path = "/",
@@ -88,7 +89,7 @@ public sealed class ProfileController(
                 Secure = Request.IsHttps
             });
         HttpContext.Items[SavedPreferenceRequestCultureProvider.PreferenceItemKey] = normalized;
-        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(normalized);
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(normalized == "hi" ? "hi-IN" : "en-IN");
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(normalized);
 
         var result = await userPreferencesApiClient.UpdateMyPreferencesAsync(

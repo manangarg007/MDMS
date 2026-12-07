@@ -16,7 +16,7 @@ public sealed class SavedPreferenceRequestCultureProvider(IUserPreferencesApiCli
         if (Path.HasExtension(httpContext.Request.Path))
         {
             httpContext.Items[PreferenceItemKey] = language;
-            return new ProviderCultureResult(language, language);
+            return CreateCultureResult(language);
         }
 
         if (httpContext.User.Identity?.IsAuthenticated == true)
@@ -30,7 +30,7 @@ public sealed class SavedPreferenceRequestCultureProvider(IUserPreferencesApiCli
                     language = savedLanguage.Trim().ToLowerInvariant();
                     httpContext.Response.Cookies.Append(
                         CookieRequestCultureProvider.DefaultCookieName,
-                        CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(language)),
+                        CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(DisplayCulture(language), language)),
                         new CookieOptions
                         {
                             Path = "/",
@@ -49,6 +49,11 @@ public sealed class SavedPreferenceRequestCultureProvider(IUserPreferencesApiCli
         }
 
         httpContext.Items[PreferenceItemKey] = language;
-        return new ProviderCultureResult(language, language);
+        return CreateCultureResult(language);
     }
+
+    private static ProviderCultureResult CreateCultureResult(string language) =>
+        new(DisplayCulture(language), language);
+
+    private static string DisplayCulture(string language) => language == "hi" ? "hi-IN" : "en-IN";
 }

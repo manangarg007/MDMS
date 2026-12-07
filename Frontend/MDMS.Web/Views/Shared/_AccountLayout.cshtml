@@ -21,6 +21,15 @@
             <span class="brand-mark" aria-hidden="true">M</span>
             <span>MDMS</span>
         </a>
+        <form class="language-control" method="post" action="/language">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+            <label class="visually-hidden" for="accountLanguageSelect">@T["Select language"]</label>
+            <select id="accountLanguageSelect" name="language" class="form-select form-select-sm" aria-label="@T["Select language"]" onchange="this.form.requestSubmit()">
+                <option value="en" selected="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en")">@T["English"]</option>
+                <option value="hi" selected="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "hi")">@T["Hindi"]</option>
+            </select>
+        </form>
         <button class="header-icon-button theme-toggle" id="themeToggle" type="button" aria-label="@T["Switch to dark theme"]" title="@T["Switch theme"]" data-light-label="@T["Switch to light theme"]" data-dark-label="@T["Switch to dark theme"]" aria-pressed="false">
             <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.6 8.6 0 1 0 20.2 15.1Z" /></svg>
         </button>

@@ -122,7 +122,7 @@ else
         box.append(heading);
         [
             format(messageText('users'), zone.CustomerCount),
-            format(messageText('monthlyConsumption'), new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(zone.MonthlyConsumptionKwh)),
+            format(messageText('monthlyConsumption'), new Intl.NumberFormat(document.documentElement.lang?.startsWith('hi') ? 'hi-IN' : 'en-IN', { maximumFractionDigits: 1 }).format(zone.MonthlyConsumptionKwh)),
             format(messageText('criticalAlerts'), zone.CriticalAlertCount)
         ].forEach(value => {
             const line = document.createElement('div'); line.textContent = value; box.append(line);

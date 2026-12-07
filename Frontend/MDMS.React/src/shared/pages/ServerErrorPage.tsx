@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router-dom';
 
 /**
@@ -5,6 +6,7 @@ import { isRouteErrorResponse, Link, useRouteError } from 'react-router-dom';
  * Error detail is only shown in development (import.meta.env.DEV).
  */
 export default function ServerErrorPage() {
+  const { t } = useTranslation();
   const error = useRouteError();
 
   let detail: string | undefined;
@@ -31,11 +33,11 @@ export default function ServerErrorPage() {
       </svg>
 
       <p className="text-sm font-semibold uppercase tracking-widest text-red-600 dark:text-red-400">
-        Application Error
+        {t('systemPages.applicationErrorCode')}
       </p>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Something went wrong</h1>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t('systemPages.applicationErrorTitle')}</h1>
       <p className="mt-3 max-w-sm text-sm text-slate-500 dark:text-slate-400">
-        An unexpected error occurred. Try refreshing the page or return to the login screen.
+        {t('systemPages.applicationErrorDescription')}
       </p>
 
       {/* Only reveal the raw error message during development */}
@@ -51,13 +53,13 @@ export default function ServerErrorPage() {
           onClick={() => window.location.reload()}
           className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
         >
-          Try again
+          {t('systemPages.tryAgain')}
         </button>
         <Link
           to="/login"
           className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         >
-          Go to Login
+          {t('systemPages.goToLogin')}
         </Link>
       </div>
     </div>

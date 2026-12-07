@@ -26,6 +26,7 @@ import { useFormSubmit } from '../../../shared/hooks/useFormSubmit';
 import { CsvImportDialog } from '../../../shared/components/CsvImportDialog';
 import { useToast } from '../../../shared/components/toast/useToast';
 import { numberRange, required } from '../../../shared/utils/validators';
+import { formatNumber } from '../../../shared/utils/localeFormatting';
 import { downloadCsv, toCsv, type CsvColumn } from '../../../shared/utils/csv';
 import type { MeterDto } from '../../../services/api/contracts';
 import { bulkDeactivateMeters, exportMeters, importMeterCsv, validateMeterImport } from '../../../services/api/metersApi';
@@ -94,7 +95,7 @@ const METER_COLUMNS: TableColumn<Meter>[] = [
     header: 'table.headers.lastReading',
     sortable: true,
     align: 'right',
-    render: (meter) => `${meter.lastReading.toLocaleString()} kWh`,
+    render: (meter) => `${formatNumber(meter.lastReading)} kWh`,
   },
   {
     key: 'status',
@@ -597,7 +598,7 @@ export default function ZoneMetersPage() {
               onChange={(event) => setFormValues((current) => ({ ...current, ownerId: event.target.value }))}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
             >
-              <option value="">Select a customer</option>
+              <option value="">{t('common.selectCustomer')}</option>
               {customers.map((customer) => (
                 <option key={customer.id} value={customer.id}>{customer.name} ({customer.id})</option>
               ))}

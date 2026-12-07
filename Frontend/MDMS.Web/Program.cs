@@ -88,12 +88,13 @@ builder.Services.AddHttpClient<IEnterpriseOperationsApiClient, EnterpriseOperati
 
 var app = builder.Build();
 
-var supportedCultures = new[] { new CultureInfo("en"), new CultureInfo("hi") };
+var supportedCultures = new[] { new CultureInfo("en-IN"), new CultureInfo("hi-IN") };
+var supportedUiCultures = new[] { new CultureInfo("en"), new CultureInfo("hi") };
 var localizationOptions = new RequestLocalizationOptions
 {
-    DefaultRequestCulture = new RequestCulture("en"),
+    DefaultRequestCulture = new RequestCulture("en-IN", "en"),
     SupportedCultures = supportedCultures,
-    SupportedUICultures = supportedCultures,
+    SupportedUICultures = supportedUiCultures,
     FallBackToParentCultures = false,
     FallBackToParentUICultures = false
 };

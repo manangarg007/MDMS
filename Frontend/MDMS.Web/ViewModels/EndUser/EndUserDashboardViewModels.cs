@@ -53,23 +53,22 @@ public sealed record EndUserDashboardDataViewModel(
     IReadOnlyList<string> Labels,
     IReadOnlyList<decimal> Values)
 {
-    private static readonly CultureInfo DisplayCulture = CultureInfo.GetCultureInfo("en-IN");
-
     public static EndUserDashboardDataViewModel FromApi(
         EndUserDashboardApiDto dashboard,
         string range,
         IStringLocalizer<SharedResource> localizer)
     {
+        var displayCulture = CultureInfo.CurrentCulture;
         var hasCurrentMonthBill = dashboard.CurrentMonthBillDueDate.HasValue;
         var dueDate = dashboard.CurrentMonthBillDueDate is { } due
-            ? localizer["Due {0}", due.ToString("d MMM yyyy", DisplayCulture)].Value
+            ? localizer["Due {0}", due.ToString("d MMM yyyy", displayCulture)].Value
             : null;
         var lastPaymentValue = dashboard.LastPaymentAmount is { } amount
             ? FormatCurrency(amount)
             : localizer["No payment recorded"].Value;
         var lastPaymentHint = dashboard.LastPaymentAmount.HasValue
             ? dashboard.LastPaymentDate is { } paidOn
-                ? $"Paid on {paidOn.ToString("d MMM yyyy", DisplayCulture)}"
+                ? $"Paid on {paidOn.ToString("d MMM yyyy", displayCulture)}"
                 : localizer["Payment date unavailable"].Value
             : null;
 
@@ -77,7 +76,7 @@ public sealed record EndUserDashboardDataViewModel(
         {
             new StatCardViewModel(
                 "Current consumption",
-                $"{dashboard.CurrentConsumptionKwh.ToString("N1", DisplayCulture)} kWh",
+                $"{dashboard.CurrentConsumptionKwh.ToString("N1", displayCulture)} kWh",
                 Icon: "consumption"),
             new StatCardViewModel(
                 "This month's bill",
@@ -100,9 +99,9 @@ public sealed record EndUserDashboardDataViewModel(
         var trend = dashboard.ConsumptionTrend ?? [];
         return new EndUserDashboardDataViewModel(
             dashboard.CustomerName,
-            DateOnly.FromDateTime(DateTime.Today).ToString("D", DisplayCulture),
+            DateOnly.FromDateTime(DateTime.Today).ToString("D", displayCulture),
             dashboard.ZoneName,
-            dashboard.LastSyncedAtUtc?.ToLocalTime().ToString("g", DisplayCulture) ?? "Not available",
+            dashboard.LastSyncedAtUtc?.ToLocalTime().ToString("g", displayCulture) ?? "Not available",
             dashboard.SourceMeterNumber,
             statCards,
             range,
@@ -110,5 +109,5 @@ public sealed record EndUserDashboardDataViewModel(
             trend.Select(point => point.Value).ToArray());
     }
 
-    private static string FormatCurrency(decimal value) => value.ToString("C", DisplayCulture);
+    private static string FormatCurrency(decimal value) => value.ToString("C", CultureInfo.CurrentCulture);
 }

@@ -368,7 +368,7 @@ function ZoneNotificationsFormSection({ zoneId }: { zoneId: string }) {
   }
 
   if (loading) {
-    return <p role="status" className="text-sm text-[var(--text-secondary)]">Loading notification preferences…</p>;
+    return <p role="status" className="text-sm text-[var(--text-secondary)]">{t('common.loadingNotificationPreferences')}</p>;
   }
 
   if (!settings) {
@@ -379,12 +379,12 @@ function ZoneNotificationsFormSection({ zoneId }: { zoneId: string }) {
     <section className="max-w-xl space-y-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
       <div>
         <h2 className="text-base font-semibold text-[var(--text-primary)]">{t('pageTitles.zoneNotificationPreferences')}</h2>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">These channels follow the zone settings for {zoneId}.</p>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('common.zoneNotificationDescription', { zone: zoneId })}</p>
       </div>
       <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div>
           <h3 className="text-sm font-medium text-[var(--text-primary)]">{t('common.appearance')}</h3>
-          <p className="text-xs text-[var(--text-secondary)]">Theme preference is saved in this browser.</p>
+          <p className="text-xs text-[var(--text-secondary)]">{t('common.themeBrowserNote')}</p>
         </div>
         <ThemeToggle />
       </div>
@@ -471,7 +471,7 @@ function NotificationsFormSection({ user, onUserUpdated }: { user: User; onUserU
       <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-sm font-medium text-slate-700 dark:text-slate-200">{t('common.appearance')}</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Theme preference is saved in this browser.</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{t('common.themeBrowserNote')}</p>
         </div>
         <ThemeToggle />
       </div>
@@ -625,12 +625,12 @@ export default function ProfilePage() {
           />
         )
       ) : activeTab === 'security' ? (
-        user ? <SecurityFormSection userId={user.id} /> : <p role="status">Loading profile…</p>
+        user ? <SecurityFormSection userId={user.id} /> : <p role="status">{t('common.loadingProfile')}</p>
       ) : role === 'zone' ? (
         user && sessionUser?.zoneId ? (
           <ZoneNotificationsFormSection zoneId={sessionUser.zoneId} />
         ) : loading ? (
-          <p role="status" className="text-sm text-slate-500 dark:text-slate-400">Loading zone profile…</p>
+          <p role="status" className="text-sm text-slate-500 dark:text-slate-400">{t('common.loadingZoneProfile')}</p>
         ) : (
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error ?? 'Zone profile is unavailable.'}</p>
         )
@@ -638,7 +638,7 @@ export default function ProfilePage() {
         user ? (
           <NotificationsFormSection user={user} onUserUpdated={updateSessionProfile} />
         ) : (
-          <p role="status">Loading profile…</p>
+          <p role="status">{t('common.loadingProfile')}</p>
         )
       )}
     </div>

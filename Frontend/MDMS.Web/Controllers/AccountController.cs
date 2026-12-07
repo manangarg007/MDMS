@@ -7,6 +7,7 @@ using MDMS.Web.ViewModels.Account;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 
@@ -25,6 +26,34 @@ public sealed class AccountController : Controller
         _authApiClient = authApiClient;
         _logger = logger;
         _localizer = localizer;
+    }
+
+    [HttpPost("/language")]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public IActionResult SetLanguage([FromForm] string language, [FromForm] string? returnUrl)
+    {
+        var normalized = language.Trim().ToLowerInvariant();
+        if (normalized is "en" or "hi")
+        {
+            var culture = normalized == "hi" ? "hi-IN" : "en-IN";
+            Response.Cookies.Append(
+                CookieRequestCultureProvider.DefaultCookieName,
+                CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture, normalized)),
+                new CookieOptions
+                {
+                    Path = "/",
+                    Expires = DateTimeOffset.UtcNow.AddYears(1),
+                    IsEssential = true,
+                    HttpOnly = true,
+                    SameSite = SameSiteMode.Lax,
+                    Secure = Request.IsHttps
+                });
+        }
+
+        return !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? LocalRedirect(returnUrl)
+            : Redirect("/login");
     }
 
     [HttpGet("/login")]

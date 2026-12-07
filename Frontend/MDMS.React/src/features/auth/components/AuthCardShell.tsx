@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ThemeToggle } from '../../../shared/components';
+import { LanguageToggle, ThemeToggle } from '../../../shared/components';
 
 export interface AuthCardShellProps {
   children: ReactNode;
@@ -14,6 +14,7 @@ export function AuthCardShell({ children }: AuthCardShellProps) {
       <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>
+      <LanguageToggle />
 
       <div className="w-full max-w-md space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
         {children}

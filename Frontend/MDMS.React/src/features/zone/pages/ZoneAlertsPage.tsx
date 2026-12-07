@@ -12,6 +12,7 @@ import type {
 } from '../../../shared/components';
 import { useAuth } from '../../auth/AuthContext';
 import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
+import { formatDateTime } from '../../../shared/utils/localeFormatting';
 import { loadZoneAlertsPage, setAlertStatus, type AlertTableRow } from '../../../services/api/alertsApi';
 import { useServerTable } from '../../../shared/hooks/useServerTable';
 import type {
@@ -77,10 +78,7 @@ const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
     accessorKey: 'createdAt',
     header: 'columns.created',
     sortable: true,
-    render: (alert) => {
-      const date = new Date(alert.createdAt);
-      return Number.isNaN(date.getTime()) ? alert.createdAt : date.toLocaleString();
-    },
+    render: (alert) => formatDateTime(alert.createdAt),
   },
 ];
 

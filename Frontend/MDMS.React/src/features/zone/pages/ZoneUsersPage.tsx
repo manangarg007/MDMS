@@ -22,6 +22,7 @@ import type {
   User,
   UserStatus,
 } from '../../../shared/types';
+import { formatDate } from '../../../shared/utils/localeFormatting';
 import { useAuth } from '../../auth/AuthContext';
 import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
 import {
@@ -97,9 +98,9 @@ const USER_COLUMNS: TableColumn<User>[] = [
 ];
 
 function formatCreatedAt(value?: string): string {
-  if (!value) return 'Not available';
+  if (!value) return '—';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+  return Number.isNaN(date.getTime()) ? value : formatDate(date);
 }
 
 export default function ZoneUsersPage() {

@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ThemeToggle } from '../components';
 import { useAuth } from '../../features/auth/AuthContext';
 import { ROLE_META } from '../routes';
 
 export default function AccessDeniedPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const dashboardPath = user ? ROLE_META[user.role].defaultPath : '/login';
   return (
@@ -35,11 +37,11 @@ export default function AccessDeniedPage() {
       </svg>
 
       <p className="text-sm font-semibold uppercase tracking-widest text-red-600 dark:text-red-400">
-        403 Access Denied
+        {t('systemPages.accessDeniedCode')}
       </p>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Permission required</h1>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t('systemPages.accessDeniedTitle')}</h1>
       <p className="mt-3 max-w-sm text-sm text-slate-500 dark:text-slate-400">
-        You do not have permission to view this page. Contact your administrator if you need access.
+        {t('systemPages.accessDeniedDescription')}
       </p>
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -47,7 +49,7 @@ export default function AccessDeniedPage() {
           to={dashboardPath}
           className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
         >
-          {user ? 'Back to my dashboard' : 'Back to Login'}
+          {user ? t('systemPages.backToDashboard') : t('systemPages.backToLogin')}
         </Link>
       </div>
     </div>

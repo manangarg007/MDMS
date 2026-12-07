@@ -26,6 +26,7 @@ import {
 import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
 import type { ChartSeriesPoint, TimeRange, Zone } from '../../../shared/types';
 import { downloadCsv, toCsv } from '../../../shared/utils/csv';
+import { formatCurrency, formatNumber } from '../../../shared/utils/localeFormatting';
 import { getEnterpriseReportOverview, getEnterpriseZonesPage } from '../services';
 import type {
   EnterpriseBillingMonthPoint,
@@ -42,15 +43,11 @@ const REPORT_TABS = [
 ] as const;
 
 function formatKwh(value: number): string {
-  return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
 }
 
 function formatInr(value: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(value);
+  return formatCurrency(value, 'INR');
 }
 
 function saveDownload(fileName: string, content: string, mimeType: string) {

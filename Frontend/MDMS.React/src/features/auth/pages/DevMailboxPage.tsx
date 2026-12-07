@@ -14,14 +14,10 @@ import {
 } from '../../../shared/components';
 import { Spinner } from '../../../shared/components/loading';
 import type { MailMessage } from '../../../shared/types';
+import { formatDateTime } from '../../../shared/utils/localeFormatting';
 
 function formatTimestamp(isoString: string): string {
-  const parsed = new Date(isoString);
-  if (Number.isNaN(parsed.getTime())) return isoString;
-  return parsed.toLocaleString('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+  return formatDateTime(isoString);
 }
 
 export default function DevMailboxPage() {

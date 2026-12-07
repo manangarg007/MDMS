@@ -22,6 +22,7 @@ import {
   TimeRangeToggle,
 } from "../../../shared/components";
 import { Skeleton, SkeletonCard } from "../../../shared/components/loading";
+import { formatDate, formatNumber, formatRelativeTime } from "../../../shared/utils/localeFormatting";
 import { EnterpriseZoneMap } from "../components/EnterpriseZoneMap";
 import type { Alert, ChartSeriesPoint, TimeRange } from "../../../shared/types";
 import type { ZoneDailyConsumptionDto } from "../../../services/api/reportsApi";
@@ -34,24 +35,14 @@ import {
 import type { EnterpriseDashboardOverview, ZoneComparisonItem } from "../types";
 
 function formatKwh(value: number): string {
-  return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
 }
 
 function formatExactKwh(value: number): string {
-  return `${new Intl.NumberFormat("en-IN", {
+  return `${formatNumber(value, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(value)} kWh`;
-}
-
-function formatRelativeTime(isoString: string): string {
-  const diffMs = Date.now() - new Date(isoString).getTime();
-  const diffMins = Math.max(0, Math.floor(diffMs / 60_000));
-  if (diffMins < 60) return `${diffMins}m ago`;
-  const diffHrs = Math.floor(diffMins / 60);
-  if (diffHrs < 24) return `${diffHrs}h ago`;
-  const diffDays = Math.floor(diffHrs / 24);
-  return `${diffDays}d ago`;
+  })} kWh`;
 }
 
 function EnterpriseDashboardSkeleton() {
@@ -279,7 +270,7 @@ interface ZoneConsumptionHeatMapProps {
 function ZoneConsumptionHeatMap({
   readings,
 }: ZoneConsumptionHeatMapProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   if (readings.length === 0) {
     return (
       <EmptyState
@@ -302,9 +293,7 @@ function ZoneConsumptionHeatMap({
   const consumptions = readings.map((reading) => reading.consumptionKwh);
   const lowestConsumption = Math.min(...consumptions);
   const highestConsumption = Math.max(...consumptions);
-  const dayFormatter = new Intl.DateTimeFormat(i18n.resolvedLanguage || i18n.language, {
-    day: 'numeric', month: 'short', timeZone: 'UTC',
-  });
+  const formatHeatmapDay = (date: string) => formatDate(`${date}T00:00:00Z`, { year: undefined });
 
   return (
     <div className="space-y-3">
@@ -322,7 +311,7 @@ function ZoneConsumptionHeatMap({
               </th>
               {dates.map((date) => (
                 <th key={date} scope="col" className="min-w-28 px-2 py-2 text-center text-xs font-semibold text-[var(--text-secondary)]">
-                  {dayFormatter.format(new Date(`${date}T00:00:00Z`))}
+                  {formatHeatmapDay(date)}
                 </th>
               ))}
             </tr>
@@ -345,7 +334,7 @@ function ZoneConsumptionHeatMap({
                     <td key={date} className="p-0.5">
                       <div
                         role="img"
-                        aria-label={t('map.dailyHeatmapCell', { date: dayFormatter.format(new Date(`${date}T00:00:00Z`)), zone: zone.zoneName, consumption: formatted })}
+                        aria-label={t('map.dailyHeatmapCell', { date: formatHeatmapDay(date), zone: zone.zoneName, consumption: formatted })}
                         title={`${zone.zoneName} · ${formatted}`}
                         className="flex min-h-9 min-w-28 items-center justify-end rounded px-2 text-xs font-medium tabular-nums text-[var(--text-primary)]"
                         style={{ backgroundColor: `color-mix(in srgb, #f97316 ${intensity}%, var(--bg-surface))` }}

@@ -14,6 +14,7 @@ import { getZones } from '../../../services/api/zonesApi';
 import type { ZoneDto } from '../../../services/api/contracts';
 import { useServerTable } from '../../../shared/hooks/useServerTable';
 import type { TableColumn, TableRowAction } from '../../../shared/types';
+import { formatDateTime } from '../../../shared/utils/localeFormatting';
 
 type AlertActionKind = 'acknowledge' | 'resolve';
 
@@ -43,15 +44,6 @@ const STATUS_FILTER: DataTableFilter<AlertTableRow> = {
     { label: 'Resolved', labelKey: 'common.resolved', value: 'resolved' },
   ],
 };
-
-function formatDateTime(isoString: string): string {
-  const parsed = new Date(isoString);
-  if (Number.isNaN(parsed.getTime())) return isoString;
-  return parsed.toLocaleString('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-}
 
 const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
   { key: 'code', accessorKey: 'code', header: 'columns.alertId', sortable: true },

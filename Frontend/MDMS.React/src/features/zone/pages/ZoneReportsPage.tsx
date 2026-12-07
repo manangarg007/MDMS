@@ -25,6 +25,7 @@ import {
 import { BillsTable } from "../../../shared/components/BillsTable";
 import type { ChartSeriesPoint, Meter, TimeRange } from "../../../shared/types";
 import { downloadCsv, toCsv } from "../../../shared/utils/csv";
+import { formatCurrency as formatLocaleCurrency, formatNumber } from "../../../shared/utils/localeFormatting";
 import { getConsumptionPeriod, isValidConsumptionPeriod } from "../../../shared/utils/reporting";
 import { useAuth } from "../../auth/AuthContext";
 import { useZoneDisplayName } from "../hooks/useZoneDisplayName";
@@ -59,15 +60,11 @@ function getDateRange(range: TimeRange): DateRange {
 }
 
 function formatKwh(value: number): string {
-  return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
 }
 
 function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(value);
+  return formatLocaleCurrency(value, "INR");
 }
 
 function saveDownload(fileName: string, content: string, mimeType: string) {
@@ -375,7 +372,9 @@ export default function ZoneReportsPage() {
       billingByMonth: billing.points,
     };
     const filenameZone = zoneName?.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
-    const reportTitle = zoneName ? `${zoneName} report` : "Zone report";
+    const reportTitle = zoneName
+      ? `${zoneName} · ${t('pageTitles.zoneReports')}`
+      : t('pageTitles.zoneReports');
     const filename = `${filenameZone || "zone"}-report-${dateRange.from}-to-${dateRange.to}.${format}`;
 
     if (format === "pdf") {
@@ -411,13 +410,13 @@ export default function ZoneReportsPage() {
       const body = `<h1>${escapeHtml(reportTitle)}</h1>
         <p>${escapeHtml(dateRange.from)} to ${escapeHtml(dateRange.to)} - ${selectedMetersLabel}</p>
         <div class="summary">${summaryHtml}</div>
-        <table><thead><tr><th>Meter</th><th>Owner</th><th>Consumption (kWh)</th><th>Average (kWh)</th><th>Status</th></tr></thead>
+        <table><thead><tr><th>${t('columns.meter')}</th><th>${t('table.headers.owner')}</th><th>${t('columns.consumptionKwh')}</th><th>${t('columns.averageKwh')}</th><th>${t('table.headers.status')}</th></tr></thead>
         <tbody>${rowsHtml}</tbody></table>`;
       const printTitle = `${reportTitle} ${dateRange.from} to ${dateRange.to}`;
       if (!openPrintDocument(printTitle, body)) {
         showToast({
           type: "error",
-          message: "Allow pop-ups to print or save this report as PDF.",
+          message: t('common.printPopupRequired'),
         });
       }
       return;

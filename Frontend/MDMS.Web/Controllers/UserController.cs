@@ -126,7 +126,7 @@ public sealed class UserController : Controller
             new Dictionary<string, string>
             {
                 ["billingMonth"] = bill.BillingMonth,
-                ["amount"] = bill.Amount.ToString("C", CultureInfo.GetCultureInfo("en-IN")),
+                ["amount"] = bill.Amount.ToString("C", CultureInfo.CurrentCulture),
                 ["dueDate"] = bill.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 ["status"] = bill.Status
             },
@@ -193,7 +193,7 @@ public sealed class UserController : Controller
                 ["date"] = day.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 ["reading"] = day.Reading.ToString("N2", CultureInfo.CurrentCulture),
                 ["consumption"] = day.Consumption.ToString("N2", CultureInfo.CurrentCulture),
-                    ["cost"] = day.Cost.ToString("C", CultureInfo.GetCultureInfo("en-IN"))
+                    ["cost"] = day.Cost.ToString("C", CultureInfo.CurrentCulture)
             })).ToArray();
 
         var dailyTable = new DataTableViewModel(

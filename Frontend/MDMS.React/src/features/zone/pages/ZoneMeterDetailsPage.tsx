@@ -23,6 +23,7 @@ import type { Meter, MeterReading, TableColumn } from '../../../shared/types';
 import { useAuth } from '../../auth/AuthContext';
 import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
 import { getZoneMeterById, getZoneMeterReadings } from '../services';
+import { formatDate, formatDateTime as formatLocaleDateTime, formatNumber } from '../../../shared/utils/localeFormatting';
 
 const EMPTY_READINGS: MeterReading[] = [];
 
@@ -41,8 +42,7 @@ interface UsagePoint {
 
 function formatDateTime(value: string | undefined): string {
   if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return formatLocaleDateTime(value);
 }
 
 function getErrorMessage(error: unknown): string {
@@ -63,7 +63,7 @@ const READING_COLUMNS: TableColumn<MeterReading>[] = [
     accessorKey: 'reading',
     sortable: true,
     align: 'right',
-    render: (reading) => `${reading.reading.toLocaleString()} kWh`,
+    render: (reading) => `${formatNumber(reading.reading)} kWh`,
   },
   {
     key: 'consumption',
@@ -71,7 +71,7 @@ const READING_COLUMNS: TableColumn<MeterReading>[] = [
     accessorKey: 'consumption',
     sortable: true,
     align: 'right',
-    render: (reading) => `${reading.consumption.toLocaleString()} kWh`,
+    render: (reading) => `${formatNumber(reading.consumption)} kWh`,
   },
   {
     key: 'notes',
@@ -130,7 +130,7 @@ export default function ZoneMeterDetailsPage() {
       .sort((left, right) => left.timestamp.localeCompare(right.timestamp))
       .map((reading) => ({
         timestamp: reading.timestamp,
-        label: new Date(reading.timestamp).toLocaleDateString(),
+        label: formatDate(reading.timestamp),
         consumption: reading.consumption,
       }))
   ), [currentReadings]);
@@ -180,7 +180,7 @@ export default function ZoneMeterDetailsPage() {
               <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.address')}</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{meter.address || '—'}</dd></div>
               <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('columns.installed')}</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{formatDateTime(meter.installedDate)}</dd></div>
               <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('columns.tariffCategory')}</dt><dd className="mt-1 text-sm capitalize text-[var(--text-primary)]">{meter.tariffCategory}</dd></div>
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.lastReading')}</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{meter.lastReading.toLocaleString()} kWh{meter.lastReadingAt ? ` · ${formatDateTime(meter.lastReadingAt)}` : ''}</dd></div>
+              <div><dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">{t('table.headers.lastReading')}</dt><dd className="mt-1 text-sm text-[var(--text-primary)]">{formatNumber(meter.lastReading)} kWh{meter.lastReadingAt ? ` · ${formatDateTime(meter.lastReadingAt)}` : ''}</dd></div>
             </dl>
           </section>
 
@@ -205,7 +205,7 @@ export default function ZoneMeterDetailsPage() {
           <section className="space-y-3" aria-labelledby="recent-readings-heading">
             <div>
               <h2 id="recent-readings-heading" className="text-base font-semibold text-[var(--text-primary)]">{t('pageTitles.recentReadings')}</h2>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">Latest {currentReadings.length} readings for this meter.</p>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">{t('common.latestMeterReadings', { count: currentReadings.length })}</p>
             </div>
             <DataTable
               data={currentReadings}

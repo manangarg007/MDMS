@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { FormField, Input, useToast } from '../../../shared/components';
 import { isEmail, required } from '../../../shared/utils/validators';
@@ -8,10 +9,11 @@ import { requestPasswordReset } from '../services/authService';
 const RESEND_COOLDOWN_SECONDS = 30;
 
 function validateEmail(value: string): string | undefined {
-  return required(value, 'Email') ?? isEmail(value);
+  return required(value, 'forms.email') ?? isEmail(value);
 }
 
 export default function ForgotPasswordPage() {
+  const { t } = useTranslation();
   const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | undefined>();
@@ -46,7 +48,7 @@ export default function ForgotPasswordPage() {
       setSecondsLeft(RESEND_COOLDOWN_SECONDS);
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : 'Unable to process reset request right now.';
+        err instanceof Error ? err.message : t('auth.resetRequestFailed');
       showToast({ type: 'error', message });
     } finally {
       setIsSubmitting(false);
@@ -61,10 +63,10 @@ export default function ForgotPasswordPage() {
     try {
       await requestPasswordReset(sentToEmail);
       setSecondsLeft(RESEND_COOLDOWN_SECONDS);
-      showToast({ type: 'success', message: 'Reset instructions re-sent if the account exists.' });
+      showToast({ type: 'success', message: t('auth.resetInstructionsSent') });
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : 'Unable to resend reset email.';
+        err instanceof Error ? err.message : t('auth.resendFailed');
       showToast({ type: 'error', message });
     } finally {
       setIsSubmitting(false);
@@ -81,13 +83,9 @@ export default function ForgotPasswordPage() {
               <path d="M4 7l8 6 8-6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Check your email</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t('auth.checkEmail')}</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            If an account exists for{' '}
-            <span className="font-medium text-slate-900 dark:text-slate-100">
-              {sentToEmail}
-            </span>
-            , we&apos;ve sent a link to set or reset your password.
+            {t('auth.resetEmailSent', { email: sentToEmail })}
           </p>
         </div>
 
@@ -98,7 +96,7 @@ export default function ForgotPasswordPage() {
             onClick={() => void handleResend()}
             className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            {secondsLeft > 0 ? `Resend (${secondsLeft}s)` : 'Resend'}
+            {secondsLeft > 0 ? t('auth.resendCountdown', { seconds: secondsLeft }) : t('auth.resend')}
           </button>
 
           {import.meta.env.DEV && (
@@ -106,7 +104,7 @@ export default function ForgotPasswordPage() {
               to="/dev/mailbox"
               className="block w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-indigo-700"
             >
-              Open Dev Mailbox
+              {t('auth.openDevMailbox')}
             </Link>
           )}
 
@@ -114,7 +112,7 @@ export default function ForgotPasswordPage() {
             to="/login"
             className="block text-center text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400"
           >
-            Back to Login
+            {t('systemPages.backToLogin')}
           </Link>
         </div>
       </AuthCardShell>
@@ -124,19 +122,19 @@ export default function ForgotPasswordPage() {
   return (
     <AuthCardShell>
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Forgot Password</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t('auth.forgotTitle')}</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Enter your account email to request a link to set or reset your password.
+          {t('auth.forgotDescription')}
         </p>
       </div>
 
       <form onSubmit={(event) => void handleSubmit(event)} noValidate className="space-y-4">
-        <FormField id="forgot-email" label="Email address" required error={error}>
+        <FormField id="forgot-email" label={t('auth.email')} required error={error}>
           <Input
             id="forgot-email"
             type="email"
             autoComplete="email"
-            placeholder="you@mdms.in"
+            placeholder={t('auth.emailPlaceholder')}
             value={email}
             error={error}
             disabled={isSubmitting}
@@ -156,7 +154,7 @@ export default function ForgotPasswordPage() {
           disabled={isSubmitting}
           className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-slate-900"
         >
-          {isSubmitting ? 'Sending…' : 'Send link'}
+          {isSubmitting ? t('auth.requestingLink') : t('auth.sendResetLink')}
         </button>
       </form>
 
@@ -165,7 +163,7 @@ export default function ForgotPasswordPage() {
           to="/login"
           className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
         >
-          Back to Login
+          {t('systemPages.backToLogin')}
         </Link>
       </div>
     </AuthCardShell>

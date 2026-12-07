@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { formatDate } from '../utils/localeFormatting';
 import { createPortal } from 'react-dom';
 import type { ApiTableQuery } from '../../services/apiTableQuery';
 import { fetchBackendTablePage } from '../../services/apiTableQuery';
@@ -224,7 +225,7 @@ function compareValues(left: SortValue, right: SortValue): number {
 
 function displayValue(value: unknown): ReactNode {
   if (value === null || value === undefined || value === '') return '—';
-  if (value instanceof Date) return value.toLocaleDateString();
+  if (value instanceof Date) return formatDate(value);
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
     return String(value);
   }

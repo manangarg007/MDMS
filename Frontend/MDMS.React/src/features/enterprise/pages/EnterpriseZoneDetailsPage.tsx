@@ -22,6 +22,7 @@ import {
 } from '../../../shared/components';
 import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
 import type { ChartSeriesPoint, Meter, TimeRange, User } from '../../../shared/types';
+import { formatNumber } from '../../../shared/utils/localeFormatting';
 import {
   getEnterpriseMetersPage,
   getEnterpriseUsersPage,
@@ -32,7 +33,7 @@ import type { EnterpriseZoneDetails } from '../types';
 const PREVIEW_LIMIT = 5;
 
 function formatKwh(value: number): string {
-  return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
 }
 
 function ZoneDetailsSkeleton() {

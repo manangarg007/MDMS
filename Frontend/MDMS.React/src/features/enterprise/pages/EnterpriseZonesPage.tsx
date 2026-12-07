@@ -15,6 +15,7 @@ import { useFormSubmit } from '../../../shared/hooks/useFormSubmit';
 import { useServerTable } from '../../../shared/hooks/useServerTable';
 import type { TableColumn, TableRowAction } from '../../../shared/types';
 import { isEmail as validateEmail, numberRange, required } from '../../../shared/utils/validators';
+import { formatNumber } from '../../../shared/utils/localeFormatting';
 import { ApiClientError } from '../../../services/http';
 import type { ZoneDto, ZoneImpactDto, ZoneStatus } from '../../../services/api/contracts';
 import {
@@ -110,7 +111,7 @@ const ZONE_COLUMNS: TableColumn<ZoneDto>[] = [
     header: 'table.headers.meterCount',
     sortable: true,
     align: 'right',
-    render: (zone) => zone.totalMeters.toLocaleString('en-IN'),
+    render: (zone) => formatNumber(zone.totalMeters),
   },
   {
     key: 'status',
@@ -604,7 +605,7 @@ export default function EnterpriseZonesPage() {
       </Modal>
 
       {isImpactLoading && (
-        <p role="status" className="text-sm text-[var(--text-secondary)]">Checking zone deactivation impact...</p>
+        <p role="status" className="text-sm text-[var(--text-secondary)]">{t('common.checkingZoneImpact')}</p>
       )}
 
       <ConfirmDialog

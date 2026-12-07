@@ -411,11 +411,11 @@ export default function EnterpriseUsersPage() {
         }
       >
         {statusCountsLoading ? (
-          <p className="py-12 text-center text-sm text-[var(--text-secondary)]" role="status">Loading user status…</p>
+          <p className="py-12 text-center text-sm text-[var(--text-secondary)]" role="status">{t('common.loadingUserStatus')}</p>
         ) : statusCountsError ? (
           <p className="py-12 text-center text-sm text-[var(--status-danger-text)]" role="alert">{statusCountsError}</p>
         ) : statusCounts.active + statusCounts.deactivated === 0 ? (
-          <p className="py-12 text-center text-sm text-[var(--text-secondary)]">No account activity in {statusYear}.</p>
+          <p className="py-12 text-center text-sm text-[var(--text-secondary)]">{t('common.noAccountActivityYear', { year: statusYear })}</p>
         ) : (
           <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
             <ChartWrapper height={240}>

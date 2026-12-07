@@ -21,28 +21,14 @@ import type { TimeRange } from '../../../shared/types';
 import { useDashboardData } from '../hooks/useDashboardData';
 import type { DashboardSummary } from '../types/dashboard';
 import { formatInr } from '../utils/formatters';
-
-const REFERENCE_DATE_FORMATTER = new Intl.DateTimeFormat('en-IN', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-const TIMESTAMP_FORMATTER = new Intl.DateTimeFormat('en-IN', {
-  timeStyle: 'short',
-  timeZone: 'Asia/Kolkata',
-});
+import { formatDate as formatLocaleDate, formatDateTime, formatNumber } from '../../../shared/utils/localeFormatting';
 
 function formatDate(value: string): string {
-  const date = new Date(`${value.slice(0, 10)}T00:00:00Z`);
-  return Number.isNaN(date.getTime()) ? 'Date unavailable' : REFERENCE_DATE_FORMATTER.format(date);
+  return formatLocaleDate(`${value.slice(0, 10)}T00:00:00Z`);
 }
 
 function formatTimestamp(value?: string): string {
-  if (!value) return 'Unavailable';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Unavailable' : TIMESTAMP_FORMATTER.format(date);
+  return value ? formatDateTime(value) : 'Unavailable';
 }
 
 function formatMoney(value: number): string {
@@ -51,7 +37,7 @@ function formatMoney(value: number): string {
 
 function formatConsumption(value: number | null): string {
   if (value === null) return 'Unavailable';
-  return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 2 })} kWh`;
 }
 
 function detailPath(billId: string | undefined): string {
@@ -91,6 +77,8 @@ function StatCardsSkeleton() {
 }
 
 function WelcomeBanner({ summary }: { summary: DashboardSummary }) {
+  const { t } = useTranslation();
+
   return (
     <PageHeader
       title={`Welcome, ${summary.user.name}`}
@@ -99,7 +87,7 @@ function WelcomeBanner({ summary }: { summary: DashboardSummary }) {
       actions={
         <div className="space-y-2 text-sm sm:text-right">
           <p>
-            <span className="text-[var(--text-secondary)]">Last synced: </span>
+            <span className="text-[var(--text-secondary)]">{t('common.lastSynced')} </span>
             <span className="font-medium text-[var(--text-primary)]">
               {formatTimestamp(summary.meter.lastReadingAt)}
             </span>

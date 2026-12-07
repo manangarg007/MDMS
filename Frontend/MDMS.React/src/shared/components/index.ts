@@ -2,6 +2,7 @@ export { NavIcon } from './NavIcon';
 export { PageLoader } from './PageLoader';
 export { PlaceholderPage, type PlaceholderAction } from './PlaceholderPage';
 export { ThemeToggle } from './ThemeToggle';
+export { LanguageToggle } from './LanguageToggle';
 export { DataTable } from './DataTable';
 export type { DataTableFilter, DataTableProps, DataTableServerConfig } from './DataTable';
 export { DataTableExample } from './DataTableExample';

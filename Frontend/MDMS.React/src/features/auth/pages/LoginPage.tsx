@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { FormField, Input, PasswordField, useToast } from '../../../shared/components';
 import { isEmail, required } from '../../../shared/utils/validators';
@@ -13,14 +14,15 @@ interface LoginErrors {
 }
 
 function validateEmail(value: string): string | undefined {
-  return required(value, 'Email') ?? isEmail(value);
+  return required(value, 'forms.email') ?? isEmail(value);
 }
 
 function validatePassword(value: string): string | undefined {
-  return required(value, 'Password');
+  return required(value, 'forms.password');
 }
 
 export default function LoginPage() {
+  const { t } = useTranslation();
   const [form, setForm] = useState<LoginCredentials>({
     email: '',
     password: '',
@@ -54,9 +56,9 @@ export default function LoginPage() {
     setIsSubmitting(true);
     try {
       await login(form.email, form.password, form.rememberMe);
-      showToast({ type: 'success', message: 'Signed in successfully.' });
+      showToast({ type: 'success', message: t('auth.signedIn') });
     } catch (error) {
-      setAuthError(error instanceof AuthError ? error.message : 'Unable to sign in. Check your connection and try again.');
+      setAuthError(error instanceof AuthError ? error.message : t('auth.signInFailed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -68,19 +70,19 @@ export default function LoginPage() {
         <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white">
           M
         </span>
-        <h1 className="pt-2 text-2xl font-bold tracking-tight">MDMS Sign In</h1>
+        <h1 className="pt-2 text-2xl font-bold tracking-tight">{t('auth.signInTitle')}</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Enter your credentials to access your metering workspace.
+          {t('auth.signInDescription')}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        <FormField id="login-email" label="Email address" required error={errors.email}>
+        <FormField id="login-email" label={t('auth.email')} required error={errors.email}>
           <Input
             id="login-email"
             type="email"
             autoComplete="email"
-            placeholder="you@mdms.in"
+            placeholder={t('auth.emailPlaceholder')}
             value={form.email}
             error={errors.email}
             onChange={(e) => {
@@ -95,11 +97,11 @@ export default function LoginPage() {
           />
         </FormField>
 
-        <FormField id="login-password" label="Password" required error={errors.password}>
+        <FormField id="login-password" label={t('auth.password')} required error={errors.password}>
           <PasswordField
             id="login-password"
             autoComplete="current-password"
-            placeholder="Enter your password"
+            placeholder={t('auth.passwordPlaceholder')}
             value={form.password}
             error={errors.password}
             onChange={(e) => {
@@ -128,14 +130,14 @@ export default function LoginPage() {
               }
               className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900"
             />
-            <span>Remember me</span>
+            <span>{t('auth.rememberMe')}</span>
           </label>
 
           <Link
             to="/forgot-password"
             className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
           >
-            Forgot password?
+            {t('auth.forgotPassword')}
           </Link>
         </div>
 
@@ -144,7 +146,7 @@ export default function LoginPage() {
           disabled={isSubmitting}
           className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
         >
-          {isSubmitting ? 'Signing in…' : 'Sign in'}
+          {isSubmitting ? t('auth.signingIn') : t('auth.signIn')}
         </button>
 
         {authError ? (

@@ -20,6 +20,7 @@ import {
   TimeRangeToggle,
 } from '../../../shared/components';
 import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
+import { formatNumber } from '../../../shared/utils/localeFormatting';
 import type { ChartSeriesPoint, TimeRange } from '../../../shared/types';
 import { useAuth } from '../../auth/AuthContext';
 import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
@@ -34,7 +35,7 @@ import type { ZoneDashboardOverview } from '../types';
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
 function formatKwh(value: number): string {
-  return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
 }
 
 function calculateDeltaPercent(
