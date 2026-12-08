@@ -16,7 +16,9 @@ public sealed record AlertDto(
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? AcknowledgedAtUtc,
     DateTimeOffset? ResolvedAtUtc,
-    Guid ConcurrencyToken = default);
+    Guid ConcurrencyToken = default,
+    decimal? ConsumptionValue = null,
+    decimal? ThresholdValue = null);
 
 public sealed record AlertQueryParams(
     Guid? ZoneId = null,

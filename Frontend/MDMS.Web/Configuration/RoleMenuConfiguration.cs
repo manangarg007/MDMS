@@ -19,7 +19,8 @@ public static class RoleMenuConfiguration
                 new("Dashboard", "User", "Dashboard", "/user/dashboard"),
                 new("Bills & Payments", "User", "Bills", "/user/bills"),
                 new("Meter Data", "User", "MeterData", "/user/meter-data"),
-                new("Alerts", "User", "Alerts", "/user/alerts")
+                new("Alerts", "Alerts", "Index", "/alerts"),
+                new("Notifications", "User", "Alerts", "/user/alerts")
             ],
             [AppRole.ZoneAdmin] =
             [
@@ -29,7 +30,7 @@ public static class RoleMenuConfiguration
                 new("User Management", "Zone", "Users", "/zone/users"),
                 new("Billing", "Billing", "Index", "/billing"),
                 new("Reports & Analytics", "ZoneOperations", "Reports", "/zone/reports"),
-                new("Alerts", "ZoneOperations", "Alerts", "/zone/alerts"),
+                new("Alerts", "Alerts", "Index", "/alerts"),
                 new("Settings", "ZoneOperations", "Settings", "/zone/settings")
             ],
             [AppRole.EnterpriseAdmin] =
@@ -41,7 +42,7 @@ public static class RoleMenuConfiguration
                 new("User & Role Management", "Enterprise", "UserRoleManagement", "/enterprise/user-role-management"),
                 new("Billing", "Billing", "Index", "/billing"),
                 new("Reports & Analytics", "Enterprise", "ReportsAnalytics", "/enterprise/reports"),
-                new("Alerts", "Enterprise", "Alerts", "/enterprise/alerts"),
+                new("Alerts", "Alerts", "Index", "/alerts"),
                 new("Audit Logs", "Enterprise", "AuditLogs", "/enterprise/audit-logs"),
                 new("Settings", "Enterprise", "Settings", "/enterprise/settings")
             ]

@@ -100,6 +100,51 @@ public sealed class NotificationAndAlertServiceTests
         Assert.Equal(2, db.AlertStore.Count);
     }
 
+    [Fact]
+    public async Task AlertList_AppliesScopeAndFiltersBeforePagingAndReturnsRuleValues()
+    {
+        var zone = new Zone();
+        var otherZone = new Zone();
+        var meter = new Meter { OwnerId = Guid.NewGuid(), MeterNumber = "M-42" };
+        var anotherMeter = new Meter { OwnerId = Guid.NewGuid() };
+        var openAlert = new Alert
+        {
+            Zone = zone,
+            ZoneId = zone.Id,
+            Meter = meter,
+            MeterId = meter.Id,
+            Status = AlertStatus.Open,
+            Severity = AlertSeverity.Warning,
+            ConsumptionValue = 651m,
+            ThresholdValue = 650m
+        };
+        var db = new InMemoryNotificationAlertDbContext([], [
+            openAlert,
+            new Alert { Zone = zone, ZoneId = zone.Id, Meter = anotherMeter, Status = AlertStatus.Open },
+            new Alert { Zone = otherZone, ZoneId = otherZone.Id, Status = AlertStatus.Open },
+            new Alert { Zone = zone, ZoneId = zone.Id, Meter = meter, Status = AlertStatus.Resolved },
+            new Alert { Zone = zone, ZoneId = zone.Id, Meter = meter, Status = AlertStatus.Open, Severity = AlertSeverity.Info }
+        ], [zone, otherZone]);
+        var service = new AlertReadService(db, new InMemoryExecutor());
+        var query = new AlertQueryParams(Severity: AlertSeverity.Warning, Status: AlertStatus.Open, PageSize: 1);
+
+        var enterprise = await service.GetAlertsAsync(query);
+        var zoneAdmin = await service.GetAlertsAsync(query with { ZoneId = zone.Id });
+        var customer = await service.GetAlertsAsync(query with { OwnerId = meter.OwnerId });
+        var pastLastPage = await service.GetAlertsAsync(query with { Page = int.MaxValue, PageSize = 100 });
+
+        Assert.Equal(3, enterprise.TotalCount);
+        Assert.Equal(2, zoneAdmin.TotalCount);
+        Assert.Equal(1, customer.TotalCount);
+        Assert.Single(enterprise.Items);
+        Assert.Empty(pastLastPage.Items);
+        var item = Assert.Single(customer.Items);
+        Assert.Equal(openAlert.Id, item.Id);
+        Assert.Equal("M-42", item.MeterNumber);
+        Assert.Equal(651m, item.ConsumptionValue);
+        Assert.Equal(650m, item.ThresholdValue);
+    }
+
     private sealed record TestCurrentUser(
         bool IsAuthenticated,
         Guid? UserId,

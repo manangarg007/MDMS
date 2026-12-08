@@ -176,6 +176,8 @@ public sealed class AlertService : IAlertService
             alert.CreatedAtUtc,
             alert.AcknowledgedAtUtc,
             alert.ResolvedAtUtc,
-            alert.ConcurrencyToken);
+            alert.ConcurrencyToken,
+            alert.ConsumptionValue,
+            alert.ThresholdValue);
     }
 }
