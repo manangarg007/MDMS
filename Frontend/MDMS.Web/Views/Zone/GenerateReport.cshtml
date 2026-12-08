@@ -1,10 +1,10 @@
 @model GenerateZoneReportPageViewModel
 @{
-    ViewData["Title"] = "Generate Report";
+    ViewData["Title"] = T["Generate Report"];
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    "Generate Report",
+    T["Generate Report"].Value,
     "Download daily consumption for the selected meters and UTC date range.",
     [new("Back to Reports", "/zone/reports", "btn-outline-primary")]))
 

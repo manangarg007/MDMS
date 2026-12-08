@@ -42,7 +42,7 @@
 
 @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))
 {
-    <div class="alert alert-warning" role="alert">@Model.ValidationMessage</div>
+    <div class="alert alert-warning" role="alert">@T[Model.ValidationMessage]</div>
 }
 
 @if (Model.Error is not null)

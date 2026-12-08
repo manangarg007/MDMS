@@ -75,7 +75,7 @@ export default function MeterDataPage() {
   const handleFromChange = (nextFrom: string) => {
     if (!nextFrom) return;
     if (nextFrom > to) {
-      setDateError('Start date cannot be after end date.');
+      setDateError('messages.startDateAfterEndDate');
       return;
     }
     setDateError(null);
@@ -87,7 +87,7 @@ export default function MeterDataPage() {
   const handleToChange = (nextTo: string) => {
     if (!nextTo) return;
     if (nextTo < from) {
-      setDateError('End date cannot be before start date.');
+      setDateError('messages.endDateBeforeStartDate');
       return;
     }
     setDateError(null);
@@ -160,8 +160,11 @@ export default function MeterDataPage() {
         title={t('navigation.meterData')}
         subtitle={
           meter
-            ? `Detailed consumption and interval readings for ${meter.meterNumber} (${meter.zoneName ?? 'your zone'}).`
-            : 'Detailed consumption and interval readings for your assigned meter.'
+            ? t('messages.meterDataForMeter', {
+              meterNumber: meter.meterNumber,
+              zoneName: meter.zoneName ?? t('common.yourZone'),
+            })
+            : t('messages.meterDataAssigned')
         }
         actions={
           <TimeRangeToggle
@@ -214,13 +217,13 @@ export default function MeterDataPage() {
             onClick={handleResetDates}
             className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            Last 30 days
+            {t('buttons.last30Days')}
           </button>
         </div>
 
         {dateError ? (
           <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">
-            {dateError}
+            {t(dateError)}
           </p>
         ) : null}
       </section>
@@ -290,7 +293,7 @@ export default function MeterDataPage() {
       {/* Readings table */}
       <section className="space-y-4">
         <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-          Meter readings ({from} to {to})
+          {t('pageTitles.meterReadingsPeriod', { from, to })}
         </h2>
 
         {readingsLoading ? (
@@ -312,8 +315,10 @@ export default function MeterDataPage() {
         ) : readings.length === 0 ? (
           <EmptyState
             title={t('messages.noReadingRange')}
-            description={`No meter readings were recorded between ${from} and ${to}.`}
-            action={{ label: 'Reset to last 30 days', onClick: handleResetDates }}
+            description={readingAt
+              ? t('messages.noReadingsAtTime', { dateTime: readingAt.replace('T', ' ') })
+              : t('messages.noReadingsBetweenDates', { from, to })}
+            action={{ label: t('buttons.resetToLast30Days'), onClick: handleResetDates }}
           />
         ) : (
           <div className="space-y-4">

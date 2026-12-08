@@ -28,6 +28,7 @@
   <data name="User Management" xml:space="preserve"><value>उपयोगकर्ता प्रबंधन</value></data>
   <data name="Reports &amp; Analytics" xml:space="preserve"><value>रिपोर्ट और विश्लेषण</value></data>
   <data name="Settings" xml:space="preserve"><value>सेटिंग</value></data>
+  <data name="Settings &amp; Configuration" xml:space="preserve"><value>सेटिंग और कॉन्फ़िगरेशन</value></data>
   <data name="Zone Management" xml:space="preserve"><value>ज़ोन प्रबंधन</value></data>
   <data name="User &amp; Role Management" xml:space="preserve"><value>उपयोगकर्ता और भूमिका प्रबंधन</value></data>
   <data name="Audit Logs" xml:space="preserve"><value>ऑडिट लॉग</value></data>
@@ -43,7 +44,6 @@
   <data name="Forgot password?" xml:space="preserve"><value>पासवर्ड भूल गए?</value></data>
   <data name="Account help" xml:space="preserve"><value>खाता सहायता</value></data>
   <data name="Enter your account email. If an account exists, we’ll send a password reset link." xml:space="preserve"><value>अपने खाते का ईमेल दर्ज करें। खाता मौजूद होने पर हम पासवर्ड रीसेट लिंक भेजेंगे।</value></data>
-  <data name="Continue" xml:space="preserve"><value>जारी रखें</value></data>
   <data name="Back to Login" xml:space="preserve"><value>लॉग इन पर वापस जाएँ</value></data>
   <data name="Choose a new password" xml:space="preserve"><value>नया पासवर्ड चुनें</value></data>
   <data name="Choose a new password for your account." xml:space="preserve"><value>अपने खाते के लिए नया पासवर्ड चुनें।</value></data>
@@ -211,6 +211,14 @@
   <data name="Overview of meters, consumption, and alerts for your assigned zone." xml:space="preserve"><value>आपको सौंपे गए ज़ोन के मीटर, खपत और अलर्ट का सारांश।</value></data>
   <data name="Add Meter" xml:space="preserve"><value>मीटर जोड़ें</value></data>
   <data name="Generate Report" xml:space="preserve"><value>रिपोर्ट बनाएँ</value></data>
+  <data name="Search readings by date and time" xml:space="preserve"><value>रीडिंग की तारीख और समय से खोजें</value></data>
+  <data name="Reading date and time is invalid." xml:space="preserve"><value>रीडिंग की तारीख और समय अमान्य है।</value></data>
+  <data name="Start date must use YYYY-MM-DD." xml:space="preserve"><value>शुरू होने की तारीख YYYY-MM-DD प्रारूप में होनी चाहिए।</value></data>
+  <data name="End date must use YYYY-MM-DD." xml:space="preserve"><value>समाप्ति की तारीख YYYY-MM-DD प्रारूप में होनी चाहिए।</value></data>
+  <data name="Start date must be on or before end date." xml:space="preserve"><value>शुरू होने की तारीख, समाप्ति की तारीख के बराबर या उससे पहले होनी चाहिए।</value></data>
+  <data name="No readings were found during the selected minute." xml:space="preserve"><value>चुने गए मिनट में कोई रीडिंग नहीं मिली।</value></data>
+  <data name="Redirecting" xml:space="preserve"><value>रीडायरेक्ट किया जा रहा है</value></data>
+  <data name="Continuing to your account..." xml:space="preserve"><value>आपके खाते पर जा रहे हैं...</value></data>
   <data name="Unable to load zone dashboard" xml:space="preserve"><value>ज़ोन डैशबोर्ड लोड नहीं हो सका</value></data>
   <data name="The zone dashboard could not be loaded." xml:space="preserve"><value>ज़ोन डैशबोर्ड का डेटा लोड नहीं हो सका।</value></data>
   <data name="Assigned Zone" xml:space="preserve"><value>सौंपा गया ज़ोन</value></data>

@@ -358,7 +358,7 @@ export default function ZoneDashboardPage() {
     <section className="space-y-6">
       {/* ── header ── */}
       <PageHeader
-        title={`${zone.name} Dashboard`}
+        title={`${zone.name} ${t('pageTitles.zoneDashboard')}`}
         subtitle={`${zone.location} (${zone.pincode}) · Admin: ${zone.adminName ?? zone.adminId}`}
         className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]"
         metadataBadge={<StatusBadge status={zone.status} />}

@@ -1,10 +1,10 @@
 ﻿@model ZoneReportsPageViewModel
 @{
-    ViewData["Title"] = "Reports & Analytics";
+    ViewData["Title"] = T["Reports & Analytics"];
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    "Reports & Analytics",
+    T["Reports & Analytics"].Value,
     "Review daily energy consumption for your assigned zone.",
     [new("Generate Report", "/zone/reports/generate", "btn-primary")]))
 

@@ -28,6 +28,7 @@
   <data name="User Management" xml:space="preserve"><value>User Management</value></data>
   <data name="Reports &amp; Analytics" xml:space="preserve"><value>Reports &amp; Analytics</value></data>
   <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Settings &amp; Configuration" xml:space="preserve"><value>Settings &amp; Configuration</value></data>
   <data name="Zone Management" xml:space="preserve"><value>Zone Management</value></data>
   <data name="User &amp; Role Management" xml:space="preserve"><value>User &amp; Role Management</value></data>
   <data name="Audit Logs" xml:space="preserve"><value>Audit Logs</value></data>
@@ -43,7 +44,6 @@
   <data name="Forgot password?" xml:space="preserve"><value>Forgot password?</value></data>
   <data name="Account help" xml:space="preserve"><value>Account help</value></data>
   <data name="Enter your account email. If an account exists, we’ll send a password reset link." xml:space="preserve"><value>Enter your account email. If an account exists, we’ll send a password reset link.</value></data>
-  <data name="Continue" xml:space="preserve"><value>Continue</value></data>
   <data name="Back to Login" xml:space="preserve"><value>Back to Login</value></data>
   <data name="Choose a new password" xml:space="preserve"><value>Choose a new password</value></data>
   <data name="Choose a new password for your account." xml:space="preserve"><value>Choose a new password for your account.</value></data>
@@ -211,6 +211,14 @@
   <data name="Overview of meters, consumption, and alerts for your assigned zone." xml:space="preserve"><value>Overview of meters, consumption, and alerts for your assigned zone.</value></data>
   <data name="Add Meter" xml:space="preserve"><value>Add Meter</value></data>
   <data name="Generate Report" xml:space="preserve"><value>Generate Report</value></data>
+  <data name="Search readings by date and time" xml:space="preserve"><value>Search readings by date and time</value></data>
+  <data name="Reading date and time is invalid." xml:space="preserve"><value>Reading date and time is invalid.</value></data>
+  <data name="Start date must use YYYY-MM-DD." xml:space="preserve"><value>Start date must use YYYY-MM-DD.</value></data>
+  <data name="End date must use YYYY-MM-DD." xml:space="preserve"><value>End date must use YYYY-MM-DD.</value></data>
+  <data name="Start date must be on or before end date." xml:space="preserve"><value>Start date must be on or before end date.</value></data>
+  <data name="No readings were found during the selected minute." xml:space="preserve"><value>No readings were found during the selected minute.</value></data>
+  <data name="Redirecting" xml:space="preserve"><value>Redirecting</value></data>
+  <data name="Continuing to your account..." xml:space="preserve"><value>Continuing to your account...</value></data>
   <data name="Unable to load zone dashboard" xml:space="preserve"><value>Unable to load zone dashboard</value></data>
   <data name="The zone dashboard could not be loaded." xml:space="preserve"><value>The zone dashboard could not be loaded.</value></data>
   <data name="Assigned Zone" xml:space="preserve"><value>Assigned Zone</value></data>
