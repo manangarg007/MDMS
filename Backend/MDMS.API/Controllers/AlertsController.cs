@@ -1,3 +1,4 @@
+using MDMS.API.Reports;
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
@@ -106,6 +107,15 @@ public sealed class AlertsController : ApiControllerBase
         }
 
         return Ok(alert);
+    }
+
+    [HttpGet("{id:guid}/pdf")]
+    public async Task<IActionResult> GetAlertPdf(Guid id, CancellationToken cancellationToken = default)
+    {
+        var result = await GetAlert(id, cancellationToken);
+        return result is OkObjectResult { Value: AlertDto alert }
+            ? File(ReportDocuments.AlertPdf(alert, DateTimeOffset.UtcNow), "application/pdf", $"alert-{id:D}.pdf")
+            : result;
     }
 
     [Authorize(Policy = "ZoneOrEnterprise")]

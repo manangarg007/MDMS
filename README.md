@@ -199,6 +199,7 @@ New bills store their slab rates, billed units, energy charges, fixed charge, an
 Backend/
   MDMS.Domain/          Entities and domain enums
   MDMS.Application/     Use cases, DTOs, and persistence contracts
+  MDMS.Documents/       Shared QuestPDF layouts for exports
   MDMS.Infrastructure/  EF Core, PostgreSQL, migrations, and seed data
   MDMS.API/             HTTP controllers, Swagger, and API startup
   MDMS.Worker/          RabbitMQ consumer and simulated meter commands
@@ -214,6 +215,10 @@ The Razor request path is: **browser → MVC controller → typed API client →
 ## Zone Admin CSV imports
 
 For meters and customers, call the matching `/api/meters/import/validate` or `/api/customers/import/validate` endpoint to get per-row validation errors before importing. The matching `/import/csv` route imports valid rows, skips invalid rows, and returns the existing `importedCount` and `skippedCount` response. Validation errors remain available from the validation route. The accepted rows are saved together in one database transaction: if the batch transaction fails, none of those accepted rows are committed. The request and response shapes are unchanged. Imports use the Zone Admin's assigned zone from authenticated claims; clients do not select a zone in CSV data.
+
+## PDF exports
+
+Bills, payment receipts, alert details, audit logs, and zone consumption reports use QuestPDF. The API and Razor default to the Community license for this project. Set `QUESTPDF_LICENSE` in Compose or `QuestPDF__License` when running directly. Choose the license your organisation qualifies for. [QuestPDF license guide](https://www.questpdf.com/license/guide.html)
 
 ## Known issues
 

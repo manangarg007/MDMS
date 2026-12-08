@@ -180,7 +180,7 @@ Response shape:
 - `GET /api/payments` (`EndUser` only) returns the authenticated user's payment attempts, newest first.
 - `GET /api/payments/{transactionId}/receipt` (`EndUser` transaction owner only) downloads a PDF receipt for a successful transaction.
 
-The payment screen applies a non-compounding late fee of 5% of the original bill for the first overdue month and for each monthly anniversary that passes. The API calculates the fee itself and records the bill amount, fee and total on each order/attempt. Successful payments are limited to one per bill; pending Razorpay orders are also unique per bill. Failed attempts are retained in payment history and may be retried.
+The API applies the configured flat late fee of Rs 25 once when checkout starts after the due date on an unpaid bill. It records the bill amount, fee, and total on each payment attempt. A pending order with an outdated amount requires reconciliation before another order can be issued for that bill. Payment history records the amounts quoted or charged at the time.
 
 Configure only Razorpay test credentials on the API using `Razorpay__KeyId` and `Razorpay__KeySecret` environment variables or local user-secrets. `KeyId` must begin with `rzp_test_`; live keys are rejected. Never commit either credential.
 
@@ -205,6 +205,7 @@ Configure only Razorpay test credentials on the API using `Razorpay__KeyId` and 
 - `PATCH /api/notifications/{id}/read` (Authenticated owner) -> `200 OK` (`NotificationDto`)
 - `PATCH /api/notifications/read-all` (Authenticated user) -> `200 OK` (`{ "updatedCount": 3 }`)
 - `GET /api/alerts?zoneId=&meterId=&severity=&status=&search=&page=1&pageSize=10&sortBy=&sortDirection=desc` -> `PagedResult<AlertDto>`
+- `GET /api/alerts/{id}/pdf` downloads one alert as a PDF with the same scope checks as the alert detail endpoint.
 - `PATCH /api/alerts/{id}/status` (`ZoneAdmin` own zone or `EnterpriseAdmin`) -> `200 OK` (`AlertDto`)
   ```json
   { "status": "Acknowledged" }

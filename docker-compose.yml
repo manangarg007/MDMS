@@ -15,6 +15,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: "8080"
       ApiSettings__BaseUrl: http://api:8080
+      QuestPDF__License: ${QUESTPDF_LICENSE:-Community}
     ports:
       - "127.0.0.1:${WEB_PORT}:8080"
     depends_on:
@@ -31,6 +32,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: "8080"
       Jwt__SecretKey: ${JWT_SECRET_KEY:-}
+      QuestPDF__License: ${QUESTPDF_LICENSE:-Community}
       Email__Mode: Mailbox
       Email__AppBaseUrl: http://localhost:${WEB_PORT}
       Email__RazorAppBaseUrl: http://localhost:${WEB_PORT}

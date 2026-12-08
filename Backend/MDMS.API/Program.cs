@@ -15,6 +15,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
+MDMS.Documents.PdfReport.ConfigureLicense(builder.Configuration["QuestPDF:License"]);
 // Request-start diagnostics include the raw URL, including legacy reset tokens in route segments.
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 

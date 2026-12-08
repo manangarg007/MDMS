@@ -1,5 +1,6 @@
 **
 !Backend/MDMS.Domain/**
+!Backend/MDMS.Documents/**
 !Backend/MDMS.Application/**
 !Backend/MDMS.Infrastructure/**
 !Backend/MDMS.API/**

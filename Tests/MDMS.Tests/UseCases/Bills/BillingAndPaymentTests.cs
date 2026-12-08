@@ -72,6 +72,60 @@ public sealed class BillingAndPaymentTests
         Assert.Equal(expectedPaise / 100m, Assert.Single(db.PaymentTransactions).Amount);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Checkout_RejectsPendingOrdersWithThePreviousPercentageFee(bool reuseRequestKey)
+    {
+        var bill = CreateUnpaidBill();
+        bill.DueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+        var previousOrder = new PaymentTransaction
+        {
+            BillId = bill.Id,
+            UserId = bill.UserId,
+            IdempotencyKey = Guid.NewGuid(),
+            GatewayOrderId = "order_previous",
+            BillAmount = bill.Amount,
+            LateFee = 21m,
+            Amount = bill.Amount + 21m,
+            Status = PaymentStatus.Pending
+        };
+        var db = new BillingDatabase(bill, previousOrder);
+        var service = new PaymentService(db, new QueryExecutor(), new CurrentUser(bill.UserId, UserRole.EndUser),
+            new FakeRazorpayGateway("captured"), CreateTariff());
+
+        var requestKey = reuseRequestKey ? previousOrder.IdempotencyKey : Guid.NewGuid();
+        var error = await Assert.ThrowsAsync<DomainValidationException>(() =>
+            service.CreateRazorpayOrderAsync(bill.Id, new(requestKey)));
+
+        Assert.Contains("outdated", error.Message);
+        var stored = Assert.Single(db.PaymentTransactions);
+        Assert.Equal(PaymentStatus.Pending, stored.Status);
+        Assert.Equal(21m, stored.LateFee);
+    }
+
+    [Fact]
+    public async Task Checkout_DoesNotCaptureAnAuthorizationWithThePreviousPercentageFee()
+    {
+        var bill = CreateUnpaidBill();
+        bill.DueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+        var db = new BillingDatabase(bill);
+        var gateway = new FakeRazorpayGateway("authorized");
+        var currentUser = new CurrentUser(bill.UserId, UserRole.EndUser);
+        var previousTariff = CreateTariff();
+        previousTariff.LateFee = 21m;
+        var previousService = new PaymentService(db, new QueryExecutor(), currentUser, gateway, previousTariff);
+        var order = await previousService.CreateRazorpayOrderAsync(bill.Id, new(Guid.NewGuid()));
+        var currentService = new PaymentService(db, new QueryExecutor(), currentUser, gateway, CreateTariff());
+
+        var error = await Assert.ThrowsAsync<DomainValidationException>(() =>
+            currentService.VerifyRazorpayPaymentAsync(new(order.OrderId, "pay_test", "test_signature")));
+
+        Assert.Contains("outdated", error.Message);
+        Assert.Equal(PaymentStatus.Pending, Assert.Single(db.PaymentTransactions).Status);
+        Assert.Equal(BillStatus.Unpaid, bill.Status);
+    }
+
     [Fact]
     public async Task MockPayment_SuccessPaysBill_AndRejectsSecondPayment()
     {
