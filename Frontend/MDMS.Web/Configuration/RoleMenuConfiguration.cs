@@ -25,6 +25,7 @@ public static class RoleMenuConfiguration
             [
                 new("Dashboard", "Zone", "Dashboard", "/zone/dashboard"),
                 new("Meter Management", "Zone", "Meters", "/zone/meters"),
+                new("Bulk Commands", "MeterCommands", "Index", "/meter-commands"),
                 new("User Management", "Zone", "Users", "/zone/users"),
                 new("Billing", "Billing", "Index", "/billing"),
                 new("Reports & Analytics", "ZoneOperations", "Reports", "/zone/reports"),
@@ -36,6 +37,7 @@ public static class RoleMenuConfiguration
                 new("Dashboard", "Enterprise", "Dashboard", "/enterprise/dashboard"),
                 new("Zone Management", "Enterprise", "Zones", "/enterprise/zones"),
                 new("Meter Management", "Enterprise", "MeterManagement", "/enterprise/meters"),
+                new("Bulk Commands", "MeterCommands", "Index", "/meter-commands"),
                 new("User & Role Management", "Enterprise", "UserRoleManagement", "/enterprise/user-role-management"),
                 new("Billing", "Billing", "Index", "/billing"),
                 new("Reports & Analytics", "Enterprise", "ReportsAnalytics", "/enterprise/reports"),
