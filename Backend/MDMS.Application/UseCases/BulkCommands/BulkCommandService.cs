@@ -13,15 +13,18 @@ public sealed class BulkCommandService : IBulkCommandService
     private readonly IApplicationDbContext _db;
     private readonly IAsyncQueryableExecutor _executor;
     private readonly ICurrentUser _currentUser;
+    private readonly IMeterCommandPublisher _publisher;
 
     public BulkCommandService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
-        ICurrentUser currentUser)
+        ICurrentUser currentUser,
+        IMeterCommandPublisher publisher)
     {
         _db = db;
         _executor = executor;
         _currentUser = currentUser;
+        _publisher = publisher;
     }
 
     public async Task<BulkCommandRequestSummaryDto> CreateBulkCommandAsync(
@@ -129,6 +132,8 @@ public sealed class BulkCommandService : IBulkCommandService
             await _db.SaveChangesAsync(ct);
         }, cancellationToken);
 
+        await TryPublishAndMarkQueuedAsync(bulkRequest, commands, cancellationToken);
+
         return new BulkCommandRequestSummaryDto(
             bulkRequest.Id,
             bulkRequest.CommandType,
@@ -183,5 +188,72 @@ public sealed class BulkCommandService : IBulkCommandService
         }
 
         return distinctMeterIds;
+    }
+
+    private async Task TryPublishAndMarkQueuedAsync(
+        BulkCommandRequest bulkRequest,
+        MeterCommand[] commands,
+        CancellationToken cancellationToken)
+    {
+        var queuedAtUtc = DateTimeOffset.UtcNow;
+        var messages = commands
+            .Select(command => new MeterCommandMessage(
+                command.Id,
+                bulkRequest.Id,
+                command.MeterId,
+                command.CommandType,
+                queuedAtUtc))
+            .ToArray();
+
+        bool published;
+        try
+        {
+            published = await _publisher.PublishBatchAsync(messages, cancellationToken);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            bulkRequest.ErrorMessage = "Bulk command request was saved, but publishing to the message broker failed.";
+            try
+            {
+                _db.UpdateEntity(bulkRequest);
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                // Keep the initial persisted Pending state intact without crashing.
+            }
+
+            return;
+        }
+
+        if (!published)
+        {
+            return;
+        }
+
+        bulkRequest.Status = MeterCommandStatus.Queued;
+        foreach (var command in commands)
+        {
+            command.Status = MeterCommandStatus.Queued;
+            command.QueuedAtUtc = queuedAtUtc;
+        }
+
+        try
+        {
+            await _db.ExecuteInTransactionAsync(async ct =>
+            {
+                _db.UpdateEntity(bulkRequest);
+                foreach (var command in commands)
+                {
+                    _db.UpdateEntity(command);
+                }
+
+                await _db.SaveChangesAsync(ct);
+            }, cancellationToken);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Keep the persisted request intact if the Queued status update fails.
+        }
     }
 }
