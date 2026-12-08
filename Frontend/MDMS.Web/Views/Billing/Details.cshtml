@@ -1,0 +1,92 @@
+@model BillingDetailsPageViewModel
+@{
+    ViewData["Title"] = "Bill Details";
+    var inCulture = System.Globalization.CultureInfo.GetCultureInfo("en-IN");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/print.css" asp-append-version="true" />
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Bill Details",
+    Model.Bill is null ? T["Bill information and calculation summary."].Value : T["Billing period {0}.", Model.Bill.BillingMonth].Value,
+    [new("Back to billing", Model.BackUrl, "btn-outline-primary")]))
+
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading bill details", SkeletonRows: 3))
+</div>
+
+@if (TempData["BillingSuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success" role="status">@successMessage</div>
+}
+@if (TempData["BillDownloadError"] is string downloadError)
+{
+    <div class="alert alert-danger" role="alert">@downloadError</div>
+}
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.Bill is not null)
+{
+    <article class="bill-details-print">
+        <section class="bill-summary-card" aria-labelledby="bill-summary-title">
+            <div class="bill-summary-heading">
+                <div>
+                    <h2 id="bill-summary-title">@Model.Bill.BillingMonth bill</h2>
+                    <p>@T["Bill"] @Model.Bill.Code · @T["Meter"] @Model.Bill.MeterNumber · @Model.Bill.UserName</p>
+                </div>
+                @await Html.PartialAsync("~/Views/Shared/Partials/_StatusBadge.cshtml",
+                    new StatusBadgeViewModel(
+                        Model.Bill.Status.ToLowerInvariant() switch
+                        {
+                            "paid" => StatusBadgeKind.Paid,
+                            "overdue" => StatusBadgeKind.Overdue,
+                            _ => StatusBadgeKind.Pending
+                        },
+                        Model.Bill.Status))
+            </div>
+            <dl class="bill-summary-grid">
+                <div><dt>@T["Billing period"]</dt><dd>@Model.Bill.BillingMonth</dd></div>
+                <div><dt>@T["Opening reading"]</dt><dd>@Model.Bill.OpeningReading.ToString("N3") kWh</dd></div>
+                <div><dt>@T["Closing reading"]</dt><dd>@Model.Bill.ClosingReading.ToString("N3") kWh</dd></div>
+                <div><dt>@T["Consumption"]</dt><dd>@Model.Bill.Units.ToString("N3") kWh</dd></div>
+                <div><dt>@T["Fixed tariff"]</dt><dd>@(Model.Bill.TariffRatePerKwh > 0m ? $"INR {Model.Bill.TariffRatePerKwh:N2} / kWh" : "—")</dd></div>
+                <div><dt>@T["Total amount"]</dt><dd>@Model.Bill.Amount.ToString("C", inCulture)</dd></div>
+                <div><dt>@T["Generated date"]</dt><dd>@Model.Bill.GeneratedDate.ToString("yyyy-MM-dd")</dd></div>
+                <div><dt>@T["Due date"]</dt><dd>@Model.Bill.DueDate.ToString("yyyy-MM-dd")</dd></div>
+                @if (Model.Bill.PaidDate.HasValue)
+                {
+                    <div><dt>@T["Paid date"]</dt><dd>@Model.Bill.PaidDate.Value.ToString("yyyy-MM-dd")</dd></div>
+                }
+                <div><dt>@T["Status"]</dt><dd>@T[Model.Bill.Status]</dd></div>
+            </dl>
+        </section>
+
+        <section class="bill-breakdown-section" aria-labelledby="bill-breakdown-title">
+            <h2 class="section-title" id="bill-breakdown-title">@T["Daily breakdown"]</h2>
+            @if (Model.DailyTable is not null)
+            {
+                @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.DailyTable)
+            }
+            else
+            {
+                @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+                    "No daily breakdown", "No daily usage rows are available for this bill."))
+            }
+        </section>
+    </article>
+
+    <div class="bill-detail-actions">
+        <button class="btn btn-primary" type="button" onclick="window.print()">@T["Print"]</button>
+        <a class="btn btn-outline-secondary" href="/billing/@Model.Bill.Id.ToString("D")/pdf" data-file-download>@T["Download PDF"]</a>
+    </div>
+}
+else
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "Bill not found", "No bill details are available for this request.", "Back to billing", Model.BackUrl))
+}

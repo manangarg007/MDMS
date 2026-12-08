@@ -20,6 +20,14 @@
 {
     <div class="alert alert-danger" role="alert">@downloadError</div>
 }
+@if (Model.PaymentMessage is not null)
+{
+    <div class="alert alert-success" role="status">@Model.PaymentMessage</div>
+}
+@if (Model.PaymentError is not null)
+{
+    <div class="alert alert-danger" role="alert">@Model.PaymentError</div>
+}
 
 @if (Model.Error is not null)
 {
@@ -46,8 +54,17 @@ else if (Model.Bill is not null)
             </div>
             <dl class="bill-summary-grid">
                 <div><dt>@T["Month"]</dt><dd>@Model.Bill.BillingMonth</dd></div>
+                <div><dt>@T["Opening reading"]</dt><dd>@Model.Bill.OpeningReading.ToString("N3") kWh</dd></div>
+                <div><dt>@T["Closing reading"]</dt><dd>@Model.Bill.ClosingReading.ToString("N3") kWh</dd></div>
+                <div><dt>@T["Consumption"]</dt><dd>@Model.Bill.Units.ToString("N3") kWh</dd></div>
+                <div><dt>@T["Fixed tariff"]</dt><dd>@(Model.Bill.TariffRatePerKwh > 0m ? $"INR {Model.Bill.TariffRatePerKwh:N2} / kWh" : "—")</dd></div>
                 <div><dt>@T["Total"]</dt><dd>@Model.Bill.Amount.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</dd></div>
+                <div><dt>@T["Generated date"]</dt><dd>@Model.Bill.GeneratedDate.ToString("yyyy-MM-dd")</dd></div>
                 <div><dt>@T["Due date"]</dt><dd>@Model.Bill.DueDate.ToString("yyyy-MM-dd")</dd></div>
+                @if (Model.Bill.PaidDate.HasValue)
+                {
+                    <div><dt>@T["Paid date"]</dt><dd>@Model.Bill.PaidDate.Value.ToString("yyyy-MM-dd")</dd></div>
+                }
                 <div><dt>@T["Status"]</dt><dd>@T[Model.Bill.Status]</dd></div>
             </dl>
         </section>
@@ -64,12 +81,67 @@ else if (Model.Bill is not null)
                     "No daily breakdown", "No daily usage rows are available for this bill."))
             }
         </section>
+
+        @if (!string.Equals(Model.Bill.Status, "Paid", StringComparison.OrdinalIgnoreCase))
+        {
+            <section class="bill-breakdown-section" aria-labelledby="mock-payment-title">
+                <h2 class="section-title" id="mock-payment-title">Mock payment</h2>
+                <p class="text-muted">This demo records a simulated payment. No real money is collected.</p>
+                <form asp-controller="User" asp-action="PayBill" asp-route-billId="@Model.Bill.Id" method="post" class="row g-3 align-items-end">
+                    @Html.AntiForgeryToken()
+                    <div class="col-sm-4">
+                        <label class="form-label" for="methodLabel">Payment method</label>
+                        <select class="form-select" id="methodLabel" name="methodLabel" required>
+                            <option value="UPI">UPI</option>
+                            <option value="Card">Card</option>
+                            <option value="Net Banking">Net Banking</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-5">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" id="simulateFailure" name="simulateFailure" type="checkbox" value="true" />
+                            <label class="form-check-label" for="simulateFailure">Simulate a declined payment</label>
+                        </div>
+                    </div>
+                    <div class="col-sm-3">
+                        <button class="btn btn-primary w-100" type="submit">Pay @Model.Bill.Amount.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</button>
+                    </div>
+                </form>
+            </section>
+        }
+
+        <section class="bill-breakdown-section" aria-labelledby="payment-history-title">
+            <h2 class="section-title" id="payment-history-title">Payment history</h2>
+            @if (Model.PaymentHistory.Count == 0)
+            {
+                <p class="text-muted">No payment attempts have been recorded for this bill.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped align-middle">
+                        <thead><tr><th>Reference</th><th>Method</th><th>Amount</th><th>Status</th><th>Processed (UTC)</th></tr></thead>
+                        <tbody>
+                        @foreach (var payment in Model.PaymentHistory)
+                        {
+                            <tr>
+                                <td>@payment.ReferenceNumber</td>
+                                <td>@payment.MethodLabel</td>
+                                <td>@payment.Amount.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</td>
+                                <td>@payment.Status</td>
+                                <td>@payment.ProcessedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
     </article>
 
     <div class="bill-detail-actions">
         <button class="btn btn-primary" type="button" onclick="window.print()">@T["Print"]</button>
         <a class="btn btn-outline-secondary" asp-action="DownloadBillPdf" asp-route-billId="@Model.Bill.Id" data-file-download>@T["Download PDF"]</a>
-        <button class="btn btn-outline-secondary" type="button" disabled title="@T["Available in a later phase"]">@T["Pay Now"]</button>
     </div>
 }
 else

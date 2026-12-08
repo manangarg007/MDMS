@@ -20,6 +20,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     public DbSet<MeterReading> MeterReadings => Set<MeterReading>();
     public DbSet<Bill> Bills => Set<Bill>();
     public DbSet<BillDay> BillDays => Set<BillDay>();
+    public DbSet<Tariff> Tariffs => Set<Tariff>();
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
     public DbSet<Alert> Alerts => Set<Alert>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -28,6 +30,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     public DbSet<UserNotificationPreference> UserNotificationPreferences => Set<UserNotificationPreference>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<BulkCommandRequest> BulkCommandRequests => Set<BulkCommandRequest>();
+    public DbSet<MeterCommand> MeterCommands => Set<MeterCommand>();
     public DbSet<MailMessage> MailMessages => Set<MailMessage>();
 
     IQueryable<User> IApplicationDbContext.Users => Users.AsNoTracking();
@@ -36,6 +40,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     IQueryable<MeterReading> IApplicationDbContext.MeterReadings => MeterReadings.AsNoTracking();
     IQueryable<Bill> IApplicationDbContext.Bills => Bills.AsNoTracking();
     IQueryable<BillDay> IApplicationDbContext.BillDays => BillDays.AsNoTracking();
+    IQueryable<Tariff> IApplicationDbContext.Tariffs => Tariffs.AsNoTracking();
+    IQueryable<PaymentTransaction> IApplicationDbContext.PaymentTransactions => PaymentTransactions.AsNoTracking();
     IQueryable<Alert> IApplicationDbContext.Alerts => Alerts.AsNoTracking();
     IQueryable<Notification> IApplicationDbContext.Notifications => Notifications.AsNoTracking();
     IQueryable<AuditLog> IApplicationDbContext.AuditLogs => AuditLogs.AsNoTracking();
@@ -46,6 +52,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     IQueryable<PasswordResetToken> IApplicationDbContext.PasswordResetTokens =>
         PasswordResetTokens.AsNoTracking();
     IQueryable<RefreshToken> IApplicationDbContext.RefreshTokens => RefreshTokens.AsNoTracking();
+    IQueryable<BulkCommandRequest> IApplicationDbContext.BulkCommandRequests => BulkCommandRequests.AsNoTracking();
+    IQueryable<MeterCommand> IApplicationDbContext.MeterCommands => MeterCommands.AsNoTracking();
     IQueryable<MailMessage> IApplicationDbContext.MailMessages =>
         MailMessages.AsNoTracking();
 

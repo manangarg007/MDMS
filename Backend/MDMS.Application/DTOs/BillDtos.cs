@@ -15,7 +15,10 @@ public sealed record BillDto(
     DateOnly GeneratedDate,
     DateOnly DueDate,
     DateOnly? PaidDate,
-    BillStatus Status);
+    BillStatus Status,
+    decimal OpeningReading = 0m,
+    decimal ClosingReading = 0m,
+    decimal TariffRatePerKwh = 0m);
 
 public sealed record BillDayDto(
     Guid Id,
@@ -39,7 +42,23 @@ public sealed record BillDetailsDto(
     DateOnly DueDate,
     DateOnly? PaidDate,
     BillStatus Status,
-    IReadOnlyList<BillDayDto> DailyBreakdowns);
+    IReadOnlyList<BillDayDto> DailyBreakdowns,
+    decimal OpeningReading = 0m,
+    decimal ClosingReading = 0m,
+    decimal TariffRatePerKwh = 0m);
+
+public sealed record GenerateBillRequest(
+    Guid MeterId,
+    string BillingMonth);
+
+public sealed record TariffDto(
+    Guid Id,
+    string Code,
+    string Name,
+    decimal RatePerKwh,
+    string Currency,
+    bool IsActive,
+    DateTimeOffset EffectiveFromUtc);
 
 public sealed record BillQueryParams(
     Guid? UserId = null,

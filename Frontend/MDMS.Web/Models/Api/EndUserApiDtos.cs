@@ -17,7 +17,10 @@ public sealed record BillApiDto(
     DateOnly GeneratedDate,
     DateOnly DueDate,
     DateOnly? PaidDate,
-    string Status);
+    string Status,
+    decimal OpeningReading = 0m,
+    decimal ClosingReading = 0m,
+    decimal TariffRatePerKwh = 0m);
 
 public sealed record BillDayApiDto(
     Guid Id,
@@ -41,7 +44,23 @@ public sealed record BillDetailsApiDto(
     DateOnly DueDate,
     DateOnly? PaidDate,
     string Status,
-    IReadOnlyList<BillDayApiDto> DailyBreakdowns);
+    IReadOnlyList<BillDayApiDto> DailyBreakdowns,
+    decimal OpeningReading = 0m,
+    decimal ClosingReading = 0m,
+    decimal TariffRatePerKwh = 0m);
+
+public sealed record GenerateBillApiRequest(
+    Guid MeterId,
+    string BillingMonth);
+
+public sealed record TariffApiDto(
+    Guid Id,
+    string Code,
+    string Name,
+    decimal RatePerKwh,
+    string Currency,
+    bool IsActive,
+    DateTimeOffset EffectiveFromUtc);
 
 public sealed record NotificationApiDto(
     Guid Id,

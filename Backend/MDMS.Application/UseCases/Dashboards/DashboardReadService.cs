@@ -53,7 +53,7 @@ public sealed class DashboardReadService : IDashboardReadService
             .Where(b => b.Status == BillStatus.Paid)
             .OrderByDescending(b => b.PaidDate)
             .FirstOrDefault();
-        var outstanding = bills.Where(b => b.Status is BillStatus.Pending or BillStatus.Overdue).Sum(b => b.Amount);
+        var outstanding = bills.Where(b => b.Status is BillStatus.Pending or BillStatus.Overdue or BillStatus.Unpaid).Sum(b => b.Amount);
 
         return new EndUserDashboardDto(
             user.Id,
