@@ -4,6 +4,7 @@ using MDMS.Domain.Configuration;
 using MDMS.Domain.Entities;
 using MDMS.Infrastructure.Email;
 using MDMS.Infrastructure.Payments;
+using MDMS.Infrastructure.Messaging;
 using MDMS.Infrastructure.Persistence;
 using MDMS.Infrastructure.Security;
 using Microsoft.AspNetCore.Identity;
@@ -87,6 +88,22 @@ public static class DependencyInjection
         services.AddSingleton(billingOptions);
         services.AddSingleton(Options.Create(billingOptions));
 
+        var rabbitSection = configuration.GetSection(RabbitMqOptions.SectionName);
+        var rabbitOptions = new RabbitMqOptions
+        {
+            Enabled = !bool.TryParse(rabbitSection[nameof(RabbitMqOptions.Enabled)], out var rabbitEnabled) || rabbitEnabled,
+            HostName = FirstNonEmpty(rabbitSection[nameof(RabbitMqOptions.HostName)], rabbitSection["Host"], "localhost"),
+            Port = int.TryParse(rabbitSection[nameof(RabbitMqOptions.Port)], out var rabbitPort) && rabbitPort > 0 ? rabbitPort : 5672,
+            UserName = FirstNonEmpty(rabbitSection[nameof(RabbitMqOptions.UserName)], rabbitSection["Username"], "guest"),
+            Password = FirstNonEmpty(rabbitSection[nameof(RabbitMqOptions.Password)], null, "guest"),
+            VirtualHost = FirstNonEmpty(rabbitSection[nameof(RabbitMqOptions.VirtualHost)], null, "/"),
+            Exchange = FirstNonEmpty(rabbitSection[nameof(RabbitMqOptions.Exchange)], null, "mdms.meter.commands"),
+            Queue = FirstNonEmpty(rabbitSection[nameof(RabbitMqOptions.Queue)], null, "mdms.meter.commands.queue"),
+            RoutingKey = FirstNonEmpty(rabbitSection[nameof(RabbitMqOptions.RoutingKey)], null, "meter.command")
+        };
+        services.AddSingleton(Options.Create(rabbitOptions));
+        services.AddSingleton<IMeterCommandPublisher, RabbitMqMeterCommandPublisher>();
+
         services.AddDataProtection();
         services.AddIdentityCore<User>()
             .AddRoles<MdmsIdentityRole>()
@@ -104,4 +121,9 @@ public static class DependencyInjection
 
         return services;
     }
+
+    private static string FirstNonEmpty(string? primary, string? secondary, string fallback) =>
+        !string.IsNullOrWhiteSpace(primary) ? primary.Trim()
+        : !string.IsNullOrWhiteSpace(secondary) ? secondary.Trim()
+        : fallback;
 }

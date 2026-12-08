@@ -3,6 +3,7 @@ using MDMS.Application.UseCases.Alerts;
 using MDMS.Application.UseCases.AuditLogs;
 using MDMS.Application.UseCases.Auth;
 using MDMS.Application.UseCases.Bills;
+using MDMS.Application.UseCases.BulkCommands;
 using MDMS.Application.UseCases.Customers;
 using MDMS.Application.UseCases.Dashboards;
 using MDMS.Application.UseCases.Meters;
@@ -40,6 +41,8 @@ public static class DependencyInjection
         services.AddScoped<ISettingsService, SettingsService>();
         services.AddScoped<IDashboardReadService, DashboardReadService>();
         services.AddScoped<IConsumptionReportService, ConsumptionReportService>();
+        services.AddScoped<IBulkCommandService, BulkCommandService>();
+        services.AddScoped<IBulkCommandReadService, BulkCommandReadService>();
 
         return services;
     }

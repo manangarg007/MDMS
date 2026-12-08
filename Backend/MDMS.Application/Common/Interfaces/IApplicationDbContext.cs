@@ -22,6 +22,8 @@ public interface IApplicationDbContext
     IQueryable<UserNotificationPreference> UserNotificationPreferences { get; }
     IQueryable<PasswordResetToken> PasswordResetTokens { get; }
     IQueryable<RefreshToken> RefreshTokens => Array.Empty<RefreshToken>().AsQueryable();
+    IQueryable<BulkCommandRequest> BulkCommandRequests => Array.Empty<BulkCommandRequest>().AsQueryable();
+    IQueryable<MeterCommand> MeterCommands => Array.Empty<MeterCommand>().AsQueryable();
     IQueryable<MailMessage> MailMessages { get; }
 
     void AddEntity<TEntity>(TEntity entity) where TEntity : class;

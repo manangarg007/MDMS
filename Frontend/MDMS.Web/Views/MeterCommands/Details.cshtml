@@ -1,0 +1,206 @@
+@model MDMS.Web.ViewModels.MeterCommands.BulkCommandStatusPageViewModel
+@{
+    ViewData["Title"] = "Bulk Command Status";
+    string FormatCommandType(string? commandType) => commandType switch
+    {
+        "PingMeter" => "Ping Meter",
+        "RequestLatestReading" => "Request Latest Reading",
+        _ => commandType ?? "-"
+    };
+    string StatusBadgeClass(string? status) => status switch
+    {
+        "Succeeded" => "text-bg-success",
+        "Failed" => "text-bg-danger",
+        "Processing" => "text-bg-primary",
+        "Queued" => "text-bg-info",
+        _ => "text-bg-secondary"
+    };
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Bulk Command Status",
+    "Track batch progress and per-meter execution results.",
+    [new("New Bulk Command", "/meter-commands", "btn-outline-primary")]))
+
+@if (TempData["BulkCommandSuccess"] is string successMessage)
+{
+    <div class="alert alert-success" role="status">@T[successMessage]</div>
+}
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.Summary is not null)
+{
+    var summary = Model.Summary;
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div>
+                    <h2 class="h5 mb-1">@T[FormatCommandType(summary.CommandType)]</h2>
+                    <div class="text-muted small">
+                        @T["Request ID"]: <code>@summary.Id</code>
+                        @if (!string.IsNullOrWhiteSpace(summary.ZoneName))
+                        {
+                            <span> · @T["Zone"]: @summary.ZoneName</span>
+                        }
+                        <span> · @T["Requested by"]: @summary.RequestedByUserName</span>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge @StatusBadgeClass(summary.Status) fs-6">@summary.Status</span>
+                    <a class="btn btn-sm btn-outline-primary"
+                       href="/meter-commands/@summary.Id?page=@Model.Page&pageSize=@Model.PageSize&status=@Uri.EscapeDataString(Model.StatusFilter ?? "")&search=@Uri.EscapeDataString(Model.Search ?? "")">
+                        @T["Refresh Status"]
+                    </a>
+                </div>
+            </div>
+
+            <div class="row g-3 mt-2">
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-2">
+                        <div class="text-muted small">@T["Total Meters"]</div>
+                        <div class="fs-5 fw-semibold">@summary.TotalCount</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-2">
+                        <div class="text-muted small">@T["Succeeded"]</div>
+                        <div class="fs-5 fw-semibold text-success">@summary.SucceededCount</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-2">
+                        <div class="text-muted small">@T["Failed"]</div>
+                        <div class="fs-5 fw-semibold text-danger">@summary.FailedCount</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-2">
+                        <div class="text-muted small">@T["Created (UTC)"]</div>
+                        <div class="small fw-semibold">@summary.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</div>
+                    </div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(summary.ErrorMessage))
+            {
+                <div class="alert alert-warning mt-3 mb-0">@summary.ErrorMessage</div>
+            }
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <form method="get" action="/meter-commands/@summary.Id" class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label" for="cmd-search">@T["Search meter"]</label>
+                    <input id="cmd-search" name="search" value="@Model.Search" class="form-control" placeholder="@T["Meter code or number"]" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="cmd-status">@T["Command Status"]</label>
+                    <select id="cmd-status" name="status" class="form-select">
+                        <option value="" selected="@(string.IsNullOrEmpty(Model.StatusFilter))">@T["All"]</option>
+                        <option value="Pending" selected="@(Model.StatusFilter == "Pending")">Pending</option>
+                        <option value="Queued" selected="@(Model.StatusFilter == "Queued")">Queued</option>
+                        <option value="Processing" selected="@(Model.StatusFilter == "Processing")">Processing</option>
+                        <option value="Succeeded" selected="@(Model.StatusFilter == "Succeeded")">Succeeded</option>
+                        <option value="Failed" selected="@(Model.StatusFilter == "Failed")">Failed</option>
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-outline-primary">@T["Filter"]</button>
+                    <a href="/meter-commands/@summary.Id" class="btn btn-outline-secondary">@T["Reset"]</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.Commands is not null)
+    {
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>@T["Meter Code"]</th>
+                            <th>@T["Meter Number"]</th>
+                            <th>@T["Zone"]</th>
+                            <th>@T["Status"]</th>
+                            <th class="text-center">@T["Attempts"]</th>
+                            <th>@T["Completed (UTC)"]</th>
+                            <th>@T["Result / Error"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @if (Model.Commands.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">@T["No meter commands found."]</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var cmd in Model.Commands.Items)
+                        {
+                            <tr>
+                                <td><code>@cmd.MeterCode</code></td>
+                                <td>@cmd.MeterNumber</td>
+                                <td>@cmd.ZoneName</td>
+                                <td><span class="badge @StatusBadgeClass(cmd.Status)">@cmd.Status</span></td>
+                                <td class="text-center">@cmd.AttemptCount</td>
+                                <td>@(cmd.CompletedAtUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "-")</td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(cmd.ErrorMessage))
+                                    {
+                                        <span class="text-danger">@cmd.ErrorMessage</span>
+                                    }
+                                    else if (!string.IsNullOrWhiteSpace(cmd.ResultPayload))
+                                    {
+                                        <code>@cmd.ResultPayload</code>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (Model.Commands.TotalPages > 1)
+            {
+                <div class="card-footer d-flex justify-content-between align-items-center">
+                    <span class="text-muted small">
+                        @T["Page"] @Model.Commands.Page @T["of"] @Model.Commands.TotalPages (@Model.Commands.TotalCount @T["commands"])
+                    </span>
+                    <div class="btn-group btn-group-sm">
+                        <a class="btn btn-outline-secondary @(Model.Commands.Page <= 1 ? "disabled" : "")"
+                           href="/meter-commands/@summary.Id?page=@(Model.Commands.Page - 1)&pageSize=@Model.Commands.PageSize&status=@Uri.EscapeDataString(Model.StatusFilter ?? "")&search=@Uri.EscapeDataString(Model.Search ?? "")">
+                            @T["Previous"]
+                        </a>
+                        <a class="btn btn-outline-secondary @(Model.Commands.Page >= Model.Commands.TotalPages ? "disabled" : "")"
+                           href="/meter-commands/@summary.Id?page=@(Model.Commands.Page + 1)&pageSize=@Model.Commands.PageSize&status=@Uri.EscapeDataString(Model.StatusFilter ?? "")&search=@Uri.EscapeDataString(Model.Search ?? "")">
+                            @T["Next"]
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@if (Model.ShouldAutoRefresh)
+{
+    @section Scripts {
+        <script>
+            setTimeout(function () {
+                window.location.reload();
+            }, 5000);
+        </script>
+    }
+}
