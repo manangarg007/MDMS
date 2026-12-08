@@ -1,0 +1,21 @@
+@model string
+@{
+    Layout = null;
+    ViewData["Title"] = "Redirecting";
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <title>@ViewData["Title"]</title>
+</head>
+<body>
+    <p>Continuing to your account… <a id="redirect-target" href="@Model">Continue</a></p>
+    <script>
+        const target = document.getElementById('redirect-target');
+        if (target) window.location.replace(target.href);
+    </script>
+</body>
+</html>

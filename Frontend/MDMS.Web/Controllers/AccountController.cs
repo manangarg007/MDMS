@@ -97,10 +97,10 @@ public sealed class AccountController : Controller
 
             if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             {
-                return LocalRedirect(model.ReturnUrl);
+                return RedirectReplacingHistory(model.ReturnUrl);
             }
 
-            return Redirect(RoleMenuConfiguration.GetDashboardPath(role.Value));
+            return RedirectReplacingHistory(RoleMenuConfiguration.GetDashboardPath(role.Value));
         }
         catch (AuthApiException exception)
         {
@@ -315,9 +315,12 @@ public sealed class AccountController : Controller
         var roleValue = User.FindFirst(ClaimTypes.Role)?.Value;
         var role = RoleMenuConfiguration.ParseRole(roleValue);
         return role.HasValue
-            ? Redirect(RoleMenuConfiguration.GetDashboardPath(role.Value))
-            : Redirect("/login");
+            ? RedirectReplacingHistory(RoleMenuConfiguration.GetDashboardPath(role.Value))
+            : RedirectReplacingHistory("/login");
     }
+
+    private IActionResult RedirectReplacingHistory(string localUrl) =>
+        View("~/Views/Account/ReplaceRedirect.cshtml", Url.IsLocalUrl(localUrl) ? localUrl : "/login");
 
     private void AddFieldErrors(IReadOnlyDictionary<string, string[]> errors)
     {

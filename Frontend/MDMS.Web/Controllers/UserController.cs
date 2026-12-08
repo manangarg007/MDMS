@@ -245,6 +245,7 @@ public sealed class UserController : Controller
         [FromQuery] string? end = null,
         [FromQuery] string? range = "week",
         [FromQuery] Guid? meterId = null,
+        [FromQuery] string? readingAt = null,
         CancellationToken cancellationToken = default)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -252,6 +253,20 @@ public sealed class UserController : Controller
         var endDate = ParseDate(end, today);
         var selectedRange = NormalizeMeterRange(range);
         var emptyMeters = Array.Empty<MeterOptionViewModel>();
+        DateTimeOffset? readingAtUtc = null;
+
+        if (!string.IsNullOrWhiteSpace(readingAt))
+        {
+            if (!DateTimeOffset.TryParse(readingAt, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsedReadingAt))
+            {
+                return View("~/Views/EndUser/MeterData.cshtml", new MeterDataPageViewModel(
+                    start ?? string.Empty, end ?? string.Empty, selectedRange, meterId, emptyMeters,
+                    ValidationMessage: "Reading date and time is invalid."));
+            }
+
+            readingAtUtc = parsedReadingAt;
+        }
 
         if (!DateOnly.TryParseExact(start, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _) &&
             !string.IsNullOrWhiteSpace(start))
@@ -352,7 +367,25 @@ public sealed class UserController : Controller
             .OrderBy(reading => reading.ReadingTimestampUtc)
             .ToArray();
 
-        var tableRows = currentReadings
+        var tableReadings = currentReadings;
+        if (readingAtUtc is { } selectedReadingAt)
+        {
+            var selectedMinuteEnd = selectedReadingAt.AddMinutes(1).AddTicks(-1);
+            var selectedReadingsResult = await GetAllReadingsAsync(
+                selectedMeterId, selectedReadingAt, selectedMinuteEnd, cancellationToken);
+            if (!selectedReadingsResult.Success || selectedReadingsResult.Value is null)
+            {
+                return View("~/Views/EndUser/MeterData.cshtml", CreateMeterError(
+                    startDate, endDate, selectedRange, selectedMeterId, meters,
+                    selectedReadingsResult.Message ?? "Meter readings could not be loaded."));
+            }
+
+            tableReadings = selectedReadingsResult.Value
+                .OrderByDescending(reading => reading.ReadingTimestampUtc)
+                .ToArray();
+        }
+
+        var tableRows = tableReadings
             .OrderByDescending(reading => reading.ReadingTimestampUtc)
             .Select(reading => new DataTableRowViewModel(
                 reading.Id.ToString("D"),
@@ -374,7 +407,9 @@ public sealed class UserController : Controller
             ],
             tableRows,
             new PaginationViewModel("/user/meter-data", 1, Math.Max(1, tableRows.Length), tableRows.Length),
-            EmptyMessage: "No readings were found in the selected current period.",
+            EmptyMessage: readingAtUtc is null
+                ? "No readings were found in the selected current period."
+                : "No readings were found during the selected minute.",
             EnableSearch: false);
 
         var pageViewModel = new MeterDataPageViewModel(
@@ -387,7 +422,8 @@ public sealed class UserController : Controller
             table,
             currentReadings.Length == 0
                 ? "No readings were found in the selected current period."
-                : null);
+                : null,
+            ReadingAtUtc: readingAtUtc?.ToString("O", CultureInfo.InvariantCulture));
 
         return View("~/Views/EndUser/MeterData.cshtml", pageViewModel);
     }
