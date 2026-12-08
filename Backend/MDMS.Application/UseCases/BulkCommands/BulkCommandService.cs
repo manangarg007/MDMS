@@ -132,7 +132,7 @@ public sealed class BulkCommandService : IBulkCommandService
             await _db.SaveChangesAsync(ct);
         }, cancellationToken);
 
-        await TryPublishAndMarkQueuedAsync(bulkRequest, commands, cancellationToken);
+        bulkRequest = await TryPublishAndMarkQueuedAsync(bulkRequest, commands, cancellationToken);
 
         return new BulkCommandRequestSummaryDto(
             bulkRequest.Id,
@@ -190,7 +190,7 @@ public sealed class BulkCommandService : IBulkCommandService
         return distinctMeterIds;
     }
 
-    private async Task TryPublishAndMarkQueuedAsync(
+    private async Task<BulkCommandRequest> TryPublishAndMarkQueuedAsync(
         BulkCommandRequest bulkRequest,
         MeterCommand[] commands,
         CancellationToken cancellationToken)
@@ -205,55 +205,63 @@ public sealed class BulkCommandService : IBulkCommandService
                 queuedAtUtc))
             .ToArray();
 
-        bool published;
+        var published = false;
+        string? publishError = null;
         try
         {
             published = await _publisher.PublishBatchAsync(messages, cancellationToken);
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
-            bulkRequest.ErrorMessage = "Bulk command request was saved, but publishing to the message broker failed.";
-            try
-            {
-                _db.UpdateEntity(bulkRequest);
-                await _db.SaveChangesAsync(cancellationToken);
-            }
-            catch (Exception) when (!cancellationToken.IsCancellationRequested)
-            {
-                // Keep the initial persisted Pending state intact without crashing.
-            }
-
-            return;
+            publishError = "Bulk command request was saved, but publishing to the message broker failed.";
         }
 
-        if (!published)
-        {
-            return;
-        }
+        if (!published && publishError is null)
+            return bulkRequest;
 
-        bulkRequest.Status = MeterCommandStatus.Queued;
-        foreach (var command in commands)
-        {
-            command.Status = MeterCommandStatus.Queued;
-            command.QueuedAtUtc = queuedAtUtc;
-        }
-
+        var summary = bulkRequest;
         try
         {
             await _db.ExecuteInTransactionAsync(async ct =>
             {
-                _db.UpdateEntity(bulkRequest);
-                foreach (var command in commands)
+                await _db.LockBulkCommandRequestAsync(bulkRequest.Id, ct);
+                var stored = await _executor.FirstOrDefaultAsync(
+                    _db.BulkCommandRequests.Where(r => r.Id == bulkRequest.Id), ct);
+                if (stored is not null)
+                    summary = stored;
+
+                var isPending = stored is null || stored.Status == MeterCommandStatus.Pending;
+                if (isPending)
                 {
-                    _db.UpdateEntity(command);
+                    _db.UpdateEntity(bulkRequest);
+                    bulkRequest.ErrorMessage = publishError;
+                    if (published)
+                        bulkRequest.Status = MeterCommandStatus.Queued;
                 }
 
+                if (published)
+                {
+                    var pendingIds = await _executor.ToListAsync(
+                        _db.MeterCommands.Where(c => c.BulkCommandRequestId == bulkRequest.Id &&
+                            c.Status == MeterCommandStatus.Pending).Select(c => c.Id), ct);
+                    var pending = pendingIds.ToHashSet();
+                    foreach (var command in commands.Where(c => pending.Contains(c.Id)))
+                    {
+                        _db.UpdateEntity(command);
+                        command.Status = MeterCommandStatus.Queued;
+                        command.QueuedAtUtc = queuedAtUtc;
+                    }
+                }
                 await _db.SaveChangesAsync(ct);
+                if (isPending)
+                    summary = bulkRequest;
             }, cancellationToken);
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
-            // Keep the persisted request intact if the Queued status update fails.
+            // The request was saved before publishing, even if the status update failed.
         }
+
+        return summary;
     }
 }
