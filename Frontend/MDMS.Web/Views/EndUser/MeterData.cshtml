@@ -23,11 +23,11 @@
     </div>
     <div class="component-form-field">
         <label class="form-label" for="start">@T["Start date"]</label>
-        <input class="form-control" type="date" id="start" name="start" value="@Model.StartDate" required />
+        <input class="form-control" type="date" id="start" name="start" value="@Model.StartDate" required onchange="this.form.requestSubmit()" />
     </div>
     <div class="component-form-field">
         <label class="form-label" for="end">@T["End date"]</label>
-        <input class="form-control" type="date" id="end" name="end" value="@Model.EndDate" required />
+        <input class="form-control" type="date" id="end" name="end" value="@Model.EndDate" required onchange="this.form.requestSubmit()" />
     </div>
     <div class="component-form-field">
         <label class="form-label" for="range">@T["Chart grouping"]</label>
@@ -37,12 +37,11 @@
             <option value="month" selected="@(Model.Range == "month")">@T["Month (weekly)"]</option>
         </select>
     </div>
-    <button class="btn btn-primary align-self-end" type="submit">@T["Apply"]</button>
 </form>
 
 @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))
 {
-    <div class="alert alert-warning" role="alert">@Model.ValidationMessage</div>
+    <div class="alert alert-warning" role="alert">@T[Model.ValidationMessage]</div>
 }
 
 @if (Model.Error is not null)
@@ -72,6 +71,18 @@ else
     {
         <section class="meter-readings-table" aria-labelledby="readings-title">
             <h2 class="section-title" id="readings-title">@T["Selected period readings"]</h2>
+            <form class="component-table-toolbar" method="get" action="/user/meter-data" id="reading-time-search">
+                <input type="hidden" name="start" value="@Model.StartDate" />
+                <input type="hidden" name="end" value="@Model.EndDate" />
+                <input type="hidden" name="range" value="@Model.Range" />
+                <input type="hidden" name="meterId" value="@Model.SelectedMeterId" />
+                <input type="hidden" name="readingAt" id="reading-at-utc" value="@Model.ReadingAtUtc" />
+                <label class="component-search-field" for="reading-at-local">
+                    <span>@T["Search readings by date and time"]</span>
+                    <input class="form-control form-control-sm" type="datetime-local" id="reading-at-local" step="60" />
+                </label>
+                <button class="btn btn-sm btn-outline-primary align-self-end" type="submit">@T["Search"]</button>
+            </form>
             @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
         </section>
     }
@@ -80,4 +91,24 @@ else
 @section ChartScripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" defer></script>
     <script src="~/js/mdms-charts.js" asp-append-version="true" defer></script>
+    <script>
+        (() => {
+            const form = document.getElementById('reading-time-search');
+            const picker = document.getElementById('reading-at-local');
+            const utcInput = document.getElementById('reading-at-utc');
+            if (!form || !(picker instanceof HTMLInputElement) || !(utcInput instanceof HTMLInputElement)) return;
+
+            if (utcInput.value) {
+                const selected = new Date(utcInput.value);
+                if (!Number.isNaN(selected.getTime())) {
+                    const pad = (value) => String(value).padStart(2, '0');
+                    picker.value = `${selected.getFullYear()}-${pad(selected.getMonth() + 1)}-${pad(selected.getDate())}T${pad(selected.getHours())}:${pad(selected.getMinutes())}`;
+                }
+            }
+
+            form.addEventListener('submit', () => {
+                utcInput.value = picker.value ? new Date(picker.value).toISOString() : '';
+            });
+        })();
+    </script>
 }

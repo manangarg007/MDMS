@@ -1,9 +1,11 @@
+using MDMS.Web.Resources;
 using MDMS.Web.Services.ApiClient;
 using MDMS.Web.ViewModels.Enterprise;
 using MDMS.Web.ViewModels.Shared;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Localization;
 
 namespace MDMS.Web.Controllers;
 
@@ -17,6 +19,7 @@ public sealed partial class EnterpriseController : Controller
     private readonly IZoneOperationsApiClient _zoneOperationsApiClient;
     private readonly IMemoryCache _memoryCache;
     private readonly IConfiguration _configuration;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
     public EnterpriseController(
         IZonesApiClient zonesApiClient,
@@ -24,7 +27,8 @@ public sealed partial class EnterpriseController : Controller
         IEnterpriseOperationsApiClient enterpriseApiClient,
         IZoneOperationsApiClient zoneOperationsApiClient,
         IMemoryCache memoryCache,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IStringLocalizer<SharedResource> localizer)
     {
         _zonesApiClient = zonesApiClient;
         _dashboardApiClient = dashboardApiClient;
@@ -32,6 +36,7 @@ public sealed partial class EnterpriseController : Controller
         _zoneOperationsApiClient = zoneOperationsApiClient;
         _memoryCache = memoryCache;
         _configuration = configuration;
+        _localizer = localizer;
     }
 
     [HttpGet("dashboard")]

@@ -26,13 +26,10 @@ else
         <form method="get" action="/enterprise/reports" class="row g-3 align-items-end">
             <div class="col-12 col-sm-6 col-md-4">
                 <label class="form-label" for="enterprise-report-period">@T["Period"]</label>
-                <select class="form-select" id="enterprise-report-period" name="period">
+                <select class="form-select" id="enterprise-report-period" name="period" onchange="this.form.requestSubmit()">
                     <option value="Month" selected="@(Model.SelectedPeriod == "Month")">@T["This month"]</option>
                     <option value="Year" selected="@(Model.SelectedPeriod == "Year")">@T["This year"]</option>
                 </select>
-            </div>
-            <div class="col-12 col-sm-auto">
-                <button class="btn btn-primary" type="submit">@T["Apply period"]</button>
             </div>
         </form>
     </section>

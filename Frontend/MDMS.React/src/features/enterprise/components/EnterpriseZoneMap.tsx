@@ -25,21 +25,25 @@ interface GoogleMapsApi {
     LatLngBounds: new () => MapBounds;
   };
 }
-interface LeafletMarker {
+export interface LeafletMarker {
   bindPopup(content: HTMLElement): LeafletMarker;
   on(event: 'click' | 'mouseover', listener: () => void): LeafletMarker;
   openPopup(): LeafletMarker;
   addTo(map: LeafletMap): LeafletMarker;
+  setLatLng(position: [number, number]): LeafletMarker;
 }
-interface LeafletMap {
+export interface LeafletMap {
   setView(center: [number, number], zoom: number): LeafletMap;
   fitBounds(bounds: [number, number][], options: { padding: [number, number] }): LeafletMap;
+  on(event: 'click', listener: (event: { latlng: { lat: number; lng: number } }) => void): LeafletMap;
+  invalidateSize(): LeafletMap;
   remove(): void;
 }
-interface LeafletApi {
+export interface LeafletApi {
   map(element: HTMLElement): LeafletMap;
   tileLayer(url: string, options: { attribution: string; maxZoom: number }): { addTo(map: LeafletMap): void };
   marker(position: [number, number], options: { title: string; icon: unknown }): LeafletMarker;
+  marker(position: [number, number], options?: { title?: string }): LeafletMarker;
   divIcon(options: { className: string; html: string; iconSize: [number, number]; iconAnchor: [number, number] }): unknown;
 }
 
@@ -91,7 +95,7 @@ function loadGoogleMaps(apiKey: string): Promise<GoogleMapsApi> {
   return mapsApiPromise;
 }
 
-function loadLeaflet(): Promise<LeafletApi> {
+export function loadLeaflet(): Promise<LeafletApi> {
   if (window.L) return Promise.resolve(window.L);
   if (leafletApiPromise) return leafletApiPromise;
   leafletApiPromise = new Promise<LeafletApi>((resolve, reject) => {

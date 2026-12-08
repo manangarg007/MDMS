@@ -5,6 +5,7 @@ using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
 using MDMS.Application.UseCases.Bills;
 using MDMS.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Controllers;
@@ -16,12 +17,72 @@ public sealed class BillsController : ApiControllerBase
     private readonly IBillReadService _service;
     private readonly IMeterReadService _meterReadService;
     private readonly ICurrentUser _currentUser;
+    private readonly IBillService? _billService;
 
-    public BillsController(IBillReadService service, IMeterReadService meterReadService, ICurrentUser currentUser)
+    public BillsController(
+        IBillReadService service,
+        IMeterReadService meterReadService,
+        ICurrentUser currentUser,
+        IBillService? billService = null)
     {
         _service = service;
         _meterReadService = meterReadService;
         _currentUser = currentUser;
+        _billService = billService;
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPost("/api/billing/generate")]
+    [ProducesResponseType(typeof(BillDetailsDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GenerateBill(
+        [FromBody] GenerateBillRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.IsAuthenticated)
+        {
+            return UnauthorizedProblem();
+        }
+
+        if (_currentUser.Role == UserRole.ZoneAdmin)
+        {
+            if (!_currentUser.ZoneId.HasValue || _currentUser.ZoneId.Value == Guid.Empty)
+            {
+                return ForbiddenProblem("Zone administrator account is not assigned to a zone.");
+            }
+        }
+        else if (_currentUser.Role != UserRole.EnterpriseAdmin)
+        {
+            return ForbiddenProblem("Only Zone or Enterprise administrators can generate bills.");
+        }
+
+        if (request is null)
+        {
+            return BadRequestProblem("Bill generation payload is required.");
+        }
+
+        if (_billService is null)
+        {
+            throw new InvalidOperationException("Bill generation service is not configured.");
+        }
+
+        var created = await _billService.GenerateBillAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(GetBill), new { id = created.Id }, created);
+    }
+
+    [HttpGet("/api/billing/tariff")]
+    [ProducesResponseType(typeof(TariffDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetActiveTariff(CancellationToken cancellationToken = default)
+    {
+        var authError = EnsureScopedReadAuthorized();
+        if (authError is not null) return authError;
+
+        return Ok(await _service.GetActiveTariffAsync(cancellationToken));
     }
 
     [HttpGet]

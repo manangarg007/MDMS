@@ -7,10 +7,11 @@ using System.Globalization;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.Caching.Memory;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
+builder.Services.AddLocalization();
 builder.Services.AddControllersWithViews()
     .AddViewLocalization()
     .AddDataAnnotationsLocalization(options =>
@@ -85,6 +86,7 @@ builder.Services.AddHttpClient<IUserPreferencesApiClient, UserPreferencesApiClie
 builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>("MDMS.API");
 builder.Services.AddHttpClient<ICustomersApiClient, CustomersApiClient>("MDMS.API");
 builder.Services.AddHttpClient<IMetersApiClient, MetersApiClient>("MDMS.API");
+builder.Services.AddHttpClient<IMeterCommandsApiClient, MeterCommandsApiClient>("MDMS.API");
 builder.Services.AddHttpClient<IZoneOperationsApiClient, ZoneOperationsApiClient>("MDMS.API");
 builder.Services.AddHttpClient<IEnterpriseOperationsApiClient, EnterpriseOperationsApiClient>("MDMS.API");
 
@@ -99,10 +101,16 @@ var localizationOptions = new RequestLocalizationOptions
     FallBackToParentCultures = false,
     FallBackToParentUICultures = false
 };
-// A local culture cookie applies the user's selection immediately. The saved
-// account preference remains the fallback for other browsers and devices.
-localizationOptions.RequestCultureProviders.Insert(2,
-    new SavedPreferenceRequestCultureProvider(app.Services.GetRequiredService<IUserPreferencesApiClient>()));
+// The user's local choice must win over an old culture query parameter. The
+// account preference and browser language are fallbacks when no culture cookie exists.
+localizationOptions.RequestCultureProviders.Clear();
+localizationOptions.RequestCultureProviders.Add(new CookieRequestCultureProvider());
+localizationOptions.RequestCultureProviders.Add(new QueryStringRequestCultureProvider());
+localizationOptions.RequestCultureProviders.Add(
+    new SavedPreferenceRequestCultureProvider(
+        app.Services.GetRequiredService<IUserPreferencesApiClient>(),
+        app.Services.GetRequiredService<IMemoryCache>()));
+localizationOptions.RequestCultureProviders.Add(new AcceptLanguageHeaderRequestCultureProvider());
 
 app.UseExceptionHandler("/utility/server-error");
 

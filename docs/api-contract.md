@@ -170,6 +170,17 @@ Response shape:
 
 ---
 
+## Bills & Mock Payments
+
+- `GET /api/bills` and `GET /api/bills/{id}` preserve the existing bill read scopes: End Users see their own bills, Zone Admins see bills in their assigned zone, and Enterprise Admins see organization bills.
+- `POST /api/bills/{billId}/payments/mock` (`EndUser` only) records a simulated payment attempt and returns `MockPaymentResultDto`. The body is `{ "methodLabel": "UPI" | "Card" | "Net Banking", "simulateFailure": false }`. Set `simulateFailure` to `true` to record a failed attempt for demonstration. A successful attempt marks the bill paid; a failed attempt leaves it unpaid. This endpoint does not contact a payment provider or collect money.
+- `GET /api/bills/{billId}/payments` (`EndUser` bill owner only) returns the bill's payment attempts, newest first.
+- `GET /api/payments` (`EndUser` only) returns the authenticated user's payment attempts, newest first.
+
+Successful payments are limited to one per bill. Failed attempts are retained in payment history and may be retried.
+
+---
+
 ## Settings & Profile (`/api/settings`)
 
 - `GET /api/settings/zones/{zoneId}` -> `ZoneSettingsDto`

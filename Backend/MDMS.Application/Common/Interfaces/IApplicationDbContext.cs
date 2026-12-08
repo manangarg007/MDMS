@@ -12,6 +12,8 @@ public interface IApplicationDbContext
     IQueryable<MeterReading> MeterReadings { get; }
     IQueryable<Bill> Bills { get; }
     IQueryable<BillDay> BillDays { get; }
+    IQueryable<Tariff> Tariffs => Array.Empty<Tariff>().AsQueryable();
+    IQueryable<PaymentTransaction> PaymentTransactions => Array.Empty<PaymentTransaction>().AsQueryable();
     IQueryable<Alert> Alerts { get; }
     IQueryable<Notification> Notifications { get; }
     IQueryable<AuditLog> AuditLogs { get; }
@@ -20,6 +22,8 @@ public interface IApplicationDbContext
     IQueryable<UserNotificationPreference> UserNotificationPreferences { get; }
     IQueryable<PasswordResetToken> PasswordResetTokens { get; }
     IQueryable<RefreshToken> RefreshTokens => Array.Empty<RefreshToken>().AsQueryable();
+    IQueryable<BulkCommandRequest> BulkCommandRequests => Array.Empty<BulkCommandRequest>().AsQueryable();
+    IQueryable<MeterCommand> MeterCommands => Array.Empty<MeterCommand>().AsQueryable();
     IQueryable<MailMessage> MailMessages { get; }
 
     void AddEntity<TEntity>(TEntity entity) where TEntity : class;
@@ -38,6 +42,7 @@ public interface IApplicationDbContext
             "U" or "ZA" or "E" => Users.Select(user => user.Code),
             "M" => Meters.Select(meter => meter.Code),
             "Z" => Zones.Select(zone => zone.Code),
+            "B" => Bills.Select(bill => bill.Code),
             "LOG" => AuditLogs.Select(log => log.Code),
             _ => throw new ArgumentException("Unknown display code prefix.", nameof(prefix))
         };

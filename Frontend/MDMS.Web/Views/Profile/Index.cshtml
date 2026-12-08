@@ -72,12 +72,11 @@ else if (Model.Profile is not null)
                 <h2 class="section-title profile-form-title">@T["Language"]</h2>
                 <div class="component-form-field">
                     <label class="form-label" for="profileLanguage">@T["Language"]</label>
-                    <select class="form-select" id="profileLanguage" name="language">
+                    <select class="form-select" id="profileLanguage" name="language" onchange="this.form.requestSubmit()">
                         <option value="en" selected="@(Model.SelectedLanguage == "en")">@T["English (en)"]</option>
                         <option value="hi" selected="@(Model.SelectedLanguage == "hi")">@T["Hindi (hi)"]</option>
                     </select>
                 </div>
-                <div class="profile-form-actions"><button class="btn btn-primary" type="submit">@T["Save language"]</button></div>
             </form>
         }
         else if (Model.SelectedTab == "security")
@@ -126,7 +125,9 @@ else if (Model.Profile is not null)
                         <span asp-validation-for="SmsEnabled" class="field-validation-error"></span>
                     </div>
                 </div>
-                <button class="btn btn-primary" type="submit">@T["Save preferences"]</button>
+                <div class="profile-form-actions">
+                    <button class="btn btn-primary" type="submit">@T["Save preferences"]</button>
+                </div>
             </form>
         }
     </div>
