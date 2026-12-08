@@ -46,6 +46,12 @@ public sealed class BulkCommandService : IBulkCommandService
                 }),
             cancellationToken);
 
+        if (role == UserRole.ZoneAdmin && meters.Any(m => m.ZoneId != adminZoneId!.Value))
+        {
+            throw new ForbiddenAccessException(
+                "Zone administrators can only issue bulk commands to meters in their assigned zone.");
+        }
+
         if (meters.Count != distinctMeterIds.Count)
         {
             throw new DomainValidationException(
@@ -54,12 +60,6 @@ public sealed class BulkCommandService : IBulkCommandService
                 {
                     ["meterIds"] = ["One or more selected meters do not exist."]
                 });
-        }
-
-        if (role == UserRole.ZoneAdmin && meters.Any(m => m.ZoneId != adminZoneId!.Value))
-        {
-            throw new ForbiddenAccessException(
-                "Zone administrators can only issue bulk commands to meters in their assigned zone.");
         }
 
         if (meters.Any(m => m.Status == MeterStatus.Deactivated))
