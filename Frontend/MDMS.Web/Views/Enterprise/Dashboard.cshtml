@@ -1,4 +1,4 @@
-﻿@model EnterpriseDashboardPageViewModel
+@model EnterpriseDashboardPageViewModel
 @{
     ViewData["Title"] = "Enterprise Dashboard";
 }
@@ -49,8 +49,8 @@ else
         {
             <div id="enterprise-zone-map-message" class="text-muted small mb-2" role="status" hidden></div>
             <div id="enterprise-zone-map-missing-coordinates" class="text-muted small mb-2" role="status" hidden></div>
-            <div id="enterprise-zone-map" class="w-100 rounded border" role="region" aria-label="Enterprise map of zones" style="height:420px"></div>
-            <button id="enterprise-zone-map-retry" type="button" class="btn btn-sm btn-outline-primary mt-2" hidden>Retry map</button>
+            <div id="enterprise-zone-map" class="w-100 rounded border" role="region" aria-label="@T["Enterprise map of zones"]" style="height:420px"></div>
+            <button id="enterprise-zone-map-retry" type="button" class="btn btn-sm btn-outline-primary mt-2" hidden>@T["Retry map"]</button>
             <span id="enterprise-zone-map-config" data-google-maps-key="@Model.GoogleMapsApiKey" data-google-maps-enabled="@Model.GoogleMapsEnabled.ToString().ToLowerInvariant()"></span>
             <script type="application/json" id="enterprise-zone-markers">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ZoneMarkers))</script>
         }

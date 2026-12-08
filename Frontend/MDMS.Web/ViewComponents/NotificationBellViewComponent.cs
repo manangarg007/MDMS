@@ -4,13 +4,19 @@ using MDMS.Web.Models.Api;
 using MDMS.Web.Services.ApiClient;
 using MDMS.Web.ViewModels.Shared;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace MDMS.Web.ViewComponents;
 
 public sealed class NotificationBellViewComponent(
     INotificationsApiClient notificationsApiClient,
+    IMemoryCache memoryCache,
     ILogger<NotificationBellViewComponent> logger) : ViewComponent
 {
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(15);
+
+    public static string GetCacheKey(Guid userId) => $"MDMS.NotificationBell.{userId:D}";
+
     public async Task<IViewComponentResult> InvokeAsync()
     {
         var cancellationToken = HttpContext.RequestAborted;
@@ -26,10 +32,27 @@ public sealed class NotificationBellViewComponent(
             return View(new NotificationBellViewModel([], 0, alertsPath, HasError: true));
         }
 
-        var notificationsTask = notificationsApiClient.GetNotificationsAsync(
-            userId, unreadOnly: false, page: 1, pageSize: 5, cancellationToken);
-        var unreadCountTask = notificationsApiClient.GetUnreadCountAsync(userId, cancellationToken);
-        await Task.WhenAll(notificationsTask, unreadCountTask);
+        var cacheKey = GetCacheKey(userId);
+        if (memoryCache.TryGetValue(cacheKey, out NotificationBellViewModel? cachedModel) && cachedModel is not null)
+            return View(cachedModel);
+
+        using var loadTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        loadTimeout.CancelAfter(TimeSpan.FromSeconds(3));
+
+        Task<ApiResult<PagedResultDto<NotificationApiDto>>> notificationsTask;
+        Task<ApiResult<UnreadNotificationCountApiDto>> unreadCountTask;
+        try
+        {
+            notificationsTask = notificationsApiClient.GetNotificationsAsync(
+                userId, unreadOnly: false, page: 1, pageSize: 5, loadTimeout.Token);
+            unreadCountTask = notificationsApiClient.GetUnreadCountAsync(userId, loadTimeout.Token);
+            await Task.WhenAll(notificationsTask, unreadCountTask);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Notification inbox timed out for the authenticated user.");
+            return View(new NotificationBellViewModel([], 0, alertsPath, HasError: true));
+        }
 
         var notifications = await notificationsTask;
         var unreadCount = await unreadCountTask;
@@ -39,10 +62,13 @@ public sealed class NotificationBellViewComponent(
             return View(new NotificationBellViewModel([], 0, alertsPath, HasError: true));
         }
 
-        return View(new NotificationBellViewModel(
+        var model = new NotificationBellViewModel(
             notifications.Value.Items,
             unreadCount.Value.UnreadCount,
             alertsPath,
-            HasError: false));
+            HasError: false);
+        memoryCache.Set(cacheKey, model, CacheDuration);
+
+        return View(model);
     }
 }

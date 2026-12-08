@@ -30,14 +30,13 @@ else
             <input type="hidden" name="role" value="@currentRole" />
             <div class="col-auto">
                 <label for="user-status-year" class="form-label">@T["Year for status chart"]</label>
-                <select id="user-status-year" name="year" class="form-select">
+                <select id="user-status-year" name="year" class="form-select" onchange="this.form.requestSubmit()">
                     @foreach (var year in Model.AvailableYears ?? [Model.SelectedYear])
                     {
                         <option value="@year" selected="@(year == Model.SelectedYear)">@year</option>
                     }
                 </select>
             </div>
-            <div class="col-auto"><button class="btn btn-outline-primary" type="submit">@T["Load year"]</button></div>
         </form>
     </div>
 

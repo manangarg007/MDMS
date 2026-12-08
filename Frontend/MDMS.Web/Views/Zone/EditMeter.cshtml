@@ -64,8 +64,8 @@ else
         <div class="profile-form-actions">
             <button class="btn btn-primary" type="submit">@T["Save meter"]</button>
             <a class="btn btn-outline-secondary" href="/zone/meters">@T["Cancel"]</a>
+            <a class="btn btn-outline-secondary" href="/zone/meters/@Model.MeterId.ToString("D")/edit">@T["Reload latest data"]</a>
         </div>
-    <a class="btn btn-outline-secondary" href="/zone/meters/@Model.MeterId.ToString("D")/edit">@T["Reload latest data"]</a>
         </form>
 }
 

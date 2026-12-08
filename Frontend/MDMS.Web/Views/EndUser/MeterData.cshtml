@@ -23,11 +23,11 @@
     </div>
     <div class="component-form-field">
         <label class="form-label" for="start">@T["Start date"]</label>
-        <input class="form-control" type="date" id="start" name="start" value="@Model.StartDate" required />
+        <input class="form-control" type="date" id="start" name="start" value="@Model.StartDate" required onchange="this.form.requestSubmit()" />
     </div>
     <div class="component-form-field">
         <label class="form-label" for="end">@T["End date"]</label>
-        <input class="form-control" type="date" id="end" name="end" value="@Model.EndDate" required />
+        <input class="form-control" type="date" id="end" name="end" value="@Model.EndDate" required onchange="this.form.requestSubmit()" />
     </div>
     <div class="component-form-field">
         <label class="form-label" for="range">@T["Chart grouping"]</label>
@@ -37,7 +37,6 @@
             <option value="month" selected="@(Model.Range == "month")">@T["Month (weekly)"]</option>
         </select>
     </div>
-    <button class="btn btn-primary align-self-end" type="submit">@T["Apply"]</button>
 </form>
 
 @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))

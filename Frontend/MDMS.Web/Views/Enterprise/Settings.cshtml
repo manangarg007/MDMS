@@ -69,8 +69,10 @@ else if (Model.Form is not null)
             <label asp-for="Form!.DefaultSmsNotifications" class="form-check-label">@T["SMS notifications enabled by default"]</label>
             <span asp-validation-for="Form!.DefaultSmsNotifications" class="field-validation-error"></span>
         </div>
-        <button class="btn btn-primary mt-3" type="submit">@T["Save settings"]</button>
-    <a class="btn btn-outline-secondary" href="/enterprise/settings">@T["Reload latest data"]</a>
+        <div class="form-action-row">
+            <button class="btn btn-primary" type="submit">@T["Save settings"]</button>
+            <a class="btn btn-outline-secondary" href="/enterprise/settings">@T["Reload latest data"]</a>
+        </div>
         </form>
 }
 

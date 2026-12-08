@@ -2,12 +2,14 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text;
 using MDMS.Web.Models.Api;
+using MDMS.Web.Resources;
 using MDMS.Web.Services;
 using MDMS.Web.Services.ApiClient;
 using MDMS.Web.ViewModels.Shared;
 using MDMS.Web.ViewModels.Zone;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Localization;
 
 namespace MDMS.Web.Controllers;
 
@@ -20,17 +22,20 @@ public sealed class ZoneController : Controller
     private readonly IMetersApiClient _metersApiClient;
     private readonly ICustomersApiClient _customersApiClient;
     private readonly ILogger<ZoneController> _logger;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
     public ZoneController(
         IDashboardApiClient dashboardApiClient,
         IMetersApiClient metersApiClient,
         ICustomersApiClient customersApiClient,
-        ILogger<ZoneController> logger)
+        ILogger<ZoneController> logger,
+        IStringLocalizer<SharedResource> localizer)
     {
         _dashboardApiClient = dashboardApiClient;
         _metersApiClient = metersApiClient;
         _customersApiClient = customersApiClient;
         _logger = logger;
+        _localizer = localizer;
     }
 
     [HttpGet("dashboard")]
@@ -175,7 +180,7 @@ public sealed class ZoneController : Controller
         var ids = selectedIds.Where(id => id != Guid.Empty).Distinct().ToArray();
         if (ids.Length == 0)
         {
-            TempData["ZoneErrorMessage"] = "Select at least one meter to deactivate.";
+            TempData["ZoneErrorMessage"] = _localizer["Select at least one meter to deactivate."].Value;
             return RedirectToAction(nameof(Meters));
         }
 
@@ -250,7 +255,7 @@ public sealed class ZoneController : Controller
             var header = BuildHeaderMap(parsed.Records[0].Fields);
             var requiredHeaders = new[] { "meterNumber", "ownerId", "address", "installedDate" };
             foreach (var required in requiredHeaders.Where(name => !header.ContainsKey(name)))
-                parseErrors.Add(new(1, required, $"Required CSV header '{required}' is missing."));
+                parseErrors.Add(new(1, required, _localizer["Required CSV header '{0}' is missing.", required].Value));
 
             if (requiredHeaders.All(header.ContainsKey))
             {
@@ -304,7 +309,7 @@ public sealed class ZoneController : Controller
         try
         {
             var result = await _metersApiClient.ImportCsvAsync(new(input.Rows.Select(ToMeterCsvRow).ToArray()), cancellationToken);
-            TempData["ZoneSuccessMessage"] = $"CSV import complete: {result.ImportedCount} imported, {result.SkippedCount} skipped.";
+            TempData["ZoneSuccessMessage"] = _localizer["CSV import complete: {0} imported, {1} skipped.", result.ImportedCount, result.SkippedCount].Value;
             return RedirectToAction(nameof(Meters));
         }
         catch (ApiClientException ex)
@@ -374,7 +379,7 @@ public sealed class ZoneController : Controller
 
         if (form.OwnerId is Guid ownerId && owners.All(option => !string.Equals(option.Value, ownerId.ToString("D"), StringComparison.OrdinalIgnoreCase)))
         {
-            ModelState.AddModelError("Form.OwnerId", "Selected customer does not belong to your assigned zone.");
+            ModelState.AddModelError("Form.OwnerId", _localizer["Selected customer does not belong to your assigned zone."]);
         }
 
         if (!ModelState.IsValid)
@@ -396,7 +401,7 @@ public sealed class ZoneController : Controller
                     form.Status),
                 cancellationToken);
 
-            TempData["ZoneSuccessMessage"] = $"Meter {form.MeterNumber.Trim()} was created.";
+            TempData["ZoneSuccessMessage"] = _localizer["Meter {0} was created.", form.MeterNumber.Trim()].Value;
             return RedirectToAction(nameof(Meters));
         }
         catch (ApiClientException ex)
@@ -432,7 +437,7 @@ public sealed class ZoneController : Controller
             }
 
             await _metersApiClient.SetMeterStatusAsync(id, new SetMeterStatusApiRequest(requestedStatus, meter.ConcurrencyToken), cancellationToken);
-            TempData["ZoneSuccessMessage"] = $"Meter {meter.MeterNumber} is now {requestedStatus.ToLowerInvariant()}.";
+            TempData["ZoneSuccessMessage"] = _localizer["Meter {0} is now {1}.", meter.MeterNumber, _localizer[requestedStatus].Value].Value;
         }
         catch (ApiClientException ex)
         {
@@ -512,7 +517,7 @@ public sealed class ZoneController : Controller
 
         if (form.OwnerId is Guid ownerId && owners.All(option => !string.Equals(option.Value, ownerId.ToString("D"), StringComparison.OrdinalIgnoreCase)))
         {
-            ModelState.AddModelError("Form.OwnerId", "Select a customer assigned to your zone.");
+            ModelState.AddModelError("Form.OwnerId", _localizer["Select a customer assigned to your zone."]);
         }
 
         if (!ModelState.IsValid)
@@ -535,7 +540,7 @@ public sealed class ZoneController : Controller
                     form.ConcurrencyToken),
                 cancellationToken);
 
-            TempData["ZoneSuccessMessage"] = $"Meter {form.MeterNumber.Trim()} was updated.";
+            TempData["ZoneSuccessMessage"] = _localizer["Meter {0} was updated.", form.MeterNumber.Trim()].Value;
             return RedirectToAction(nameof(Meters));
         }
         catch (ApiClientException ex)
@@ -684,7 +689,7 @@ public sealed class ZoneController : Controller
         {
             var header = BuildHeaderMap(parsed.Records[0].Fields);
             foreach (var required in new[] { "name", "email" }.Where(name => !header.ContainsKey(name)))
-                errors.Add(new(1, required, $"Required CSV header '{required}' is missing."));
+                errors.Add(new(1, required, _localizer["Required CSV header '{0}' is missing.", required].Value));
 
             if (header.ContainsKey("name") && header.ContainsKey("email"))
             {
@@ -733,7 +738,7 @@ public sealed class ZoneController : Controller
         try
         {
             var result = await _customersApiClient.ImportCsvAsync(new(input.Rows.Select(ToCustomerCsvRow).ToArray()), cancellationToken);
-            TempData["ZoneSuccessMessage"] = $"CSV import complete: {result.ImportedCount} imported, {result.SkippedCount} skipped.";
+            TempData["ZoneSuccessMessage"] = _localizer["CSV import complete: {0} imported, {1} skipped.", result.ImportedCount, result.SkippedCount].Value;
             return RedirectToAction(nameof(Users));
         }
         catch (ApiClientException ex)
@@ -769,7 +774,7 @@ public sealed class ZoneController : Controller
             await _customersApiClient.CreateCustomerAsync(
                 new CreateCustomerApiRequest(form.Name.Trim(), form.Email.Trim(), form.Phone?.Trim()),
                 cancellationToken);
-            TempData["ZoneSuccessMessage"] = $"Customer {form.Name.Trim()} was created.";
+            TempData["ZoneSuccessMessage"] = _localizer["Customer {0} was created.", form.Name.Trim()].Value;
             return RedirectToAction(nameof(Users));
         }
         catch (ApiClientException ex)
@@ -830,7 +835,7 @@ public sealed class ZoneController : Controller
                 id,
                 new UpdateCustomerApiRequest(form.Name.Trim(), form.Email.Trim(), form.Phone?.Trim(), form.ConcurrencyToken),
                 cancellationToken);
-            TempData["ZoneSuccessMessage"] = $"Customer {form.Name.Trim()} was updated.";
+            TempData["ZoneSuccessMessage"] = _localizer["Customer {0} was updated.", form.Name.Trim()].Value;
             return RedirectToAction(nameof(Users));
         }
         catch (ApiClientException ex)
@@ -863,7 +868,7 @@ public sealed class ZoneController : Controller
             if (customer is null || customer.ZoneId != zoneId) return NotFound();
 
             await _customersApiClient.SetCustomerStatusAsync(id, new SetCustomerStatusApiRequest(requestedStatus, customer.ConcurrencyToken), cancellationToken);
-            TempData["ZoneSuccessMessage"] = $"Customer {customer.Name} is now {requestedStatus.ToLowerInvariant()}.";
+            TempData["ZoneSuccessMessage"] = _localizer["Customer {0} is now {1}.", customer.Name, _localizer[requestedStatus].Value].Value;
         }
         catch (ApiClientException ex)
         {
@@ -1027,8 +1032,8 @@ public sealed class ZoneController : Controller
                             isActive ? "btn-sm btn-outline-danger" : "btn-sm btn-outline-success",
                             new ModalViewModel(
                                 $"toggle-meter-{keyToken}",
-                                $"{toggleLabel} {meter.MeterNumber}",
-                                $"Change the status of meter {meter.MeterNumber} to {(isActive ? "Deactivated" : "Active")}?",
+                                _localizer["{0} {1}", _localizer[toggleLabel].Value, meter.MeterNumber].Value,
+                                _localizer["Change the status of meter {0} to {1}?", meter.MeterNumber, _localizer[isActive ? "Deactivated" : "Active"].Value].Value,
                                 "Cancel",
                                 toggleLabel,
                                 FormAction: $"/zone/meters/{meter.Id:D}/status",
@@ -1086,8 +1091,9 @@ public sealed class ZoneController : Controller
                     new DataTableActionViewModel(toggleLabel, "#", ConfirmDialog: new ConfirmDialogViewModel(
                         toggleLabel,
                         isActive ? "btn-sm btn-outline-danger" : "btn-sm btn-outline-success",
-                        new ModalViewModel($"toggle-customer-{customer.Id:N}", $"{toggleLabel} {customer.Name}?",
-                            $"Change {customer.Name}'s account status to {(isActive ? "Deactivated" : "Active")}?", "Cancel", toggleLabel,
+                        new ModalViewModel($"toggle-customer-{customer.Id:N}",
+                            _localizer["{0} {1}?", _localizer[toggleLabel].Value, customer.Name].Value,
+                            _localizer["Change {0}'s account status to {1}?", customer.Name, _localizer[isActive ? "Deactivated" : "Active"].Value].Value, "Cancel", toggleLabel,
                             FormAction: $"/zone/users/{customer.Id:D}/status", FormFieldName: "Status",
                             FormFieldValue: isActive ? "Deactivated" : "Active",
                             ConfirmButtonCssClass: isActive ? "btn-danger" : "btn-success")))

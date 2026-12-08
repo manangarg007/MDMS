@@ -1,11 +1,13 @@
 using System.Globalization;
 using System.Security.Claims;
 using MDMS.Web.Models.Api;
+using MDMS.Web.Resources;
 using MDMS.Web.Services.ApiClient;
 using MDMS.Web.ViewModels.Shared;
 using MDMS.Web.ViewModels.Zone;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Localization;
 
 namespace MDMS.Web.Controllers;
 
@@ -17,13 +19,16 @@ public sealed class ZoneOperationsController : Controller
     private const int ApiPageSize = 100;
     private readonly IZoneOperationsApiClient _apiClient;
     private readonly ILogger<ZoneOperationsController> _logger;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
     public ZoneOperationsController(
         IZoneOperationsApiClient apiClient,
-        ILogger<ZoneOperationsController> logger)
+        ILogger<ZoneOperationsController> logger,
+        IStringLocalizer<SharedResource> localizer)
     {
         _apiClient = apiClient;
         _logger = logger;
+        _localizer = localizer;
     }
 
     [HttpGet("reports")]
@@ -153,7 +158,7 @@ public sealed class ZoneOperationsController : Controller
                 ChartKind.Line,
                 chartGroups.Select(group => group.Key.ToString("MMM d", CultureInfo.CurrentCulture)).ToArray(),
                 [new("Consumption (kWh)", chartGroups.Select(group => (double)group.Sum(reading => reading.Consumption)).ToArray())],
-                $"Daily consumption from {selectedFrom:yyyy-MM-dd} through {selectedTo:yyyy-MM-dd}.");
+                _localizer["Daily consumption from {0} through {1}.", selectedFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), selectedTo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)].Value);
 
         var rows = tableMeters.Select(meter =>
         {
@@ -219,9 +224,9 @@ public sealed class ZoneOperationsController : Controller
         var ids = form.MeterIds.ToHashSet();
         var selected = ids.Count == 0 ? meters.Items : meters.Items.Where(meter => ids.Contains(meter.Id)).ToArray();
         if (ids.Count > 0 && selected.Count != ids.Count)
-            ModelState.AddModelError("Form.MeterIds", "Select meters assigned to this zone.");
+            ModelState.AddModelError("Form.MeterIds", _localizer["Select meters assigned to this zone."]);
         if (meters.Items.Count == 0)
-            ModelState.AddModelError("Form.MeterIds", "This zone has no meters to report on.");
+            ModelState.AddModelError("Form.MeterIds", _localizer["This zone has no meters to report on."]);
         if (!ModelState.IsValid)
             return GenerateReportView(form, meters.Items);
 
@@ -343,7 +348,7 @@ public sealed class ZoneOperationsController : Controller
             return await LoadZoneSettingsAsync(form, cancellationToken);
         }
 
-        TempData["ZoneSettingsNotice"] = "Zone settings saved.";
+        TempData["ZoneSettingsNotice"] = _localizer["Zone settings saved."].Value;
         return RedirectToAction(nameof(Settings));
     }
 

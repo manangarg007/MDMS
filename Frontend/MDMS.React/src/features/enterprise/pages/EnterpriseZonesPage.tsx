@@ -16,6 +16,7 @@ import { useServerTable } from '../../../shared/hooks/useServerTable';
 import type { TableColumn, TableRowAction } from '../../../shared/types';
 import { isEmail as validateEmail, numberRange, required } from '../../../shared/utils/validators';
 import { ApiClientError } from '../../../services/http';
+import { ZoneLocationPicker } from '../components/ZoneLocationPicker';
 import type { ZoneDto, ZoneImpactDto, ZoneStatus } from '../../../services/api/contracts';
 import {
   createZone,
@@ -493,44 +494,54 @@ export default function EnterpriseZonesPage() {
             ) : null}
           </label>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-              {t('forms.latitude')}
-              <input
-                type="number"
-                step="any"
-                min="-90"
-                max="90"
-                value={formValues.latitude}
-                onChange={(event) =>
-                  setFormValues((current) => ({ ...current, latitude: event.target.value }))
-                }
-                placeholder="-90 to 90"
-                className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-              />
-              {fieldErrors.latitude ? (
-                <span className="text-xs text-[var(--status-danger)]">{fieldErrors.latitude}</span>
-              ) : null}
-            </label>
-
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
-              {t('forms.longitude')}
-              <input
-                type="number"
-                step="any"
-                min="-180"
-                max="180"
-                value={formValues.longitude}
-                onChange={(event) =>
-                  setFormValues((current) => ({ ...current, longitude: event.target.value }))
-                }
-                placeholder="-180 to 180"
-                className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
-              />
-              {fieldErrors.longitude ? (
-                <span className="text-xs text-[var(--status-danger)]">{fieldErrors.longitude}</span>
-              ) : null}
-            </label>
+          <div className="space-y-1.5 text-sm font-medium text-[var(--text-primary)] sm:col-span-2">
+            {t('map.selectLocation')}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
+                {t('forms.latitude')}
+                <input
+                  type="number"
+                  step="any"
+                  min="-90"
+                  max="90"
+                  value={formValues.latitude}
+                  onChange={(event) =>
+                    setFormValues((current) => ({ ...current, latitude: event.target.value }))
+                  }
+                  placeholder="-90 to 90"
+                  className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
+                />
+                {fieldErrors.latitude ? (
+                  <span className="text-xs text-[var(--status-danger)]">{fieldErrors.latitude}</span>
+                ) : null}
+              </label>
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-[var(--text-primary)]">
+                {t('forms.longitude')}
+                <input
+                  type="number"
+                  step="any"
+                  min="-180"
+                  max="180"
+                  value={formValues.longitude}
+                  onChange={(event) =>
+                    setFormValues((current) => ({ ...current, longitude: event.target.value }))
+                  }
+                  placeholder="-180 to 180"
+                  className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-normal outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--focus-ring)]"
+                />
+                {fieldErrors.longitude ? (
+                  <span className="text-xs text-[var(--status-danger)]">{fieldErrors.longitude}</span>
+                ) : null}
+              </label>
+            </div>
+            <ZoneLocationPicker
+              latitude={formValues.latitude}
+              longitude={formValues.longitude}
+              onChange={(latitude, longitude) => {
+                setFormValues((current) => ({ ...current, latitude, longitude }));
+                setFieldErrors((current) => ({ ...current, latitude: undefined, longitude: undefined }));
+              }}
+            />
           </div>
 
           {!editingZone ? (

@@ -63,8 +63,10 @@ else
                 <span asp-validation-for="Form.LastReading" class="field-validation-error"></span>
             </div>
         </div>
-        <button class="btn btn-primary mt-3" type="submit">@T["Save changes"]</button>
-    <a class="btn btn-outline-secondary" href="/enterprise/meters/@Model.Id/edit">@T["Reload latest data"]</a>
+        <div class="form-action-row">
+            <button class="btn btn-primary" type="submit">@T["Save changes"]</button>
+            <a class="btn btn-outline-secondary" href="/enterprise/meters/@Model.Id/edit">@T["Reload latest data"]</a>
+        </div>
         </form>
 }
 

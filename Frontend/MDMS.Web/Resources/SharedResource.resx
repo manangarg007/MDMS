@@ -1,589 +1,2076 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
-  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
-  <resheader name="version"><value>2.0</value></resheader>
-  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
-  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
-  <data name="Skip to main content" xml:space="preserve"><value>Skip to main content</value></data>
-  <data name="Collapse navigation" xml:space="preserve"><value>Collapse navigation</value></data>
-  <data name="MDMS home" xml:space="preserve"><value>MDMS home</value></data>
-  <data name="Select language" xml:space="preserve"><value>Select language</value></data>
-  <data name="English" xml:space="preserve"><value>English</value></data>
-  <data name="Hindi" xml:space="preserve"><value>Hindi</value></data>
-  <data name="Switch to dark theme" xml:space="preserve"><value>Switch to dark theme</value></data>
-  <data name="Switch to light theme" xml:space="preserve"><value>Switch to light theme</value></data>
-  <data name="Switch theme" xml:space="preserve"><value>Switch theme</value></data>
-  <data name="Profile &amp; Settings" xml:space="preserve"><value>Profile &amp; Settings</value></data>
-  <data name="Logout" xml:space="preserve"><value>Logout</value></data>
-  <data name="current page" xml:space="preserve"><value>current page</value></data>
-  <data name="navigation" xml:space="preserve"><value>navigation</value></data>
-  <data name="End-user" xml:space="preserve"><value>End-user</value></data>
-  <data name="Zone Admin" xml:space="preserve"><value>Zone Admin</value></data>
-  <data name="Enterprise Admin" xml:space="preserve"><value>Enterprise Admin</value></data>
-  <data name="Dashboard" xml:space="preserve"><value>Dashboard</value></data>
-  <data name="Bills &amp; Payments" xml:space="preserve"><value>Bills &amp; Payments</value></data>
-  <data name="Meter Data" xml:space="preserve"><value>Meter Data</value></data>
-  <data name="Alerts" xml:space="preserve"><value>Alerts</value></data>
-  <data name="Meter Management" xml:space="preserve"><value>Meter Management</value></data>
-  <data name="User Management" xml:space="preserve"><value>User Management</value></data>
-  <data name="Reports &amp; Analytics" xml:space="preserve"><value>Reports &amp; Analytics</value></data>
-  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
-  <data name="Settings &amp; Configuration" xml:space="preserve"><value>Settings &amp; Configuration</value></data>
-  <data name="Zone Management" xml:space="preserve"><value>Zone Management</value></data>
-  <data name="User &amp; Role Management" xml:space="preserve"><value>User &amp; Role Management</value></data>
-  <data name="Audit Logs" xml:space="preserve"><value>Audit Logs</value></data>
-  <data name="Log in" xml:space="preserve"><value>Log in</value></data>
-  <data name="MDMS account" xml:space="preserve"><value>MDMS account</value></data>
-  <data name="Enter your details to continue." xml:space="preserve"><value>Enter your details to continue.</value></data>
-  <data name="Email address" xml:space="preserve"><value>Email address</value></data>
-  <data name="Password" xml:space="preserve"><value>Password</value></data>
-  <data name="Show password" xml:space="preserve"><value>Show password</value></data>
-  <data name="Show" xml:space="preserve"><value>Show</value></data>
-  <data name="Hide" xml:space="preserve"><value>Hide</value></data>
-  <data name="Remember me" xml:space="preserve"><value>Remember me</value></data>
-  <data name="Forgot password?" xml:space="preserve"><value>Forgot password?</value></data>
-  <data name="Account help" xml:space="preserve"><value>Account help</value></data>
-  <data name="Enter your account email. If an account exists, we’ll send a password reset link." xml:space="preserve"><value>Enter your account email. If an account exists, we’ll send a password reset link.</value></data>
-  <data name="Back to Login" xml:space="preserve"><value>Back to Login</value></data>
-  <data name="Choose a new password" xml:space="preserve"><value>Choose a new password</value></data>
-  <data name="Choose a new password for your account." xml:space="preserve"><value>Choose a new password for your account.</value></data>
-  <data name="Password rules" xml:space="preserve"><value>Password rules</value></data>
-  <data name="At least 8 characters" xml:space="preserve"><value>At least 8 characters</value></data>
-  <data name="At least one uppercase letter" xml:space="preserve"><value>At least one uppercase letter</value></data>
-  <data name="At least one lowercase letter" xml:space="preserve"><value>At least one lowercase letter</value></data>
-  <data name="At least one digit" xml:space="preserve"><value>At least one digit</value></data>
-  <data name="New password" xml:space="preserve"><value>New password</value></data>
-  <data name="Confirm password" xml:space="preserve"><value>Confirm password</value></data>
-  <data name="Reset password" xml:space="preserve"><value>Reset password</value></data>
-  <data name="Request a new reset link" xml:space="preserve"><value>Request a new reset link</value></data>
-  <data name="Profile &amp; Settings title" xml:space="preserve"><value>Profile &amp; Settings</value></data>
-  <data name="Account details and preferences are shared across roles." xml:space="preserve"><value>Account details and preferences are shared across roles.</value></data>
-  <data name="Profile and settings" xml:space="preserve"><value>Profile and settings</value></data>
-  <data name="Profile" xml:space="preserve"><value>Profile</value></data>
-  <data name="Security" xml:space="preserve"><value>Security</value></data>
-  <data name="Notifications tab" xml:space="preserve"><value>Notifications</value></data>
-  <data name="Personal details" xml:space="preserve"><value>Personal details</value></data>
-  <data name="Name" xml:space="preserve"><value>Name</value></data>
-  <data name="Phone" xml:space="preserve"><value>Phone</value></data>
-  <data name="Not provided" xml:space="preserve"><value>Not provided</value></data>
-  <data name="Save profile" xml:space="preserve"><value>Save profile</value></data>
-  <data name="Change password" xml:space="preserve"><value>Change password</value></data>
-  <data name="Current password" xml:space="preserve"><value>Current password</value></data>
-  <data name="Confirm new password" xml:space="preserve"><value>Confirm new password</value></data>
-  <data name="Notification preferences" xml:space="preserve"><value>Notification preferences</value></data>
-  <data name="Email notifications" xml:space="preserve"><value>Email notifications</value></data>
-  <data name="SMS notifications" xml:space="preserve"><value>SMS notifications</value></data>
-  <data name="Save preferences" xml:space="preserve"><value>Save preferences</value></data>
-  <data name="Profile unavailable" xml:space="preserve"><value>Profile unavailable</value></data>
-  <data name="No profile information is available for this account." xml:space="preserve"><value>No profile information is available for this account.</value></data>
-  <data name="Language" xml:space="preserve"><value>Language</value></data>
-  <data name="Save language" xml:space="preserve"><value>Save language</value></data>
-  <data name="English (en)" xml:space="preserve"><value>English</value></data>
-  <data name="Hindi (hi)" xml:space="preserve"><value>Hindi</value></data>
-  <data name="Review alerts for your assigned zone. Filter by severity and status." xml:space="preserve"><value>Review alerts for your assigned zone. Filter by severity and status.</value></data>
-  <data name="Review alerts across all zones. Filter by zone, severity, and status." xml:space="preserve"><value>Review alerts across all zones. Filter by zone, severity, and status.</value></data>
-  <data name="Alerts &amp; Notifications" xml:space="preserve"><value>Alerts &amp; Notifications</value></data>
-  <data name="Review bill, payment, consumption, and maintenance notifications." xml:space="preserve"><value>Review bill, payment, consumption, and maintenance notifications.</value></data>
-  <data name="Loading alerts" xml:space="preserve"><value>Loading alerts</value></data>
-  <data name="Loading zone alerts" xml:space="preserve"><value>Loading zone alerts</value></data>
-  <data name="Loading enterprise alerts" xml:space="preserve"><value>Loading enterprise alerts</value></data>
-  <data name="No alerts" xml:space="preserve"><value>No alerts</value></data>
-  <data name="No alerts are available for this zone." xml:space="preserve"><value>No alerts are available for this zone.</value></data>
-  <data name="The Backend did not return alert data." xml:space="preserve"><value>The Backend did not return alert data.</value></data>
-  <data name="Alerts &amp; Notifications title" xml:space="preserve"><value>Alerts &amp; Notifications</value></data>
-  <data name="No alerts are available for this account." xml:space="preserve"><value>No alerts are available for this account.</value></data>
-  <data name="Notifications" xml:space="preserve"><value>Notifications</value></data>
-  <data name="Mark all as read" xml:space="preserve"><value>Mark all as read</value></data>
-  <data name="Unable to load notifications." xml:space="preserve"><value>Unable to load notifications.</value></data>
-  <data name="You are all caught up." xml:space="preserve"><value>You are all caught up.</value></data>
-  <data name="Mark as read" xml:space="preserve"><value>Mark as read</value></data>
-  <data name="View all alerts and notifications" xml:space="preserve"><value>View all alerts and notifications</value></data>
-  <data name="Expand navigation" xml:space="preserve"><value>Expand navigation</value></data>
-  <data name="Close navigation" xml:space="preserve"><value>Close navigation</value></data>
-  <data name="Open navigation" xml:space="preserve"><value>Open navigation</value></data>
-  <data name="Hide password" xml:space="preserve"><value>Hide password</value></data>
-  <data name="Password updated" xml:space="preserve"><value>Password updated</value></data>
-  <data name="Password reset" xml:space="preserve"><value>Password reset</value></data>
-  <data name="Your password has been updated. You can now sign in with your new password." xml:space="preserve"><value>Your password has been updated. You can now sign in with your new password.</value></data>
-  <data name="Go to Login" xml:space="preserve"><value>Go to Login</value></data>
-  <data name="Check your email" xml:space="preserve"><value>Check your email</value></data>
-  <data name="Password help" xml:space="preserve"><value>Password help</value></data>
-  <data name="If an account with that email exists, a password reset link has been sent." xml:space="preserve"><value>If an account with that email exists, a password reset link has been sent.</value></data>
-  <data name="Enter your email address." xml:space="preserve"><value>Enter your email address.</value></data>
-  <data name="Enter a valid email address." xml:space="preserve"><value>Enter a valid email address.</value></data>
-  <data name="Enter your password." xml:space="preserve"><value>Enter your password.</value></data>
-  <data name="Enter a new password." xml:space="preserve"><value>Enter a new password.</value></data>
-  <data name="Use at least 8 characters." xml:space="preserve"><value>Use at least 8 characters.</value></data>
-  <data name="Include an uppercase letter, a lowercase letter, and a digit." xml:space="preserve"><value>Include an uppercase letter, a lowercase letter, and a digit.</value></data>
-  <data name="Confirm your new password." xml:space="preserve"><value>Confirm your new password.</value></data>
-  <data name="The passwords do not match." xml:space="preserve"><value>The passwords do not match.</value></data>
-  <data name="The account could not be signed in. Please contact support." xml:space="preserve"><value>The account could not be signed in. Please contact support.</value></data>
-  <data name="Language preference saved." xml:space="preserve"><value>Language preference saved.</value></data>
-  <data name="Language changed on this device, but the account preference could not be saved." xml:space="preserve"><value>Language changed on this device, but the account preference could not be saved.</value></data>
-  <data name="Choose a supported language." xml:space="preserve"><value>Choose a supported language.</value></data>
-  <data name="Language preference could not be saved." xml:space="preserve"><value>Language preference could not be saved.</value></data>
-  <data name="Actions" xml:space="preserve"><value>Actions</value></data>
-  <data name="Apply" xml:space="preserve"><value>Apply</value></data>
-  <data name="Data table" xml:space="preserve"><value>Data table</value></data>
-  <data name="Loading rows" xml:space="preserve"><value>Loading rows</value></data>
-  <data name="No results" xml:space="preserve"><value>No results</value></data>
-  <data name="Search" xml:space="preserve"><value>Search</value></data>
-  <data name="Search rows" xml:space="preserve"><value>Search rows</value></data>
-  <data name="Type" xml:space="preserve"><value>Type</value></data>
-  <data name="Title" xml:space="preserve"><value>Title</value></data>
-  <data name="Message" xml:space="preserve"><value>Message</value></data>
-  <data name="Received" xml:space="preserve"><value>Received</value></data>
-  <data name="Status" xml:space="preserve"><value>Status</value></data>
-  <data name="Alert ID" xml:space="preserve"><value>Alert ID</value></data>
-  <data name="Alert" xml:space="preserve"><value>Alert</value></data>
-  <data name="Meter" xml:space="preserve"><value>Meter</value></data>
-  <data name="Severity" xml:space="preserve"><value>Severity</value></data>
-  <data name="Created" xml:space="preserve"><value>Created</value></data>
-  <data name="Zone" xml:space="preserve"><value>Zone</value></data>
-  <data name="All" xml:space="preserve"><value>All</value></data>
-  <data name="All severities" xml:space="preserve"><value>All severities</value></data>
-  <data name="Critical" xml:space="preserve"><value>Critical</value></data>
-  <data name="Warning" xml:space="preserve"><value>Warning</value></data>
-  <data name="Info" xml:space="preserve"><value>Info</value></data>
-  <data name="All statuses" xml:space="preserve"><value>All statuses</value></data>
-  <data name="Pending" xml:space="preserve"><value>Pending</value></data>
-  <data name="Acknowledged" xml:space="preserve"><value>Acknowledged</value></data>
-  <data name="Resolved" xml:space="preserve"><value>Resolved</value></data>
-  <data name="All zones" xml:space="preserve"><value>All zones</value></data>
-  <data name="No alerts match the selected filters." xml:space="preserve"><value>No alerts match the selected filters.</value></data>
-  <data name="There are no unread notifications." xml:space="preserve"><value>There are no unread notifications.</value></data>
-  <data name="No notifications are available." xml:space="preserve"><value>No notifications are available.</value></data>
-  <data name="Profile saved." xml:space="preserve"><value>Profile saved.</value></data>
-  <data name="Password changed." xml:space="preserve"><value>Password changed.</value></data>
-  <data name="Notification preferences saved." xml:space="preserve"><value>Notification preferences saved.</value></data>
-  <data name="Notification preferences could not be saved." xml:space="preserve"><value>Notification preferences could not be saved.</value></data>
-  <data name="Your authenticated account could not be identified. Please sign in again." xml:space="preserve"><value>Your authenticated account could not be identified. Please sign in again.</value></data>
-  <data name="Profile could not be loaded." xml:space="preserve"><value>Profile could not be loaded.</value></data>
-  <data name="Current password is incorrect." xml:space="preserve"><value>Current password is incorrect.</value></data>
-  <data name="Password must be at least 8 characters long." xml:space="preserve"><value>Password must be at least 8 characters long.</value></data>
-  <data name="Password must include at least one uppercase letter." xml:space="preserve"><value>Password must include at least one uppercase letter.</value></data>
-  <data name="Password must include at least one lowercase letter." xml:space="preserve"><value>Password must include at least one lowercase letter.</value></data>
-  <data name="Password must include at least one number." xml:space="preserve"><value>Password must include at least one number.</value></data>
-  <data name="Password must include at least one special character." xml:space="preserve"><value>Password must include at least one special character.</value></data>
-  <data name="The new password and confirmation must match." xml:space="preserve"><value>The new password and confirmation must match.</value></data>
-  <data name="The Name field is required." xml:space="preserve"><value>The Name field is required.</value></data>
-  <data name="The Email field is required." xml:space="preserve"><value>The Email field is required.</value></data>
-  <data name="The field Email must be a valid email address." xml:space="preserve"><value>The field Email must be a valid email address.</value></data>
-  <data name="The field Name must be a string with a maximum length of 150." xml:space="preserve"><value>The field Name must be a string with a maximum length of 150.</value></data>
-  <data name="The field Email must be a string with a maximum length of 200." xml:space="preserve"><value>The field Email must be a string with a maximum length of 200.</value></data>
-  <data name="The field Phone must be a string with a maximum length of 32." xml:space="preserve"><value>The field Phone must be a string with a maximum length of 32.</value></data>
-  <data name="The field Phone must be a phone number." xml:space="preserve"><value>The field Phone must be a phone number.</value></data>
-  <data name="The CurrentPassword field is required." xml:space="preserve"><value>The CurrentPassword field is required.</value></data>
-  <data name="The NewPassword field is required." xml:space="preserve"><value>The NewPassword field is required.</value></data>
-  <data name="The Phone field is not a valid phone number." xml:space="preserve"><value>The Phone field is not a valid phone number.</value></data>
-  <data name="The Email field is not a valid e-mail address." xml:space="preserve"><value>The Email field is not a valid e-mail address.</value></data>
-  <data name="This account is deactivated. Contact your administrator." xml:space="preserve"><value>This account is deactivated. Contact your administrator.</value></data>
-  <data name="The email address or password is incorrect." xml:space="preserve"><value>The email address or password is incorrect.</value></data>
-  <data name="The sign-in service is unavailable. Please try again." xml:space="preserve"><value>The sign-in service is unavailable. Please try again.</value></data>
-  <data name="The password reset service is unavailable. Please try again." xml:space="preserve"><value>The password reset service is unavailable. Please try again.</value></data>
-  <data name="The password reset service is unavailable. Please try again later." xml:space="preserve"><value>The password reset service is unavailable. Please try again later.</value></data>
-  <data name="This password reset link has already been used." xml:space="preserve"><value>This password reset link has already been used.</value></data>
-  <data name="This password reset link has expired. Request a new link." xml:space="preserve"><value>This password reset link has expired. Request a new link.</value></data>
-  <data name="This password reset link is invalid. Request a new link." xml:space="preserve"><value>This password reset link is invalid. Request a new link.</value></data>
-  <data name="Unread" xml:space="preserve"><value>unread</value></data>
-  <data name="Your electricity usage and account summary." xml:space="preserve"><value>Your electricity usage and account summary.</value></data>
-  <data name="Unable to load dashboard" xml:space="preserve"><value>Unable to load dashboard</value></data>
-  <data name="The dashboard data could not be loaded." xml:space="preserve"><value>The dashboard data could not be loaded.</value></data>
-  <data name="Retry" xml:space="preserve"><value>Retry</value></data>
-  <data name="Welcome" xml:space="preserve"><value>Welcome</value></data>
-  <data name="Source meter" xml:space="preserve"><value>Source meter</value></data>
-  <data name="Last synced" xml:space="preserve"><value>Last synced</value></data>
-  <data name="Account summary" xml:space="preserve"><value>Account summary</value></data>
-  <data name="Quick actions" xml:space="preserve"><value>Quick actions</value></data>
-  <data name="Pay Bill" xml:space="preserve"><value>Pay Bill</value></data>
-  <data name="View outstanding bills" xml:space="preserve"><value>View outstanding bills</value></data>
-  <data name="View bills" xml:space="preserve"><value>View bills</value></data>
-  <data name="No bill issued" xml:space="preserve"><value>No bill issued</value></data>
-  <data name="Due {0}" xml:space="preserve"><value>Due {0}</value></data>
-  <data name="No payment recorded" xml:space="preserve"><value>No payment recorded</value></data>
-  <data name="Payment date unavailable" xml:space="preserve"><value>Payment date unavailable</value></data>
-  <data name="View Bill History" xml:space="preserve"><value>View Bill History</value></data>
-  <data name="View Detailed Usage" xml:space="preserve"><value>View Detailed Usage</value></data>
-  <data name="Manage Notifications" xml:space="preserve"><value>Manage Notifications</value></data>
-  <data name="Consumption overview" xml:space="preserve"><value>Consumption overview</value></data>
-  <data name="Consumption values are provided by the Backend for the selected range." xml:space="preserve"><value>Consumption values are provided by the Backend for the selected range.</value></data>
-  <data name="Zone Dashboard" xml:space="preserve"><value>Zone Dashboard</value></data>
-  <data name="Overview of meters, consumption, and alerts for your assigned zone." xml:space="preserve"><value>Overview of meters, consumption, and alerts for your assigned zone.</value></data>
-  <data name="Add Meter" xml:space="preserve"><value>Add Meter</value></data>
-  <data name="Generate Report" xml:space="preserve"><value>Generate Report</value></data>
-  <data name="Search readings by date and time" xml:space="preserve"><value>Search readings by date and time</value></data>
-  <data name="Reading date and time is invalid." xml:space="preserve"><value>Reading date and time is invalid.</value></data>
-  <data name="Start date must use YYYY-MM-DD." xml:space="preserve"><value>Start date must use YYYY-MM-DD.</value></data>
-  <data name="End date must use YYYY-MM-DD." xml:space="preserve"><value>End date must use YYYY-MM-DD.</value></data>
-  <data name="Start date must be on or before end date." xml:space="preserve"><value>Start date must be on or before end date.</value></data>
-  <data name="No readings were found during the selected minute." xml:space="preserve"><value>No readings were found during the selected minute.</value></data>
-  <data name="Redirecting" xml:space="preserve"><value>Redirecting</value></data>
-  <data name="Continuing to your account..." xml:space="preserve"><value>Continuing to your account...</value></data>
-  <data name="Unable to load zone dashboard" xml:space="preserve"><value>Unable to load zone dashboard</value></data>
-  <data name="The zone dashboard could not be loaded." xml:space="preserve"><value>The zone dashboard could not be loaded.</value></data>
-  <data name="Assigned Zone" xml:space="preserve"><value>Assigned Zone</value></data>
-  <data name="Zone code" xml:space="preserve"><value>Zone code</value></data>
-  <data name="Zone summary" xml:space="preserve"><value>Zone summary</value></data>
-  <data name="Zone consumption" xml:space="preserve"><value>Zone consumption</value></data>
-  <data name="Consumption totals for the selected period in your zone." xml:space="preserve"><value>Consumption totals for the selected period in your zone.</value></data>
-  <data name="Enterprise Dashboard" xml:space="preserve"><value>Enterprise Dashboard</value></data>
-  <data name="A live overview of zones, meters, consumption, and critical alerts." xml:space="preserve"><value>A live overview of zones, meters, consumption, and critical alerts.</value></data>
-  <data name="Loading enterprise dashboard" xml:space="preserve"><value>Loading enterprise dashboard</value></data>
-  <data name="No dashboard data" xml:space="preserve"><value>No dashboard data</value></data>
-  <data name="The Backend returned no enterprise dashboard summary." xml:space="preserve"><value>The Backend returned no enterprise dashboard summary.</value></data>
-  <data name="Enterprise summary" xml:space="preserve"><value>Enterprise summary</value></data>
-  <data name="Total zones" xml:space="preserve"><value>Total zones</value></data>
-  <data name="Total meters" xml:space="preserve"><value>Total meters</value></data>
-  <data name="Across all enterprise zones" xml:space="preserve"><value>Across all enterprise zones</value></data>
-  <data name="Critical alerts" xml:space="preserve"><value>Critical alerts</value></data>
-  <data name="Unresolved alerts" xml:space="preserve"><value>Unresolved alerts</value></data>
-  <data name="Review alerts" xml:space="preserve"><value>Review alerts</value></data>
-  <data name="No zone consumption data" xml:space="preserve"><value>No zone consumption data</value></data>
-  <data name="The Backend has no consumption totals for the zones yet." xml:space="preserve"><value>The Backend has no consumption totals for the zones yet.</value></data>
-  <data name="Zone map" xml:space="preserve"><value>Zone map</value></data>
-  <data name="No zones with map data are available." xml:space="preserve"><value>No zones with map data are available.</value></data>
-  <data name="Enterprise map of zones" xml:space="preserve"><value>Enterprise map of zones</value></data>
-  <data name="Recent critical alerts" xml:space="preserve"><value>Recent critical alerts</value></data>
-  <data name="View alerts" xml:space="preserve"><value>View alerts</value></data>
-  <data name="Review your bills and payment status. Payments are not available yet." xml:space="preserve"><value>Review your bills and payment status. Payments are not available yet.</value></data>
-  <data name="Loading bills" xml:space="preserve"><value>Loading bills</value></data>
-  <data name="No bills" xml:space="preserve"><value>No bills</value></data>
-  <data name="No bill data is available for this account." xml:space="preserve"><value>No bill data is available for this account.</value></data>
-  <data name="Bill Details" xml:space="preserve"><value>Bill Details</value></data>
-  <data name="Bill information and daily breakdown." xml:space="preserve"><value>Bill information and daily breakdown.</value></data>
-  <data name="Back to bills" xml:space="preserve"><value>Back to bills</value></data>
-  <data name="Loading bill details" xml:space="preserve"><value>Loading bill details</value></data>
-  <data name="Bill" xml:space="preserve"><value>Bill</value></data>
-  <data name="Month" xml:space="preserve"><value>Month</value></data>
-  <data name="Total" xml:space="preserve"><value>Total</value></data>
-  <data name="Due date" xml:space="preserve"><value>Due date</value></data>
-  <data name="Daily breakdown" xml:space="preserve"><value>Daily breakdown</value></data>
-  <data name="No daily breakdown" xml:space="preserve"><value>No daily breakdown</value></data>
-  <data name="No daily usage rows are available for this bill." xml:space="preserve"><value>No daily usage rows are available for this bill.</value></data>
-  <data name="Print" xml:space="preserve"><value>Print</value></data>
-  <data name="Download PDF" xml:space="preserve"><value>Download PDF</value></data>
-  <data name="Available in a later phase" xml:space="preserve"><value>Available in a later phase</value></data>
-  <data name="Pay Now" xml:space="preserve"><value>Pay Now</value></data>
-  <data name="Bill not found" xml:space="preserve"><value>Bill not found</value></data>
-  <data name="No bill details are available for this request." xml:space="preserve"><value>No bill details are available for this request.</value></data>
-  <data name="Start date" xml:space="preserve"><value>Start date</value></data>
-  <data name="End date" xml:space="preserve"><value>End date</value></data>
-  <data name="Chart grouping" xml:space="preserve"><value>Chart grouping</value></data>
-  <data name="Day (hourly)" xml:space="preserve"><value>Day (hourly)</value></data>
-  <data name="Week (daily)" xml:space="preserve"><value>Week (daily)</value></data>
-  <data name="Month (weekly)" xml:space="preserve"><value>Month (weekly)</value></data>
-  <data name="Selected period readings" xml:space="preserve"><value>Selected period readings</value></data>
-  <data name="Customer name" xml:space="preserve"><value>Customer name</value></data>
-  <data name="The customer is assigned to your signed-in zone automatically." xml:space="preserve"><value>The customer is assigned to your signed-in zone automatically.</value></data>
-  <data name="Save customer" xml:space="preserve"><value>Save customer</value></data>
-  <data name="Create customer" xml:space="preserve"><value>Create customer</value></data>
-  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
-  <data name="Reload latest data" xml:space="preserve"><value>Reload latest data</value></data>
-  <data name="Add Customer" xml:space="preserve"><value>Add Customer</value></data>
-  <data name="Edit Customer" xml:space="preserve"><value>Edit Customer</value></data>
-  <data name="Customer details are saved through the authenticated Zone Admin API." xml:space="preserve"><value>Customer details are saved through the authenticated Zone Admin API.</value></data>
-  <data name="Meter number" xml:space="preserve"><value>Meter number</value></data>
-  <data name="Customer" xml:space="preserve"><value>Customer</value></data>
-  <data name="Select customer..." xml:space="preserve"><value>Select customer...</value></data>
-  <data name="Installation address" xml:space="preserve"><value>Installation address</value></data>
-  <data name="Street, block, or unit" xml:space="preserve"><value>Street, block, or unit</value></data>
-  <data name="Installed date" xml:space="preserve"><value>Installed date</value></data>
-  <data name="Tariff category" xml:space="preserve"><value>Tariff category</value></data>
-  <data name="Initial status" xml:space="preserve"><value>Initial status</value></data>
-  <data name="Create meter" xml:space="preserve"><value>Create meter</value></data>
-  <data name="Save meter" xml:space="preserve"><value>Save meter</value></data>
-  <data name="Residential" xml:space="preserve"><value>Residential</value></data>
-  <data name="Commercial" xml:space="preserve"><value>Commercial</value></data>
-  <data name="Industrial" xml:space="preserve"><value>Industrial</value></data>
-  <data name="Agricultural" xml:space="preserve"><value>Agricultural</value></data>
-  <data name="Active" xml:space="preserve"><value>Active</value></data>
-  <data name="Deactivated" xml:space="preserve"><value>Deactivated</value></data>
-  <data name="Create a meter assigned to your signed-in zone." xml:space="preserve"><value>Create a meter assigned to your signed-in zone.</value></data>
-  <data name="Loading customer options" xml:space="preserve"><value>Loading customer options</value></data>
-  <data name="No customers available" xml:space="preserve"><value>No customers available</value></data>
-  <data name="A meter cannot be assigned until the Backend returns customers for this zone." xml:space="preserve"><value>A meter cannot be assigned until the Backend returns customers for this zone.</value></data>
-  <data name="Edit Meter" xml:space="preserve"><value>Edit Meter</value></data>
-  <data name="Update meter details. Your assigned zone is enforced by the signed-in account." xml:space="preserve"><value>Update meter details. Your assigned zone is enforced by the signed-in account.</value></data>
-  <data name="Last reading (kWh)" xml:space="preserve"><value>Last reading (kWh)</value></data>
-  <data name="Save changes" xml:space="preserve"><value>Save changes</value></data>
-  <data name="Add Zone" xml:space="preserve"><value>Add Zone</value></data>
-  <data name="Edit Zone" xml:space="preserve"><value>Edit Zone</value></data>
-  <data name="Create a zone and email setup instructions to its administrator." xml:space="preserve"><value>Create a zone and email setup instructions to its administrator.</value></data>
-  <data name="Update this zone&apos;s details." xml:space="preserve"><value>Update this zone&apos;s details.</value></data>
-  <data name="Back to zones" xml:space="preserve"><value>Back to zones</value></data>
-  <data name="Loading zone administrators" xml:space="preserve"><value>Loading zone administrators</value></data>
-  <data name="Zone name" xml:space="preserve"><value>Zone name</value></data>
-  <data name="Location" xml:space="preserve"><value>Location</value></data>
-  <data name="Pincode" xml:space="preserve"><value>Pincode</value></data>
-  <data name="Description" xml:space="preserve"><value>Description</value></data>
-  <data name="Latitude" xml:space="preserve"><value>Latitude</value></data>
-  <data name="Longitude" xml:space="preserve"><value>Longitude</value></data>
-  <data name="Administrator name" xml:space="preserve"><value>Administrator name</value></data>
-  <data name="Administrator email" xml:space="preserve"><value>Administrator email</value></data>
-  <data name="Administrator phone" xml:space="preserve"><value>Administrator phone</value></data>
-  <data name="Zone administrator" xml:space="preserve"><value>Zone administrator</value></data>
-  <data name="Create zone" xml:space="preserve"><value>Create zone</value></data>
-  <data name="Select a zone" xml:space="preserve"><value>Select a zone</value></data>
-  <data name="Select a customer" xml:space="preserve"><value>Select a customer</value></data>
-  <data name="Unassigned" xml:space="preserve"><value>Unassigned</value></data>
-  <data name="Email" xml:space="preserve"><value>Email</value></data>
-  <data name="Save settings" xml:space="preserve"><value>Save settings</value></data>
-  <data name="Select all visible rows" xml:space="preserve"><value>Select all visible rows</value></data>
-  <data name="Select row" xml:space="preserve"><value>Select row</value></data>
-  <data name="Pagination" xml:space="preserve"><value>Pagination</value></data>
-  <data name="Showing" xml:space="preserve"><value>Showing</value></data>
-  <data name="of" xml:space="preserve"><value>of</value></data>
-  <data name="Previous page" xml:space="preserve"><value>Previous page</value></data>
-  <data name="Previous" xml:space="preserve"><value>Previous</value></data>
-  <data name="Next page" xml:space="preserve"><value>Next page</value></data>
-  <data name="Next" xml:space="preserve"><value>Next</value></data>
-  <data name="Chart time range" xml:space="preserve"><value>Chart time range</value></data>
-  <data name="Abnormal reading frequency (minutes)" xml:space="preserve"><value>Abnormal reading frequency (minutes)</value></data>
-  <data name="Access denied" xml:space="preserve"><value>Access denied</value></data>
-  <data name="Account ready" xml:space="preserve"><value>Account ready</value></data>
-  <data name="Account setup" xml:space="preserve"><value>Account setup</value></data>
-  <data name="Action" xml:space="preserve"><value>Action</value></data>
-  <data name="active meters." xml:space="preserve"><value>active meters.</value></data>
-  <data name="Address" xml:space="preserve"><value>Address</value></data>
-  <data name="Alert thresholds" xml:space="preserve"><value>Alert thresholds</value></data>
-  <data name="Alerts and notifications" xml:space="preserve"><value>Alerts and notifications</value></data>
-  <data name="Apply filters" xml:space="preserve"><value>Apply filters</value></data>
-  <data name="Apply period" xml:space="preserve"><value>Apply period</value></data>
-  <data name="assigned meters, including" xml:space="preserve"><value>assigned meters, including</value></data>
-  <data name="Associated meters" xml:space="preserve"><value>Associated meters</value></data>
-  <data name="Audit log filters" xml:space="preserve"><value>Audit log filters</value></data>
-  <data name="Audit log retention (days)" xml:space="preserve"><value>Audit log retention (days)</value></data>
-  <data name="Auto logout after (minutes)" xml:space="preserve"><value>Auto logout after (minutes)</value></data>
-  <data name="Back to list" xml:space="preserve"><value>Back to list</value></data>
-  <data name="Bulk deactivation results" xml:space="preserve"><value>Bulk deactivation results</value></data>
-  <data name="Choose a strong password to finish setting up your account." xml:space="preserve"><value>Choose a strong password to finish setting up your account.</value></data>
-  <data name="Choose another file" xml:space="preserve"><value>Choose another file</value></data>
-  <data name="Close" xml:space="preserve"><value>Close</value></data>
-  <data name="Code" xml:space="preserve"><value>Code</value></data>
-  <data name="Confirm bulk deactivation" xml:space="preserve"><value>Confirm bulk deactivation</value></data>
-  <data name="Confirm customer import" xml:space="preserve"><value>Confirm customer import</value></data>
-  <data name="Confirm deactivation" xml:space="preserve"><value>Confirm deactivation</value></data>
-  <data name="Confirm import" xml:space="preserve"><value>Confirm import</value></data>
-  <data name="Confirm meter import" xml:space="preserve"><value>Confirm meter import</value></data>
-  <data name="Consumption (kWh)" xml:space="preserve"><value>Consumption (kWh)</value></data>
-  <data name="Consumption totals reflect the selected date range. Hourly snapshots are excluded when daily summaries exist." xml:space="preserve"><value>Consumption totals reflect the selected date range. Hourly snapshots are excluded when daily summaries exist.</value></data>
-  <data name="CSV file" xml:space="preserve"><value>CSV file</value></data>
-  <data name="Currency" xml:space="preserve"><value>Currency</value></data>
-  <data name="Customer ID" xml:space="preserve"><value>Customer ID</value></data>
-  <data name="Data retention period (days)" xml:space="preserve"><value>Data retention period (days)</value></data>
-  <data name="Dates and meter selections are sent to the Backend readings API." xml:space="preserve"><value>Dates and meter selections are sent to the Backend readings API.</value></data>
-  <data name="Deactivate all selected meters? Already deactivated meters will be reported as skipped." xml:space="preserve"><value>Deactivate all selected meters? Already deactivated meters will be reported as skipped.</value></data>
-  <data name="Deactivate selected" xml:space="preserve"><value>Deactivate selected</value></data>
-  <data name="Default language" xml:space="preserve"><value>Default language</value></data>
-  <data name="Default notifications" xml:space="preserve"><value>Default notifications</value></data>
-  <data name="Download report" xml:space="preserve"><value>Download report</value></data>
-  <data name="Each zone is compared with the same elapsed portion of the previous period." xml:space="preserve"><value>Each zone is compared with the same elapsed portion of the previous period.</value></data>
-  <data name="Email notifications enabled by default" xml:space="preserve"><value>Email notifications enabled by default</value></data>
-  <data name="Export CSV" xml:space="preserve"><value>Export CSV</value></data>
-  <data name="Export filtered meters CSV" xml:space="preserve"><value>Export filtered meters CSV</value></data>
-  <data name="Export PDF" xml:space="preserve"><value>Export PDF</value></data>
-  <data name="Failed" xml:space="preserve"><value>Failed</value></data>
-  <data name="File format" xml:space="preserve"><value>File format</value></data>
-  <data name="From" xml:space="preserve"><value>From</value></data>
-  <data name="From date" xml:space="preserve"><value>From date</value></data>
-  <data name="Go back" xml:space="preserve"><value>Go back</value></data>
-  <data name="Go to MDMS home" xml:space="preserve"><value>Go to MDMS home</value></data>
-  <data name="Headers:" xml:space="preserve"><value>Headers:</value></data>
-  <data name="High consumption threshold (kWh)" xml:space="preserve"><value>High consumption threshold (kWh)</value></data>
-  <data name="High voltage threshold (V)" xml:space="preserve"><value>High voltage threshold (V)</value></data>
-  <data name="Import complete:" xml:space="preserve"><value>Import complete:</value></data>
-  <data name="Import customers from CSV" xml:space="preserve"><value>Import customers from CSV</value></data>
-  <data name="Import meters from CSV" xml:space="preserve"><value>Import meters from CSV</value></data>
-  <data name="Import the valid rows from this file now? Invalid rows will be skipped and included in the summary." xml:space="preserve"><value>Import the valid rows from this file now? Invalid rows will be skipped and included in the summary.</value></data>
-  <data name="imported" xml:space="preserve"><value>imported</value></data>
-  <data name="Inactive meter duration (hours)" xml:space="preserve"><value>Inactive meter duration (hours)</value></data>
-  <data name="Individual meter statuses will stay the same." xml:space="preserve"><value>Individual meter statuses will stay the same.</value></data>
-  <data name="Installation date" xml:space="preserve"><value>Installation date</value></data>
-  <data name="Installed" xml:space="preserve"><value>Installed</value></data>
-  <data name="issue(s) found" xml:space="preserve"><value>issue(s) found</value></data>
-  <data name="Joined" xml:space="preserve"><value>Joined</value></data>
-  <data name="Last reading" xml:space="preserve"><value>Last reading</value></data>
-  <data name="Leave either voltage threshold blank to disable that limit." xml:space="preserve"><value>Leave either voltage threshold blank to disable that limit.</value></data>
-  <data name="Leave the selection empty to include all meters in your zone." xml:space="preserve"><value>Leave the selection empty to include all meters in your zone.</value></data>
-  <data name="Load year" xml:space="preserve"><value>Load year</value></data>
-  <data name="Loading consumption..." xml:space="preserve"><value>Loading consumption...</value></data>
-  <data name="Loading dashboard" xml:space="preserve"><value>Loading dashboard</value></data>
-  <data name="Loading zone consumption..." xml:space="preserve"><value>Loading zone consumption...</value></data>
-  <data name="Localisation" xml:space="preserve"><value>Localisation</value></data>
-  <data name="Low consumption threshold (kWh)" xml:space="preserve"><value>Low consumption threshold (kWh)</value></data>
-  <data name="Low voltage threshold (V)" xml:space="preserve"><value>Low voltage threshold (V)</value></data>
-  <data name="MDMS is under maintenance. Please check back later." xml:space="preserve"><value>MDMS is under maintenance. Please check back later.</value></data>
-  <data name="Meter summary" xml:space="preserve"><value>Meter summary</value></data>
-  <data name="Meters" xml:space="preserve"><value>Meters</value></data>
-  <data name="No consumption data is available for this range." xml:space="preserve"><value>No consumption data is available for this range.</value></data>
-  <data name="Not available" xml:space="preserve"><value>Not available</value></data>
-  <data name="Optional:" xml:space="preserve"><value>Optional:</value></data>
-  <data name="Owner" xml:space="preserve"><value>Owner</value></data>
-  <data name="Owner ID" xml:space="preserve"><value>Owner ID</value></data>
-  <data name="Page not found" xml:space="preserve"><value>Page not found</value></data>
-  <data name="Password rules:" xml:space="preserve"><value>Password rules:</value></data>
-  <data name="Period" xml:space="preserve"><value>Period</value></data>
-  <data name="Reading" xml:space="preserve"><value>Reading</value></data>
-  <data name="Recent readings" xml:space="preserve"><value>Recent readings</value></data>
-  <data name="Report filters" xml:space="preserve"><value>Report filters</value></data>
-  <data name="Report period" xml:space="preserve"><value>Report period</value></data>
-  <data name="Request a new setup link" xml:space="preserve"><value>Request a new setup link</value></data>
-  <data name="Retention and session policies" xml:space="preserve"><value>Retention and session policies</value></data>
-  <data name="Review and confirm import" xml:space="preserve"><value>Review and confirm import</value></data>
-  <data name="Row" xml:space="preserve"><value>Row</value></data>
-  <data name="Selected user" xml:space="preserve"><value>Selected user</value></data>
-  <data name="Set password" xml:space="preserve"><value>Set password</value></data>
-  <data name="Set up your password" xml:space="preserve"><value>Set up your password</value></data>
-  <data name="skipped" xml:space="preserve"><value>skipped</value></data>
-  <data name="SMS notifications enabled by default" xml:space="preserve"><value>SMS notifications enabled by default</value></data>
-  <data name="Something went wrong" xml:space="preserve"><value>Something went wrong</value></data>
-  <data name="Success" xml:space="preserve"><value>Success</value></data>
-  <data name="Tamper alerts" xml:space="preserve"><value>Tamper alerts</value></data>
-  <data name="Tariff" xml:space="preserve"><value>Tariff</value></data>
-  <data name="Temporarily unavailable" xml:space="preserve"><value>Temporarily unavailable</value></data>
-  <data name="The Backend returned an incomplete dashboard summary." xml:space="preserve"><value>The Backend returned an incomplete dashboard summary.</value></data>
-  <data name="The Backend returned an incomplete zone dashboard summary." xml:space="preserve"><value>The Backend returned an incomplete zone dashboard summary.</value></data>
-  <data name="The Backend returned invalid consumption data." xml:space="preserve"><value>The Backend returned invalid consumption data.</value></data>
-  <data name="The Backend returned invalid zone consumption data." xml:space="preserve"><value>The Backend returned invalid zone consumption data.</value></data>
-  <data name="The chart could not be displayed. Reload the page to try again." xml:space="preserve"><value>The chart could not be displayed. Reload the page to try again.</value></data>
-  <data name="The chart could not be updated." xml:space="preserve"><value>The chart could not be updated.</value></data>
-  <data name="The consumption chart could not be initialized." xml:space="preserve"><value>The consumption chart could not be initialized.</value></data>
-  <data name="The dashboard response could not be read." xml:space="preserve"><value>The dashboard response could not be read.</value></data>
-  <data name="The dashboard response did not contain usable data." xml:space="preserve"><value>The dashboard response did not contain usable data.</value></data>
-  <data name="The dashboard service could not be reached. Check that the Backend is running, then retry." xml:space="preserve"><value>The dashboard service could not be reached. Check that the Backend is running, then retry.</value></data>
-  <data name="The page you requested could not be found." xml:space="preserve"><value>The page you requested could not be found.</value></data>
-  <data name="The request could not be completed. Please try again later." xml:space="preserve"><value>The request could not be completed. Please try again later.</value></data>
-  <data name="The zone consumption chart could not be initialized." xml:space="preserve"><value>The zone consumption chart could not be initialized.</value></data>
-  <data name="This month" xml:space="preserve"><value>This month</value></data>
-  <data name="This setup link is missing its token. Open the link from your setup email or request a new one." xml:space="preserve"><value>This setup link is missing its token. Open the link from your setup email or request a new one.</value></data>
-  <data name="This user will be unable to sign in while their account is deactivated." xml:space="preserve"><value>This user will be unable to sign in while their account is deactivated.</value></data>
-  <data name="This year" xml:space="preserve"><value>This year</value></data>
-  <data name="This zone has" xml:space="preserve"><value>This zone has</value></data>
-  <data name="Time zone" xml:space="preserve"><value>Time zone</value></data>
-  <data name="To" xml:space="preserve"><value>To</value></data>
-  <data name="To date" xml:space="preserve"><value>To date</value></data>
-  <data name="Upload and preview" xml:space="preserve"><value>Upload and preview</value></data>
-  <data name="Use this page to detail your site&apos;s privacy policy." xml:space="preserve"><value>Use this page to detail your site&apos;s privacy policy.</value></data>
-  <data name="User" xml:space="preserve"><value>User</value></data>
-  <data name="Year for status chart" xml:space="preserve"><value>Year for status chart</value></data>
-  <data name="You do not have access to this page." xml:space="preserve"><value>You do not have access to this page.</value></data>
-  <data name="Your password is set. You can now sign in to MDMS." xml:space="preserve"><value>Your password is set. You can now sign in to MDMS.</value></data>
-  <data name="Zone consumption (kWh)" xml:space="preserve"><value>Zone consumption (kWh)</value></data>
-  <data name="Zone Details" xml:space="preserve"><value>Zone Details</value></data>
-  <data name="Manage the enterprise zone directory." xml:space="preserve"><value>Manage the enterprise zone directory.</value></data>
-  <data name="Review meters across zones. Search, filter, sort, and paginate through Backend data." xml:space="preserve"><value>Review meters across zones. Search, filter, sort, and paginate through Backend data.</value></data>
-  <data name="Enterprise Meter Management" xml:space="preserve"><value>Enterprise Meter Management</value></data>
-  <data name="Review enterprise activity by user, status, and date range." xml:space="preserve"><value>Review enterprise activity by user, status, and date range.</value></data>
-  <data name="Review daily energy consumption for your assigned zone." xml:space="preserve"><value>Review daily energy consumption for your assigned zone.</value></data>
-  <data name="Compare consumption across zones for the selected period." xml:space="preserve"><value>Compare consumption across zones for the selected period.</value></data>
-  <data name="Enterprise Settings" xml:space="preserve"><value>Enterprise Settings</value></data>
-  <data name="Manage enterprise policies, localisation, and notification defaults." xml:space="preserve"><value>Manage enterprise policies, localisation, and notification defaults.</value></data>
-  <data name="Zone Settings" xml:space="preserve"><value>Zone Settings</value></data>
-  <data name="Manage alert thresholds and notification channels." xml:space="preserve"><value>Manage alert thresholds and notification channels.</value></data>
-  <data name="Generate Zone Report" xml:space="preserve"><value>Generate Zone Report</value></data>
-  <data name="Download daily consumption for the selected meters and UTC date range." xml:space="preserve"><value>Download daily consumption for the selected meters and UTC date range.</value></data>
-  <data name="Back to Reports" xml:space="preserve"><value>Back to Reports</value></data>
-  <data name="Customer Details" xml:space="preserve"><value>Customer Details</value></data>
-  <data name="Meter Details" xml:space="preserve"><value>Meter Details</value></data>
-  <data name="Customer profile and associated meters." xml:space="preserve"><value>Customer profile and associated meters.</value></data>
-  <data name="Meter specification and recent readings." xml:space="preserve"><value>Meter specification and recent readings.</value></data>
-  <data name="Manage meters assigned to your zone." xml:space="preserve"><value>Manage meters assigned to your zone.</value></data>
-  <data name="Customers assigned to your zone and their meter counts." xml:space="preserve"><value>Customers assigned to your zone and their meter counts.</value></data>
-  <data name="Settings for {0}." xml:space="preserve"><value>Settings for {0}.</value></data>
-  <data name="No admin assigned" xml:space="preserve"><value>No admin assigned</value></data>
-  <data name="For this zone" xml:space="preserve"><value>For this zone</value></data>
-  <data name="Open alerts" xml:space="preserve"><value>Open alerts</value></data>
-  <data name="Consumers" xml:space="preserve"><value>Consumers</value></data>
-  <data name="An error occurred while processing your request." xml:space="preserve"><value>An error occurred while processing your request.</value></data>
-  <data name="Chart card and time range" xml:space="preserve"><value>Chart card and time range</value></data>
-  <data name="Development Mode" xml:space="preserve"><value>Development Mode</value></data>
-  <data name="Empty state" xml:space="preserve"><value>Empty state</value></data>
-  <data name="Empty table state" xml:space="preserve"><value>Empty table state</value></data>
-  <data name="environment will display more detailed information about the error that occurred." xml:space="preserve"><value>environment will display more detailed information about the error that occurred.</value></data>
-  <data name="Error state" xml:space="preserve"><value>Error state</value></data>
-  <data name="Error." xml:space="preserve"><value>Error.</value></data>
-  <data name="For local debugging, enable the Development environment by setting ASPNETCORE_ENVIRONMENT to Development and restarting the app." xml:space="preserve"><value>For local debugging, enable the Development environment by setting ASPNETCORE_ENVIRONMENT to Development and restarting the app.</value></data>
-  <data name="Form fields" xml:space="preserve"><value>Form fields</value></data>
-  <data name="It can result in displaying sensitive information from exceptions to end users." xml:space="preserve"><value>It can result in displaying sensitive information from exceptions to end users.</value></data>
-  <data name="Loader and skeleton" xml:space="preserve"><value>Loader and skeleton</value></data>
-  <data name="Loading state" xml:space="preserve"><value>Loading state</value></data>
-  <data name="Modal, confirm dialog, and toast" xml:space="preserve"><value>Modal, confirm dialog, and toast</value></data>
-  <data name="Open modal" xml:space="preserve"><value>Open modal</value></data>
-  <data name="Request ID:" xml:space="preserve"><value>Request ID:</value></data>
-  <data name="Search, filters, sorting, and pagination use GET query parameters; this gallery does not filter rows in the browser." xml:space="preserve"><value>Search, filters, sorting, and pagination use GET query parameters; this gallery does not filter rows in the browser.</value></data>
-  <data name="Server-side data table" xml:space="preserve"><value>Server-side data table</value></data>
-  <data name="Show toast" xml:space="preserve"><value>Show toast</value></data>
-  <data name="Stat cards and status badges" xml:space="preserve"><value>Stat cards and status badges</value></data>
-  <data name="Swapping to" xml:space="preserve"><value>Swapping to</value></data>
-  <data name="Tabs" xml:space="preserve"><value>Tabs</value></data>
-  <data name="The Development environment shouldn&apos;t be enabled for deployed applications." xml:space="preserve"><value>The Development environment shouldn&apos;t be enabled for deployed applications.</value></data>
-  <data name="The selected range emits a browser event for the containing page to handle." xml:space="preserve"><value>The selected range emits a browser event for the containing page to handle.</value></data>
-  <data name="Compare consumption for the selected period with the immediately preceding period of equal length." xml:space="preserve"><value>Compare consumption for the selected period with the immediately preceding period of equal length.</value></data>
-  <data name="Billing period {0}." xml:space="preserve"><value>Billing period {0}.</value></data>
-  <data name="Review administrators and consumers, with status totals for the selected year." xml:space="preserve"><value>Review administrators and consumers, with status totals for the selected year.</value></data>
-  <data name="Edit User" xml:space="preserve"><value>Edit User</value></data>
-  <data name="Update the meter and its assignment." xml:space="preserve"><value>Update the meter and its assignment.</value></data>
-  <data name="ID" xml:space="preserve"><value>ID</value></data>
-  <data name="Meter ID" xml:space="preserve"><value>Meter ID</value></data>
-  <data name="Source" xml:space="preserve"><value>Source</value></data>
-  <data name="Notes" xml:space="preserve"><value>Notes</value></data>
-  <data name="Recorded" xml:space="preserve"><value>Recorded</value></data>
-  <data name="Daily readings" xml:space="preserve"><value>Daily readings</value></data>
-  <data name="Latest reading" xml:space="preserve"><value>Latest reading</value></data>
-  <data name="Latest" xml:space="preserve"><value>Latest</value></data>
-  <data name="Timestamp" xml:space="preserve"><value>Timestamp</value></data>
-  <data name="Log ID" xml:space="preserve"><value>Log ID</value></data>
-  <data name="Resource" xml:space="preserve"><value>Resource</value></data>
-  <data name="All users" xml:space="preserve"><value>All users</value></data>
-  <data name="All meters" xml:space="preserve"><value>All meters</value></data>
-  <data name="Paid" xml:space="preserve"><value>Paid</value></data>
-  <data name="Overdue" xml:space="preserve"><value>Overdue</value></data>
-  <data name="Activate" xml:space="preserve"><value>Activate</value></data>
-  <data name="Deactivate" xml:space="preserve"><value>Deactivate</value></data>
-  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
-  <data name="Back to meters" xml:space="preserve"><value>Back to meters</value></data>
-  <data name="Back to users" xml:space="preserve"><value>Back to users</value></data>
-  <data name="No users" xml:space="preserve"><value>No users</value></data>
-  <data name="No users are available for the selected role." xml:space="preserve"><value>No users are available for the selected role.</value></data>
-  <data name="No readings" xml:space="preserve"><value>No readings</value></data>
-  <data name="No meter readings are available yet." xml:space="preserve"><value>No meter readings are available yet.</value></data>
-  <data name="No meter readings" xml:space="preserve"><value>No meter readings</value></data>
-  <data name="No meter details are available for this request." xml:space="preserve"><value>No meter details are available for this request.</value></data>
-  <data name="Meter not found" xml:space="preserve"><value>Meter not found</value></data>
-  <data name="No customer details are available for this request." xml:space="preserve"><value>No customer details are available for this request.</value></data>
-  <data name="Customer not found" xml:space="preserve"><value>Customer not found</value></data>
-  <data name="No associated meters" xml:space="preserve"><value>No associated meters</value></data>
-  <data name="No meters are assigned to this customer." xml:space="preserve"><value>No meters are assigned to this customer.</value></data>
-  <data name="Zone not found" xml:space="preserve"><value>Zone not found</value></data>
-  <data name="The Backend did not return this zone." xml:space="preserve"><value>The Backend did not return this zone.</value></data>
-  <data name="No zones found" xml:space="preserve"><value>No zones found</value></data>
-  <data name="No zones match the current search or filters." xml:space="preserve"><value>No zones match the current search or filters.</value></data>
-  <data name="Clear filters" xml:space="preserve"><value>Clear filters</value></data>
-  <data name="No consumption by zone" xml:space="preserve"><value>No consumption by zone</value></data>
-  <data name="The Backend has no zone consumption values for this month." xml:space="preserve"><value>The Backend has no zone consumption values for this month.</value></data>
-  <data name="No meters" xml:space="preserve"><value>No meters</value></data>
-  <data name="No meter data is available across the zones." xml:space="preserve"><value>No meter data is available across the zones.</value></data>
-  <data name="No meter summary" xml:space="preserve"><value>No meter summary</value></data>
-  <data name="No meter summary is available for the selected period." xml:space="preserve"><value>No meter summary is available for the selected period.</value></data>
-  <data name="No consumption data" xml:space="preserve"><value>No consumption data</value></data>
-  <data name="No readings were found for the selected meter and date range." xml:space="preserve"><value>No readings were found for the selected meter and date range.</value></data>
-  <data name="No data" xml:space="preserve"><value>No data</value></data>
-  <data name="No zones" xml:space="preserve"><value>No zones</value></data>
-  <data name="User roles" xml:space="preserve"><value>User roles</value></data>
-  <data name="Admins" xml:space="preserve"><value>Admins</value></data>
-  <data name="Meter usage chart" xml:space="preserve"><value>Meter usage chart</value></data>
-  <data name="Meter usage" xml:space="preserve"><value>Meter usage</value></data>
-  <data name="User ID" xml:space="preserve"><value>User ID</value></data>
-  <data name="Select customer" xml:space="preserve"><value>Select customer</value></data>
-  <data name="{0} {1}" xml:space="preserve"><value>{0} {1}</value></data>
-  <data name="{0} {1}?" xml:space="preserve"><value>{0} {1}?</value></data>
-  <data name="{0} Zone" xml:space="preserve"><value>{0} Zone</value></data>
-  <data name="Meter {0} ({1})" xml:space="preserve"><value>Meter {0} ({1})</value></data>
-  <data name="Your account" xml:space="preserve"><value>Your account</value></data>
-  <data name="Your bills and payment status." xml:space="preserve"><value>Your bills and payment status.</value></data>
-  <data name="Chart series" xml:space="preserve"><value>Chart series</value></data>
-  <data name="e.g. MTR-Z01-099" xml:space="preserve"><value>e.g. MTR-Z01-099</value></data>
-  <data name="Main navigation" xml:space="preserve"><value>Main navigation</value></data>
-  <data name="Row {0}, {1}: {2}" xml:space="preserve"><value>Row {0}, {1}: {2}</value></data>
-  <data name="Search logs" xml:space="preserve"><value>Search logs</value></data>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Skip to main content" xml:space="preserve">
+    <value>Skip to main content</value>
+  </data>
+  <data name="Collapse navigation" xml:space="preserve">
+    <value>Collapse navigation</value>
+  </data>
+  <data name="MDMS home" xml:space="preserve">
+    <value>MDMS home</value>
+  </data>
+  <data name="Select language" xml:space="preserve">
+    <value>Select language</value>
+  </data>
+  <data name="English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Hindi" xml:space="preserve">
+    <value>Hindi</value>
+  </data>
+  <data name="Switch to dark theme" xml:space="preserve">
+    <value>Switch to dark theme</value>
+  </data>
+  <data name="Switch to light theme" xml:space="preserve">
+    <value>Switch to light theme</value>
+  </data>
+  <data name="Switch theme" xml:space="preserve">
+    <value>Switch theme</value>
+  </data>
+  <data name="Profile &amp; Settings" xml:space="preserve">
+    <value>Profile &amp; Settings</value>
+  </data>
+  <data name="Logout" xml:space="preserve">
+    <value>Logout</value>
+  </data>
+  <data name="current page" xml:space="preserve">
+    <value>current page</value>
+  </data>
+  <data name="navigation" xml:space="preserve">
+    <value>navigation</value>
+  </data>
+  <data name="End-user" xml:space="preserve">
+    <value>End-user</value>
+  </data>
+  <data name="Zone Admin" xml:space="preserve">
+    <value>Zone Admin</value>
+  </data>
+  <data name="Enterprise Admin" xml:space="preserve">
+    <value>Enterprise Admin</value>
+  </data>
+  <data name="Dashboard" xml:space="preserve">
+    <value>Dashboard</value>
+  </data>
+  <data name="Bills &amp; Payments" xml:space="preserve">
+    <value>Bills &amp; Payments</value>
+  </data>
+  <data name="Meter Data" xml:space="preserve">
+    <value>Meter Data</value>
+  </data>
+  <data name="Alerts" xml:space="preserve">
+    <value>Alerts</value>
+  </data>
+  <data name="Meter Management" xml:space="preserve">
+    <value>Meter Management</value>
+  </data>
+  <data name="User Management" xml:space="preserve">
+    <value>User Management</value>
+  </data>
+  <data name="Reports &amp; Analytics" xml:space="preserve">
+    <value>Reports &amp; Analytics</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Settings &amp; Configuration" xml:space="preserve">
+    <value>Settings &amp; Configuration</value>
+  </data>
+  <data name="Zone Management" xml:space="preserve">
+    <value>Zone Management</value>
+  </data>
+  <data name="User &amp; Role Management" xml:space="preserve">
+    <value>User &amp; Role Management</value>
+  </data>
+  <data name="Audit Logs" xml:space="preserve">
+    <value>Audit Logs</value>
+  </data>
+  <data name="Log in" xml:space="preserve">
+    <value>Log in</value>
+  </data>
+  <data name="MDMS account" xml:space="preserve">
+    <value>MDMS account</value>
+  </data>
+  <data name="Enter your details to continue." xml:space="preserve">
+    <value>Enter your details to continue.</value>
+  </data>
+  <data name="Email address" xml:space="preserve">
+    <value>Email address</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Show password" xml:space="preserve">
+    <value>Show password</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="Remember me" xml:space="preserve">
+    <value>Remember me</value>
+  </data>
+  <data name="Forgot password?" xml:space="preserve">
+    <value>Forgot password?</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Account help" xml:space="preserve">
+    <value>Account help</value>
+  </data>
+  <data name="Enter your account email. If an account exists, we’ll send a password reset link." xml:space="preserve">
+    <value>Enter your account email. If an account exists, we’ll send a password reset link.</value>
+  </data>
+  <data name="Back to Login" xml:space="preserve">
+    <value>Back to Login</value>
+  </data>
+  <data name="Choose a new password" xml:space="preserve">
+    <value>Choose a new password</value>
+  </data>
+  <data name="Choose a new password for your account." xml:space="preserve">
+    <value>Choose a new password for your account.</value>
+  </data>
+  <data name="Password rules" xml:space="preserve">
+    <value>Password rules</value>
+  </data>
+  <data name="At least 8 characters" xml:space="preserve">
+    <value>At least 8 characters</value>
+  </data>
+  <data name="At least one uppercase letter" xml:space="preserve">
+    <value>At least one uppercase letter</value>
+  </data>
+  <data name="At least one lowercase letter" xml:space="preserve">
+    <value>At least one lowercase letter</value>
+  </data>
+  <data name="At least one digit" xml:space="preserve">
+    <value>At least one digit</value>
+  </data>
+  <data name="New password" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="Confirm password" xml:space="preserve">
+    <value>Confirm password</value>
+  </data>
+  <data name="Reset password" xml:space="preserve">
+    <value>Reset password</value>
+  </data>
+  <data name="Request a new reset link" xml:space="preserve">
+    <value>Request a new reset link</value>
+  </data>
+  <data name="Profile &amp; Settings title" xml:space="preserve">
+    <value>Profile &amp; Settings</value>
+  </data>
+  <data name="Account details and preferences are shared across roles." xml:space="preserve">
+    <value>Account details and preferences are shared across roles.</value>
+  </data>
+  <data name="Profile and settings" xml:space="preserve">
+    <value>Profile and settings</value>
+  </data>
+  <data name="Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Security" xml:space="preserve">
+    <value>Security</value>
+  </data>
+  <data name="Notifications tab" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Personal details" xml:space="preserve">
+    <value>Personal details</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="Not provided" xml:space="preserve">
+    <value>Not provided</value>
+  </data>
+  <data name="Save profile" xml:space="preserve">
+    <value>Save profile</value>
+  </data>
+  <data name="Change password" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="Current password" xml:space="preserve">
+    <value>Current password</value>
+  </data>
+  <data name="Confirm new password" xml:space="preserve">
+    <value>Confirm new password</value>
+  </data>
+  <data name="Notification preferences" xml:space="preserve">
+    <value>Notification preferences</value>
+  </data>
+  <data name="Email notifications" xml:space="preserve">
+    <value>Email notifications</value>
+  </data>
+  <data name="SMS notifications" xml:space="preserve">
+    <value>SMS notifications</value>
+  </data>
+  <data name="Save preferences" xml:space="preserve">
+    <value>Save preferences</value>
+  </data>
+  <data name="Profile unavailable" xml:space="preserve">
+    <value>Profile unavailable</value>
+  </data>
+  <data name="No profile information is available for this account." xml:space="preserve">
+    <value>No profile information is available for this account.</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Save language" xml:space="preserve">
+    <value>Save language</value>
+  </data>
+  <data name="English (en)" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Hindi (hi)" xml:space="preserve">
+    <value>Hindi</value>
+  </data>
+  <data name="Review alerts for your assigned zone. Filter by severity and status." xml:space="preserve">
+    <value>Review alerts for your assigned zone. Filter by severity and status.</value>
+  </data>
+  <data name="Review alerts across all zones. Filter by zone, severity, and status." xml:space="preserve">
+    <value>Review alerts across all zones. Filter by zone, severity, and status.</value>
+  </data>
+  <data name="Alerts &amp; Notifications" xml:space="preserve">
+    <value>Alerts &amp; Notifications</value>
+  </data>
+  <data name="Review bill, payment, consumption, and maintenance notifications." xml:space="preserve">
+    <value>Review bill, payment, consumption, and maintenance notifications.</value>
+  </data>
+  <data name="Loading alerts" xml:space="preserve">
+    <value>Loading alerts</value>
+  </data>
+  <data name="Loading zone alerts" xml:space="preserve">
+    <value>Loading zone alerts</value>
+  </data>
+  <data name="Loading enterprise alerts" xml:space="preserve">
+    <value>Loading enterprise alerts</value>
+  </data>
+  <data name="No alerts" xml:space="preserve">
+    <value>No alerts</value>
+  </data>
+  <data name="No alerts are available for this zone." xml:space="preserve">
+    <value>No alerts are available for this zone.</value>
+  </data>
+  <data name="The Backend did not return alert data." xml:space="preserve">
+    <value>The Backend did not return alert data.</value>
+  </data>
+  <data name="Alerts &amp; Notifications title" xml:space="preserve">
+    <value>Alerts &amp; Notifications</value>
+  </data>
+  <data name="No alerts are available for this account." xml:space="preserve">
+    <value>No alerts are available for this account.</value>
+  </data>
+  <data name="Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Mark all as read" xml:space="preserve">
+    <value>Mark all as read</value>
+  </data>
+  <data name="Unable to load notifications." xml:space="preserve">
+    <value>Unable to load notifications.</value>
+  </data>
+  <data name="You are all caught up." xml:space="preserve">
+    <value>You are all caught up.</value>
+  </data>
+  <data name="Mark as read" xml:space="preserve">
+    <value>Mark as read</value>
+  </data>
+  <data name="View all alerts and notifications" xml:space="preserve">
+    <value>View all alerts and notifications</value>
+  </data>
+  <data name="Expand navigation" xml:space="preserve">
+    <value>Expand navigation</value>
+  </data>
+  <data name="Close navigation" xml:space="preserve">
+    <value>Close navigation</value>
+  </data>
+  <data name="Open navigation" xml:space="preserve">
+    <value>Open navigation</value>
+  </data>
+  <data name="Hide password" xml:space="preserve">
+    <value>Hide password</value>
+  </data>
+  <data name="Password updated" xml:space="preserve">
+    <value>Password updated</value>
+  </data>
+  <data name="Password reset" xml:space="preserve">
+    <value>Password reset</value>
+  </data>
+  <data name="Your password has been updated. You can now sign in with your new password." xml:space="preserve">
+    <value>Your password has been updated. You can now sign in with your new password.</value>
+  </data>
+  <data name="Go to Login" xml:space="preserve">
+    <value>Go to Login</value>
+  </data>
+  <data name="Check your email" xml:space="preserve">
+    <value>Check your email</value>
+  </data>
+  <data name="Password help" xml:space="preserve">
+    <value>Password help</value>
+  </data>
+  <data name="If an account with that email exists, a password reset link has been sent." xml:space="preserve">
+    <value>If an account with that email exists, a password reset link has been sent.</value>
+  </data>
+  <data name="Enter your email address." xml:space="preserve">
+    <value>Enter your email address.</value>
+  </data>
+  <data name="Enter a valid email address." xml:space="preserve">
+    <value>Enter a valid email address.</value>
+  </data>
+  <data name="Enter your password." xml:space="preserve">
+    <value>Enter your password.</value>
+  </data>
+  <data name="Enter a new password." xml:space="preserve">
+    <value>Enter a new password.</value>
+  </data>
+  <data name="Use at least 8 characters." xml:space="preserve">
+    <value>Use at least 8 characters.</value>
+  </data>
+  <data name="Include an uppercase letter, a lowercase letter, and a digit." xml:space="preserve">
+    <value>Include an uppercase letter, a lowercase letter, and a digit.</value>
+  </data>
+  <data name="Confirm your new password." xml:space="preserve">
+    <value>Confirm your new password.</value>
+  </data>
+  <data name="The passwords do not match." xml:space="preserve">
+    <value>The passwords do not match.</value>
+  </data>
+  <data name="The account could not be signed in. Please contact support." xml:space="preserve">
+    <value>The account could not be signed in. Please contact support.</value>
+  </data>
+  <data name="Language preference saved." xml:space="preserve">
+    <value>Language preference saved.</value>
+  </data>
+  <data name="Language changed on this device, but the account preference could not be saved." xml:space="preserve">
+    <value>Language changed on this device, but the account preference could not be saved.</value>
+  </data>
+  <data name="Choose a supported language." xml:space="preserve">
+    <value>Choose a supported language.</value>
+  </data>
+  <data name="Language preference could not be saved." xml:space="preserve">
+    <value>Language preference could not be saved.</value>
+  </data>
+  <data name="Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Data table" xml:space="preserve">
+    <value>Data table</value>
+  </data>
+  <data name="Loading rows" xml:space="preserve">
+    <value>Loading rows</value>
+  </data>
+  <data name="No results" xml:space="preserve">
+    <value>No results</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Search rows" xml:space="preserve">
+    <value>Search rows</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Received" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Alert ID" xml:space="preserve">
+    <value>Alert ID</value>
+  </data>
+  <data name="Alert" xml:space="preserve">
+    <value>Alert</value>
+  </data>
+  <data name="Meter" xml:space="preserve">
+    <value>Meter</value>
+  </data>
+  <data name="Severity" xml:space="preserve">
+    <value>Severity</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Zone" xml:space="preserve">
+    <value>Zone</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="All severities" xml:space="preserve">
+    <value>All severities</value>
+  </data>
+  <data name="Critical" xml:space="preserve">
+    <value>Critical</value>
+  </data>
+  <data name="Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="Info" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="All statuses" xml:space="preserve">
+    <value>All statuses</value>
+  </data>
+  <data name="Pending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="Acknowledged" xml:space="preserve">
+    <value>Acknowledged</value>
+  </data>
+  <data name="Resolved" xml:space="preserve">
+    <value>Resolved</value>
+  </data>
+  <data name="All zones" xml:space="preserve">
+    <value>All zones</value>
+  </data>
+  <data name="No alerts match the selected filters." xml:space="preserve">
+    <value>No alerts match the selected filters.</value>
+  </data>
+  <data name="There are no unread notifications." xml:space="preserve">
+    <value>There are no unread notifications.</value>
+  </data>
+  <data name="No notifications are available." xml:space="preserve">
+    <value>No notifications are available.</value>
+  </data>
+  <data name="Profile saved." xml:space="preserve">
+    <value>Profile saved.</value>
+  </data>
+  <data name="Password changed." xml:space="preserve">
+    <value>Password changed.</value>
+  </data>
+  <data name="Notification preferences saved." xml:space="preserve">
+    <value>Notification preferences saved.</value>
+  </data>
+  <data name="Notification preferences could not be saved." xml:space="preserve">
+    <value>Notification preferences could not be saved.</value>
+  </data>
+  <data name="Your authenticated account could not be identified. Please sign in again." xml:space="preserve">
+    <value>Your authenticated account could not be identified. Please sign in again.</value>
+  </data>
+  <data name="Profile could not be loaded." xml:space="preserve">
+    <value>Profile could not be loaded.</value>
+  </data>
+  <data name="Current password is incorrect." xml:space="preserve">
+    <value>Current password is incorrect.</value>
+  </data>
+  <data name="Password must be at least 8 characters long." xml:space="preserve">
+    <value>Password must be at least 8 characters long.</value>
+  </data>
+  <data name="Password must include at least one uppercase letter." xml:space="preserve">
+    <value>Password must include at least one uppercase letter.</value>
+  </data>
+  <data name="Password must include at least one lowercase letter." xml:space="preserve">
+    <value>Password must include at least one lowercase letter.</value>
+  </data>
+  <data name="Password must include at least one number." xml:space="preserve">
+    <value>Password must include at least one number.</value>
+  </data>
+  <data name="Password must include at least one special character." xml:space="preserve">
+    <value>Password must include at least one special character.</value>
+  </data>
+  <data name="The new password and confirmation must match." xml:space="preserve">
+    <value>The new password and confirmation must match.</value>
+  </data>
+  <data name="The Name field is required." xml:space="preserve">
+    <value>The Name field is required.</value>
+  </data>
+  <data name="The Email field is required." xml:space="preserve">
+    <value>The Email field is required.</value>
+  </data>
+  <data name="The field Email must be a valid email address." xml:space="preserve">
+    <value>The field Email must be a valid email address.</value>
+  </data>
+  <data name="The field Name must be a string with a maximum length of 150." xml:space="preserve">
+    <value>The field Name must be a string with a maximum length of 150.</value>
+  </data>
+  <data name="The field Email must be a string with a maximum length of 200." xml:space="preserve">
+    <value>The field Email must be a string with a maximum length of 200.</value>
+  </data>
+  <data name="The field Phone must be a string with a maximum length of 32." xml:space="preserve">
+    <value>The field Phone must be a string with a maximum length of 32.</value>
+  </data>
+  <data name="The field Phone must be a phone number." xml:space="preserve">
+    <value>The field Phone must be a phone number.</value>
+  </data>
+  <data name="The CurrentPassword field is required." xml:space="preserve">
+    <value>The CurrentPassword field is required.</value>
+  </data>
+  <data name="The NewPassword field is required." xml:space="preserve">
+    <value>The NewPassword field is required.</value>
+  </data>
+  <data name="The Phone field is not a valid phone number." xml:space="preserve">
+    <value>The Phone field is not a valid phone number.</value>
+  </data>
+  <data name="The Email field is not a valid e-mail address." xml:space="preserve">
+    <value>The Email field is not a valid e-mail address.</value>
+  </data>
+  <data name="This account is deactivated. Contact your administrator." xml:space="preserve">
+    <value>This account is deactivated. Contact your administrator.</value>
+  </data>
+  <data name="The email address or password is incorrect." xml:space="preserve">
+    <value>The email address or password is incorrect.</value>
+  </data>
+  <data name="The sign-in service is unavailable. Please try again." xml:space="preserve">
+    <value>The sign-in service is unavailable. Please try again.</value>
+  </data>
+  <data name="The password reset service is unavailable. Please try again." xml:space="preserve">
+    <value>The password reset service is unavailable. Please try again.</value>
+  </data>
+  <data name="The password reset service is unavailable. Please try again later." xml:space="preserve">
+    <value>The password reset service is unavailable. Please try again later.</value>
+  </data>
+  <data name="This password reset link has already been used." xml:space="preserve">
+    <value>This password reset link has already been used.</value>
+  </data>
+  <data name="This password reset link has expired. Request a new link." xml:space="preserve">
+    <value>This password reset link has expired. Request a new link.</value>
+  </data>
+  <data name="This password reset link is invalid. Request a new link." xml:space="preserve">
+    <value>This password reset link is invalid. Request a new link.</value>
+  </data>
+  <data name="Unread" xml:space="preserve">
+    <value>unread</value>
+  </data>
+  <data name="Your electricity usage and account summary." xml:space="preserve">
+    <value>Your electricity usage and account summary.</value>
+  </data>
+  <data name="Unable to load dashboard" xml:space="preserve">
+    <value>Unable to load dashboard</value>
+  </data>
+  <data name="The dashboard data could not be loaded." xml:space="preserve">
+    <value>The dashboard data could not be loaded.</value>
+  </data>
+  <data name="Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Welcome" xml:space="preserve">
+    <value>Welcome</value>
+  </data>
+  <data name="Source meter" xml:space="preserve">
+    <value>Source meter</value>
+  </data>
+  <data name="Last synced" xml:space="preserve">
+    <value>Last synced</value>
+  </data>
+  <data name="Account summary" xml:space="preserve">
+    <value>Account summary</value>
+  </data>
+  <data name="Quick actions" xml:space="preserve">
+    <value>Quick actions</value>
+  </data>
+  <data name="Pay Bill" xml:space="preserve">
+    <value>Pay Bill</value>
+  </data>
+  <data name="View outstanding bills" xml:space="preserve">
+    <value>View outstanding bills</value>
+  </data>
+  <data name="View bills" xml:space="preserve">
+    <value>View bills</value>
+  </data>
+  <data name="No bill issued" xml:space="preserve">
+    <value>No bill issued</value>
+  </data>
+  <data name="Due {0}" xml:space="preserve">
+    <value>Due {0}</value>
+  </data>
+  <data name="No payment recorded" xml:space="preserve">
+    <value>No payment recorded</value>
+  </data>
+  <data name="Payment date unavailable" xml:space="preserve">
+    <value>Payment date unavailable</value>
+  </data>
+  <data name="View Bill History" xml:space="preserve">
+    <value>View Bill History</value>
+  </data>
+  <data name="View Detailed Usage" xml:space="preserve">
+    <value>View Detailed Usage</value>
+  </data>
+  <data name="Manage Notifications" xml:space="preserve">
+    <value>Manage Notifications</value>
+  </data>
+  <data name="Consumption overview" xml:space="preserve">
+    <value>Consumption overview</value>
+  </data>
+  <data name="Consumption values are provided by the Backend for the selected range." xml:space="preserve">
+    <value>Consumption values are provided by the Backend for the selected range.</value>
+  </data>
+  <data name="Zone Dashboard" xml:space="preserve">
+    <value>Zone Dashboard</value>
+  </data>
+  <data name="Overview of meters, consumption, and alerts for your assigned zone." xml:space="preserve">
+    <value>Overview of meters, consumption, and alerts for your assigned zone.</value>
+  </data>
+  <data name="Add Meter" xml:space="preserve">
+    <value>Add Meter</value>
+  </data>
+  <data name="Generate Report" xml:space="preserve">
+    <value>Generate Report</value>
+  </data>
+  <data name="Search readings by date and time" xml:space="preserve">
+    <value>Search readings by date and time</value>
+  </data>
+  <data name="Reading date and time is invalid." xml:space="preserve">
+    <value>Reading date and time is invalid.</value>
+  </data>
+  <data name="Start date must use YYYY-MM-DD." xml:space="preserve">
+    <value>Start date must use YYYY-MM-DD.</value>
+  </data>
+  <data name="End date must use YYYY-MM-DD." xml:space="preserve">
+    <value>End date must use YYYY-MM-DD.</value>
+  </data>
+  <data name="Start date must be on or before end date." xml:space="preserve">
+    <value>Start date must be on or before end date.</value>
+  </data>
+  <data name="No readings were found during the selected minute." xml:space="preserve">
+    <value>No readings were found during the selected minute.</value>
+  </data>
+  <data name="No readings were found in the selected current period." xml:space="preserve">
+    <value>No readings were found in the selected current period.</value>
+  </data>
+  <data name="Redirecting" xml:space="preserve">
+    <value>Redirecting</value>
+  </data>
+  <data name="Continuing to your account..." xml:space="preserve">
+    <value>Continuing to your account...</value>
+  </data>
+  <data name="Unable to load zone dashboard" xml:space="preserve">
+    <value>Unable to load zone dashboard</value>
+  </data>
+  <data name="The zone dashboard could not be loaded." xml:space="preserve">
+    <value>The zone dashboard could not be loaded.</value>
+  </data>
+  <data name="Assigned Zone" xml:space="preserve">
+    <value>Assigned Zone</value>
+  </data>
+  <data name="Zone code" xml:space="preserve">
+    <value>Zone code</value>
+  </data>
+  <data name="Zone summary" xml:space="preserve">
+    <value>Zone summary</value>
+  </data>
+  <data name="Zone consumption" xml:space="preserve">
+    <value>Zone consumption</value>
+  </data>
+  <data name="Consumption totals for the selected period in your zone." xml:space="preserve">
+    <value>Consumption totals for the selected period in your zone.</value>
+  </data>
+  <data name="Enterprise Dashboard" xml:space="preserve">
+    <value>Enterprise Dashboard</value>
+  </data>
+  <data name="A live overview of zones, meters, consumption, and critical alerts." xml:space="preserve">
+    <value>A live overview of zones, meters, consumption, and critical alerts.</value>
+  </data>
+  <data name="Loading enterprise dashboard" xml:space="preserve">
+    <value>Loading enterprise dashboard</value>
+  </data>
+  <data name="No dashboard data" xml:space="preserve">
+    <value>No dashboard data</value>
+  </data>
+  <data name="The Backend returned no enterprise dashboard summary." xml:space="preserve">
+    <value>The Backend returned no enterprise dashboard summary.</value>
+  </data>
+  <data name="Enterprise summary" xml:space="preserve">
+    <value>Enterprise summary</value>
+  </data>
+  <data name="Total zones" xml:space="preserve">
+    <value>Total zones</value>
+  </data>
+  <data name="Total meters" xml:space="preserve">
+    <value>Total meters</value>
+  </data>
+  <data name="Across all enterprise zones" xml:space="preserve">
+    <value>Across all enterprise zones</value>
+  </data>
+  <data name="Critical alerts" xml:space="preserve">
+    <value>Critical alerts</value>
+  </data>
+  <data name="Unresolved alerts" xml:space="preserve">
+    <value>Unresolved alerts</value>
+  </data>
+  <data name="Review alerts" xml:space="preserve">
+    <value>Review alerts</value>
+  </data>
+  <data name="No zone consumption data" xml:space="preserve">
+    <value>No zone consumption data</value>
+  </data>
+  <data name="The Backend has no consumption totals for the zones yet." xml:space="preserve">
+    <value>The Backend has no consumption totals for the zones yet.</value>
+  </data>
+  <data name="Zone map" xml:space="preserve">
+    <value>Zone map</value>
+  </data>
+  <data name="No zones with map data are available." xml:space="preserve">
+    <value>No zones with map data are available.</value>
+  </data>
+  <data name="Enterprise map of zones" xml:space="preserve">
+    <value>Enterprise map of zones</value>
+  </data>
+  <data name="Recent critical alerts" xml:space="preserve">
+    <value>Recent critical alerts</value>
+  </data>
+  <data name="View alerts" xml:space="preserve">
+    <value>View alerts</value>
+  </data>
+  <data name="Review your bills and payment status. Payments are not available yet." xml:space="preserve">
+    <value>Review your bills and payment status. Payments are not available yet.</value>
+  </data>
+  <data name="Loading bills" xml:space="preserve">
+    <value>Loading bills</value>
+  </data>
+  <data name="No bills" xml:space="preserve">
+    <value>No bills</value>
+  </data>
+  <data name="No bill data is available for this account." xml:space="preserve">
+    <value>No bill data is available for this account.</value>
+  </data>
+  <data name="Bill Details" xml:space="preserve">
+    <value>Bill Details</value>
+  </data>
+  <data name="Bill information and daily breakdown." xml:space="preserve">
+    <value>Bill information and daily breakdown.</value>
+  </data>
+  <data name="Back to bills" xml:space="preserve">
+    <value>Back to bills</value>
+  </data>
+  <data name="Loading bill details" xml:space="preserve">
+    <value>Loading bill details</value>
+  </data>
+  <data name="Bill" xml:space="preserve">
+    <value>Bill</value>
+  </data>
+  <data name="Month" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Due date" xml:space="preserve">
+    <value>Due date</value>
+  </data>
+  <data name="Daily breakdown" xml:space="preserve">
+    <value>Daily breakdown</value>
+  </data>
+  <data name="No daily breakdown" xml:space="preserve">
+    <value>No daily breakdown</value>
+  </data>
+  <data name="No daily usage rows are available for this bill." xml:space="preserve">
+    <value>No daily usage rows are available for this bill.</value>
+  </data>
+  <data name="Print" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="Download PDF" xml:space="preserve">
+    <value>Download PDF</value>
+  </data>
+  <data name="Available in a later phase" xml:space="preserve">
+    <value>Available in a later phase</value>
+  </data>
+  <data name="Pay Now" xml:space="preserve">
+    <value>Pay Now</value>
+  </data>
+  <data name="Bill not found" xml:space="preserve">
+    <value>Bill not found</value>
+  </data>
+  <data name="No bill details are available for this request." xml:space="preserve">
+    <value>No bill details are available for this request.</value>
+  </data>
+  <data name="Start date" xml:space="preserve">
+    <value>Start date</value>
+  </data>
+  <data name="End date" xml:space="preserve">
+    <value>End date</value>
+  </data>
+  <data name="Chart grouping" xml:space="preserve">
+    <value>Chart grouping</value>
+  </data>
+  <data name="Day (hourly)" xml:space="preserve">
+    <value>Day (hourly)</value>
+  </data>
+  <data name="Week (daily)" xml:space="preserve">
+    <value>Week (daily)</value>
+  </data>
+  <data name="Month (weekly)" xml:space="preserve">
+    <value>Month (weekly)</value>
+  </data>
+  <data name="Selected period readings" xml:space="preserve">
+    <value>Selected period readings</value>
+  </data>
+  <data name="Customer name" xml:space="preserve">
+    <value>Customer name</value>
+  </data>
+  <data name="The customer is assigned to your signed-in zone automatically." xml:space="preserve">
+    <value>The customer is assigned to your signed-in zone automatically.</value>
+  </data>
+  <data name="Save customer" xml:space="preserve">
+    <value>Save customer</value>
+  </data>
+  <data name="Create customer" xml:space="preserve">
+    <value>Create customer</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Reload latest data" xml:space="preserve">
+    <value>Reload latest data</value>
+  </data>
+  <data name="Add Customer" xml:space="preserve">
+    <value>Add Customer</value>
+  </data>
+  <data name="Edit Customer" xml:space="preserve">
+    <value>Edit Customer</value>
+  </data>
+  <data name="Customer details are saved through the authenticated Zone Admin API." xml:space="preserve">
+    <value>Customer details are saved through the authenticated Zone Admin API.</value>
+  </data>
+  <data name="Meter number" xml:space="preserve">
+    <value>Meter number</value>
+  </data>
+  <data name="Customer" xml:space="preserve">
+    <value>Customer</value>
+  </data>
+  <data name="Select customer..." xml:space="preserve">
+    <value>Select customer...</value>
+  </data>
+  <data name="Installation address" xml:space="preserve">
+    <value>Installation address</value>
+  </data>
+  <data name="Street, block, or unit" xml:space="preserve">
+    <value>Street, block, or unit</value>
+  </data>
+  <data name="Installed date" xml:space="preserve">
+    <value>Installed date</value>
+  </data>
+  <data name="Tariff category" xml:space="preserve">
+    <value>Tariff category</value>
+  </data>
+  <data name="Initial status" xml:space="preserve">
+    <value>Initial status</value>
+  </data>
+  <data name="Create meter" xml:space="preserve">
+    <value>Create meter</value>
+  </data>
+  <data name="Save meter" xml:space="preserve">
+    <value>Save meter</value>
+  </data>
+  <data name="Residential" xml:space="preserve">
+    <value>Residential</value>
+  </data>
+  <data name="Commercial" xml:space="preserve">
+    <value>Commercial</value>
+  </data>
+  <data name="Industrial" xml:space="preserve">
+    <value>Industrial</value>
+  </data>
+  <data name="Agricultural" xml:space="preserve">
+    <value>Agricultural</value>
+  </data>
+  <data name="Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Deactivated" xml:space="preserve">
+    <value>Deactivated</value>
+  </data>
+  <data name="Create a meter assigned to your signed-in zone." xml:space="preserve">
+    <value>Create a meter assigned to your signed-in zone.</value>
+  </data>
+  <data name="Loading customer options" xml:space="preserve">
+    <value>Loading customer options</value>
+  </data>
+  <data name="No customers available" xml:space="preserve">
+    <value>No customers available</value>
+  </data>
+  <data name="A meter cannot be assigned until the Backend returns customers for this zone." xml:space="preserve">
+    <value>A meter cannot be assigned until the Backend returns customers for this zone.</value>
+  </data>
+  <data name="Edit Meter" xml:space="preserve">
+    <value>Edit Meter</value>
+  </data>
+  <data name="Update meter details. Your assigned zone is enforced by the signed-in account." xml:space="preserve">
+    <value>Update meter details. Your assigned zone is enforced by the signed-in account.</value>
+  </data>
+  <data name="Last reading (kWh)" xml:space="preserve">
+    <value>Last reading (kWh)</value>
+  </data>
+  <data name="Save changes" xml:space="preserve">
+    <value>Save changes</value>
+  </data>
+  <data name="Add Zone" xml:space="preserve">
+    <value>Add Zone</value>
+  </data>
+  <data name="Edit Zone" xml:space="preserve">
+    <value>Edit Zone</value>
+  </data>
+  <data name="Create a zone and email setup instructions to its administrator." xml:space="preserve">
+    <value>Create a zone and email setup instructions to its administrator.</value>
+  </data>
+  <data name="Update this zone's details." xml:space="preserve">
+    <value>Update this zone's details.</value>
+  </data>
+  <data name="Back to zones" xml:space="preserve">
+    <value>Back to zones</value>
+  </data>
+  <data name="Loading zone administrators" xml:space="preserve">
+    <value>Loading zone administrators</value>
+  </data>
+  <data name="Zone name" xml:space="preserve">
+    <value>Zone name</value>
+  </data>
+  <data name="Location" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="Pincode" xml:space="preserve">
+    <value>Pincode</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Latitude" xml:space="preserve">
+    <value>Latitude</value>
+  </data>
+  <data name="Longitude" xml:space="preserve">
+    <value>Longitude</value>
+  </data>
+  <data name="Administrator name" xml:space="preserve">
+    <value>Administrator name</value>
+  </data>
+  <data name="Administrator email" xml:space="preserve">
+    <value>Administrator email</value>
+  </data>
+  <data name="Administrator phone" xml:space="preserve">
+    <value>Administrator phone</value>
+  </data>
+  <data name="Zone administrator" xml:space="preserve">
+    <value>Zone administrator</value>
+  </data>
+  <data name="Create zone" xml:space="preserve">
+    <value>Create zone</value>
+  </data>
+  <data name="Select a zone" xml:space="preserve">
+    <value>Select a zone</value>
+  </data>
+  <data name="Select a customer" xml:space="preserve">
+    <value>Select a customer</value>
+  </data>
+  <data name="Unassigned" xml:space="preserve">
+    <value>Unassigned</value>
+  </data>
+  <data name="Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Save settings" xml:space="preserve">
+    <value>Save settings</value>
+  </data>
+  <data name="Select all visible rows" xml:space="preserve">
+    <value>Select all visible rows</value>
+  </data>
+  <data name="Select row" xml:space="preserve">
+    <value>Select row</value>
+  </data>
+  <data name="Pagination" xml:space="preserve">
+    <value>Pagination</value>
+  </data>
+  <data name="Showing" xml:space="preserve">
+    <value>Showing</value>
+  </data>
+  <data name="of" xml:space="preserve">
+    <value>of</value>
+  </data>
+  <data name="Previous page" xml:space="preserve">
+    <value>Previous page</value>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Next page" xml:space="preserve">
+    <value>Next page</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Chart time range" xml:space="preserve">
+    <value>Chart time range</value>
+  </data>
+  <data name="Abnormal reading frequency (minutes)" xml:space="preserve">
+    <value>Abnormal reading frequency (minutes)</value>
+  </data>
+  <data name="Access denied" xml:space="preserve">
+    <value>Access denied</value>
+  </data>
+  <data name="Account ready" xml:space="preserve">
+    <value>Account ready</value>
+  </data>
+  <data name="Account setup" xml:space="preserve">
+    <value>Account setup</value>
+  </data>
+  <data name="Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="active meters." xml:space="preserve">
+    <value>active meters.</value>
+  </data>
+  <data name="Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Alert thresholds" xml:space="preserve">
+    <value>Alert thresholds</value>
+  </data>
+  <data name="Alerts and notifications" xml:space="preserve">
+    <value>Alerts and notifications</value>
+  </data>
+  <data name="Apply filters" xml:space="preserve">
+    <value>Apply filters</value>
+  </data>
+  <data name="Apply period" xml:space="preserve">
+    <value>Apply period</value>
+  </data>
+  <data name="assigned meters, including" xml:space="preserve">
+    <value>assigned meters, including</value>
+  </data>
+  <data name="Associated meters" xml:space="preserve">
+    <value>Associated meters</value>
+  </data>
+  <data name="Audit log filters" xml:space="preserve">
+    <value>Audit log filters</value>
+  </data>
+  <data name="Audit log retention (days)" xml:space="preserve">
+    <value>Audit log retention (days)</value>
+  </data>
+  <data name="Auto logout after (minutes)" xml:space="preserve">
+    <value>Auto logout after (minutes)</value>
+  </data>
+  <data name="Back to list" xml:space="preserve">
+    <value>Back to list</value>
+  </data>
+  <data name="Bulk deactivation results" xml:space="preserve">
+    <value>Bulk deactivation results</value>
+  </data>
+  <data name="Choose a strong password to finish setting up your account." xml:space="preserve">
+    <value>Choose a strong password to finish setting up your account.</value>
+  </data>
+  <data name="Choose another file" xml:space="preserve">
+    <value>Choose another file</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Confirm bulk deactivation" xml:space="preserve">
+    <value>Confirm bulk deactivation</value>
+  </data>
+  <data name="Confirm customer import" xml:space="preserve">
+    <value>Confirm customer import</value>
+  </data>
+  <data name="Confirm deactivation" xml:space="preserve">
+    <value>Confirm deactivation</value>
+  </data>
+  <data name="Confirm import" xml:space="preserve">
+    <value>Confirm import</value>
+  </data>
+  <data name="Confirm meter import" xml:space="preserve">
+    <value>Confirm meter import</value>
+  </data>
+  <data name="Consumption (kWh)" xml:space="preserve">
+    <value>Consumption (kWh)</value>
+  </data>
+  <data name="Consumption totals reflect the selected date range. Hourly snapshots are excluded when daily summaries exist." xml:space="preserve">
+    <value>Consumption totals reflect the selected date range. Hourly snapshots are excluded when daily summaries exist.</value>
+  </data>
+  <data name="CSV file" xml:space="preserve">
+    <value>CSV file</value>
+  </data>
+  <data name="Currency" xml:space="preserve">
+    <value>Currency</value>
+  </data>
+  <data name="Customer ID" xml:space="preserve">
+    <value>Customer ID</value>
+  </data>
+  <data name="Data retention period (days)" xml:space="preserve">
+    <value>Data retention period (days)</value>
+  </data>
+  <data name="Dates and meter selections are sent to the Backend readings API." xml:space="preserve">
+    <value>Dates and meter selections are sent to the Backend readings API.</value>
+  </data>
+  <data name="Deactivate all selected meters? Already deactivated meters will be reported as skipped." xml:space="preserve">
+    <value>Deactivate all selected meters? Already deactivated meters will be reported as skipped.</value>
+  </data>
+  <data name="Deactivate selected" xml:space="preserve">
+    <value>Deactivate selected</value>
+  </data>
+  <data name="Default language" xml:space="preserve">
+    <value>Default language</value>
+  </data>
+  <data name="Default notifications" xml:space="preserve">
+    <value>Default notifications</value>
+  </data>
+  <data name="Download report" xml:space="preserve">
+    <value>Download report</value>
+  </data>
+  <data name="Each zone is compared with the same elapsed portion of the previous period." xml:space="preserve">
+    <value>Each zone is compared with the same elapsed portion of the previous period.</value>
+  </data>
+  <data name="Email notifications enabled by default" xml:space="preserve">
+    <value>Email notifications enabled by default</value>
+  </data>
+  <data name="Export CSV" xml:space="preserve">
+    <value>Export CSV</value>
+  </data>
+  <data name="Export filtered meters CSV" xml:space="preserve">
+    <value>Export filtered meters CSV</value>
+  </data>
+  <data name="Export PDF" xml:space="preserve">
+    <value>Export PDF</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="File format" xml:space="preserve">
+    <value>File format</value>
+  </data>
+  <data name="From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="From date" xml:space="preserve">
+    <value>From date</value>
+  </data>
+  <data name="Go back" xml:space="preserve">
+    <value>Go back</value>
+  </data>
+  <data name="Go to MDMS home" xml:space="preserve">
+    <value>Go to MDMS home</value>
+  </data>
+  <data name="Headers:" xml:space="preserve">
+    <value>Headers:</value>
+  </data>
+  <data name="High consumption threshold (kWh)" xml:space="preserve">
+    <value>High consumption threshold (kWh)</value>
+  </data>
+  <data name="High voltage threshold (V)" xml:space="preserve">
+    <value>High voltage threshold (V)</value>
+  </data>
+  <data name="Import complete:" xml:space="preserve">
+    <value>Import complete:</value>
+  </data>
+  <data name="Import customers from CSV" xml:space="preserve">
+    <value>Import customers from CSV</value>
+  </data>
+  <data name="Import meters from CSV" xml:space="preserve">
+    <value>Import meters from CSV</value>
+  </data>
+  <data name="Import the valid rows from this file now? Invalid rows will be skipped and included in the summary." xml:space="preserve">
+    <value>Import the valid rows from this file now? Invalid rows will be skipped and included in the summary.</value>
+  </data>
+  <data name="imported" xml:space="preserve">
+    <value>imported</value>
+  </data>
+  <data name="Inactive meter duration (hours)" xml:space="preserve">
+    <value>Inactive meter duration (hours)</value>
+  </data>
+  <data name="Individual meter statuses will stay the same." xml:space="preserve">
+    <value>Individual meter statuses will stay the same.</value>
+  </data>
+  <data name="Installation date" xml:space="preserve">
+    <value>Installation date</value>
+  </data>
+  <data name="Installed" xml:space="preserve">
+    <value>Installed</value>
+  </data>
+  <data name="issue(s) found" xml:space="preserve">
+    <value>issue(s) found</value>
+  </data>
+  <data name="Joined" xml:space="preserve">
+    <value>Joined</value>
+  </data>
+  <data name="Last reading" xml:space="preserve">
+    <value>Last reading</value>
+  </data>
+  <data name="Leave either voltage threshold blank to disable that limit." xml:space="preserve">
+    <value>Leave either voltage threshold blank to disable that limit.</value>
+  </data>
+  <data name="Leave the selection empty to include all meters in your zone." xml:space="preserve">
+    <value>Leave the selection empty to include all meters in your zone.</value>
+  </data>
+  <data name="Load year" xml:space="preserve">
+    <value>Load year</value>
+  </data>
+  <data name="Loading consumption..." xml:space="preserve">
+    <value>Loading consumption...</value>
+  </data>
+  <data name="Loading dashboard" xml:space="preserve">
+    <value>Loading dashboard</value>
+  </data>
+  <data name="Loading zone consumption..." xml:space="preserve">
+    <value>Loading zone consumption...</value>
+  </data>
+  <data name="Localisation" xml:space="preserve">
+    <value>Localisation</value>
+  </data>
+  <data name="Low consumption threshold (kWh)" xml:space="preserve">
+    <value>Low consumption threshold (kWh)</value>
+  </data>
+  <data name="Low voltage threshold (V)" xml:space="preserve">
+    <value>Low voltage threshold (V)</value>
+  </data>
+  <data name="MDMS is under maintenance. Please check back later." xml:space="preserve">
+    <value>MDMS is under maintenance. Please check back later.</value>
+  </data>
+  <data name="Meter summary" xml:space="preserve">
+    <value>Meter summary</value>
+  </data>
+  <data name="Meters" xml:space="preserve">
+    <value>Meters</value>
+  </data>
+  <data name="No consumption data is available for this range." xml:space="preserve">
+    <value>No consumption data is available for this range.</value>
+  </data>
+  <data name="Not available" xml:space="preserve">
+    <value>Not available</value>
+  </data>
+  <data name="Optional:" xml:space="preserve">
+    <value>Optional:</value>
+  </data>
+  <data name="Owner" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="Owner ID" xml:space="preserve">
+    <value>Owner ID</value>
+  </data>
+  <data name="Page not found" xml:space="preserve">
+    <value>Page not found</value>
+  </data>
+  <data name="Password rules:" xml:space="preserve">
+    <value>Password rules:</value>
+  </data>
+  <data name="Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Reading" xml:space="preserve">
+    <value>Reading</value>
+  </data>
+  <data name="Recent readings" xml:space="preserve">
+    <value>Recent readings</value>
+  </data>
+  <data name="Report filters" xml:space="preserve">
+    <value>Report filters</value>
+  </data>
+  <data name="Report period" xml:space="preserve">
+    <value>Report period</value>
+  </data>
+  <data name="Request a new setup link" xml:space="preserve">
+    <value>Request a new setup link</value>
+  </data>
+  <data name="Retention and session policies" xml:space="preserve">
+    <value>Retention and session policies</value>
+  </data>
+  <data name="Review and confirm import" xml:space="preserve">
+    <value>Review and confirm import</value>
+  </data>
+  <data name="Row" xml:space="preserve">
+    <value>Row</value>
+  </data>
+  <data name="Selected user" xml:space="preserve">
+    <value>Selected user</value>
+  </data>
+  <data name="Set password" xml:space="preserve">
+    <value>Set password</value>
+  </data>
+  <data name="Set up your password" xml:space="preserve">
+    <value>Set up your password</value>
+  </data>
+  <data name="skipped" xml:space="preserve">
+    <value>skipped</value>
+  </data>
+  <data name="SMS notifications enabled by default" xml:space="preserve">
+    <value>SMS notifications enabled by default</value>
+  </data>
+  <data name="Something went wrong" xml:space="preserve">
+    <value>Something went wrong</value>
+  </data>
+  <data name="Success" xml:space="preserve">
+    <value>Success</value>
+  </data>
+  <data name="Tamper alerts" xml:space="preserve">
+    <value>Tamper alerts</value>
+  </data>
+  <data name="Tariff" xml:space="preserve">
+    <value>Tariff</value>
+  </data>
+  <data name="Temporarily unavailable" xml:space="preserve">
+    <value>Temporarily unavailable</value>
+  </data>
+  <data name="The Backend returned an incomplete dashboard summary." xml:space="preserve">
+    <value>The Backend returned an incomplete dashboard summary.</value>
+  </data>
+  <data name="The Backend returned an incomplete zone dashboard summary." xml:space="preserve">
+    <value>The Backend returned an incomplete zone dashboard summary.</value>
+  </data>
+  <data name="The Backend returned invalid consumption data." xml:space="preserve">
+    <value>The Backend returned invalid consumption data.</value>
+  </data>
+  <data name="The Backend returned invalid zone consumption data." xml:space="preserve">
+    <value>The Backend returned invalid zone consumption data.</value>
+  </data>
+  <data name="The chart could not be displayed. Reload the page to try again." xml:space="preserve">
+    <value>The chart could not be displayed. Reload the page to try again.</value>
+  </data>
+  <data name="The chart could not be updated." xml:space="preserve">
+    <value>The chart could not be updated.</value>
+  </data>
+  <data name="The consumption chart could not be initialized." xml:space="preserve">
+    <value>The consumption chart could not be initialized.</value>
+  </data>
+  <data name="The dashboard response could not be read." xml:space="preserve">
+    <value>The dashboard response could not be read.</value>
+  </data>
+  <data name="The dashboard response did not contain usable data." xml:space="preserve">
+    <value>The dashboard response did not contain usable data.</value>
+  </data>
+  <data name="The dashboard service could not be reached. Check that the Backend is running, then retry." xml:space="preserve">
+    <value>The dashboard service could not be reached. Check that the Backend is running, then retry.</value>
+  </data>
+  <data name="The page you requested could not be found." xml:space="preserve">
+    <value>The page you requested could not be found.</value>
+  </data>
+  <data name="The request could not be completed. Please try again later." xml:space="preserve">
+    <value>The request could not be completed. Please try again later.</value>
+  </data>
+  <data name="The zone consumption chart could not be initialized." xml:space="preserve">
+    <value>The zone consumption chart could not be initialized.</value>
+  </data>
+  <data name="This month" xml:space="preserve">
+    <value>This month</value>
+  </data>
+  <data name="This setup link is missing its token. Open the link from your setup email or request a new one." xml:space="preserve">
+    <value>This setup link is missing its token. Open the link from your setup email or request a new one.</value>
+  </data>
+  <data name="This user will be unable to sign in while their account is deactivated." xml:space="preserve">
+    <value>This user will be unable to sign in while their account is deactivated.</value>
+  </data>
+  <data name="This year" xml:space="preserve">
+    <value>This year</value>
+  </data>
+  <data name="This zone has" xml:space="preserve">
+    <value>This zone has</value>
+  </data>
+  <data name="Time zone" xml:space="preserve">
+    <value>Time zone</value>
+  </data>
+  <data name="To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="To date" xml:space="preserve">
+    <value>To date</value>
+  </data>
+  <data name="Upload and preview" xml:space="preserve">
+    <value>Upload and preview</value>
+  </data>
+  <data name="Use this page to detail your site's privacy policy." xml:space="preserve">
+    <value>Use this page to detail your site's privacy policy.</value>
+  </data>
+  <data name="User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Year for status chart" xml:space="preserve">
+    <value>Year for status chart</value>
+  </data>
+  <data name="You do not have access to this page." xml:space="preserve">
+    <value>You do not have access to this page.</value>
+  </data>
+  <data name="Your password is set. You can now sign in to MDMS." xml:space="preserve">
+    <value>Your password is set. You can now sign in to MDMS.</value>
+  </data>
+  <data name="Zone consumption (kWh)" xml:space="preserve">
+    <value>Zone consumption (kWh)</value>
+  </data>
+  <data name="Zone Details" xml:space="preserve">
+    <value>Zone Details</value>
+  </data>
+  <data name="Manage the enterprise zone directory." xml:space="preserve">
+    <value>Manage the enterprise zone directory.</value>
+  </data>
+  <data name="Review meters across zones. Search, filter, sort, and paginate through Backend data." xml:space="preserve">
+    <value>Review meters across zones. Search, filter, sort, and paginate through Backend data.</value>
+  </data>
+  <data name="Enterprise Meter Management" xml:space="preserve">
+    <value>Enterprise Meter Management</value>
+  </data>
+  <data name="Review enterprise activity by user, status, and date range." xml:space="preserve">
+    <value>Review enterprise activity by user, status, and date range.</value>
+  </data>
+  <data name="Review daily energy consumption for your assigned zone." xml:space="preserve">
+    <value>Review daily energy consumption for your assigned zone.</value>
+  </data>
+  <data name="Compare consumption across zones for the selected period." xml:space="preserve">
+    <value>Compare consumption across zones for the selected period.</value>
+  </data>
+  <data name="Enterprise Settings" xml:space="preserve">
+    <value>Enterprise Settings</value>
+  </data>
+  <data name="Manage enterprise policies, localisation, and notification defaults." xml:space="preserve">
+    <value>Manage enterprise policies, localisation, and notification defaults.</value>
+  </data>
+  <data name="Zone Settings" xml:space="preserve">
+    <value>Zone Settings</value>
+  </data>
+  <data name="Manage alert thresholds and notification channels." xml:space="preserve">
+    <value>Manage alert thresholds and notification channels.</value>
+  </data>
+  <data name="Generate Zone Report" xml:space="preserve">
+    <value>Generate Zone Report</value>
+  </data>
+  <data name="Download daily consumption for the selected meters and UTC date range." xml:space="preserve">
+    <value>Download daily consumption for the selected meters and UTC date range.</value>
+  </data>
+  <data name="Back to Reports" xml:space="preserve">
+    <value>Back to Reports</value>
+  </data>
+  <data name="Customer Details" xml:space="preserve">
+    <value>Customer Details</value>
+  </data>
+  <data name="Meter Details" xml:space="preserve">
+    <value>Meter Details</value>
+  </data>
+  <data name="Customer profile and associated meters." xml:space="preserve">
+    <value>Customer profile and associated meters.</value>
+  </data>
+  <data name="Meter specification and recent readings." xml:space="preserve">
+    <value>Meter specification and recent readings.</value>
+  </data>
+  <data name="Manage meters assigned to your zone." xml:space="preserve">
+    <value>Manage meters assigned to your zone.</value>
+  </data>
+  <data name="Customers assigned to your zone and their meter counts." xml:space="preserve">
+    <value>Customers assigned to your zone and their meter counts.</value>
+  </data>
+  <data name="Settings for {0}." xml:space="preserve">
+    <value>Settings for {0}.</value>
+  </data>
+  <data name="No admin assigned" xml:space="preserve">
+    <value>No admin assigned</value>
+  </data>
+  <data name="For this zone" xml:space="preserve">
+    <value>For this zone</value>
+  </data>
+  <data name="Open alerts" xml:space="preserve">
+    <value>Open alerts</value>
+  </data>
+  <data name="Consumers" xml:space="preserve">
+    <value>Consumers</value>
+  </data>
+  <data name="An error occurred while processing your request." xml:space="preserve">
+    <value>An error occurred while processing your request.</value>
+  </data>
+  <data name="Chart card and time range" xml:space="preserve">
+    <value>Chart card and time range</value>
+  </data>
+  <data name="Development Mode" xml:space="preserve">
+    <value>Development Mode</value>
+  </data>
+  <data name="Empty state" xml:space="preserve">
+    <value>Empty state</value>
+  </data>
+  <data name="Empty table state" xml:space="preserve">
+    <value>Empty table state</value>
+  </data>
+  <data name="environment will display more detailed information about the error that occurred." xml:space="preserve">
+    <value>environment will display more detailed information about the error that occurred.</value>
+  </data>
+  <data name="Error state" xml:space="preserve">
+    <value>Error state</value>
+  </data>
+  <data name="Error." xml:space="preserve">
+    <value>Error.</value>
+  </data>
+  <data name="For local debugging, enable the Development environment by setting ASPNETCORE_ENVIRONMENT to Development and restarting the app." xml:space="preserve">
+    <value>For local debugging, enable the Development environment by setting ASPNETCORE_ENVIRONMENT to Development and restarting the app.</value>
+  </data>
+  <data name="Form fields" xml:space="preserve">
+    <value>Form fields</value>
+  </data>
+  <data name="It can result in displaying sensitive information from exceptions to end users." xml:space="preserve">
+    <value>It can result in displaying sensitive information from exceptions to end users.</value>
+  </data>
+  <data name="Loader and skeleton" xml:space="preserve">
+    <value>Loader and skeleton</value>
+  </data>
+  <data name="Loading state" xml:space="preserve">
+    <value>Loading state</value>
+  </data>
+  <data name="Modal, confirm dialog, and toast" xml:space="preserve">
+    <value>Modal, confirm dialog, and toast</value>
+  </data>
+  <data name="Open modal" xml:space="preserve">
+    <value>Open modal</value>
+  </data>
+  <data name="Request ID:" xml:space="preserve">
+    <value>Request ID:</value>
+  </data>
+  <data name="Search, filters, sorting, and pagination use GET query parameters; this gallery does not filter rows in the browser." xml:space="preserve">
+    <value>Search, filters, sorting, and pagination use GET query parameters; this gallery does not filter rows in the browser.</value>
+  </data>
+  <data name="Server-side data table" xml:space="preserve">
+    <value>Server-side data table</value>
+  </data>
+  <data name="Show toast" xml:space="preserve">
+    <value>Show toast</value>
+  </data>
+  <data name="Stat cards and status badges" xml:space="preserve">
+    <value>Stat cards and status badges</value>
+  </data>
+  <data name="Swapping to" xml:space="preserve">
+    <value>Swapping to</value>
+  </data>
+  <data name="Tabs" xml:space="preserve">
+    <value>Tabs</value>
+  </data>
+  <data name="The Development environment shouldn't be enabled for deployed applications." xml:space="preserve">
+    <value>The Development environment shouldn't be enabled for deployed applications.</value>
+  </data>
+  <data name="The selected range emits a browser event for the containing page to handle." xml:space="preserve">
+    <value>The selected range emits a browser event for the containing page to handle.</value>
+  </data>
+  <data name="Compare consumption for the selected period with the immediately preceding period of equal length." xml:space="preserve">
+    <value>Compare consumption for the selected period with the immediately preceding period of equal length.</value>
+  </data>
+  <data name="Billing period {0}." xml:space="preserve">
+    <value>Billing period {0}.</value>
+  </data>
+  <data name="Review administrators and consumers, with status totals for the selected year." xml:space="preserve">
+    <value>Review administrators and consumers, with status totals for the selected year.</value>
+  </data>
+  <data name="Edit User" xml:space="preserve">
+    <value>Edit User</value>
+  </data>
+  <data name="Update the meter and its assignment." xml:space="preserve">
+    <value>Update the meter and its assignment.</value>
+  </data>
+  <data name="ID" xml:space="preserve">
+    <value>ID</value>
+  </data>
+  <data name="Meter ID" xml:space="preserve">
+    <value>Meter ID</value>
+  </data>
+  <data name="Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Recorded" xml:space="preserve">
+    <value>Recorded</value>
+  </data>
+  <data name="Daily readings" xml:space="preserve">
+    <value>Daily readings</value>
+  </data>
+  <data name="Latest reading" xml:space="preserve">
+    <value>Latest reading</value>
+  </data>
+  <data name="Latest" xml:space="preserve">
+    <value>Latest</value>
+  </data>
+  <data name="Timestamp" xml:space="preserve">
+    <value>Timestamp</value>
+  </data>
+  <data name="Log ID" xml:space="preserve">
+    <value>Log ID</value>
+  </data>
+  <data name="Resource" xml:space="preserve">
+    <value>Resource</value>
+  </data>
+  <data name="All users" xml:space="preserve">
+    <value>All users</value>
+  </data>
+  <data name="All meters" xml:space="preserve">
+    <value>All meters</value>
+  </data>
+  <data name="Paid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="Overdue" xml:space="preserve">
+    <value>Overdue</value>
+  </data>
+  <data name="Activate" xml:space="preserve">
+    <value>Activate</value>
+  </data>
+  <data name="Deactivate" xml:space="preserve">
+    <value>Deactivate</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Back to meters" xml:space="preserve">
+    <value>Back to meters</value>
+  </data>
+  <data name="Back to users" xml:space="preserve">
+    <value>Back to users</value>
+  </data>
+  <data name="No users" xml:space="preserve">
+    <value>No users</value>
+  </data>
+  <data name="No users are available for the selected role." xml:space="preserve">
+    <value>No users are available for the selected role.</value>
+  </data>
+  <data name="No readings" xml:space="preserve">
+    <value>No readings</value>
+  </data>
+  <data name="No meter readings are available yet." xml:space="preserve">
+    <value>No meter readings are available yet.</value>
+  </data>
+  <data name="No meter readings" xml:space="preserve">
+    <value>No meter readings</value>
+  </data>
+  <data name="No meter details are available for this request." xml:space="preserve">
+    <value>No meter details are available for this request.</value>
+  </data>
+  <data name="Meter not found" xml:space="preserve">
+    <value>Meter not found</value>
+  </data>
+  <data name="No customer details are available for this request." xml:space="preserve">
+    <value>No customer details are available for this request.</value>
+  </data>
+  <data name="Customer not found" xml:space="preserve">
+    <value>Customer not found</value>
+  </data>
+  <data name="No associated meters" xml:space="preserve">
+    <value>No associated meters</value>
+  </data>
+  <data name="No meters are assigned to this customer." xml:space="preserve">
+    <value>No meters are assigned to this customer.</value>
+  </data>
+  <data name="Zone not found" xml:space="preserve">
+    <value>Zone not found</value>
+  </data>
+  <data name="The Backend did not return this zone." xml:space="preserve">
+    <value>The Backend did not return this zone.</value>
+  </data>
+  <data name="No zones found" xml:space="preserve">
+    <value>No zones found</value>
+  </data>
+  <data name="No zones match the current search or filters." xml:space="preserve">
+    <value>No zones match the current search or filters.</value>
+  </data>
+  <data name="Clear filters" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
+  <data name="No consumption by zone" xml:space="preserve">
+    <value>No consumption by zone</value>
+  </data>
+  <data name="The Backend has no zone consumption values for this month." xml:space="preserve">
+    <value>The Backend has no zone consumption values for this month.</value>
+  </data>
+  <data name="No meters" xml:space="preserve">
+    <value>No meters</value>
+  </data>
+  <data name="No meter data is available across the zones." xml:space="preserve">
+    <value>No meter data is available across the zones.</value>
+  </data>
+  <data name="No meter summary" xml:space="preserve">
+    <value>No meter summary</value>
+  </data>
+  <data name="No meter summary is available for the selected period." xml:space="preserve">
+    <value>No meter summary is available for the selected period.</value>
+  </data>
+  <data name="No consumption data" xml:space="preserve">
+    <value>No consumption data</value>
+  </data>
+  <data name="No readings were found for the selected meter and date range." xml:space="preserve">
+    <value>No readings were found for the selected meter and date range.</value>
+  </data>
+  <data name="No data" xml:space="preserve">
+    <value>No data</value>
+  </data>
+  <data name="No zones" xml:space="preserve">
+    <value>No zones</value>
+  </data>
+  <data name="User roles" xml:space="preserve">
+    <value>User roles</value>
+  </data>
+  <data name="Admins" xml:space="preserve">
+    <value>Admins</value>
+  </data>
+  <data name="Meter usage chart" xml:space="preserve">
+    <value>Meter usage chart</value>
+  </data>
+  <data name="Meter usage" xml:space="preserve">
+    <value>Meter usage</value>
+  </data>
+  <data name="User ID" xml:space="preserve">
+    <value>User ID</value>
+  </data>
+  <data name="Select customer" xml:space="preserve">
+    <value>Select customer</value>
+  </data>
+  <data name="{0} {1}" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
+  <data name="{0} {1}?" xml:space="preserve">
+    <value>{0} {1}?</value>
+  </data>
+  <data name="{0} Zone" xml:space="preserve">
+    <value>{0} Zone</value>
+  </data>
+  <data name="Meter {0} ({1})" xml:space="preserve">
+    <value>Meter {0} ({1})</value>
+  </data>
+  <data name="Your account" xml:space="preserve">
+    <value>Your account</value>
+  </data>
+  <data name="Your bills and payment status." xml:space="preserve">
+    <value>Your bills and payment status.</value>
+  </data>
+  <data name="Chart series" xml:space="preserve">
+    <value>Chart series</value>
+  </data>
+  <data name="e.g. MTR-Z01-099" xml:space="preserve">
+    <value>e.g. MTR-Z01-099</value>
+  </data>
+  <data name="Main navigation" xml:space="preserve">
+    <value>Main navigation</value>
+  </data>
+  <data name="Row {0}, {1}: {2}" xml:space="preserve">
+    <value>Row {0}, {1}: {2}</value>
+  </data>
+  <data name="Search logs" xml:space="preserve">
+    <value>Search logs</value>
+  </data>
+  <data name="Choose zone location on map" xml:space="preserve">
+    <value>Choose zone location on map</value>
+  </data>
+  <data name="Click the map to place the zone marker." xml:space="preserve">
+    <value>Click the map to place the zone marker.</value>
+  </data>
+  <data name="Location selected. Click the map to move the marker." xml:space="preserve">
+    <value>Location selected. Click the map to move the marker.</value>
+  </data>
+  <data name="Current zone location is marked. Click the map to change it." xml:space="preserve">
+    <value>Current zone location is marked. Click the map to change it.</value>
+  </data>
+  <data name="Coordinates updated. Click the map or edit the fields to change the location." xml:space="preserve">
+    <value>Coordinates updated. Click the map or edit the fields to change the location.</value>
+  </data>
+  <data name="Map library did not initialize." xml:space="preserve">
+    <value>Map library did not initialize.</value>
+  </data>
+  <data name="The map could not be loaded. Check your network connection and try again." xml:space="preserve">
+    <value>The map could not be loaded. Check your network connection and try again.</value>
+  </data>
+  <data name="Retry map" xml:space="preserve">
+    <value>Retry map</value>
+  </data>
+  <data name="Preview:" xml:space="preserve">
+    <value>Preview:</value>
+  </data>
+  <data name="{0} data row(s). Valid rows will be imported; invalid rows will be skipped." xml:space="preserve">
+    <value>{0} data row(s). Valid rows will be imported; invalid rows will be skipped.</value>
+  </data>
+  <data name="Set up password" xml:space="preserve">
+    <value>Set up password</value>
+  </data>
+  <data name="Component gallery" xml:space="preserve">
+    <value>Component gallery</value>
+  </data>
+  <data name="Zones" xml:space="preserve">
+    <value>Zones</value>
+  </data>
+  <data name="Privacy Policy" xml:space="preserve">
+    <value>Privacy Policy</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Maintenance" xml:space="preserve">
+    <value>Maintenance</value>
+  </data>
+  <data name="Address must be between 5 and 200 characters." xml:space="preserve">
+    <value>Address must be between 5 and 200 characters.</value>
+  </data>
+  <data name="Choose a start date." xml:space="preserve">
+    <value>Choose a start date.</value>
+  </data>
+  <data name="Choose an end date." xml:space="preserve">
+    <value>Choose an end date.</value>
+  </data>
+  <data name="Choose CSV or PDF." xml:space="preserve">
+    <value>Choose CSV or PDF.</value>
+  </data>
+  <data name="Customer name is required." xml:space="preserve">
+    <value>Customer name is required.</value>
+  </data>
+  <data name="Email address is required." xml:space="preserve">
+    <value>Email address is required.</value>
+  </data>
+  <data name="Email must be 200 characters or fewer." xml:space="preserve">
+    <value>Email must be 200 characters or fewer.</value>
+  </data>
+  <data name="Enter a valid 5–10 digit pincode." xml:space="preserve">
+    <value>Enter a valid 5–10 digit pincode.</value>
+  </data>
+  <data name="Installation address is required." xml:space="preserve">
+    <value>Installation address is required.</value>
+  </data>
+  <data name="Installed date is required." xml:space="preserve">
+    <value>Installed date is required.</value>
+  </data>
+  <data name="Last reading cannot be negative." xml:space="preserve">
+    <value>Last reading cannot be negative.</value>
+  </data>
+  <data name="Meter number is required." xml:space="preserve">
+    <value>Meter number is required.</value>
+  </data>
+  <data name="Meter number must be between 3 and 40 characters." xml:space="preserve">
+    <value>Meter number must be between 3 and 40 characters.</value>
+  </data>
+  <data name="Name must be 150 characters or fewer." xml:space="preserve">
+    <value>Name must be 150 characters or fewer.</value>
+  </data>
+  <data name="Open the complete setup link from your email." xml:space="preserve">
+    <value>Open the complete setup link from your email.</value>
+  </data>
+  <data name="Phone number must be 32 characters or fewer." xml:space="preserve">
+    <value>Phone number must be 32 characters or fewer.</value>
+  </data>
+  <data name="Please select a customer in this zone." xml:space="preserve">
+    <value>Please select a customer in this zone.</value>
+  </data>
+  <data name="Please select a tariff category." xml:space="preserve">
+    <value>Please select a tariff category.</value>
+  </data>
+  <data name="Please select an initial status." xml:space="preserve">
+    <value>Please select an initial status.</value>
+  </data>
+  <data name="The account setup service is unavailable. Please try again." xml:space="preserve">
+    <value>The account setup service is unavailable. Please try again.</value>
+  </data>
+  <data name="Enterprise settings saved." xml:space="preserve">
+    <value>Enterprise settings saved.</value>
+  </data>
+  <data name="Meter updated." xml:space="preserve">
+    <value>Meter updated.</value>
+  </data>
+  <data name="User updated." xml:space="preserve">
+    <value>User updated.</value>
+  </data>
+  <data name="Enter the zone administrator's name." xml:space="preserve">
+    <value>Enter the zone administrator's name.</value>
+  </data>
+  <data name="Enter the zone administrator's email." xml:space="preserve">
+    <value>Enter the zone administrator's email.</value>
+  </data>
+  <data name="This notification could not be marked as read." xml:space="preserve">
+    <value>This notification could not be marked as read.</value>
+  </data>
+  <data name="Notifications could not be updated." xml:space="preserve">
+    <value>Notifications could not be updated.</value>
+  </data>
+  <data name="Password could not be changed. Try again." xml:space="preserve">
+    <value>Password could not be changed. Try again.</value>
+  </data>
+  <data name="Check this password field." xml:space="preserve">
+    <value>Check this password field.</value>
+  </data>
+  <data name="Choose a valid bill to download." xml:space="preserve">
+    <value>Choose a valid bill to download.</value>
+  </data>
+  <data name="The bill PDF could not be downloaded." xml:space="preserve">
+    <value>The bill PDF could not be downloaded.</value>
+  </data>
+  <data name="Select at least one meter to deactivate." xml:space="preserve">
+    <value>Select at least one meter to deactivate.</value>
+  </data>
+  <data name="Selected customer does not belong to your assigned zone." xml:space="preserve">
+    <value>Selected customer does not belong to your assigned zone.</value>
+  </data>
+  <data name="Select a customer assigned to your zone." xml:space="preserve">
+    <value>Select a customer assigned to your zone.</value>
+  </data>
+  <data name="Select meters assigned to this zone." xml:space="preserve">
+    <value>Select meters assigned to this zone.</value>
+  </data>
+  <data name="This zone has no meters to report on." xml:space="preserve">
+    <value>This zone has no meters to report on.</value>
+  </data>
+  <data name="Zone settings saved." xml:space="preserve">
+    <value>Zone settings saved.</value>
+  </data>
+  <data name="User status in {0}" xml:space="preserve">
+    <value>User status in {0}</value>
+  </data>
+  <data name="Active users were created during the selected year; deactivated users were deactivated during it." xml:space="preserve">
+    <value>Active users were created during the selected year; deactivated users were deactivated during it.</value>
+  </data>
+  <data name="Consumption by zone" xml:space="preserve">
+    <value>Consumption by zone</value>
+  </data>
+  <data name="Compares each zone with the same elapsed portion of the previous period." xml:space="preserve">
+    <value>Compares each zone with the same elapsed portion of the previous period.</value>
+  </data>
+  <data name="Previous year" xml:space="preserve">
+    <value>Previous year</value>
+  </data>
+  <data name="Previous month" xml:space="preserve">
+    <value>Previous month</value>
+  </data>
+  <data name="{0} to date (kWh)" xml:space="preserve">
+    <value>{0} to date (kWh)</value>
+  </data>
+  <data name="Average consumption by zone" xml:space="preserve">
+    <value>Average consumption by zone</value>
+  </data>
+  <data name="Average consumption (kWh)" xml:space="preserve">
+    <value>Average consumption (kWh)</value>
+  </data>
+  <data name="Average monthly consumption across meters in each zone." xml:space="preserve">
+    <value>Average monthly consumption across meters in each zone.</value>
+  </data>
+  <data name="This month (kWh)" xml:space="preserve">
+    <value>This month (kWh)</value>
+  </data>
+  <data name="Monthly totals from the Backend enterprise dashboard." xml:space="preserve">
+    <value>Monthly totals from the Backend enterprise dashboard.</value>
+  </data>
+  <data name="Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Consumption comparison" xml:space="preserve">
+    <value>Consumption comparison</value>
+  </data>
+  <data name="Previous period" xml:space="preserve">
+    <value>Previous period</value>
+  </data>
+  <data name="Selected period" xml:space="preserve">
+    <value>Selected period</value>
+  </data>
+  <data name="Previous period is the same duration immediately before the selected dates." xml:space="preserve">
+    <value>Previous period is the same duration immediately before the selected dates.</value>
+  </data>
+  <data name="Recent usage" xml:space="preserve">
+    <value>Recent usage</value>
+  </data>
+  <data name="Recent consumption readings recorded for this meter." xml:space="preserve">
+    <value>Recent consumption readings recorded for this meter.</value>
+  </data>
+  <data name="Energy usage trend" xml:space="preserve">
+    <value>Energy usage trend</value>
+  </data>
+  <data name="Daily consumption from {0} through {1}." xml:space="preserve">
+    <value>Daily consumption from {0} through {1}.</value>
+  </data>
+  <data name="Required CSV header '{0}' is missing." xml:space="preserve">
+    <value>Required CSV header '{0}' is missing.</value>
+  </data>
+  <data name="CSV import complete: {0} imported, {1} skipped." xml:space="preserve">
+    <value>CSV import complete: {0} imported, {1} skipped.</value>
+  </data>
+  <data name="Meter {0} was created." xml:space="preserve">
+    <value>Meter {0} was created.</value>
+  </data>
+  <data name="Meter {0} was updated." xml:space="preserve">
+    <value>Meter {0} was updated.</value>
+  </data>
+  <data name="Meter {0} is now {1}." xml:space="preserve">
+    <value>Meter {0} is now {1}.</value>
+  </data>
+  <data name="Customer {0} was created." xml:space="preserve">
+    <value>Customer {0} was created.</value>
+  </data>
+  <data name="Customer {0} was updated." xml:space="preserve">
+    <value>Customer {0} was updated.</value>
+  </data>
+  <data name="Customer {0} is now {1}." xml:space="preserve">
+    <value>Customer {0} is now {1}.</value>
+  </data>
+  <data name="Change the status of meter {0} to {1}?" xml:space="preserve">
+    <value>Change the status of meter {0} to {1}?</value>
+  </data>
+  <data name="Change {0}'s account status to {1}?" xml:space="preserve">
+    <value>Change {0}'s account status to {1}?</value>
+  </data>
+  <data name="Assigned Admin" xml:space="preserve">
+    <value>Assigned Admin</value>
+  </data>
+  <data name="Pay" xml:space="preserve">
+    <value>Pay</value>
+  </data>
+  <data name="Payment is not available in Phase 1." xml:space="preserve">
+    <value>Payment is not available in Phase 1.</value>
+  </data>
+  <data name="The zones could not be loaded. Try again." xml:space="preserve">
+    <value>The zones could not be loaded. Try again.</value>
+  </data>
+  <data name="Unable to load zones" xml:space="preserve">
+    <value>Unable to load zones</value>
+  </data>
+  <data name="View" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="View Details" xml:space="preserve">
+    <value>View Details</value>
+  </data>
+  <data name="View Meter" xml:space="preserve">
+    <value>View Meter</value>
+  </data>
+  <data name="Zone ID" xml:space="preserve">
+    <value>Zone ID</value>
+  </data>
+  <data name="A report request needs at least one meter in this zone." xml:space="preserve">
+    <value>A report request needs at least one meter in this zone.</value>
+  </data>
+  <data name="No audit logs" xml:space="preserve">
+    <value>No audit logs</value>
+  </data>
+  <data name="No critical alerts" xml:space="preserve">
+    <value>No critical alerts</value>
+  </data>
+  <data name="No customers are assigned to this zone." xml:space="preserve">
+    <value>No customers are assigned to this zone.</value>
+  </data>
+  <data name="No meter data" xml:space="preserve">
+    <value>No meter data</value>
+  </data>
+  <data name="No meter readings were found for the selected period." xml:space="preserve">
+    <value>No meter readings were found for the selected period.</value>
+  </data>
+  <data name="No meters are available for this zone." xml:space="preserve">
+    <value>No meters are available for this zone.</value>
+  </data>
+  <data name="No meters available" xml:space="preserve">
+    <value>No meters available</value>
+  </data>
+  <data name="The Backend did not return audit log data." xml:space="preserve">
+    <value>The Backend did not return audit log data.</value>
+  </data>
+  <data name="There are no critical alerts to review." xml:space="preserve">
+    <value>There are no critical alerts to review.</value>
+  </data>
 </root>

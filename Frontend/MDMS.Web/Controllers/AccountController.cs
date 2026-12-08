@@ -95,12 +95,7 @@ public sealed class AccountController : Controller
                 principal,
                 properties);
 
-            if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
-            {
-                return RedirectReplacingHistory(model.ReturnUrl);
-            }
-
-            return RedirectReplacingHistory(RoleMenuConfiguration.GetDashboardPath(role.Value));
+            return RedirectReplacingHistory(GetPostLoginDestination(model.ReturnUrl, role.Value));
         }
         catch (AuthApiException exception)
         {
@@ -215,7 +210,7 @@ public sealed class AccountController : Controller
         catch (HttpRequestException exception)
         {
             _logger.LogWarning("Authentication API could not be reached while setting up an account ({ExceptionType}).", exception.GetType().Name);
-            ModelState.AddModelError(string.Empty, "The account setup service is unavailable. Please try again.");
+            ModelState.AddModelError(string.Empty, _localizer["The account setup service is unavailable. Please try again."]);
             return View("~/Views/Account/SetupPassword.cshtml", model);
         }
     }
@@ -317,6 +312,28 @@ public sealed class AccountController : Controller
         return role.HasValue
             ? RedirectReplacingHistory(RoleMenuConfiguration.GetDashboardPath(role.Value))
             : RedirectReplacingHistory("/login");
+    }
+
+    private string GetPostLoginDestination(string? returnUrl, AppRole role)
+    {
+        var dashboardPath = RoleMenuConfiguration.GetDashboardPath(role);
+        if (string.IsNullOrWhiteSpace(returnUrl) || !Url.IsLocalUrl(returnUrl) || returnUrl == "/")
+        {
+            return dashboardPath;
+        }
+
+        var path = returnUrl.Split('?', '#')[0];
+        if (path.Equals("/profile", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith("/profile/", StringComparison.OrdinalIgnoreCase))
+        {
+            return returnUrl;
+        }
+
+        var roleRoot = dashboardPath[..dashboardPath.IndexOf('/', 1)];
+        return path.Equals(roleRoot, StringComparison.OrdinalIgnoreCase) ||
+               path.StartsWith(roleRoot + "/", StringComparison.OrdinalIgnoreCase)
+            ? returnUrl
+            : dashboardPath;
     }
 
     private IActionResult RedirectReplacingHistory(string localUrl) =>

@@ -1,11 +1,19 @@
+using System.Security.Claims;
+using MDMS.Web.Resources;
 using MDMS.Web.Services.ApiClient;
+using MDMS.Web.ViewComponents;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Localization;
 
 namespace MDMS.Web.Controllers;
 
 [Authorize]
-public sealed class NotificationActionsController(INotificationsApiClient notificationsApiClient) : Controller
+public sealed class NotificationActionsController(
+    INotificationsApiClient notificationsApiClient,
+    IMemoryCache memoryCache,
+    IStringLocalizer<SharedResource> T) : Controller
 {
     [HttpPost("/notifications/{id:guid}/read")]
     [ValidateAntiForgeryToken]
@@ -19,7 +27,11 @@ public sealed class NotificationActionsController(INotificationsApiClient notifi
             var result = await notificationsApiClient.MarkAsReadAsync(id, cancellationToken);
             if (!result.Success)
             {
-                TempData["NotificationActionError"] = "This notification could not be marked as read.";
+                TempData["NotificationActionError"] = T["This notification could not be marked as read."].Value;
+            }
+            else
+            {
+                InvalidateNotificationCache();
             }
         }
 
@@ -35,7 +47,11 @@ public sealed class NotificationActionsController(INotificationsApiClient notifi
         var result = await notificationsApiClient.MarkAllAsReadAsync(cancellationToken);
         if (!result.Success)
         {
-            TempData["NotificationActionError"] = "Notifications could not be updated.";
+            TempData["NotificationActionError"] = T["Notifications could not be updated."].Value;
+        }
+        else
+        {
+            InvalidateNotificationCache();
         }
 
         return RedirectToReturnUrl(returnUrl);
@@ -45,4 +61,10 @@ public sealed class NotificationActionsController(INotificationsApiClient notifi
         !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
             ? LocalRedirect(returnUrl)
             : Redirect("/");
+
+    private void InvalidateNotificationCache()
+    {
+        if (Guid.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId))
+            memoryCache.Remove(NotificationBellViewComponent.GetCacheKey(userId));
+    }
 }

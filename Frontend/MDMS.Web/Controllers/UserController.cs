@@ -221,7 +221,7 @@ public sealed class UserController : Controller
     {
         if (billId == Guid.Empty)
         {
-            TempData["BillDownloadError"] = "Choose a valid bill to download.";
+            TempData["BillDownloadError"] = _localizer["Choose a valid bill to download."].Value;
             return RedirectToAction(nameof(BillDetails), new { billId });
         }
 
@@ -231,7 +231,7 @@ public sealed class UserController : Controller
         if (result.Problem?.Status == StatusCodes.Status403Forbidden) return Forbid();
         if (result.Value is not { } download)
         {
-            TempData["BillDownloadError"] = result.Message ?? "The bill PDF could not be downloaded.";
+            TempData["BillDownloadError"] = result.Message ?? _localizer["The bill PDF could not be downloaded."].Value;
             return RedirectToAction(nameof(BillDetails), new { billId });
         }
 

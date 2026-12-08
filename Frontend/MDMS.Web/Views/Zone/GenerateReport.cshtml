@@ -54,7 +54,9 @@ else
                 <span asp-validation-for="Form.Format" class="field-validation-error"></span>
             </div>
         </div>
-        <button class="btn btn-primary mt-3" type="submit">@T["Download report"]</button>
+        <div class="form-action-row">
+            <button class="btn btn-primary" type="submit">@T["Download report"]</button>
+        </div>
     </form>
 }
 

@@ -336,7 +336,13 @@
     "noZones": "There are no zones to display.",
     "noCoordinates": "Zone coordinates are not available yet.",
     "zonesWithoutCoordinates": "{{count}} zone(s) without coordinates are not shown.",
-    "ariaLabel": "Enterprise map of zones"
+    "ariaLabel": "Enterprise map of zones",
+    "selectLocation": "Choose zone location on map",
+    "selectedLocation": "Selected zone location",
+    "clickToSelectLocation": "Click the map to place the zone marker.",
+    "locationSelected": "Location selected. Click the map to move the marker.",
+    "selectBothCoordinates": "Select a location on the map to set both coordinates.",
+    "pickerLoadFailed": "The location map could not be loaded. Check your network connection and try again."
   },
   "navigation": {
     "enterprise": "Enterprise",
