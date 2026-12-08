@@ -69,6 +69,31 @@ public static class ReportDocuments
         return Pdf("MDMS Electricity Bill", header, rows);
     }
 
+    public static byte[] PaymentReceiptPdf(PaymentTransactionDto payment, DateTimeOffset generatedUtc)
+    {
+        var header = new[]
+        {
+            $"Transaction: {payment.Id:D}",
+            $"Reference: {payment.ReferenceNumber}",
+            $"Payment time: {Utc(payment.ProcessedAtUtc)}",
+            $"Receipt generated: {Utc(generatedUtc)}",
+            $"Customer: {payment.UserId:D}"
+        };
+        var rows = new[]
+        {
+            $"Bill: {payment.BillCode} ({payment.BillId:D})",
+            $"Method: {payment.MethodLabel}",
+            $"Status: {payment.Status}",
+            $"Bill amount: INR {Number(payment.BillAmount)}",
+            $"Late fee: INR {Number(payment.LateFee)}",
+            $"Total paid: INR {Number(payment.Amount)}",
+            "",
+            "This receipt confirms a successful simulated payment."
+        };
+
+        return Pdf("MDMS Payment Receipt", header, rows);
+    }
+
     private static string CsvCell(string? value)
     {
         value ??= string.Empty;
