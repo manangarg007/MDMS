@@ -167,6 +167,10 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<decimal>("ClosingReading")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -184,6 +188,10 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("MeterId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("OpeningReading")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
                     b.Property<DateOnly?>("PaidDate")
                         .HasColumnType("date");
 
@@ -191,6 +199,13 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
+
+                    b.Property<Guid?>("TariffId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("TariffRatePerKwh")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<decimal>("Units")
                         .HasPrecision(18, 3)
@@ -206,6 +221,8 @@ namespace MDMS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Code")
                         .IsUnique();
+
+                    b.HasIndex("TariffId");
 
                     b.HasIndex("MeterId", "BillingMonth")
                         .IsUnique();
@@ -604,6 +621,53 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.ToTable("RefreshTokens", (string)null);
                 });
 
+            modelBuilder.Entity("MDMS.Domain.Entities.Tariff", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("EffectiveFromUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<decimal>("RatePerKwh")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("IsActive");
+
+                    b.ToTable("Tariffs", (string)null);
+                });
+
             modelBuilder.Entity("MDMS.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -925,6 +989,11 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("MDMS.Domain.Entities.Tariff", "Tariff")
+                        .WithMany()
+                        .HasForeignKey("TariffId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MDMS.Domain.Entities.User", "User")
                         .WithMany("Bills")
                         .HasForeignKey("UserId")
@@ -932,6 +1001,8 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Meter");
+
+                    b.Navigation("Tariff");
 
                     b.Navigation("User");
                 });

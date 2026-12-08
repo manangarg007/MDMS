@@ -1,6 +1,7 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
+using MDMS.Domain.Configuration;
 
 namespace MDMS.Application.UseCases.Bills;
 
@@ -13,11 +14,16 @@ public sealed class BillReadService : IBillReadService
 
     private readonly IApplicationDbContext _db;
     private readonly IAsyncQueryableExecutor _executor;
+    private readonly BillingTariffOptions _tariffOptions;
 
-    public BillReadService(IApplicationDbContext db, IAsyncQueryableExecutor executor)
+    public BillReadService(
+        IApplicationDbContext db,
+        IAsyncQueryableExecutor executor,
+        BillingTariffOptions? tariffOptions = null)
     {
         _db = db;
         _executor = executor;
+        _tariffOptions = tariffOptions ?? new BillingTariffOptions();
     }
 
     public static bool IsAllowedSortField(string? sortBy) =>
@@ -71,7 +77,8 @@ public sealed class BillReadService : IBillReadService
             .Take(pageSize)
             .Select(b => new BillDto(
                 b.Id, b.Code, b.UserId, b.User.Name, b.MeterId, b.Meter.MeterNumber,
-                b.BillingMonth, b.Units, b.Amount, b.GeneratedDate, b.DueDate, b.PaidDate, b.Status)),
+                b.BillingMonth, b.Units, b.Amount, b.GeneratedDate, b.DueDate, b.PaidDate, b.Status,
+                b.OpeningReading, b.ClosingReading, b.TariffRatePerKwh)),
             cancellationToken);
 
         return new PagedResult<BillDto>(items, total, page, pageSize);
@@ -85,7 +92,8 @@ public sealed class BillReadService : IBillReadService
             {
                 b.Id, b.Code, b.UserId, UserName = b.User.Name, b.MeterId,
                 MeterNumber = b.Meter.MeterNumber, b.BillingMonth, b.Units, b.Amount,
-                b.GeneratedDate, b.DueDate, b.PaidDate, b.Status
+                b.GeneratedDate, b.DueDate, b.PaidDate, b.Status,
+                b.OpeningReading, b.ClosingReading, b.TariffRatePerKwh
             }), cancellationToken);
 
         if (bill is null) return null;
@@ -99,6 +107,27 @@ public sealed class BillReadService : IBillReadService
         return new BillDetailsDto(
             bill.Id, bill.Code, bill.UserId, bill.UserName, bill.MeterId, bill.MeterNumber,
             bill.BillingMonth, bill.Units, bill.Amount, bill.GeneratedDate, bill.DueDate,
-            bill.PaidDate, bill.Status, days);
+            bill.PaidDate, bill.Status, days,
+            bill.OpeningReading, bill.ClosingReading, bill.TariffRatePerKwh);
+    }
+
+    public async Task<TariffDto> GetActiveTariffAsync(CancellationToken cancellationToken = default)
+    {
+        var active = await _executor.FirstOrDefaultAsync(
+            _db.Tariffs
+                .Where(t => t.IsActive)
+                .OrderByDescending(t => t.EffectiveFromUtc)
+                .Select(t => new TariffDto(
+                    t.Id, t.Code, t.Name, t.RatePerKwh, t.Currency, t.IsActive, t.EffectiveFromUtc)),
+            cancellationToken);
+
+        return active ?? new TariffDto(
+            Guid.Empty,
+            "CONFIG",
+            "Configured Fixed Tariff",
+            _tariffOptions.FixedRatePerKwh,
+            _tariffOptions.Currency,
+            true,
+            DateTimeOffset.UtcNow);
     }
 }

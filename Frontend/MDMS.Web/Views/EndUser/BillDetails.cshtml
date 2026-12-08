@@ -46,8 +46,17 @@ else if (Model.Bill is not null)
             </div>
             <dl class="bill-summary-grid">
                 <div><dt>@T["Month"]</dt><dd>@Model.Bill.BillingMonth</dd></div>
+                <div><dt>@T["Opening reading"]</dt><dd>@Model.Bill.OpeningReading.ToString("N3") kWh</dd></div>
+                <div><dt>@T["Closing reading"]</dt><dd>@Model.Bill.ClosingReading.ToString("N3") kWh</dd></div>
+                <div><dt>@T["Consumption"]</dt><dd>@Model.Bill.Units.ToString("N3") kWh</dd></div>
+                <div><dt>@T["Fixed tariff"]</dt><dd>@(Model.Bill.TariffRatePerKwh > 0m ? $"INR {Model.Bill.TariffRatePerKwh:N2} / kWh" : "—")</dd></div>
                 <div><dt>@T["Total"]</dt><dd>@Model.Bill.Amount.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</dd></div>
+                <div><dt>@T["Generated date"]</dt><dd>@Model.Bill.GeneratedDate.ToString("yyyy-MM-dd")</dd></div>
                 <div><dt>@T["Due date"]</dt><dd>@Model.Bill.DueDate.ToString("yyyy-MM-dd")</dd></div>
+                @if (Model.Bill.PaidDate.HasValue)
+                {
+                    <div><dt>@T["Paid date"]</dt><dd>@Model.Bill.PaidDate.Value.ToString("yyyy-MM-dd")</dd></div>
+                }
                 <div><dt>@T["Status"]</dt><dd>@T[Model.Bill.Status]</dd></div>
             </dl>
         </section>

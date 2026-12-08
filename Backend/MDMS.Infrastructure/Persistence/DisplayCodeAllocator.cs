@@ -21,6 +21,7 @@ internal static class DisplayCodeAllocator
             "U" or "ZA" or "E" => "Users",
             "M" => "Meters",
             "Z" => "Zones",
+            "B" => "Bills",
             "LOG" => "AuditLogs",
             _ => throw new ArgumentException("Unknown display code prefix.", nameof(prefix))
         };

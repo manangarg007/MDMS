@@ -12,6 +12,7 @@ public interface IApplicationDbContext
     IQueryable<MeterReading> MeterReadings { get; }
     IQueryable<Bill> Bills { get; }
     IQueryable<BillDay> BillDays { get; }
+    IQueryable<Tariff> Tariffs => Array.Empty<Tariff>().AsQueryable();
     IQueryable<Alert> Alerts { get; }
     IQueryable<Notification> Notifications { get; }
     IQueryable<AuditLog> AuditLogs { get; }
@@ -38,6 +39,7 @@ public interface IApplicationDbContext
             "U" or "ZA" or "E" => Users.Select(user => user.Code),
             "M" => Meters.Select(meter => meter.Code),
             "Z" => Zones.Select(zone => zone.Code),
+            "B" => Bills.Select(bill => bill.Code),
             "LOG" => AuditLogs.Select(log => log.Code),
             _ => throw new ArgumentException("Unknown display code prefix.", nameof(prefix))
         };

@@ -1,0 +1,97 @@
+@model BillingManagementPageViewModel
+@{
+    ViewData["Title"] = "Billing Management";
+    var isEnterpriseAdmin = User.IsInRole("EnterpriseAdmin");
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Billing Management",
+    isEnterpriseAdmin
+        ? "Generate fixed-tariff bills across meters and review organization bill history."
+        : "Generate fixed-tariff bills for meters in your assigned zone and review bill history."))
+
+@if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+{
+    <div class="alert alert-success" role="status">@Model.SuccessMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ActionError))
+{
+    <div class="alert alert-danger" role="alert">@Model.ActionError</div>
+}
+@if (TempData["BillDownloadError"] is string downloadError)
+{
+    <div class="alert alert-danger" role="alert">@downloadError</div>
+}
+
+<section class="profile-card mb-4" aria-labelledby="generate-bill-title">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="h5 mb-1" id="generate-bill-title">@T["Generate Monthly Bill"]</h2>
+            <p class="text-muted small mb-0">@T["Uses stored meter readings (closing minus opening) and the configured fixed per-kWh tariff."]</p>
+        </div>
+        @if (Model.ActiveTariff is not null)
+        {
+            <span class="badge text-bg-light border px-3 py-2">
+                @T["Fixed Tariff"]: @Model.ActiveTariff.Currency @Model.ActiveTariff.RatePerKwh.ToString("N2") / kWh
+            </span>
+        }
+    </div>
+
+    @if (Model.MeterOptions.Count == 0)
+    {
+        <div class="alert alert-warning mb-0" role="status">
+            @T["No meters are currently available in your scope to generate a bill."]
+        </div>
+    }
+    else
+    {
+        <form class="component-form-grid" method="post" action="/billing/generate" data-disable-submit="true">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation-summary" style="grid-column: 1 / -1;"></div>
+
+            <div class="component-form-field">
+                <label class="form-label" asp-for="Form.MeterId">@T["Meter"] <span class="required-indicator" aria-hidden="true">*</span></label>
+                <select class="form-select" asp-for="Form.MeterId">
+                    <option value="">@T["Select meter..."]</option>
+                    @foreach (var meter in Model.MeterOptions)
+                    {
+                        <option value="@meter.Id">@meter.Label</option>
+                    }
+                </select>
+                <span asp-validation-for="Form.MeterId" class="field-validation-error"></span>
+            </div>
+
+            <div class="component-form-field">
+                <label class="form-label" asp-for="Form.BillingMonth">@T["Billing Period (YYYY-MM)"] <span class="required-indicator" aria-hidden="true">*</span></label>
+                <input class="form-control" asp-for="Form.BillingMonth" type="month" placeholder="2026-11" />
+                <span asp-validation-for="Form.BillingMonth" class="field-validation-error"></span>
+            </div>
+
+            <div class="profile-form-actions">
+                <button class="btn btn-primary" type="submit">@T["Generate Bill"]</button>
+            </div>
+        </form>
+    }
+</section>
+
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading bills", SkeletonRows: 4))
+</div>
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.Table is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
+}
+else
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
+        "No bills", "No bills have been generated or recorded in this scope yet."))
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

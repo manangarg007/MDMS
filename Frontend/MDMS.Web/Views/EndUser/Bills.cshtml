@@ -1,11 +1,11 @@
-﻿@model BillsPageViewModel
+@model BillsPageViewModel
 @{
     ViewData["Title"] = "Bills & Payments";
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Bills & Payments",
-    "Review your bills and payment status. Payments are not available yet."))
+    "Review your bills, consumption, and payment status."))
 
 <div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading bills", SkeletonRows: 4))

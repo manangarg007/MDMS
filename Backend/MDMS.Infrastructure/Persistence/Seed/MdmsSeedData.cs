@@ -45,6 +45,7 @@ internal static class MdmsSeedData
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
         await SeedEnterpriseSettingsAsync(context, logger, cancellationToken);
+        await EnsureTariffsAsync(context, logger, cancellationToken);
 
         var (zones, customers) = await EnsureZonesAndUsersAsync(context, logger, cancellationToken);
         await EnsurePasswordHashesAsync(context, logger, cancellationToken);
@@ -84,6 +85,32 @@ internal static class MdmsSeedData
         await context.EnterpriseSettings.AddAsync(settings, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Seeded EnterpriseSettings.");
+    }
+
+    private static async Task EnsureTariffsAsync(
+        ApplicationDbContext context,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        if (await context.Tariffs.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var tariff = new Tariff(DeterministicGuid("tariff:TAR01"))
+        {
+            Code = "TAR01",
+            Name = "Standard Fixed Tariff",
+            RatePerKwh = 5.00m,
+            Currency = "INR",
+            IsActive = true,
+            EffectiveFromUtc = AnchorUtc
+        };
+
+        await context.Tariffs.AddAsync(tariff, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Seeded default fixed tariff {TariffCode} at {Rate} {Currency}/kWh.",
+            tariff.Code, tariff.RatePerKwh, tariff.Currency);
     }
 
     private static async Task<(List<Zone> Zones, List<User> Customers)> EnsureZonesAndUsersAsync(
