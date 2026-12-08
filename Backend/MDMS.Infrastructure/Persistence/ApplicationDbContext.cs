@@ -3,11 +3,13 @@ using MDMS.Domain.Entities;
 using MDMS.Domain.Common;
 using MDMS.Domain.Enums;
 using MDMS.Infrastructure.Security;
+using MDMS.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace MDMS.Infrastructure.Persistence;
 
-public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPasswordResetTokenRedemption
+public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPasswordResetTokenRedemption, IOpenAlertStore
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
         : base(options)
@@ -59,6 +61,25 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
 
     public void AddEntity<TEntity>(TEntity entity) where TEntity : class =>
         Set<TEntity>().Add(entity);
+
+    public async Task<bool> TryInsertOpenAlertAsync(Alert alert, CancellationToken cancellationToken = default)
+    {
+        var entry = Alerts.Add(alert);
+        try
+        {
+            await SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: AlertConfiguration.OpenRuleIndex
+            })
+        {
+            entry.State = EntityState.Detached;
+            return false;
+        }
+    }
 
     public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class
     {

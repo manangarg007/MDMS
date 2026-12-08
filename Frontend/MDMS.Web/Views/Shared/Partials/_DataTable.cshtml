@@ -85,7 +85,7 @@
     }
     else if (Model.Rows.Count == 0)
     {
-        @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(localize ? T["No results"].Value : "No results", localize ? T[Model.EmptyMessage].Value : Model.EmptyMessage))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(localize ? T[Model.EmptyTitle].Value : Model.EmptyTitle, localize ? T[Model.EmptyMessage].Value : Model.EmptyMessage))
     }
     else
     {

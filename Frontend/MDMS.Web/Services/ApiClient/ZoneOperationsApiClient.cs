@@ -27,7 +27,7 @@ public sealed class ZoneOperationsApiClient : ApiClientBase, IZoneOperationsApiC
             ["sortDirection"] = query.SortDirection
         });
 
-        return GetAsync<PagedResultDto<ZoneAlertApiDto>>(requestUri, "zone alerts", cancellationToken);
+        return GetAsync<PagedResultDto<ZoneAlertApiDto>>(requestUri, "alerts", cancellationToken);
     }
 
     public Task<ApiResult<ZoneSettingsApiDto>> GetZoneSettingsAsync(
