@@ -71,7 +71,8 @@ public sealed class RabbitMqOptionsAndPublisherTests
             MeterCommandType.PingMeter,
             DateTimeOffset.UtcNow);
 
-        await publisher.PublishAsync(message);
+        var published = await publisher.PublishAsync(message);
+        Assert.False(published);
     }
 
     [Fact]

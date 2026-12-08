@@ -11,11 +11,11 @@ public sealed record MeterCommandMessage(
 
 public interface IMeterCommandPublisher
 {
-    Task PublishAsync(
+    Task<bool> PublishAsync(
         MeterCommandMessage message,
         CancellationToken cancellationToken = default);
 
-    Task PublishBatchAsync(
+    Task<bool> PublishBatchAsync(
         IReadOnlyList<MeterCommandMessage> messages,
         CancellationToken cancellationToken = default);
 }

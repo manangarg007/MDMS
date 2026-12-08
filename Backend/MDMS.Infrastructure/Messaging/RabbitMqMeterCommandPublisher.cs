@@ -25,19 +25,19 @@ public sealed class RabbitMqMeterCommandPublisher : IMeterCommandPublisher, IAsy
         _logger = logger;
     }
 
-    public Task PublishAsync(
+    public Task<bool> PublishAsync(
         MeterCommandMessage message,
         CancellationToken cancellationToken = default) =>
         PublishBatchAsync([message], cancellationToken);
 
-    public async Task PublishBatchAsync(
+    public async Task<bool> PublishBatchAsync(
         IReadOnlyList<MeterCommandMessage> messages,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(messages);
         if (messages.Count == 0)
         {
-            return;
+            return false;
         }
 
         if (!_options.Enabled)
@@ -45,7 +45,7 @@ public sealed class RabbitMqMeterCommandPublisher : IMeterCommandPublisher, IAsy
             _logger.LogDebug(
                 "RabbitMQ publishing is disabled; skipping {Count} meter command message(s).",
                 messages.Count);
-            return;
+            return false;
         }
 
         var connection = await GetOrCreateConnectionAsync(cancellationToken);
@@ -79,6 +79,8 @@ public sealed class RabbitMqMeterCommandPublisher : IMeterCommandPublisher, IAsy
             messages.Count,
             _options.Exchange,
             _options.RoutingKey);
+
+        return true;
     }
 
     public static byte[] SerializeMessage(MeterCommandMessage message) =>
