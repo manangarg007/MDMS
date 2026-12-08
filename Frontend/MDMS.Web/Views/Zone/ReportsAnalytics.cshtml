@@ -1,10 +1,10 @@
 ﻿@model ZoneReportsPageViewModel
 @{
-    ViewData["Title"] = "Reports & Analytics";
+    ViewData["Title"] = T["Reports & Analytics"];
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    "Reports & Analytics",
+    T["Reports & Analytics"].Value,
     "Review daily energy consumption for your assigned zone.",
     [new("Generate Report", "/zone/reports/generate", "btn-primary")]))
 
@@ -31,23 +31,20 @@ else
             <input type="hidden" name="pageSize" value="@(Model.SummaryTable?.Pagination.PageSize ?? 10)" />
             <div class="col-12 col-md-3">
                 <label class="form-label" for="report-from-date">@T["From"]</label>
-                <input class="form-control" id="report-from-date" type="date" name="filters[fromDate]" value="@Model.FromDate.ToString("yyyy-MM-dd")" required />
+                <input class="form-control" id="report-from-date" type="date" name="filters[fromDate]" value="@Model.FromDate.ToString("yyyy-MM-dd")" required onchange="this.form.requestSubmit()" />
             </div>
             <div class="col-12 col-md-3">
                 <label class="form-label" for="report-to-date">@T["To"]</label>
-                <input class="form-control" id="report-to-date" type="date" name="filters[toDate]" value="@Model.ToDate.ToString("yyyy-MM-dd")" required />
+                <input class="form-control" id="report-to-date" type="date" name="filters[toDate]" value="@Model.ToDate.ToString("yyyy-MM-dd")" required onchange="this.form.requestSubmit()" />
             </div>
             <div class="col-12 col-md-4">
                 <label class="form-label" for="report-meter">@T["Meter"]</label>
-                <select class="form-select" id="report-meter" name="filters[meterId]">
+                <select class="form-select" id="report-meter" name="filters[meterId]" onchange="this.form.requestSubmit()">
                     @foreach (var option in Model.MeterOptions)
                     {
                         <option value="@option.Value" selected="@(option.Value == (Model.SelectedMeterId?.ToString("D") ?? string.Empty))">@option.Label</option>
                     }
                 </select>
-            </div>
-            <div class="col-12 col-md-2">
-                <button class="btn btn-primary w-100" type="submit">@T["Apply filters"]</button>
             </div>
         </form>
         @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))

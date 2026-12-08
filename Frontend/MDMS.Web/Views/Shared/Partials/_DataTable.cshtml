@@ -59,7 +59,7 @@
                 {
                     <label class="component-filter-field">
                         <span class="visually-hidden">@(localize ? T[filter.Label] : filter.Label)</span>
-                        <select class="form-select form-select-sm" name="@($"filters[{filter.Name}]")" aria-label="@(localize ? T[filter.Label] : filter.Label)">
+                        <select class="form-select form-select-sm" name="@($"filters[{filter.Name}]")" aria-label="@(localize ? T[filter.Label] : filter.Label)" onchange="this.form.requestSubmit()">
                             @foreach (var option in filter.Options)
                             {
                                 <option value="@option.Value" selected="@(option.Value == filter.SelectedValue)">@(localize ? T[option.Label] : option.Label)</option>
@@ -72,7 +72,7 @@
             {
                 <input type="hidden" name="@($"filters[{filter.Key}]")" value="@filter.Value" />
             }
-            @if (Model.ShowApplyButton)
+            @if (Model.ShowApplyButton && Model.FilterFields is not { Count: > 0 })
             {
                 <button class="btn btn-sm btn-outline-primary" type="submit">@(localize ? T["Apply"] : "Apply")</button>
             }

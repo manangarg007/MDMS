@@ -43,15 +43,27 @@ else
                 <textarea asp-for="Form.Description" class="form-control" id="zone-description" rows="3" maxlength="500"></textarea>
                 <span asp-validation-for="Form.Description" class="field-validation-error"></span>
             </div>
-            <div class="col-12 col-md-6">
-                <label asp-for="Form.Latitude" class="form-label">@T["Latitude"]</label>
-                <input asp-for="Form.Latitude" class="form-control" inputmode="decimal" />
-                <span asp-validation-for="Form.Latitude" class="field-validation-error"></span>
-            </div>
-            <div class="col-12 col-md-6">
-                <label asp-for="Form.Longitude" class="form-label">@T["Longitude"]</label>
-                <input asp-for="Form.Longitude" class="form-control" inputmode="decimal" />
-                <span asp-validation-for="Form.Longitude" class="field-validation-error"></span>
+            <div class="col-12">
+                <label class="form-label" for="enterprise-zone-location-picker">@T["Choose zone location on map"]</label>
+                <p class="text-muted small mb-2" id="enterprise-zone-location-picker-status" role="status">@T["Click the map to place the zone marker."]</p>
+                <div id="enterprise-zone-location-picker" class="w-100 rounded border" role="application" aria-label="@T["Choose zone location on map"]" style="height:360px"
+                     data-selected-label="@T["Location selected. Click the map to move the marker."]"
+                     data-marked-label="@T["Current zone location is marked. Click the map to change it."]"
+                     data-updated-label="@T["Coordinates updated. Click the map or edit the fields to change the location."]"
+                     data-init-error="@T["Map library did not initialize."]"
+                     data-load-error="@T["The map could not be loaded. Check your network connection and try again."]"></div>
+                <div class="row g-3 mt-1">
+                    <div class="col-12 col-md-6">
+                        <label asp-for="Form.Latitude" class="form-label">@T["Latitude"]</label>
+                        <input asp-for="Form.Latitude" class="form-control" inputmode="decimal" type="number" step="any" min="-90" max="90" />
+                        <span asp-validation-for="Form.Latitude" class="field-validation-error"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="Form.Longitude" class="form-label">@T["Longitude"]</label>
+                        <input asp-for="Form.Longitude" class="form-control" inputmode="decimal" type="number" step="any" min="-180" max="180" />
+                        <span asp-validation-for="Form.Longitude" class="field-validation-error"></span>
+                    </div>
+                </div>
             </div>
             @if (Model.IsCreate)
             {
@@ -81,9 +93,11 @@ else
                 </div>
             }
         </div>
-        <button class="btn btn-primary mt-3" type="submit">@T[Model.IsCreate ? "Create zone" : "Save changes"]</button>
-    <a class="btn btn-outline-secondary" href="@Model.ActionUrl">@T["Reload latest data"]</a>
-        </form>
+        <div class="form-action-row">
+            <button class="btn btn-primary" type="submit">@T[Model.IsCreate ? "Create zone" : "Save changes"]</button>
+            <a class="btn btn-outline-secondary" href="@Model.ActionUrl">@T["Reload latest data"]</a>
+        </div>
+    </form>
 }
 
 @section Scripts {

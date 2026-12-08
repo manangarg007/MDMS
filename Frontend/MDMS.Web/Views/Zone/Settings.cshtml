@@ -1,10 +1,10 @@
 @model ZoneSettingsPageViewModel
 @{
-ViewData["Title"] = "Settings";
+ViewData["Title"] = T["Settings & Configuration"];
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    "Settings", Model.ZoneName is null ? T["Manage alert thresholds and notification channels."].Value : T["Settings for {0}.", Model.ZoneName].Value))
+    T["Settings & Configuration"].Value, Model.ZoneName is null ? T["Manage alert thresholds and notification channels."].Value : T["Settings for {0}.", Model.ZoneName].Value))
 
 @if (TempData["ZoneSettingsNotice"] is string notice)
 {
@@ -71,8 +71,10 @@ else if (Model.Form is not null)
             <label asp-for="Form!.SmsNotifications" class="form-check-label">@T["SMS notifications"]</label>
             <span asp-validation-for="Form!.SmsNotifications" class="field-validation-error"></span>
         </div>
-        <button class="btn btn-primary mt-3" type="submit">@T["Save settings"]</button>
-    <a class="btn btn-outline-secondary" href="/zone/settings">@T["Reload latest data"]</a>
+        <div class="form-action-row">
+            <button class="btn btn-primary" type="submit">@T["Save settings"]</button>
+            <a class="btn btn-outline-secondary" href="/zone/settings">@T["Reload latest data"]</a>
+        </div>
         </form>
 }
 

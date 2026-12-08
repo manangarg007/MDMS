@@ -36,7 +36,7 @@
         }
         else
         {
-            <p>Preview: <strong>@Model.Input.FileName</strong> · @Model.Input.Rows.Count data row(s). Valid rows will be imported; invalid rows will be skipped.</p>
+            <p>@T["Preview:"] <strong>@Model.Input.FileName</strong> · @T["{0} data row(s). Valid rows will be imported; invalid rows will be skipped.", Model.Input.Rows.Count]</p>
             <div class="table-responsive mb-3">
                 <table class="table table-sm align-middle"><thead><tr><th>@T["Row"]</th><th>@T["Name"]</th><th>@T["Email"]</th><th>@T["Phone"]</th></tr></thead><tbody>
                 @for (var index = 0; index < Model.Input.Rows.Count; index++)

@@ -268,7 +268,7 @@
     };
 
     const enhanceSelect = (select) => {
-        if (!(select instanceof HTMLSelectElement) || select.dataset.mdmsEnhanced === "true") return;
+        if (!(select instanceof HTMLSelectElement) || select.multiple || select.dataset.mdmsEnhanced === "true") return;
         select.dataset.mdmsEnhanced = "true";
 
         const wrapper = document.createElement("div");

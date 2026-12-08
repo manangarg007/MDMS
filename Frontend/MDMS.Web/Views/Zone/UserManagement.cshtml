@@ -1,10 +1,10 @@
 ﻿@model ZoneUsersPageViewModel
 @{
-    ViewData["Title"] = "User Management";
+    ViewData["Title"] = T["User Management"];
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    "User Management",
+    T["User Management"].Value,
     "Customers assigned to your zone and their meter counts.",
     [new("Add Customer", "/zone/users/add", "btn-primary")]))
 

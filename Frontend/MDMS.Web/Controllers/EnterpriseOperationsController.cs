@@ -142,9 +142,9 @@ public sealed partial class EnterpriseController
         if (id is null)
         {
             if (string.IsNullOrWhiteSpace(form.AdminName))
-                ModelState.AddModelError("Form.AdminName", "Enter the zone administrator's name.");
+                ModelState.AddModelError("Form.AdminName", _localizer["Enter the zone administrator's name."]);
             if (string.IsNullOrWhiteSpace(form.AdminEmail))
-                ModelState.AddModelError("Form.AdminEmail", "Enter the zone administrator's email.");
+                ModelState.AddModelError("Form.AdminEmail", _localizer["Enter the zone administrator's email."]);
         }
 
         if (!ModelState.IsValid)
@@ -393,7 +393,7 @@ public sealed partial class EnterpriseController
             [new("status", "Status", status, statusOptions)]);
         var breakdown = dashboardResult.Value.UserBreakdown;
         var chart = new ChartCardViewModel(
-            "enterprise-user-status-breakdown", $"User status in {breakdown.Year}", ChartKind.Donut,
+            "enterprise-user-status-breakdown", _localizer["User status in {0}", breakdown.Year].Value, ChartKind.Donut,
             ["Active", "Deactivated"],
             [new("Users", new[] { breakdown.ActiveUsers, breakdown.DeactivatedUsers }.Select(value => (double)value).ToArray())],
             "Active users were created during the selected year; deactivated users were deactivated during it.");

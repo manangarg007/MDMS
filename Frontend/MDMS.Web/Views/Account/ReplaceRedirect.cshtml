@@ -1,0 +1,23 @@
+@model string
+@using System.Globalization
+@using MDMS.Web.Resources
+@{
+    Layout = null;
+    ViewData["Title"] = T["Redirecting"];
+}
+<!doctype html>
+<html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <title>@ViewData["Title"]</title>
+</head>
+<body>
+    <p>@T["Continuing to your account..."] <a id="redirect-target" href="@Model">@T["Continue"]</a></p>
+    <script>
+        const target = document.getElementById('redirect-target');
+        if (target) window.location.replace(target.href);
+    </script>
+</body>
+</html>

@@ -15,7 +15,7 @@
         {
             <p>@T["This user will be unable to sign in while their account is deactivated."]</p>
         }
-        <form method="post" action="@Model.ActionUrl" class="d-flex gap-2" data-management-write>
+        <form method="post" action="@Model.ActionUrl" class="form-action-row" data-management-write>
             @Html.AntiForgeryToken()
         <input type="hidden" asp-for="ConcurrencyToken" />
             <input type="hidden" name="status" value="@Model.Status" />

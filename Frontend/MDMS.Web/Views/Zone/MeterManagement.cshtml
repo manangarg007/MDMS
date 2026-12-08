@@ -1,10 +1,10 @@
 ﻿@model ZoneMetersPageViewModel
 @{
-    ViewData["Title"] = "Meter Management";
+    ViewData["Title"] = T["Meter Management"];
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    "Meter Management",
+    T["Meter Management"].Value,
     "Manage meters assigned to your zone.",
     [new("Add Meter", "/zone/meters/add", "btn-primary")]))
 
