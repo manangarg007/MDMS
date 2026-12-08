@@ -1,6 +1,7 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
+using MDMS.Domain.Configuration;
 
 namespace MDMS.Application.UseCases.Bills;
 
@@ -13,11 +14,16 @@ public sealed class BillReadService : IBillReadService
 
     private readonly IApplicationDbContext _db;
     private readonly IAsyncQueryableExecutor _executor;
+    private readonly BillingTariffOptions _tariffOptions;
 
-    public BillReadService(IApplicationDbContext db, IAsyncQueryableExecutor executor)
+    public BillReadService(
+        IApplicationDbContext db,
+        IAsyncQueryableExecutor executor,
+        BillingTariffOptions? tariffOptions = null)
     {
         _db = db;
         _executor = executor;
+        _tariffOptions = tariffOptions ?? new BillingTariffOptions();
     }
 
     public static bool IsAllowedSortField(string? sortBy) =>
@@ -103,5 +109,25 @@ public sealed class BillReadService : IBillReadService
             bill.BillingMonth, bill.Units, bill.Amount, bill.GeneratedDate, bill.DueDate,
             bill.PaidDate, bill.Status, days,
             bill.OpeningReading, bill.ClosingReading, bill.TariffRatePerKwh);
+    }
+
+    public async Task<TariffDto> GetActiveTariffAsync(CancellationToken cancellationToken = default)
+    {
+        var active = await _executor.FirstOrDefaultAsync(
+            _db.Tariffs
+                .Where(t => t.IsActive)
+                .OrderByDescending(t => t.EffectiveFromUtc)
+                .Select(t => new TariffDto(
+                    t.Id, t.Code, t.Name, t.RatePerKwh, t.Currency, t.IsActive, t.EffectiveFromUtc)),
+            cancellationToken);
+
+        return active ?? new TariffDto(
+            Guid.Empty,
+            "CONFIG",
+            "Configured Fixed Tariff",
+            _tariffOptions.FixedRatePerKwh,
+            _tariffOptions.Currency,
+            true,
+            DateTimeOffset.UtcNow);
     }
 }

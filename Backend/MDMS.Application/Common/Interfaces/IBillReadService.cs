@@ -12,4 +12,7 @@ public interface IBillReadService
     Task<BillDetailsDto?> GetBillByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default);
+
+    Task<TariffDto> GetActiveTariffAsync(
+        CancellationToken cancellationToken = default);
 }
