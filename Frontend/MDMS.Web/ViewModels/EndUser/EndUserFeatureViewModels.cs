@@ -29,16 +29,6 @@ public sealed record BillPaymentPageViewModel(
 {
     public decimal TotalAmount => Bill.Amount + LateFee;
 
-    public static decimal CalculateLateFee(BillDetailsApiDto bill, DateOnly todayUtc)
-    {
-        if (todayUtc <= bill.DueDate) return 0m;
-
-        var overdueMonths = 1;
-        while (todayUtc > bill.DueDate.AddMonths(overdueMonths)) overdueMonths++;
-
-        var monthlyFee = decimal.Round(bill.Amount * 0.05m, 2, MidpointRounding.AwayFromZero);
-        return monthlyFee * overdueMonths;
-    }
 }
 
 public sealed record PaymentResultPageViewModel(PaymentTransactionApiDto Payment)

@@ -1,12 +1,25 @@
 # Meter Data Management System (MDMS)
 
-MDMS is a meter data application with a React SPA in `Frontend/MDMS.React` and an ASP.NET Core MVC/Razor frontend in `Frontend/MDMS.Web`. Both frontends use the REST API in `Backend/MDMS.API`, which reads PostgreSQL data through EF Core.
+MDMS (Meter Data Management System) manages smart meters, readings, monthly bills, mock payments, usage alerts, and bulk meter commands. Customers see their own meters, Zone Admins manage their assigned zone, and Enterprise Admins have organisation-wide access.
+
+## Architecture
+
+| Compose service | Responsibility |
+| --- | --- |
+| `web` | ASP.NET Core MVC/Razor UI. It calls the API over HTTP at `http://api:8080`. |
+| `api` | .NET REST API for authentication, scoped reads, and management writes. It stores data through EF Core and publishes bulk commands. |
+| `worker` | Consumes bulk commands, simulates meter responses, and writes attempts, results, and batch status to PostgreSQL. |
+| `postgres` | Persists MDMS data in the named `postgres_data` volume. |
+| `rabbitmq` | Delivers commands from the API to the Worker and provides a local management UI. |
+
+The separate React app in `Frontend/MDMS.React` also uses the REST API. Run it with Vite when needed.
 
 ## Prerequisites
 
-- .NET 10 SDK
-- PostgreSQL 14 or later and a local database (the examples below use `mdms_db`)
-- Git
+- Docker Desktop or Docker Engine with the Compose plugin for the five-service stack
+- .NET 10 SDK for tests and running the .NET projects directly
+- PostgreSQL and RabbitMQ when running the API and Worker directly. Compose provides both.
+- Node.js and npm for running React separately
 
 `Frontend/MDMS.React` is the React single-page application. It uses the .NET API for application data, including development mailbox previews.
 
@@ -85,16 +98,14 @@ After stopping the API, remove its SMTP settings from the PowerShell session:
 Remove-Variable secureSmtpPassword -ErrorAction SilentlyContinue
 ```
 
-In the second terminal, configure the Razor app to call the API and select seeded development records. Replace the example IDs with IDs returned by your local API if your seed data differs:
+In the second terminal, configure the Razor app to call the API:
 
 ```powershell
 $env:ApiSettings__BaseUrl = "http://localhost:5000"
-$env:Development__CustomerId = "<seeded-customer-guid>"
-$env:Development__ZoneId = "<seeded-zone-guid>"
 dotnet run --project Frontend/MDMS.Web --launch-profile http
 ```
 
-The Razor app listens at `http://localhost:5057`. Open that URL, then use the development role control in the sidebar to switch among End-user, Zone Admin, and Enterprise Admin views. It is a presentation aid, not authentication or authorization.
+The Razor app listens at `http://localhost:5057`. Sign in with a seeded account to test its role and access scope.
 
 Configuration keys:
 
@@ -103,8 +114,6 @@ Configuration keys:
 | `ConnectionStrings:DefaultConnection` | API | PostgreSQL connection; provide locally through `ConnectionStrings__DefaultConnection`. |
 | `Cors:AllowedOrigins` | API | Browser origins allowed by the API. The Razor server-side API clients do not require browser CORS. |
 | `ApiSettings:BaseUrl` | Razor app | API base URL; override with `ApiSettings__BaseUrl`. |
-| `Development:CustomerId` | Razor app | Seeded customer used for End-user and shared Profile pages. |
-| `Development:ZoneId` | Razor app | Seeded zone used for Zone Admin pages. |
 
 ## Run the Worker for bulk meter commands
 
@@ -124,7 +133,7 @@ Look for `Consuming meter commands from mdms.meter.commands.queue` in the Worker
 
 ## Run the development stack with Docker Compose
 
-From the repository root, copy the example if you have no local `.env` yet. Replace both password placeholders in `.env` with local values. For the PostgreSQL password, use a value without double quotes because Compose inserts it into a quoted connection-string field.
+From the repository root, copy [`.env.example`](.env.example) to `.env` if you do not already have one. It lists the PostgreSQL settings, RabbitMQ credentials, published ports, Worker attempt limit, and optional JWT signing key. Replace both password placeholders with local values. Use a PostgreSQL password without double quotes because Compose places it inside a quoted connection-string field.
 
 ```powershell
 Copy-Item .env.example .env
@@ -146,41 +155,66 @@ PostgreSQL and RabbitMQ must pass their health checks before Compose starts the 
 
 Sign in to Razor as a Zone or Enterprise Admin and submit **Ping Meter** for an active meter under **Bulk Commands**. Confirm the command reaches **Succeeded**. PostgreSQL, RabbitMQ AMQP, and the Worker have no host ports. If the default HTTP ports are already in use, change `WEB_PORT`, `API_PORT`, or `RABBITMQ_MANAGEMENT_PORT` in `.env` and use those ports in the browser.
 
-Stop the stack with `docker compose down`.
+Stop or clean up the stack from the repository root:
+
+```powershell
+docker compose stop          # Stop containers and keep them available to restart.
+docker compose down          # Remove containers and the network, preserving PostgreSQL data.
+docker compose down --volumes # Reset the local stack and permanently delete its PostgreSQL data.
+```
+
+## Test accounts
+
+Development API startup seeds these accounts. Use the development-only `DemoPassword` in [`MdmsSeedData.cs`](Backend/MDMS.Infrastructure/Persistence/Seed/MdmsSeedData.cs).
+
+| Role | Email | Scope |
+| --- | --- | --- |
+| Enterprise Admin | `enterprise.admin@mdms.in` | All zones |
+| Zone Admin | `zone.z01@mdms.in` | Zone Z01 |
+| Customer (End-user) | `u001@customers.mdms.in` | Own meters, bills, and alerts |
+
+## Run tests
+
+```powershell
+dotnet test
+```
+
+Run from the repository root. The xUnit tests use a fake Razorpay gateway and in-memory command storage. They run without PostgreSQL or RabbitMQ.
+
+## Phase 3 tariff
+
+| Monthly consumption band | Rate |
+| --- | ---: |
+| First 100 units | Rs 3.50 per unit |
+| Next 100 units | Rs 4.80 per unit |
+| Units above 200 | Rs 6.00 per unit |
+
+The API reads the tariff from the `Billing` section of [`appsettings.json`](Backend/MDMS.API/appsettings.json). Add Rs 50 to the energy subtotal, apply 5% tax to energy plus the fixed charge, and round the bill total once to two decimal places. The bill is due on the 12th of the month after issuance. A new checkout charges one flat Rs 25 fee if the bill is still unpaid after its due date. For 256 units, the total is **Rs 1,276.80**, or **Rs 1,301.80** with the late fee.
+
+New bills store their slab rates, billed units, energy charges, fixed charge, and tax. This breakdown appears on the bill detail pages and PDF even if the configuration changes later. Existing bills keep their recorded amounts and rates.
 
 ## Folder structure
 
 ```text
 Backend/
   MDMS.Domain/          Entities and domain enums
-  MDMS.Application/     Read services, DTOs, and query contracts
+  MDMS.Application/     Use cases, DTOs, and persistence contracts
   MDMS.Infrastructure/  EF Core, PostgreSQL, migrations, and seed data
   MDMS.API/             HTTP controllers, Swagger, and API startup
+  MDMS.Worker/          RabbitMQ consumer and simulated meter commands
 Frontend/
   MDMS.Web/             ASP.NET Core MVC/Razor pages, API clients, and shared UI
   MDMS.React/           React SPA backed by the .NET API
 Tests/MDMS.Tests/       Automated tests
+docker-compose.yml      Local five-service stack
 ```
 
 The Razor request path is: **browser → MVC controller → typed API client → `ApiClientBase` → Backend endpoint → read service → EF Core/PostgreSQL**. Controllers map API DTOs into page/view models, and Razor views render shared tables, badges, charts, and feedback states.
 
-## Phase 1 scope
-
-Most Phase 1 pages are read-focused and support server-side search, filters, sorting, and pagination. Zone Admin meter and customer create/edit/status endpoints are available; other forms and settings remain read-only or placeholders. CSV import behavior is described below.
-
-### Zone Admin CSV imports
+## Zone Admin CSV imports
 
 For meters and customers, call the matching `/api/meters/import/validate` or `/api/customers/import/validate` endpoint to get per-row validation errors before importing. The matching `/import/csv` route imports valid rows, skips invalid rows, and returns the existing `importedCount` and `skippedCount` response. Validation errors remain available from the validation route. The accepted rows are saved together in one database transaction: if the batch transaction fails, none of those accepted rows are committed. The request and response shapes are unchanged. Imports use the Zone Admin's assigned zone from authenticated claims; clients do not select a zone in CSV data.
 
-## Demo walkthrough
+## Known issues
 
-1. **Application shell:** show the shared header, theme toggle, responsive sidebar, active navigation, and development role switcher.
-2. **End-user:** open Dashboard, Bills and Bill Details, Meter Data, and Alerts. Explain how the configured customer ID scopes API requests and how loading, empty, and error feedback works.
-3. **Zone Admin:** open Dashboard, Meter Management and Meter Details, User Management and User Details, Reports, Generate Report, Alerts, and Settings. Explain that the development zone ID scopes data and that report generation/settings changes are placeholders in Phase 1.
-4. **Enterprise Admin:** open Dashboard, Zone Management and Zone Details, Meter Management, User & Role Management, Reports, Alerts, Audit Logs, and Settings. Point out the all-zone filters, server-side table queries, year selector, and read-only configuration.
-5. **Data path:** follow one page request from its Razor controller through its typed `ApiClientBase` service to the API controller, application read service, EF Core, and PostgreSQL.
-6. **Code structure:** finish with the Domain, Application, Infrastructure, API, Razor frontend, and Tests projects in the solution.
-
-## Safety and development-only pages
-
-The `/dev/components` gallery and `/dev/force-error` route are guarded to Development. The development role selector is also disabled outside Development. Do not expose the development role switcher as production security; real authentication and role authorization are future work.
+- Razorpay checkout needs API-side test credentials. Tests use a fake gateway. Meter responses are simulated, and the development Compose stack uses mailbox previews for outbound email.

@@ -36,7 +36,7 @@
         <span class="badge bg-secondary">Credit or debit card</span>
         <span class="badge bg-secondary">Net banking</span>
     </div>
-    <p class="text-muted">A late fee of 5% of the original bill is added for each overdue month. Razorpay confirms the payment directly; MDMS verifies the result before marking the bill paid.</p>
+    <p class="text-muted">An unpaid bill incurs a one-time late fee after its due date. MDMS verifies the Razorpay payment before marking the bill paid.</p>
     <form id="razorpayCheckoutForm" data-order-url="@orderUrl" data-verify-url="@verifyUrl" data-failure-url="@failureUrl" method="post">
         @Html.AntiForgeryToken()
         <input type="hidden" name="idempotencyKey" value="@Model.IdempotencyKey" />

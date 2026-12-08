@@ -28,11 +28,11 @@ public sealed class PaymentTransactionConfiguration : IEntityTypeConfiguration<P
         builder.HasIndex(p => p.GatewayOrderId).IsUnique().HasFilter("\"GatewayOrderId\" IS NOT NULL");
         builder.HasIndex(p => p.GatewayPaymentId).IsUnique().HasFilter("\"GatewayPaymentId\" IS NOT NULL");
         builder.HasIndex(p => new { p.BillId, p.ProcessedAtUtc });
-        builder.HasIndex(p => p.BillId)
+        builder.HasIndex(p => p.BillId, "IX_PaymentTransactions_BillId_Succeeded")
             .IsUnique()
             .HasDatabaseName("IX_PaymentTransactions_BillId_Succeeded")
             .HasFilter("\"Status\" = 'Succeeded'");
-        builder.HasIndex(p => p.BillId)
+        builder.HasIndex(p => p.BillId, "IX_PaymentTransactions_BillId_Pending")
             .IsUnique()
             .HasDatabaseName("IX_PaymentTransactions_BillId_Pending")
             .HasFilter("\"Status\" = 'Pending'");

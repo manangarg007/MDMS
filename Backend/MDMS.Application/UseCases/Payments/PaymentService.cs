@@ -3,6 +3,7 @@ using MDMS.Application.Common.Exceptions;
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.DTOs;
 using MDMS.Domain.Common;
+using MDMS.Domain.Configuration;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
 
@@ -14,17 +15,20 @@ public sealed class PaymentService : IPaymentService
     private readonly IAsyncQueryableExecutor _executor;
     private readonly ICurrentUser _currentUser;
     private readonly IRazorpayGateway _razorpayGateway;
+    private readonly BillingTariffOptions _billing;
 
     public PaymentService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
         ICurrentUser currentUser,
-        IRazorpayGateway razorpayGateway)
+        IRazorpayGateway razorpayGateway,
+        BillingTariffOptions billing)
     {
         _db = db;
         _executor = executor;
         _currentUser = currentUser;
         _razorpayGateway = razorpayGateway;
+        _billing = billing;
     }
 
     public async Task<RazorpayCheckoutOrderDto> CreateRazorpayOrderAsync(
@@ -70,7 +74,7 @@ public sealed class PaymentService : IPaymentService
         if (pendingOrder is not null && pendingOrder.GatewayOrderId is not null)
             return ToCheckoutOrder(pendingOrder, bill);
 
-        var lateFee = CalculateLateFee(bill.Amount, bill.DueDate, DateOnly.FromDateTime(DateTime.UtcNow));
+        var lateFee = _billing.GetLateFee(bill.Status, bill.DueDate, DateOnly.FromDateTime(DateTime.UtcNow));
         var totalAmount = bill.Amount + lateFee;
         var amountPaiseDecimal = decimal.Round(totalAmount * 100m, 0, MidpointRounding.AwayFromZero);
         if (amountPaiseDecimal < 100m || amountPaiseDecimal > long.MaxValue)
@@ -322,14 +326,6 @@ public sealed class PaymentService : IPaymentService
         "emi" => "EMI",
         _ => "Razorpay Checkout"
     };
-
-    private static decimal CalculateLateFee(decimal billAmount, DateOnly dueDate, DateOnly todayUtc)
-    {
-        if (todayUtc <= dueDate) return 0m;
-        var overdueMonths = 1;
-        while (todayUtc > dueDate.AddMonths(overdueMonths)) overdueMonths++;
-        return decimal.Round(billAmount * 0.05m, 2, MidpointRounding.AwayFromZero) * overdueMonths;
-    }
 
     private RazorpayCheckoutOrderDto ToCheckoutOrder(PaymentTransaction transaction, Bill bill) =>
         new(

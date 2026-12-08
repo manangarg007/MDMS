@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using MDMS.Application.Common.Audit;
 using MDMS.Application.Common.Exceptions;
@@ -24,12 +25,12 @@ public sealed class BillService : IBillService
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
         ICurrentUser currentUser,
-        BillingTariffOptions? tariffOptions = null)
+        BillingTariffOptions tariffOptions)
     {
         _db = db;
         _executor = executor;
         _currentUser = currentUser;
-        _tariffOptions = tariffOptions ?? new BillingTariffOptions();
+        _tariffOptions = tariffOptions;
     }
 
     public async Task<BillDetailsDto> GenerateBillAsync(
@@ -131,35 +132,25 @@ public sealed class BillService : IBillService
 
         var closingReading = inPeriodReadings[^1].ReadingValue;
 
-        var activeTariff = await _executor.FirstOrDefaultAsync(
-            _db.Tariffs
-                .Where(t => t.IsActive)
-                .OrderByDescending(t => t.EffectiveFromUtc)
-                .Select(t => new { t.Id, t.RatePerKwh }),
-            cancellationToken);
-
-        var tariffId = activeTariff is { RatePerKwh: > 0m } ? activeTariff.Id : (Guid?)null;
-        var tariffRate = activeTariff is { RatePerKwh: > 0m }
-            ? activeTariff.RatePerKwh
-            : _tariffOptions.FixedRatePerKwh;
-
-        var (consumption, amount) = Bill.CalculateConsumptionAndAmount(openingReading, closingReading, tariffRate);
+        var tariff = new ProgressiveTariff(_tariffOptions);
+        var consumption = Bill.CalculateConsumption(openingReading, closingReading);
+        var breakdown = tariff.Calculate(consumption);
+        var amount = Math.Round(
+            breakdown.EnergyCharge + breakdown.FixedCharge + breakdown.TaxAmount, 2, MidpointRounding.AwayFromZero);
 
         var generatedDate = DateOnly.FromDateTime(DateTime.UtcNow);
-        var dueDays = _tariffOptions.DueDays > 0 ? _tariffOptions.DueDays : BillingTariffOptions.DefaultDueDays;
-        var dueDate = generatedDate.AddDays(dueDays);
+        var dueDate = _tariffOptions.GetDueDate(generatedDate);
 
         var bill = new Bill(Guid.NewGuid())
         {
             UserId = meter.OwnerId,
             MeterId = meter.Id,
-            TariffId = tariffId,
             BillingMonth = billingMonth,
             OpeningReading = Math.Round(openingReading, 3, MidpointRounding.AwayFromZero),
             ClosingReading = Math.Round(closingReading, 3, MidpointRounding.AwayFromZero),
             Units = consumption,
-            TariffRatePerKwh = tariffRate,
             Amount = amount,
+            TariffBreakdownJson = JsonSerializer.Serialize(breakdown),
             GeneratedDate = generatedDate,
             DueDate = dueDate,
             PaidDate = null,
@@ -169,21 +160,25 @@ public sealed class BillService : IBillService
         var dailyBreakdowns = new List<BillDay>();
         if (inPeriodReadings.Any(r => r.Consumption > 0m))
         {
-            dailyBreakdowns.AddRange(inPeriodReadings
+            var cumulativeUnits = 0m;
+            var cumulativeEnergyCharge = 0m;
+            foreach (var day in inPeriodReadings
                 .GroupBy(r => DateOnly.FromDateTime(r.ReadingTimestampUtc.UtcDateTime))
-                .OrderBy(g => g.Key)
-                .Select(g =>
+                .OrderBy(day => day.Key))
+            {
+                var dayConsumption = day.Sum(reading => reading.Consumption);
+                cumulativeUnits = Math.Min(consumption, cumulativeUnits + Math.Max(0m, dayConsumption));
+                var energyCharge = Math.Round(tariff.Calculate(cumulativeUnits).EnergyCharge, 2, MidpointRounding.AwayFromZero);
+                dailyBreakdowns.Add(new BillDay(Guid.NewGuid())
                 {
-                    var dayConsumption = Math.Round(g.Sum(x => x.Consumption), 3, MidpointRounding.AwayFromZero);
-                    return new BillDay(Guid.NewGuid())
-                    {
-                        BillId = bill.Id,
-                        Date = g.Key,
-                        Reading = Math.Round(g.Max(x => x.ReadingValue), 3, MidpointRounding.AwayFromZero),
-                        Consumption = dayConsumption,
-                        Cost = Math.Round(dayConsumption * tariffRate, 2, MidpointRounding.AwayFromZero)
-                    };
-                }));
+                    BillId = bill.Id,
+                    Date = day.Key,
+                    Reading = Math.Round(day.Max(reading => reading.ReadingValue), 3, MidpointRounding.AwayFromZero),
+                    Consumption = Math.Round(dayConsumption, 3, MidpointRounding.AwayFromZero),
+                    Cost = energyCharge - cumulativeEnergyCharge
+                });
+                cumulativeEnergyCharge = energyCharge;
+            }
         }
 
         await _db.ExecuteInTransactionAsync(async ct =>
@@ -208,7 +203,7 @@ public sealed class BillService : IBillService
                 "GenerateBill",
                 "Bill",
                 bill.Code,
-                $"Generated bill {bill.Code} for meter {meter.MeterNumber} ({billingMonth}): {consumption} kWh @ {tariffRate}/kWh = {amount}.");
+                $"Generated bill {bill.Code} for meter {meter.MeterNumber} ({billingMonth}): {consumption} kWh, progressive slab total {amount}.");
 
             _db.AddEntity(bill);
             foreach (var day in dailyBreakdowns)
@@ -240,7 +235,7 @@ public sealed class BillService : IBillService
             dayDtos,
             bill.OpeningReading,
             bill.ClosingReading,
-            bill.TariffRatePerKwh);
+            TariffBreakdown: breakdown);
     }
 
     private void EnsureCanGenerateBill()

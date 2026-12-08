@@ -57,13 +57,26 @@ public static class ReportDocuments
         {
             $"Bill: {bill.Code} | Customer: {bill.UserName}",
             $"Issued: {Date(bill.GeneratedDate)} | Due: {Date(bill.DueDate)} | Status: {bill.Status}",
-            $"Usage: {Number(bill.Units)} kWh | Amount: INR {Number(bill.Amount)}",
-            string.Empty,
-            "Stored daily breakdown",
-            "Date         Reading          Consumption (kWh)     Cost (INR)"
+            $"Usage: {Number(bill.Units)} kWh | Amount: {bill.TariffBreakdown?.Currency ?? "INR"} {Money(bill.Amount)}"
         };
+        if (bill.TariffBreakdown is { } tariff)
+        {
+            rows.Add("Progressive slab tariff");
+            foreach (var slab in tariff.Slabs)
+            {
+                var band = slab.ToUnits is decimal limit ? $"{slab.FromUnits:G}-{limit:G}" : $"Above {slab.FromUnits:G}";
+                rows.Add($"{band} kWh: {slab.Units:G} kWh x {tariff.Currency} {Money(slab.RatePerKwh)} = {Money(slab.Amount)}");
+            }
+            rows.Add($"Energy: {Money(tariff.EnergyCharge)} | Fixed: {Money(tariff.FixedCharge)} | Tax ({tariff.TaxRate:P0}): {Money(tariff.TaxAmount)}");
+        }
+        else if (bill.TariffRatePerKwh > 0m)
+        {
+            rows.Add($"Fixed tariff: INR {Money(bill.TariffRatePerKwh)} / kWh");
+        }
+
+        rows.AddRange([string.Empty, "Stored daily breakdown", "Date         Reading          Consumption (kWh)     Cost"]);
         rows.AddRange(bill.DailyBreakdowns.Select(day =>
-            $"{Date(day.Date),-13}{Number(day.Reading),-17}{Number(day.Consumption),-22}{Number(day.Cost)}"));
+            $"{Date(day.Date),-13}{Number(day.Reading),-17}{Number(day.Consumption),-22}{Money(day.Cost)}"));
         if (bill.DailyBreakdowns.Count == 0) rows.Add("No daily breakdown was stored.");
 
         return Pdf("MDMS Electricity Bill", header, rows);
@@ -109,6 +122,7 @@ public static class ReportDocuments
 
     private static string Date(DateOnly value) => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     private static string Number(decimal value) => value.ToString(CultureInfo.InvariantCulture);
+    private static string Money(decimal value) => value.ToString("F2", CultureInfo.InvariantCulture);
 
     // Text-only, paginated PDF using a standard font and byte offsets for the cross-reference table.
     private static byte[] Pdf(string title, IEnumerable<string> metadata, IEnumerable<string> rows)

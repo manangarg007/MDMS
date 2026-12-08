@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\Backend\MDMS.Application\MDMS.Application.csproj" />
     <ProjectReference Include="..\..\Backend\MDMS.Infrastructure\MDMS.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Backend\MDMS.API\MDMS.API.csproj" />
+    <ProjectReference Include="..\..\Backend\MDMS.Worker\MDMS.Worker.csproj" />
   </ItemGroup>
 
 </Project>

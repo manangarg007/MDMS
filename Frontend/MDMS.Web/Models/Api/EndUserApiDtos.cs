@@ -47,7 +47,19 @@ public sealed record BillDetailsApiDto(
     IReadOnlyList<BillDayApiDto> DailyBreakdowns,
     decimal OpeningReading = 0m,
     decimal ClosingReading = 0m,
-    decimal TariffRatePerKwh = 0m);
+    decimal TariffRatePerKwh = 0m,
+    BillTariffBreakdownApiDto? TariffBreakdown = null,
+    decimal LateFeeIfPaidToday = 0m);
+
+public sealed record BillTariffSlabApiDto(decimal FromUnits, decimal? ToUnits, decimal Units, decimal RatePerKwh, decimal Amount);
+
+public sealed record BillTariffBreakdownApiDto(
+    string Currency,
+    IReadOnlyList<BillTariffSlabApiDto> Slabs,
+    decimal EnergyCharge,
+    decimal FixedCharge,
+    decimal TaxRate,
+    decimal TaxAmount);
 
 public sealed record GenerateBillApiRequest(
     Guid MeterId,

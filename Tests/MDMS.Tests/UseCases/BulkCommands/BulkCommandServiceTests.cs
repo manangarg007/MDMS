@@ -33,7 +33,7 @@ public sealed class BulkCommandServiceTests
             publisher);
 
         var result = await service.CreateBulkCommandAsync(
-            new CreateBulkCommandRequest(MeterCommandType.PingMeter, [meter1Id, meter2Id]));
+            new CreateBulkCommandRequest(MeterCommandType.PingMeter, [meter1Id, meter2Id, meter1Id]));
 
         Assert.True(publisher.SawPersistedRowsDuringPublish);
         Assert.Equal(2, publisher.PublishedMessages.Count);
@@ -43,6 +43,7 @@ public sealed class BulkCommandServiceTests
         var storedRequest = Assert.Single(db.BulkCommandRequestStore);
         Assert.Equal(MeterCommandStatus.Queued, storedRequest.Status);
         Assert.Equal(2, db.MeterCommandStore.Count);
+        Assert.Equal(new[] { meter1Id, meter2Id }.Order(), db.MeterCommandStore.Select(c => c.MeterId).Order());
         Assert.All(db.MeterCommandStore, cmd =>
         {
             Assert.Equal(MeterCommandStatus.Queued, cmd.Status);
