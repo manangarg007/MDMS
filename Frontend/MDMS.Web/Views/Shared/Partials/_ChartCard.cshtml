@@ -1,10 +1,10 @@
-﻿@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", new ChartCardViewModel("chart-id", "Title", ChartKind.Line, labels, datasets)) *@
+@* Usage: @await Html.PartialAsync("~/Views/Shared/Partials/_ChartCard.cshtml", new ChartCardViewModel("chart-id", "Title", ChartKind.Line, labels, datasets)) *@
 @using System.Text.Json
 @model ChartCardViewModel
 @{
     var config = JsonSerializer.Serialize(new
     {
-        labels = Model.Labels,
+        labels = Model.Labels.Select(label => T[label].Value),
         datasets = Model.Datasets.Select(dataset => new { label = T[dataset.Label].Value, data = dataset.Values })
     });
 }

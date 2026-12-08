@@ -50,7 +50,7 @@ public sealed partial class EnterpriseController
             return await MeterEditViewAsync(id, form, cancellationToken);
         }
 
-        TempData["MeterNotice"] = "Meter updated.";
+        TempData["MeterNotice"] = _localizer["Meter updated."].Value;
         return Redirect(MeterListUrl);
     }
 
@@ -114,7 +114,7 @@ public sealed partial class EnterpriseController
             return await UserEditViewAsync(user, form, cancellationToken);
         }
 
-        TempData["UserNotice"] = "User updated.";
+        TempData["UserNotice"] = _localizer["User updated."].Value;
         return Redirect(UserListFor(user.Role));
     }
 

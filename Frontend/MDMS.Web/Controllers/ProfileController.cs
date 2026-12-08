@@ -73,8 +73,28 @@ public sealed class ProfileController(
             return await RenderProfileAsync("profile", cancellationToken);
         }
 
-        // Apply the choice locally before contacting the API. This keeps the UI
-        // responsive even if preference persistence is temporarily unavailable.
+        var preferenceSaved = false;
+        using (var persistenceTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+        {
+            persistenceTimeout.CancelAfter(TimeSpan.FromSeconds(3));
+            try
+            {
+                var result = await userPreferencesApiClient.UpdateMyPreferencesAsync(
+                    new(normalized), persistenceTimeout.Token);
+                preferenceSaved = result.Success;
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogWarning("The language preference update timed out; keeping the local language selection.");
+            }
+            catch (HttpRequestException exception)
+            {
+                logger.LogWarning("The language preference could not be saved to the API ({ExceptionType}); keeping the local selection.", exception.GetType().Name);
+            }
+        }
+
+        // Set the local culture after the API request so any cookie written by
+        // request-culture fallback cannot overwrite the user's latest choice.
         Response.Cookies.Append(
             CookieRequestCultureProvider.DefaultCookieName,
             CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(normalized)),
@@ -90,16 +110,13 @@ public sealed class ProfileController(
         HttpContext.Items[SavedPreferenceRequestCultureProvider.PreferenceItemKey] = normalized;
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(normalized);
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(normalized);
-
-        var result = await userPreferencesApiClient.UpdateMyPreferencesAsync(
-            new(normalized), cancellationToken);
         var safeReturnUrl = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
             ? returnUrl
             : null;
         if (safeReturnUrl is null || safeReturnUrl.Equals("/profile", StringComparison.OrdinalIgnoreCase) ||
             safeReturnUrl.StartsWith("/profile?", StringComparison.OrdinalIgnoreCase))
         {
-            TempData["ProfileNotice"] = result.Success
+            TempData["ProfileNotice"] = preferenceSaved
                 ? T["Language preference saved."].Value
                 : T["Language changed on this device, but the account preference could not be saved."].Value;
         }
@@ -228,7 +245,7 @@ public sealed class ProfileController(
             return;
         }
 
-        ModelState.AddModelError(string.Empty, "Password could not be changed. Try again.");
+        ModelState.AddModelError(string.Empty, T["Password could not be changed. Try again."]);
     }
 
     private void RemovePasswordValues()
@@ -240,7 +257,7 @@ public sealed class ProfileController(
                 : [];
             ModelState.Remove(key);
             foreach (var error in errors)
-                ModelState.AddModelError(key, string.IsNullOrEmpty(error) ? "Check this password field." : error);
+                ModelState.AddModelError(key, string.IsNullOrEmpty(error) ? T["Check this password field."].Value : error);
         }
     }
 

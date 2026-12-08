@@ -89,8 +89,8 @@ public sealed partial class EnterpriseController
                 ChartKind.GroupedBar,
                 zonesResult.Value.Select(zone => $"{zone.Code} — {zone.Name}").ToArray(),
                 [
-                    new($"{currentLabel} to date (kWh)", zonesResult.Value.Select(zone => (double)totals[zone.Id].Current).ToArray()),
-                    new($"{previousLabel} to date (kWh)", zonesResult.Value.Select(zone => (double)totals[zone.Id].Previous).ToArray())
+                    new(_localizer["{0} to date (kWh)", _localizer[currentLabel].Value].Value, zonesResult.Value.Select(zone => (double)totals[zone.Id].Current).ToArray()),
+                    new(_localizer["{0} to date (kWh)", _localizer[previousLabel].Value].Value, zonesResult.Value.Select(zone => (double)totals[zone.Id].Previous).ToArray())
                 ],
                 "Compares each zone with the same elapsed portion of the previous period.");
 
@@ -332,7 +332,7 @@ public sealed partial class EnterpriseController
         }
 
         _memoryCache.Remove(AppCacheKeys.EnterpriseAutoLogoutMinutes);
-        TempData["EnterpriseSettingsNotice"] = "Enterprise settings saved.";
+        TempData["EnterpriseSettingsNotice"] = _localizer["Enterprise settings saved."].Value;
         return RedirectToAction(nameof(Settings));
     }
 

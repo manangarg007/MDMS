@@ -29,7 +29,7 @@ else
             <input type="hidden" name="dir" value="@(Model.Table?.Pagination.Direction ?? Model.SortDirection ?? "desc")" />
             <div class="col-12 col-md-6 col-xl-3">
                 <label class="form-label" for="audit-user">@T["User"]</label>
-                <select class="form-select" id="audit-user" name="filters[userId]">
+                <select class="form-select" id="audit-user" name="filters[userId]" onchange="this.form.requestSubmit()">
                     @foreach (var option in Model.UserOptions ?? [new SelectOptionViewModel(string.Empty, "All users")])
                     {
                         <option value="@option.Value" selected="@(option.Value == (Model.SelectedUserId?.ToString("D") ?? string.Empty))">@option.Label</option>
@@ -42,7 +42,7 @@ else
             </div>
             <div class="col-12 col-sm-6 col-xl-2">
                 <label class="form-label" for="audit-status">@T["Status"]</label>
-                <select class="form-select" id="audit-status" name="filters[status]">
+                <select class="form-select" id="audit-status" name="filters[status]" onchange="this.form.requestSubmit()">
                     <option value="" selected="@(string.IsNullOrEmpty(Model.SelectedStatus))">@T["All statuses"]</option>
                     <option value="Success" selected="@(Model.SelectedStatus == "Success")">@T["Success"]</option>
                     <option value="Failed" selected="@(Model.SelectedStatus == "Failed")">@T["Failed"]</option>
@@ -50,18 +50,15 @@ else
             </div>
             <div class="col-12 col-sm-6 col-xl-2">
                 <label class="form-label" for="audit-from-date">@T["From"]</label>
-                <input class="form-control" id="audit-from-date" type="date" name="filters[fromDate]" value="@Model.FromDate?.ToString("yyyy-MM-dd")" required />
+                <input class="form-control" id="audit-from-date" type="date" name="filters[fromDate]" value="@Model.FromDate?.ToString("yyyy-MM-dd")" required onchange="this.form.requestSubmit()" />
             </div>
             <div class="col-12 col-sm-6 col-xl-2">
                 <label class="form-label" for="audit-to-date">To</label>
-                <input class="form-control" id="audit-to-date" type="date" name="filters[toDate]" value="@Model.ToDate?.ToString("yyyy-MM-dd")" required />
+                <input class="form-control" id="audit-to-date" type="date" name="filters[toDate]" value="@Model.ToDate?.ToString("yyyy-MM-dd")" required onchange="this.form.requestSubmit()" />
             </div>
             <div class="col-12 col-sm-6 col-xl-2">
                 <label class="form-label" for="audit-search">@T["Search"]</label>
-                <input class="form-control" id="audit-search" type="search" name="search" value="@(Model.Table?.Pagination.Search ?? Model.Search)" placeholder="@T["Search logs"]" />
-            </div>
-            <div class="col-12 col-xl-1">
-                <button class="btn btn-primary w-100" type="submit">@T["Apply"]</button>
+                <input class="form-control" id="audit-search" type="search" name="search" value="@(Model.Table?.Pagination.Search ?? Model.Search)" placeholder="@T["Search logs"]" onchange="this.form.requestSubmit()" />
             </div>
             <div class="col-12 d-flex flex-wrap gap-2">
                 <button class="btn btn-outline-secondary" type="submit" name="format" value="csv"

@@ -1,10 +1,10 @@
 ﻿@model ZoneDashboardPageViewModel
 @{
-ViewData["Title"] = "Dashboard";
+ViewData["Title"] = T["Dashboard"];
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    "Dashboard",
+    T["Dashboard"].Value,
     "Overview of meters, consumption, and alerts for your assigned zone.",
     [
         new("Add Meter", "/zone/meters/add", "btn-primary"),

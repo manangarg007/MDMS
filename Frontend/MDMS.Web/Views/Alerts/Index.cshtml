@@ -1,0 +1,19 @@
+@model MDMS.Web.ViewModels.Alerts.AlertsViewModel
+@{
+    ViewData["Title"] = T["Alerts"];
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(T["Alerts"].Value))
+
+<div data-page-loading hidden>
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel(T["Loading alerts"].Value, SkeletonRows: 4))
+</div>
+
+@if (Model.Error is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_ErrorState.cshtml", Model.Error)
+}
+else if (Model.Table is not null)
+{
+    @await Html.PartialAsync("~/Views/Shared/Partials/_DataTable.cshtml", Model.Table)
+}

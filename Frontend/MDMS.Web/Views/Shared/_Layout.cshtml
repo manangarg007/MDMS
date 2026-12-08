@@ -39,7 +39,7 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
                     <label class="visually-hidden" for="languageSelect">@T["Select language"]</label>
-                    <select id="languageSelect" name="language" class="form-select form-select-sm" aria-label="@T["Select language"]" onchange="this.form.requestSubmit()">
+                    <select id="languageSelect" name="language" class="form-select form-select-sm" aria-label="@T["Select language"]" onchange="this.form.submit()">
                         <option value="en" selected="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en")">@T["English"]</option>
                         <option value="hi" selected="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "hi")">@T["Hindi"]</option>
                     </select>

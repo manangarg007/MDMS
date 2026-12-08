@@ -31,7 +31,8 @@ public sealed record MeterDataPageViewModel(
     DataTableViewModel? Table = null,
     string? EmptyMessage = null,
     string? ValidationMessage = null,
-    ErrorStateViewModel? Error = null);
+    ErrorStateViewModel? Error = null,
+    string? ReadingAtUtc = null);
 
 public sealed record AlertsPageViewModel(
     DataTableViewModel? Table = null,

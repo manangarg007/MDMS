@@ -1,10 +1,10 @@
 @model GenerateZoneReportPageViewModel
 @{
-    ViewData["Title"] = "Generate Report";
+    ViewData["Title"] = T["Generate Report"];
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    "Generate Report",
+    T["Generate Report"].Value,
     "Download daily consumption for the selected meters and UTC date range.",
     [new("Back to Reports", "/zone/reports", "btn-outline-primary")]))
 
@@ -54,7 +54,9 @@ else
                 <span asp-validation-for="Form.Format" class="field-validation-error"></span>
             </div>
         </div>
-        <button class="btn btn-primary mt-3" type="submit">@T["Download report"]</button>
+        <div class="form-action-row">
+            <button class="btn btn-primary" type="submit">@T["Download report"]</button>
+        </div>
     </form>
 }
 
