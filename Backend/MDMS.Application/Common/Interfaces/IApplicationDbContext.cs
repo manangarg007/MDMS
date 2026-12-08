@@ -43,6 +43,7 @@ public interface IApplicationDbContext
             "M" => Meters.Select(meter => meter.Code),
             "Z" => Zones.Select(zone => zone.Code),
             "B" => Bills.Select(bill => bill.Code),
+            "N" => Notifications.Select(notification => notification.Code),
             "LOG" => AuditLogs.Select(log => log.Code),
             _ => throw new ArgumentException("Unknown display code prefix.", nameof(prefix))
         };

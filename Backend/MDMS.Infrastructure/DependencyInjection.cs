@@ -88,7 +88,19 @@ public static class DependencyInjection
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IAccountSetupService, AccountSetupService>();
-        services.AddSingleton<IDummyPaymentGateway, DummyPaymentGateway>();
+
+        var razorpaySection = configuration.GetSection(RazorpayOptions.SectionName);
+        var razorpayOptions = new RazorpayOptions
+        {
+            KeyId = razorpaySection[nameof(RazorpayOptions.KeyId)] ?? string.Empty,
+            KeySecret = razorpaySection[nameof(RazorpayOptions.KeySecret)] ?? string.Empty,
+            Currency = string.IsNullOrWhiteSpace(razorpaySection[nameof(RazorpayOptions.Currency)])
+                ? "INR"
+                : razorpaySection[nameof(RazorpayOptions.Currency)]!.Trim().ToUpperInvariant()
+        };
+        services.AddSingleton(razorpayOptions);
+        services.AddHttpClient<IRazorpayGateway, RazorpayGateway>(client =>
+            client.BaseAddress = new Uri("https://api.razorpay.com/v1/"));
 
         return services;
     }

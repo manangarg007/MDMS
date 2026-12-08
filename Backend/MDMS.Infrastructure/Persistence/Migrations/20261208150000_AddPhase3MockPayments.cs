@@ -1,14 +1,10 @@
 using System;
-using MDMS.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace MDMS.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261208150000_AddPhase3MockPayments")]
     public partial class AddPhase3MockPayments : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)

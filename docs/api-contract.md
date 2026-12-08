@@ -170,14 +170,19 @@ Response shape:
 
 ---
 
-## Bills & Mock Payments
+## Bills & Razorpay Payments
 
 - `GET /api/bills` and `GET /api/bills/{id}` preserve the existing bill read scopes: End Users see their own bills, Zone Admins see bills in their assigned zone, and Enterprise Admins see organization bills.
-- `POST /api/bills/{billId}/payments/mock` (`EndUser` only) records a simulated payment attempt and returns `MockPaymentResultDto`. The body is `{ "methodLabel": "UPI" | "Card" | "Net Banking", "simulateFailure": false }`. Set `simulateFailure` to `true` to record a failed attempt for demonstration. A successful attempt marks the bill paid; a failed attempt leaves it unpaid. This endpoint does not contact a payment provider or collect money.
+- `POST /api/bills/{billId}/payments/razorpay/order` (`EndUser` bill owner only) creates an INR order using server-configured Razorpay test credentials. The request is `{ "idempotencyKey": "guid" }`; the response supplies the public test Key ID, amount in paise, currency and Razorpay order ID for Standard Checkout.
+- `POST /api/payments/razorpay/verify` (`EndUser` only) verifies the Checkout signature on the server, fetches the Razorpay payment and confirms its order, amount, currency and captured status before marking the bill paid.
+- `POST /api/payments/razorpay/failure` (`EndUser` only) records a failed attempt only after Razorpay confirms the payment failed.
 - `GET /api/bills/{billId}/payments` (`EndUser` bill owner only) returns the bill's payment attempts, newest first.
 - `GET /api/payments` (`EndUser` only) returns the authenticated user's payment attempts, newest first.
+- `GET /api/payments/{transactionId}/receipt` (`EndUser` transaction owner only) downloads a PDF receipt for a successful transaction.
 
-Successful payments are limited to one per bill. Failed attempts are retained in payment history and may be retried.
+The payment screen applies a non-compounding late fee of 5% of the original bill for the first overdue month and for each monthly anniversary that passes. The API calculates the fee itself and records the bill amount, fee and total on each order/attempt. Successful payments are limited to one per bill; pending Razorpay orders are also unique per bill. Failed attempts are retained in payment history and may be retried.
+
+Configure only Razorpay test credentials on the API using `Razorpay__KeyId` and `Razorpay__KeySecret` environment variables or local user-secrets. `KeyId` must begin with `rzp_test_`; live keys are rejected. Never commit either credential.
 
 ---
 
