@@ -6,6 +6,8 @@ namespace MDMS.Infrastructure.Persistence.Configurations;
 
 public sealed class AlertConfiguration : IEntityTypeConfiguration<Alert>
 {
+    internal const string OpenRuleIndex = "IX_Alerts_MeterId_RuleType_Open";
+
     public void Configure(EntityTypeBuilder<Alert> builder)
     {
         builder.ToTable("Alerts");
@@ -18,9 +20,16 @@ public sealed class AlertConfiguration : IEntityTypeConfiguration<Alert>
         builder.Property(a => a.Message).IsRequired().HasMaxLength(1000);
         builder.Property(a => a.Severity).HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(a => a.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
+        builder.Property(a => a.RuleType).HasConversion<string>().HasMaxLength(32);
+        builder.Property(a => a.Note).HasMaxLength(1000);
 
         builder.HasIndex(a => a.Code).IsUnique();
+        builder.HasIndex(a => a.MeterId);
         builder.HasIndex(a => new { a.ZoneId, a.Status, a.Severity });
+        builder.HasIndex(a => new { a.MeterId, a.RuleType })
+            .HasDatabaseName(OpenRuleIndex)
+            .IsUnique()
+            .HasFilter("\"MeterId\" IS NOT NULL AND \"RuleType\" IS NOT NULL AND \"Status\" IN ('Open', 'Pending')");
 
         builder.HasOne(a => a.Zone)
             .WithMany(z => z.Alerts)

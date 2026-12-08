@@ -55,7 +55,8 @@ public sealed class NotificationAndAlertServiceTests
         var service = new AlertService(
             db,
             new InMemoryExecutor(),
-            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneA));
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneA),
+            db);
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
             service.SetAlertStatusAsync(alertB.Id, new SetAlertStatusRequest(AlertStatus.Acknowledged, alertA.ConcurrencyToken)));
@@ -71,6 +72,34 @@ public sealed class NotificationAndAlertServiceTests
         Assert.Equal(2, db.AuditLogStore.Count);
     }
 
+    [Fact]
+    public async Task HighConsumptionAlert_UsesZoneThresholdAndCreatesOnlyOneOpenAlert()
+    {
+        var meter = new Meter { ZoneId = Guid.NewGuid(), OwnerId = Guid.NewGuid(), MeterNumber = "M-42" };
+        var db = new InMemoryNotificationAlertDbContext([], [], []);
+        db.MeterStore.Add(meter);
+        db.ZoneSettingsStore.Add(new ZoneSettings { ZoneId = meter.ZoneId, HighConsumptionThreshold = 650m });
+        var service = new AlertService(db, new InMemoryExecutor(), new TestCurrentUser(false, null, "", null, null), db);
+
+        Assert.Null(await service.CreateHighConsumptionAlertAsync(meter.Id, 649m));
+        Assert.Null(await service.CreateHighConsumptionAlertAsync(meter.Id, 650m));
+
+        var alert = Assert.IsType<Alert>(await service.CreateHighConsumptionAlertAsync(meter.Id, 651m));
+        Assert.Equal(meter.Id, alert.MeterId);
+        Assert.Equal(meter.ZoneId, alert.ZoneId);
+        Assert.Equal(meter.OwnerId, alert.CustomerId);
+        Assert.Equal(AlertStatus.Open, alert.Status);
+        Assert.Equal(AlertRuleType.HighConsumption, alert.RuleType);
+        Assert.Equal(651m, alert.ConsumptionValue);
+        Assert.Equal(650m, alert.ThresholdValue);
+        Assert.Null(await service.CreateHighConsumptionAlertAsync(meter.Id, 700m));
+        Assert.Single(db.AlertStore);
+
+        alert.Status = AlertStatus.Acknowledged;
+        Assert.NotNull(await service.CreateHighConsumptionAlertAsync(meter.Id, 700m));
+        Assert.Equal(2, db.AlertStore.Count);
+    }
+
     private sealed record TestCurrentUser(
         bool IsAuthenticated,
         Guid? UserId,
@@ -81,23 +110,25 @@ public sealed class NotificationAndAlertServiceTests
     private sealed class InMemoryNotificationAlertDbContext(
         List<Notification> notifications,
         List<Alert> alerts,
-        List<Zone> zones) : IApplicationDbContext
+        List<Zone> zones) : IApplicationDbContext, IOpenAlertStore
     {
         public List<Notification> NotificationStore { get; } = notifications;
         public List<Alert> AlertStore { get; } = alerts;
         public List<Zone> ZoneStore { get; } = zones;
         public List<AuditLog> AuditLogStore { get; } = [];
+        public List<Meter> MeterStore { get; } = [];
+        public List<ZoneSettings> ZoneSettingsStore { get; } = [];
 
         public IQueryable<User> Users => Array.Empty<User>().AsQueryable();
         public IQueryable<Zone> Zones => ZoneStore.AsQueryable();
-        public IQueryable<Meter> Meters => Array.Empty<Meter>().AsQueryable();
+        public IQueryable<Meter> Meters => MeterStore.AsQueryable();
         public IQueryable<MeterReading> MeterReadings => Array.Empty<MeterReading>().AsQueryable();
         public IQueryable<Bill> Bills => Array.Empty<Bill>().AsQueryable();
         public IQueryable<BillDay> BillDays => Array.Empty<BillDay>().AsQueryable();
         public IQueryable<Alert> Alerts => AlertStore.AsQueryable();
         public IQueryable<Notification> Notifications => NotificationStore.AsQueryable();
         public IQueryable<AuditLog> AuditLogs => AuditLogStore.AsQueryable();
-        public IQueryable<ZoneSettings> ZoneSettings => Array.Empty<ZoneSettings>().AsQueryable();
+        public IQueryable<ZoneSettings> ZoneSettings => ZoneSettingsStore.AsQueryable();
         public IQueryable<EnterpriseSettings> EnterpriseSettings => Array.Empty<EnterpriseSettings>().AsQueryable();
         public IQueryable<UserNotificationPreference> UserNotificationPreferences =>
             Array.Empty<UserNotificationPreference>().AsQueryable();
@@ -112,6 +143,12 @@ public sealed class NotificationAndAlertServiceTests
         public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class { }
         public void RemoveEntity<TEntity>(TEntity entity) where TEntity : class { }
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(1);
+
+        public Task<bool> TryInsertOpenAlertAsync(Alert alert, CancellationToken cancellationToken = default)
+        {
+            AlertStore.Add(alert);
+            return Task.FromResult(true);
+        }
     }
 
     private sealed class InMemoryExecutor : IAsyncQueryableExecutor

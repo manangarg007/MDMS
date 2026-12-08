@@ -42,8 +42,14 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
+                    b.Property<decimal?>("ConsumptionValue")
+                        .HasColumnType("numeric");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Message")
                         .IsRequired()
@@ -53,8 +59,16 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("MeterId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<DateTimeOffset?>("ResolvedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RuleType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<string>("Severity")
                         .IsRequired()
@@ -66,6 +80,9 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<decimal?>("ThresholdValue")
+                        .HasColumnType("numeric");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -73,6 +90,9 @@ namespace MDMS.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("ZoneId")
                         .HasColumnType("uuid");
@@ -83,6 +103,11 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("MeterId");
+
+                    b.HasIndex("MeterId", "RuleType")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Alerts_MeterId_RuleType_Open")
+                        .HasFilter("\"MeterId\" IS NOT NULL AND \"RuleType\" IS NOT NULL AND \"Status\" IN ('Open', 'Pending')");
 
                     b.HasIndex("ZoneId", "Status", "Severity");
 

@@ -4,6 +4,7 @@ using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Security;
 using MDMS.Application.DTOs;
 using MDMS.Domain.Common;
+using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
 
 namespace MDMS.Application.UseCases.Alerts;
@@ -13,15 +14,63 @@ public sealed class AlertService : IAlertService
     private readonly IApplicationDbContext _db;
     private readonly IAsyncQueryableExecutor _executor;
     private readonly ICurrentUser _currentUser;
+    private readonly IOpenAlertStore _openAlerts;
 
     public AlertService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
-        ICurrentUser currentUser)
+        ICurrentUser currentUser,
+        IOpenAlertStore openAlerts)
     {
         _db = db;
         _executor = executor;
         _currentUser = currentUser;
+        _openAlerts = openAlerts;
+    }
+
+    public async Task<Alert?> CreateHighConsumptionAlertAsync(
+        Guid meterId,
+        decimal consumption,
+        CancellationToken cancellationToken = default)
+    {
+        var meter = await _executor.FirstOrDefaultAsync(
+            _db.Meters.Where(m => m.Id == meterId),
+            cancellationToken)
+            ?? throw new ResourceNotFoundException($"Meter '{meterId}' was not found.");
+
+        var threshold = await _executor.FirstOrDefaultAsync(
+            _db.ZoneSettings.Where(s => s.ZoneId == meter.ZoneId)
+                .Select(s => (decimal?)s.HighConsumptionThreshold),
+            cancellationToken);
+
+        if (threshold is null || !AlertRuleEvaluator.ShouldCreateAlert(consumption, threshold.Value))
+            return null;
+
+        const AlertRuleType rule = AlertRuleType.HighConsumption;
+        var alreadyOpen = await _executor.AnyAsync(
+            _db.Alerts.Where(a => a.MeterId == meterId && a.RuleType == rule &&
+                (a.Status == AlertStatus.Open || a.Status == AlertStatus.Pending)),
+            cancellationToken);
+
+        if (alreadyOpen)
+            return null;
+
+        var alert = new Alert
+        {
+            MeterId = meter.Id,
+            CustomerId = meter.OwnerId,
+            ZoneId = meter.ZoneId,
+            RuleType = rule,
+            Severity = AlertSeverity.Warning,
+            Status = AlertStatus.Open,
+            ConsumptionValue = consumption,
+            ThresholdValue = threshold.Value,
+            Title = "High consumption",
+            Message = $"Consumption exceeded the zone threshold for meter {meter.MeterNumber}."
+        };
+        alert.Code = $"AL-{alert.Id.ToString("N")[..29]}";
+
+        return await _openAlerts.TryInsertOpenAlertAsync(alert, cancellationToken) ? alert : null;
     }
 
     public async Task<AlertDto> SetAlertStatusAsync(
@@ -41,7 +90,7 @@ public sealed class AlertService : IAlertService
                 "Invalid alert status.",
                 new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
                 {
-                    ["status"] = ["Alert status must be Pending, Acknowledged, or Resolved."]
+                    ["status"] = ["Alert status must be Open, Pending, Acknowledged, or Resolved."]
                 });
         }
 
@@ -64,6 +113,7 @@ public sealed class AlertService : IAlertService
 
         var now = DateTimeOffset.UtcNow;
         alert.Status = request.Status;
+        alert.RecordUpdate(_currentUser.UserId, now);
 
         if (request.Status == AlertStatus.Acknowledged)
         {

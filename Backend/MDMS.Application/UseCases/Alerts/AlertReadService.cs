@@ -36,8 +36,10 @@ public sealed class AlertReadService : IAlertReadService
         if (query.IsRead.HasValue)
         {
             alerts = query.IsRead.Value
-                ? alerts.Where(a => a.AcknowledgedAtUtc != null || a.Status != AlertStatus.Pending)
-                : alerts.Where(a => a.AcknowledgedAtUtc == null && a.Status == AlertStatus.Pending);
+                ? alerts.Where(a => a.AcknowledgedAtUtc != null ||
+                    (a.Status != AlertStatus.Pending && a.Status != AlertStatus.Open))
+                : alerts.Where(a => a.AcknowledgedAtUtc == null &&
+                    (a.Status == AlertStatus.Pending || a.Status == AlertStatus.Open));
         }
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
