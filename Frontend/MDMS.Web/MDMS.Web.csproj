@@ -7,4 +7,7 @@
     <UserSecretsId>ae3994b6-7c74-4b04-8b0f-e7bc53ef1c58</UserSecretsId>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\Backend\MDMS.Documents\MDMS.Documents.csproj" />
+  </ItemGroup>
 </Project>

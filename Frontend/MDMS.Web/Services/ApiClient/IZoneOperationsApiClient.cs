@@ -4,6 +4,8 @@ namespace MDMS.Web.Services.ApiClient;
 
 public interface IZoneOperationsApiClient
 {
+    Task<ApiResult<ApiFileDownload>> DownloadAlertPdfAsync(Guid alertId, CancellationToken cancellationToken = default);
+
     Task<ApiResult<ApiFileDownload>> DownloadZoneReportAsync(
         string format, DateOnly fromDate, DateOnly toDate, IReadOnlyList<MeterApiDto> meters,
         CancellationToken cancellationToken = default);

@@ -222,6 +222,39 @@ export default function BillDetailsPage() {
         </div>
       </section>
 
+      {bill.tariffBreakdown && (
+        <section className="space-y-3">
+          <h2 className="text-base font-semibold">Progressive slab tariff</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th scope="col" className="p-2">Consumption band</th>
+                  <th scope="col" className="p-2">Billed units (kWh)</th>
+                  <th scope="col" className="p-2">Rate per kWh</th>
+                  <th scope="col" className="p-2">Energy charge</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bill.tariffBreakdown.slabs.map((slab) => (
+                  <tr key={slab.fromUnits} className="border-t border-slate-200 dark:border-slate-700">
+                    <td className="p-2">{slab.toUnits === null ? `Above ${slab.fromUnits}` : `${slab.fromUnits}–${slab.toUnits}`} kWh</td>
+                    <td className="p-2">{slab.units}</td>
+                    <td className="p-2">{bill.tariffBreakdown?.currency} {slab.ratePerKwh.toFixed(2)}</td>
+                    <td className="p-2">{bill.tariffBreakdown?.currency} {slab.amount.toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm">
+            Energy subtotal {bill.tariffBreakdown.currency} {bill.tariffBreakdown.energyCharge.toFixed(2)}
+            {' · '}Fixed charge {bill.tariffBreakdown.currency} {bill.tariffBreakdown.fixedCharge.toFixed(2)}
+            {' · '}Tax {bill.tariffBreakdown.currency} {bill.tariffBreakdown.taxAmount.toFixed(2)}
+          </p>
+        </section>
+      )}
+
       {/* Daily breakdown */}
       <section className="space-y-3">
         <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">

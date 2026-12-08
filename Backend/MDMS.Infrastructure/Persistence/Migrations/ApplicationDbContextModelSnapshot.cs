@@ -225,6 +225,9 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<string>("TariffBreakdownJson")
+                        .HasColumnType("jsonb");
+
                     b.Property<Guid?>("TariffId")
                         .HasColumnType("uuid");
 
@@ -782,14 +785,12 @@ namespace MDMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BillId")
+                    b.HasIndex(new[] { "BillId" }, "IX_PaymentTransactions_BillId_Succeeded")
                         .IsUnique()
-                        .HasDatabaseName("IX_PaymentTransactions_BillId_Succeeded")
                         .HasFilter("\"Status\" = 'Succeeded'");
 
-                    b.HasIndex("BillId")
+                    b.HasIndex(new[] { "BillId" }, "IX_PaymentTransactions_BillId_Pending")
                         .IsUnique()
-                        .HasDatabaseName("IX_PaymentTransactions_BillId_Pending")
                         .HasFilter("\"Status\" = 'Pending'");
 
                     b.HasIndex("GatewayOrderId")

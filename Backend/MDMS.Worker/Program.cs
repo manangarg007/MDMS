@@ -15,6 +15,7 @@ builder.Services.AddOptions<MeterCommandExecutionOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 builder.Services.AddSingleton<MeterCommandSimulator>();
+builder.Services.AddScoped<IMeterCommandStore, MeterCommandStore>();
 builder.Services.AddScoped<MeterCommandProcessor>();
 builder.Services.AddHostedService<WorkerService>();
 

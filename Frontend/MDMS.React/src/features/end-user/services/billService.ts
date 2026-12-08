@@ -17,6 +17,7 @@ interface BackendBillDto {
   dueDate: string;
   paidDate?: string | null;
   status: string;
+  tariffBreakdown?: Bill['tariffBreakdown'];
 }
 
 interface BackendBillDayDto {
@@ -66,6 +67,7 @@ function mapBill(dto: BackendBillDto): Bill {
     month: dto.billingMonth,
     units: dto.units,
     amount: dto.amount,
+    tariffBreakdown: dto.tariffBreakdown,
     generatedDate: dto.generatedDate,
     dueDate: dto.dueDate,
     paidDate: dto.paidDate ?? undefined,

@@ -24,6 +24,7 @@ public sealed class Bill : BaseEntity
     public decimal Units { get; set; }
     public decimal TariffRatePerKwh { get; set; }
     public decimal Amount { get; set; }
+    public string? TariffBreakdownJson { get; set; }
     public DateOnly GeneratedDate { get; set; }
     public DateOnly DueDate { get; set; }
     public DateOnly? PaidDate { get; set; }
@@ -37,10 +38,7 @@ public sealed class Bill : BaseEntity
 
     public bool IsUnpaid => Status is BillStatus.Pending or BillStatus.Overdue or BillStatus.Unpaid;
 
-    public static (decimal Consumption, decimal Amount) CalculateConsumptionAndAmount(
-        decimal openingReading,
-        decimal closingReading,
-        decimal tariffRatePerKwh)
+    public static decimal CalculateConsumption(decimal openingReading, decimal closingReading)
     {
         if (openingReading < 0m)
         {
@@ -52,14 +50,7 @@ public sealed class Bill : BaseEntity
             throw new DomainValidationException("Closing reading cannot be less than opening reading.");
         }
 
-        if (tariffRatePerKwh <= 0m)
-        {
-            throw new DomainValidationException("Tariff rate per kWh must be greater than zero.");
-        }
-
-        var consumption = Math.Round(closingReading - openingReading, 3, MidpointRounding.AwayFromZero);
-        var amount = Math.Round(consumption * tariffRatePerKwh, 2, MidpointRounding.AwayFromZero);
-        return (consumption, amount);
+        return closingReading - openingReading;
     }
 
     public void MarkAsPaid(DateOnly paidDate)

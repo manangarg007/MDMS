@@ -244,8 +244,7 @@ public sealed class UserController : Controller
             Payments: payments,
             PaymentMessage: TempData["PaymentMessage"] as string,
             PaymentError: TempData["PaymentError"] as string ?? paymentError,
-            LateFeeIfPaidToday: BillPaymentPageViewModel.CalculateLateFee(
-                bill, DateOnly.FromDateTime(DateTime.UtcNow))));
+            LateFeeIfPaidToday: bill.LateFeeIfPaidToday));
     }
 
     [HttpPost("bills/{billId:guid}/razorpay/order")]
@@ -370,7 +369,7 @@ public sealed class UserController : Controller
         return View("~/Views/EndUser/PayBill.cshtml", new BillPaymentPageViewModel(
             result.Value,
             Guid.NewGuid(),
-            BillPaymentPageViewModel.CalculateLateFee(result.Value, DateOnly.FromDateTime(DateTime.UtcNow)),
+            result.Value.LateFeeIfPaidToday,
             Error: TempData["PaymentError"] as string));
     }
 

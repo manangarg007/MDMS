@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MDMS.Application\MDMS.Application.csproj" />
+    <ProjectReference Include="..\MDMS.Documents\MDMS.Documents.csproj" />
     <ProjectReference Include="..\MDMS.Infrastructure\MDMS.Infrastructure.csproj" />
   </ItemGroup>
 

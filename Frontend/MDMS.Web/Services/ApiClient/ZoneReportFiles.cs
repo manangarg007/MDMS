@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text;
 using MDMS.Web.Models.Api;
+using MDMS.Documents;
+using QuestPDF.Fluent;
 
 namespace MDMS.Web.Services.ApiClient;
 
@@ -27,18 +29,21 @@ internal static class ZoneReportFiles
         }
         else
         {
-            var lines = new List<string>
+            var pdf = PdfReport.Create("Zone consumption report", zone, column =>
             {
-                $"Period (UTC): {period}",
-                $"Generated: {timestamp}",
-                $"Zone: {zone} ({meters[0].ZoneId:D})",
-                $"Meters: {string.Join(", ", meters.Select(meter => meter.MeterNumber))}",
-                string.Empty,
-                "Date UTC     Meter                               Consumption (kWh)"
-            };
-            lines.AddRange(rows.Select(row => $"{Date(row.Date),-13}{row.MeterNumber,-36}{Number(row.ConsumptionKwh)}"));
-            if (rows.Count == 0) lines.Add("No readings in the selected period.");
-            WritePdf(stream, lines.SelectMany(Wrap));
+                PdfReport.Facts(column.Item(),
+                    ("Period (UTC)", period),
+                    ("Generated", timestamp),
+                    ("Zone", $"{zone} ({meters[0].ZoneId:D})"),
+                    ("Meters", string.Join(", ", meters.Select(meter => meter.MeterNumber))));
+                if (rows.Count == 0)
+                    column.Item().Text("No readings in the selected period.");
+                else
+                    PdfReport.Table(column.Item(), ["Date (UTC)", "Meter", "Consumption (kWh)"],
+                        [1f, 1.4f, 1.2f], rows.Select(row =>
+                            new[] { Date(row.Date), row.MeterNumber, Number(row.ConsumptionKwh) }), firstNumericColumn: 2);
+            });
+            stream.Write(pdf);
         }
 
         stream.Position = 0;
@@ -57,54 +62,4 @@ internal static class ZoneReportFiles
         return "\"" + value.Replace("\"", "\"\"") + "\"";
     }
 
-    private static IEnumerable<string> Wrap(string line)
-    {
-        const int width = 83;
-        if (line.Length == 0) yield return string.Empty;
-        for (var index = 0; index < line.Length; index += width)
-            yield return line.Substring(index, Math.Min(width, line.Length - index));
-    }
-
-    private static void WritePdf(MemoryStream stream, IEnumerable<string> lines)
-    {
-        // Use a standard PDF font and byte offsets so pagination works without a server-installed font.
-        var pages = lines.Chunk(51).ToArray();
-        var offsets = new List<long> { 0 };
-        void Write(string value) => stream.Write(Encoding.Latin1.GetBytes(value));
-        void WriteObject(string body)
-        {
-            offsets.Add(stream.Position);
-            Write($"{offsets.Count - 1} 0 obj\n{body}\nendobj\n");
-        }
-
-        Write("%PDF-1.4\n");
-        WriteObject("<< /Type /Catalog /Pages 2 0 R >>");
-        var children = string.Join(' ', Enumerable.Range(0, pages.Length).Select(index => $"{4 + index * 2} 0 R"));
-        WriteObject($"<< /Type /Pages /Kids [{children}] /Count {pages.Length} >>");
-        WriteObject("<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>");
-        for (var index = 0; index < pages.Length; index++)
-        {
-            WriteObject($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents {5 + index * 2} 0 R >>");
-            var content = new StringBuilder("BT\n/F1 16 Tf\n48 744 Td\n(MDMS Zone Consumption Report) Tj\n/F1 10 Tf\n0 -20 Td\n13 TL\n");
-            foreach (var line in pages[index])
-            {
-                content.Append('(');
-                foreach (var character in line)
-                {
-                    if (character is '\\' or '(' or ')') content.Append('\\');
-                    content.Append(character is >= ' ' and <= '~' or >= '\u00a0' and <= '\u00ff' ? character : '?');
-                }
-                content.Append(") Tj\nT*\n");
-            }
-            content.Append("ET\n");
-            var data = content.ToString();
-            WriteObject($"<< /Length {Encoding.Latin1.GetByteCount(data)} >>\nstream\n{data}endstream");
-        }
-
-        var xref = stream.Position;
-        Write($"xref\n0 {offsets.Count}\n0000000000 65535 f \n");
-        foreach (var offset in offsets.Skip(1))
-            Write($"{offset.ToString("D10", CultureInfo.InvariantCulture)} 00000 n \n");
-        Write($"trailer\n<< /Size {offsets.Count} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-    }
 }

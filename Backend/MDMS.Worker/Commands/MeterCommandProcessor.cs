@@ -1,28 +1,23 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
-using MDMS.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace MDMS.Worker.Commands;
 
 public sealed class MeterCommandProcessor(
-    ApplicationDbContext db,
+    IMeterCommandStore store,
     MeterCommandSimulator simulator,
     IOptions<MeterCommandExecutionOptions> options,
     ILogger<MeterCommandProcessor> logger)
 {
     public Task<bool> ProcessAsync(MeterCommandMessage message, CancellationToken cancellationToken) =>
-        db.ExecuteWithBulkCommandLockAsync(
+        store.ExecuteLockedAsync(
             message.BulkCommandRequestId, ct => ProcessLockedAsync(message, ct), cancellationToken);
 
     private async Task<bool> ProcessLockedAsync(MeterCommandMessage message, CancellationToken cancellationToken)
     {
-        var command = await db.MeterCommands
-            .Include(c => c.BulkCommandRequest)
-            .Include(c => c.Meter)
-            .SingleOrDefaultAsync(c => c.Id == message.CommandId, cancellationToken);
+        var command = await store.FindAsync(message.CommandId, cancellationToken);
 
         if (command is null || command.BulkCommandRequestId != message.BulkCommandRequestId ||
             command.MeterId != message.MeterId || command.CommandType != message.CommandType)
@@ -41,7 +36,7 @@ public sealed class MeterCommandProcessor(
         while (command.AttemptCount < options.Value.MaxAttempts)
         {
             command.AttemptCount++;
-            await db.SaveChangesAsync(cancellationToken);
+            await store.SaveChangesAsync(cancellationToken);
 
             try
             {
@@ -66,18 +61,14 @@ public sealed class MeterCommandProcessor(
         command.CompletedAtUtc = DateTimeOffset.UtcNow;
 
         await UpdateSummaryAsync(command, cancellationToken);
-        await db.SaveChangesAsync(cancellationToken);
+        await store.SaveChangesAsync(cancellationToken);
         return true;
     }
 
     private async Task UpdateSummaryAsync(MeterCommand command, CancellationToken cancellationToken)
     {
         var request = command.BulkCommandRequest;
-        var counts = await db.MeterCommands
-            .Where(c => c.BulkCommandRequestId == request.Id && c.Id != command.Id)
-            .GroupBy(c => c.Status)
-            .Select(group => new { Status = group.Key, Count = group.Count() })
-            .ToDictionaryAsync(group => group.Status, group => group.Count, cancellationToken);
+        var counts = await store.CountOtherCommandsAsync(request.Id, command.Id, cancellationToken);
 
         counts[command.Status] = counts.GetValueOrDefault(command.Status) + 1;
         request.SucceededCount = counts.GetValueOrDefault(MeterCommandStatus.Succeeded);

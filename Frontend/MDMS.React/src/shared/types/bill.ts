@@ -6,6 +6,14 @@ export type BillStatus = 'pending' | 'paid' | 'overdue';
  * Monthly electricity bill generated for a customer's meter.
  */
 export interface Bill {
+  tariffBreakdown?: {
+    currency: string;
+    slabs: { fromUnits: number; toUnits: number | null; units: number; ratePerKwh: number; amount: number }[];
+    energyCharge: number;
+    fixedCharge: number;
+    taxRate: number;
+    taxAmount: number;
+  } | null;
   id: string;
   code?: string;
   userId: string;

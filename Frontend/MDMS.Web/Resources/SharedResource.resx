@@ -657,12 +657,6 @@
   <data name="No readings were found in the selected current period." xml:space="preserve">
     <value>No readings were found in the selected current period.</value>
   </data>
-  <data name="Redirecting" xml:space="preserve">
-    <value>Redirecting</value>
-  </data>
-  <data name="Continuing to your account..." xml:space="preserve">
-    <value>Continuing to your account...</value>
-  </data>
   <data name="Unable to load zone dashboard" xml:space="preserve">
     <value>Unable to load zone dashboard</value>
   </data>

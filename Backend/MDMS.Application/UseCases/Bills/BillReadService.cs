@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
@@ -93,7 +94,7 @@ public sealed class BillReadService : IBillReadService
                 b.Id, b.Code, b.UserId, UserName = b.User.Name, b.MeterId,
                 MeterNumber = b.Meter.MeterNumber, b.BillingMonth, b.Units, b.Amount,
                 b.GeneratedDate, b.DueDate, b.PaidDate, b.Status,
-                b.OpeningReading, b.ClosingReading, b.TariffRatePerKwh
+                b.OpeningReading, b.ClosingReading, b.TariffRatePerKwh, b.TariffBreakdownJson
             }), cancellationToken);
 
         if (bill is null) return null;
@@ -108,26 +109,18 @@ public sealed class BillReadService : IBillReadService
             bill.Id, bill.Code, bill.UserId, bill.UserName, bill.MeterId, bill.MeterNumber,
             bill.BillingMonth, bill.Units, bill.Amount, bill.GeneratedDate, bill.DueDate,
             bill.PaidDate, bill.Status, days,
-            bill.OpeningReading, bill.ClosingReading, bill.TariffRatePerKwh);
+            bill.OpeningReading, bill.ClosingReading, bill.TariffRatePerKwh,
+            bill.TariffBreakdownJson is null ? null : JsonSerializer.Deserialize<BillTariffBreakdownDto>(bill.TariffBreakdownJson),
+            _tariffOptions.GetLateFee(bill.Status, bill.DueDate, DateOnly.FromDateTime(DateTime.UtcNow)));
     }
 
-    public async Task<TariffDto> GetActiveTariffAsync(CancellationToken cancellationToken = default)
-    {
-        var active = await _executor.FirstOrDefaultAsync(
-            _db.Tariffs
-                .Where(t => t.IsActive)
-                .OrderByDescending(t => t.EffectiveFromUtc)
-                .Select(t => new TariffDto(
-                    t.Id, t.Code, t.Name, t.RatePerKwh, t.Currency, t.IsActive, t.EffectiveFromUtc)),
-            cancellationToken);
-
-        return active ?? new TariffDto(
+    public Task<TariffDto> GetActiveTariffAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new TariffDto(
             Guid.Empty,
             "CONFIG",
-            "Configured Fixed Tariff",
-            _tariffOptions.FixedRatePerKwh,
+            "Progressive slab tariff",
+            0m,
             _tariffOptions.Currency,
             true,
-            DateTimeOffset.UtcNow);
-    }
+            DateTimeOffset.UtcNow));
 }

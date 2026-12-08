@@ -72,6 +72,15 @@ public sealed class NotificationAndAlertServiceTests
         Assert.Equal(2, db.AuditLogStore.Count);
     }
 
+    [Theory]
+    [InlineData(649, false)]
+    [InlineData(650, false)]
+    [InlineData(651, true)]
+    public void HighConsumptionRule_RequiresStrictlyAboveThreshold(int consumption, bool expected)
+    {
+        Assert.Equal(expected, AlertRuleEvaluator.ShouldCreateAlert(consumption, 650m));
+    }
+
     [Fact]
     public async Task HighConsumptionAlert_UsesZoneThresholdAndCreatesOnlyOneOpenAlert()
     {

@@ -1,0 +1,33 @@
+@model MDMS.Web.Models.Api.BillTariffBreakdownApiDto
+
+<section class="bill-breakdown-section">
+    <h2 class="section-title">@T["Progressive slab tariff"]</h2>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Consumption band"]</th>
+                    <th scope="col">@T["Billed units (kWh)"]</th>
+                    <th scope="col">@T["Rate per kWh"]</th>
+                    <th scope="col">@T["Energy charge"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var slab in Model.Slabs)
+                {
+                    <tr>
+                        <td>@(slab.ToUnits is decimal limit ? $"{slab.FromUnits:G}–{limit:G} kWh" : $"{T["Above"]} {slab.FromUnits:G} kWh")</td>
+                        <td>@slab.Units.ToString("G")</td>
+                        <td>@Model.Currency @slab.RatePerKwh.ToString("N2")</td>
+                        <td>@Model.Currency @slab.Amount.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <dl class="bill-summary-grid">
+        <div><dt>@T["Energy subtotal"]</dt><dd>@Model.Currency @Model.EnergyCharge.ToString("N2")</dd></div>
+        <div><dt>@T["Fixed charge"]</dt><dd>@Model.Currency @Model.FixedCharge.ToString("N2")</dd></div>
+        <div><dt>@T["Tax"] (@Model.TaxRate.ToString("P0"))</dt><dd>@Model.Currency @Model.TaxAmount.ToString("N2")</dd></div>
+    </dl>
+</section>
