@@ -28,6 +28,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     public DbSet<UserNotificationPreference> UserNotificationPreferences => Set<UserNotificationPreference>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<BulkCommandRequest> BulkCommandRequests => Set<BulkCommandRequest>();
+    public DbSet<MeterCommand> MeterCommands => Set<MeterCommand>();
     public DbSet<MailMessage> MailMessages => Set<MailMessage>();
 
     IQueryable<User> IApplicationDbContext.Users => Users.AsNoTracking();
@@ -46,6 +48,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     IQueryable<PasswordResetToken> IApplicationDbContext.PasswordResetTokens =>
         PasswordResetTokens.AsNoTracking();
     IQueryable<RefreshToken> IApplicationDbContext.RefreshTokens => RefreshTokens.AsNoTracking();
+    IQueryable<BulkCommandRequest> IApplicationDbContext.BulkCommandRequests => BulkCommandRequests.AsNoTracking();
+    IQueryable<MeterCommand> IApplicationDbContext.MeterCommands => MeterCommands.AsNoTracking();
     IQueryable<MailMessage> IApplicationDbContext.MailMessages =>
         MailMessages.AsNoTracking();
 
