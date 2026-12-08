@@ -93,7 +93,7 @@ public sealed class UserController : Controller
         status = NormalizeBillStatus(status);
         if (status is null && !string.IsNullOrWhiteSpace(Request.Query["filters[status]"]))
         {
-            return BadRequest("Bill status filter must be Pending, Paid, or Overdue.");
+            return BadRequest("Bill status filter must be Pending, Unpaid, Paid, or Overdue.");
         }
 
         if (!TryGetUserId(out var userId))
@@ -125,14 +125,16 @@ public sealed class UserController : Controller
             bill.Id.ToString("D"),
             new Dictionary<string, string>
             {
+                ["meterNumber"] = bill.MeterNumber,
                 ["billingMonth"] = bill.BillingMonth,
+                ["units"] = $"{bill.Units:N2} kWh",
                 ["amount"] = bill.Amount.ToString("C", CultureInfo.GetCultureInfo("en-IN")),
                 ["dueDate"] = bill.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 ["status"] = bill.Status
             },
             [
                 new DataTableActionViewModel("View", $"/user/bills/{bill.Id:D}", "btn btn-sm btn-outline-primary"),
-                new DataTableActionViewModel("Pay", "#", "btn-outline-secondary", true, "Payment is not available in Phase 1.")
+                new DataTableActionViewModel("Pay", "#", "btn-outline-secondary", true, "Available in mock payments.")
             ],
             new Dictionary<string, StatusBadgeViewModel>
             {
@@ -142,7 +144,9 @@ public sealed class UserController : Controller
         var table = new DataTableViewModel(
             "/user/bills",
             [
+                new("meterNumber", "Meter", Sortable: false),
                 new("billingMonth", "Month"),
+                new("units", "Consumption"),
                 new("amount", "Amount"),
                 new("dueDate", "Due date"),
                 new("status", "Status", Sortable: false)
@@ -161,6 +165,7 @@ public sealed class UserController : Controller
                 new DataTableFilterViewModel("status", "Status", status, [
                     new(string.Empty, "All statuses"),
                     new("Pending", "Pending"),
+                    new("Unpaid", "Unpaid"),
                     new("Paid", "Paid"),
                     new("Overdue", "Overdue")
                 ])
@@ -519,6 +524,7 @@ public sealed class UserController : Controller
         return status.Trim().ToLowerInvariant() switch
         {
             "pending" => "Pending",
+            "unpaid" => "Unpaid",
             "paid" => "Paid",
             "overdue" => "Overdue",
             _ => null
@@ -528,6 +534,7 @@ public sealed class UserController : Controller
     private static string NormalizeBillSort(string? sort) =>
         sort?.Trim().ToLowerInvariant() switch
         {
+            "units" => "units",
             "amount" => "amount",
             "duedate" => "dueDate",
             "status" => "status",
