@@ -325,6 +325,66 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.ToTable("BulkCommandRequests", (string)null);
                 });
 
+            modelBuilder.Entity("MDMS.Domain.Entities.PaymentTransaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("BillId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("MethodLabel")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("ProcessedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReferenceNumber")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BillId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Succeeded'");
+
+                    b.HasIndex("BillId", "ProcessedAtUtc");
+
+                    b.HasIndex("ReferenceNumber")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PaymentTransactions", (string)null);
+                });
+
             modelBuilder.Entity("MDMS.Domain.Entities.EnterpriseSettings", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1096,6 +1156,25 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("MDMS.Domain.Entities.PaymentTransaction", b =>
+                {
+                    b.HasOne("MDMS.Domain.Entities.Bill", "Bill")
+                        .WithMany("PaymentTransactions")
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MDMS.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bill");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("MDMS.Domain.Entities.Bill", b =>
                 {
                     b.HasOne("MDMS.Domain.Entities.Meter", "Meter")
@@ -1284,6 +1363,8 @@ namespace MDMS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("MDMS.Domain.Entities.Bill", b =>
                 {
                     b.Navigation("DailyBreakdowns");
+
+                    b.Navigation("PaymentTransactions");
                 });
 
             modelBuilder.Entity("MDMS.Domain.Entities.BulkCommandRequest", b =>

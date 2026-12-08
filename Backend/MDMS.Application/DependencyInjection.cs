@@ -8,6 +8,7 @@ using MDMS.Application.UseCases.Customers;
 using MDMS.Application.UseCases.Dashboards;
 using MDMS.Application.UseCases.Meters;
 using MDMS.Application.UseCases.Notifications;
+using MDMS.Application.UseCases.Payments;
 using MDMS.Application.UseCases.Reports;
 using MDMS.Application.UseCases.Settings;
 using MDMS.Application.UseCases.Zones;
@@ -30,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<IMeterService, MeterService>();
         services.AddScoped<IBillReadService, BillReadService>();
         services.AddScoped<IBillService, BillService>();
+        services.AddScoped<IPaymentService, PaymentService>();
         services.AddScoped<IAlertReadService, AlertReadService>();
         services.AddScoped<IAlertService, AlertService>();
         services.AddScoped<INotificationReadService, NotificationReadService>();

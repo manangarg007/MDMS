@@ -133,8 +133,7 @@ public sealed class UserController : Controller
                 ["status"] = bill.Status
             },
             [
-                new DataTableActionViewModel("View", $"/user/bills/{bill.Id:D}", "btn btn-sm btn-outline-primary"),
-                new DataTableActionViewModel("Pay", "#", "btn-outline-secondary", true, "Available in mock payments.")
+                new DataTableActionViewModel("View & pay", $"/user/bills/{bill.Id:D}", "btn btn-sm btn-outline-primary")
             ],
             new Dictionary<string, StatusBadgeViewModel>
             {
@@ -218,7 +217,58 @@ public sealed class UserController : Controller
             EmptyMessage: "No daily breakdown is available for this bill.",
             EnableSearch: false);
 
-        return View("~/Views/EndUser/BillDetails.cshtml", new BillDetailsPageViewModel(bill, dailyTable));
+        var paymentsResult = await _billsApiClient.GetBillPaymentsAsync(billId, cancellationToken);
+        var payments = paymentsResult.Success && paymentsResult.Value is not null
+            ? paymentsResult.Value
+            : [];
+        var paymentError = paymentsResult.Success
+            ? null
+            : paymentsResult.Message ?? "Payment history could not be loaded.";
+
+        return View("~/Views/EndUser/BillDetails.cshtml", new BillDetailsPageViewModel(
+            bill,
+            dailyTable,
+            Payments: payments,
+            PaymentMessage: TempData["PaymentMessage"] as string,
+            PaymentError: TempData["PaymentError"] as string ?? paymentError));
+    }
+
+    [HttpPost("bills/{billId:guid}/pay")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PayBill(
+        Guid billId,
+        [FromForm] string methodLabel,
+        [FromForm] bool simulateFailure = false,
+        CancellationToken cancellationToken = default)
+    {
+        if (billId == Guid.Empty)
+        {
+            return BadRequest("A valid bill identifier is required.");
+        }
+
+        var result = await _billsApiClient.AttemptMockPaymentAsync(
+            billId,
+            new AttemptMockPaymentApiRequest(methodLabel, simulateFailure),
+            cancellationToken);
+
+        if (result.Problem?.Status == StatusCodes.Status401Unauthorized) return Challenge();
+        if (result.Problem?.Status == StatusCodes.Status403Forbidden) return Forbid();
+        if (result.NotFound) return NotFound();
+
+        if (!result.Success || result.Value is null)
+        {
+            TempData["PaymentError"] = result.Message ?? "The mock payment could not be processed.";
+        }
+        else if (string.Equals(result.Value.Transaction.Status, "Succeeded", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["PaymentMessage"] = $"Mock payment succeeded. Reference: {result.Value.Transaction.ReferenceNumber}";
+        }
+        else
+        {
+            TempData["PaymentError"] = result.Value.Transaction.FailureReason ?? "The mock payment failed.";
+        }
+
+        return RedirectToAction(nameof(BillDetails), new { billId });
     }
 
     [HttpGet("bills/{billId:guid}/pdf")]
