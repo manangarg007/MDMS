@@ -122,6 +122,32 @@ Replace both password placeholders and use the same PostgreSQL database as the A
 
 Look for `Consuming meter commands from mdms.meter.commands.queue` in the Worker log. Then open **Bulk Commands** at `http://localhost:5057/meter-commands` as a Zone Admin or Enterprise Admin and submit **Ping Meter** for an active meter. Stop the Worker with **Ctrl+C** before restarting it with different settings.
 
+## Run the development stack with Docker Compose
+
+From the repository root, copy the example if you have no local `.env` yet. Replace both password placeholders in `.env` with local values. For the PostgreSQL password, use a value without double quotes because Compose inserts it into a quoted connection-string field.
+
+```powershell
+Copy-Item .env.example .env
+# Edit .env before starting the stack.
+docker compose up --build -d
+docker compose ps
+docker compose logs api worker
+```
+
+PostgreSQL and RabbitMQ must pass their health checks before Compose starts the API and Worker. The API runs in Development for this local stack, applies migrations, and seeds the PostgreSQL database before listening on HTTP. The `postgres_data` volume persists the database across `docker compose down`.
+
+| Service | Default verification |
+| --- | --- |
+| Razor Web | Open `http://localhost:5057/login` and sign in with a seeded development account. The Web container calls `http://api:8080`. |
+| API | Open `http://localhost:5000/api/health` for the health response or `http://localhost:5000/swagger` for Swagger. |
+| RabbitMQ | Open `http://localhost:15672/` and sign in with the RabbitMQ account from `.env`. |
+| PostgreSQL | Check health with `docker compose ps postgres` or run `docker compose exec postgres pg_isready`. |
+| Worker | Run `docker compose logs worker` and look for `Consuming meter commands from mdms.meter.commands.queue`. |
+
+Sign in to Razor as a Zone or Enterprise Admin and submit **Ping Meter** for an active meter under **Bulk Commands**. Confirm the command reaches **Succeeded**. PostgreSQL, RabbitMQ AMQP, and the Worker have no host ports. If the default HTTP ports are already in use, change `WEB_PORT`, `API_PORT`, or `RABBITMQ_MANAGEMENT_PORT` in `.env` and use those ports in the browser.
+
+Stop the stack with `docker compose down`.
+
 ## Folder structure
 
 ```text
