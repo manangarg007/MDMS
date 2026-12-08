@@ -11,7 +11,13 @@ public sealed record BillsPageViewModel(
 public sealed record BillDetailsPageViewModel(
     BillDetailsApiDto? Bill = null,
     DataTableViewModel? DailyTable = null,
-    ErrorStateViewModel? Error = null);
+    ErrorStateViewModel? Error = null,
+    IReadOnlyList<PaymentTransactionApiDto>? Payments = null,
+    string? PaymentMessage = null,
+    string? PaymentError = null)
+{
+    public IReadOnlyList<PaymentTransactionApiDto> PaymentHistory => Payments ?? [];
+}
 
 public sealed record MeterOptionViewModel(Guid Id, string MeterNumber);
 

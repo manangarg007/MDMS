@@ -40,6 +40,15 @@ public interface IBillsApiClient
 
     Task<ApiResult<TariffApiDto>> GetActiveTariffAsync(
         CancellationToken cancellationToken = default);
+
+    Task<ApiResult<MockPaymentResultApiDto>> AttemptMockPaymentAsync(
+        Guid billId,
+        AttemptMockPaymentApiRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<ApiResult<IReadOnlyList<PaymentTransactionApiDto>>> GetBillPaymentsAsync(
+        Guid billId,
+        CancellationToken cancellationToken = default);
 }
 
 public sealed class BillsApiClient : ApiClientBase, IBillsApiClient
@@ -127,6 +136,25 @@ public sealed class BillsApiClient : ApiClientBase, IBillsApiClient
     public Task<ApiResult<TariffApiDto>> GetActiveTariffAsync(
         CancellationToken cancellationToken = default) =>
         GetAsync<TariffApiDto>("api/billing/tariff", "active tariff", cancellationToken);
+
+    public Task<ApiResult<MockPaymentResultApiDto>> AttemptMockPaymentAsync(
+        Guid billId,
+        AttemptMockPaymentApiRequest request,
+        CancellationToken cancellationToken = default) =>
+        SendJsonAsync<MockPaymentResultApiDto>(
+            HttpMethod.Post,
+            $"api/bills/{billId:D}/payments/mock",
+            request,
+            "submit mock payment",
+            cancellationToken);
+
+    public Task<ApiResult<IReadOnlyList<PaymentTransactionApiDto>>> GetBillPaymentsAsync(
+        Guid billId,
+        CancellationToken cancellationToken = default) =>
+        GetAsync<IReadOnlyList<PaymentTransactionApiDto>>(
+            $"api/bills/{billId:D}/payments",
+            "bill payment history",
+            cancellationToken);
 
     public Task<ApiResult<ApiFileDownload>> DownloadBillPdfAsync(Guid billId, CancellationToken cancellationToken = default) =>
         GetFileAsync($"api/bills/{billId:D}/pdf", "bill PDF", "application/pdf", $"bill-{billId:D}.pdf", cancellationToken);
