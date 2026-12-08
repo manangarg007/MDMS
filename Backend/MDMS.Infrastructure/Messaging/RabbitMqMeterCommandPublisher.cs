@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using MDMS.Application.Common.Interfaces;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -9,8 +8,6 @@ namespace MDMS.Infrastructure.Messaging;
 
 public sealed class RabbitMqMeterCommandPublisher : IMeterCommandPublisher, IAsyncDisposable, IDisposable
 {
-    internal static readonly JsonSerializerOptions SerializerOptions = CreateSerializerOptions();
-
     private readonly RabbitMqOptions _options;
     private readonly ILogger<RabbitMqMeterCommandPublisher> _logger;
     private readonly SemaphoreSlim _connectionLock = new(1, 1);
@@ -84,7 +81,7 @@ public sealed class RabbitMqMeterCommandPublisher : IMeterCommandPublisher, IAsy
     }
 
     public static byte[] SerializeMessage(MeterCommandMessage message) =>
-        JsonSerializer.SerializeToUtf8Bytes(message, SerializerOptions);
+        JsonSerializer.SerializeToUtf8Bytes(message, MeterCommandMessaging.SerializerOptions);
 
     private async Task<IConnection> GetOrCreateConnectionAsync(CancellationToken cancellationToken)
     {
@@ -109,15 +106,7 @@ public sealed class RabbitMqMeterCommandPublisher : IMeterCommandPublisher, IAsy
 
             _topologyDeclared = false;
 
-            var factory = new ConnectionFactory
-            {
-                HostName = _options.HostName,
-                Port = _options.Port,
-                UserName = _options.UserName,
-                Password = _options.Password,
-                VirtualHost = _options.VirtualHost
-            };
-
+            var factory = MeterCommandMessaging.CreateConnectionFactory(_options);
             _connection = await factory.CreateConnectionAsync(cancellationToken);
             return _connection;
         }
@@ -134,46 +123,8 @@ public sealed class RabbitMqMeterCommandPublisher : IMeterCommandPublisher, IAsy
             return;
         }
 
-        if (!string.IsNullOrWhiteSpace(_options.Exchange))
-        {
-            await channel.ExchangeDeclareAsync(
-                exchange: _options.Exchange,
-                type: ExchangeType.Direct,
-                durable: true,
-                autoDelete: false,
-                arguments: null,
-                cancellationToken: cancellationToken);
-        }
-
-        if (!string.IsNullOrWhiteSpace(_options.Queue))
-        {
-            await channel.QueueDeclareAsync(
-                queue: _options.Queue,
-                durable: true,
-                exclusive: false,
-                autoDelete: false,
-                arguments: null,
-                cancellationToken: cancellationToken);
-
-            if (!string.IsNullOrWhiteSpace(_options.Exchange))
-            {
-                await channel.QueueBindAsync(
-                    queue: _options.Queue,
-                    exchange: _options.Exchange,
-                    routingKey: _options.RoutingKey,
-                    arguments: null,
-                    cancellationToken: cancellationToken);
-            }
-        }
-
+        await MeterCommandMessaging.DeclareTopologyAsync(channel, _options, cancellationToken);
         _topologyDeclared = true;
-    }
-
-    private static JsonSerializerOptions CreateSerializerOptions()
-    {
-        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        options.Converters.Add(new JsonStringEnumConverter());
-        return options;
     }
 
     public async ValueTask DisposeAsync()

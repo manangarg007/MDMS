@@ -96,5 +96,8 @@ public sealed class RabbitMqOptionsAndPublisherTests
         Assert.Equal(bulkId.ToString(), doc.RootElement.GetProperty("bulkCommandRequestId").GetString());
         Assert.Equal(meterId.ToString(), doc.RootElement.GetProperty("meterId").GetString());
         Assert.Equal("RequestLatestReading", doc.RootElement.GetProperty("commandType").GetString());
+        Assert.Equal(
+            new MeterCommandMessage(commandId, bulkId, meterId, MeterCommandType.RequestLatestReading, queuedAt),
+            MeterCommandMessaging.Deserialize(bytes));
     }
 }

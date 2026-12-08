@@ -63,6 +63,9 @@ public interface IApplicationDbContext
         CancellationToken cancellationToken = default) =>
         action(cancellationToken);
 
+    Task LockBulkCommandRequestAsync(Guid requestId, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
+
     Task<bool> TryRevokeRefreshTokenAsync(string tokenHash, DateTimeOffset revokedAtUtc, CancellationToken cancellationToken = default) =>
         Task.FromException<bool>(new NotSupportedException("Refresh-token storage is not configured."));
     Task RevokeRefreshTokenFamilyAsync(Guid familyId, DateTimeOffset revokedAtUtc, CancellationToken cancellationToken = default) =>
