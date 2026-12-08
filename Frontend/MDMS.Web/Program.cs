@@ -85,6 +85,7 @@ builder.Services.AddHttpClient<IUserPreferencesApiClient, UserPreferencesApiClie
 builder.Services.AddHttpClient<IZonesApiClient, ZonesApiClient>("MDMS.API");
 builder.Services.AddHttpClient<ICustomersApiClient, CustomersApiClient>("MDMS.API");
 builder.Services.AddHttpClient<IMetersApiClient, MetersApiClient>("MDMS.API");
+builder.Services.AddHttpClient<IMeterCommandsApiClient, MeterCommandsApiClient>("MDMS.API");
 builder.Services.AddHttpClient<IZoneOperationsApiClient, ZoneOperationsApiClient>("MDMS.API");
 builder.Services.AddHttpClient<IEnterpriseOperationsApiClient, EnterpriseOperationsApiClient>("MDMS.API");
 
