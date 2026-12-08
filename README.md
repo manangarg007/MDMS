@@ -106,6 +106,22 @@ Configuration keys:
 | `Development:CustomerId` | Razor app | Seeded customer used for End-user and shared Profile pages. |
 | `Development:ZoneId` | Razor app | Seeded zone used for Zone Admin pages. |
 
+## Run the Worker for bulk meter commands
+
+Start PostgreSQL, RabbitMQ, and the API first. In a separate PowerShell window at the repository root, set both RabbitMQ credentials and the PostgreSQL connection string before starting the Worker:
+
+```powershell
+$env:RabbitMQ__UserName = "mdms_worker"
+$env:RabbitMQ__Password = 'YOUR_MDMS_WORKER_PASSWORD'
+$env:ConnectionStrings__DefaultConnection = 'Host=localhost;Port=5432;Database=mdms_db;Username=postgres;Password=YOUR_POSTGRES_PASSWORD'
+
+dotnet run --project Backend/MDMS.Worker
+```
+
+Replace both password placeholders and use the same PostgreSQL database as the API. The API and Worker must use the same RabbitMQ broker, virtual host, exchange, queue, and routing key. The default broker address is `localhost:5672`. PowerShell environment variables are local to the terminal, so set them in the window that launches the Worker.
+
+Look for `Consuming meter commands from mdms.meter.commands.queue` in the Worker log. Then open **Bulk Commands** at `http://localhost:5057/meter-commands` as a Zone Admin or Enterprise Admin and submit **Ping Meter** for an active meter. Stop the Worker with **Ctrl+C** before restarting it with different settings.
+
 ## Folder structure
 
 ```text

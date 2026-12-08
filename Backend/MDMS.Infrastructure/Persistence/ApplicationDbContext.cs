@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using MDMS.Application.Common.Interfaces;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Common;
@@ -189,6 +190,37 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
         await action(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
+
+    public Task LockBulkCommandRequestAsync(Guid requestId, CancellationToken cancellationToken = default) =>
+        Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock({GetBulkCommandLockKey(requestId)})", cancellationToken);
+
+    public async Task<T> ExecuteWithBulkCommandLockAsync<T>(
+        Guid requestId, Func<CancellationToken, Task<T>> action, CancellationToken cancellationToken)
+    {
+        var key = GetBulkCommandLockKey(requestId);
+        await Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            // A session lock keeps deliveries serialized across the individual status commits.
+            await Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_lock({key})", cancellationToken);
+            try
+            {
+                return await action(cancellationToken);
+            }
+            finally
+            {
+                await Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_unlock({key})", CancellationToken.None);
+            }
+        }
+        finally
+        {
+            await Database.CloseConnectionAsync();
+        }
+    }
+
+    private static long GetBulkCommandLockKey(Guid requestId) =>
+        BinaryPrimitives.ReadInt64LittleEndian(requestId.ToByteArray());
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
