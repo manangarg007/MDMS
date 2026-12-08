@@ -121,24 +121,37 @@ public sealed class UserController : Controller
         }
 
         var bills = result.Value;
-        var rows = bills.Items.Select(bill => new DataTableRowViewModel(
-            bill.Id.ToString("D"),
-            new Dictionary<string, string>
+        var rows = bills.Items.Select(bill =>
+        {
+            var actions = new List<DataTableActionViewModel>
             {
-                ["meterNumber"] = bill.MeterNumber,
-                ["billingMonth"] = bill.BillingMonth,
-                ["units"] = $"{bill.Units:N2} kWh",
-                ["amount"] = bill.Amount.ToString("C", CultureInfo.GetCultureInfo("en-IN")),
-                ["dueDate"] = bill.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                ["status"] = bill.Status
-            },
-            [
-                new DataTableActionViewModel("View & pay", $"/user/bills/{bill.Id:D}", "btn btn-sm btn-outline-primary")
-            ],
-            new Dictionary<string, StatusBadgeViewModel>
+                new("View", $"/user/bills/{bill.Id:D}", "btn btn-sm btn-outline-primary")
+            };
+            if (!string.Equals(bill.Status, "Paid", StringComparison.OrdinalIgnoreCase))
             {
-                ["status"] = new(GetBillStatusKind(bill.Status), bill.Status)
-            })).ToArray();
+                actions.Add(new DataTableActionViewModel(
+                    "Pay now",
+                    $"/user/bills/{bill.Id:D}/pay",
+                    "btn btn-sm btn-primary"));
+            }
+
+            return new DataTableRowViewModel(
+                bill.Id.ToString("D"),
+                new Dictionary<string, string>
+                {
+                    ["meterNumber"] = bill.MeterNumber,
+                    ["billingMonth"] = bill.BillingMonth,
+                    ["units"] = $"{bill.Units:N2} kWh",
+                    ["amount"] = bill.Amount.ToString("C", CultureInfo.GetCultureInfo("en-IN")),
+                    ["dueDate"] = bill.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    ["status"] = bill.Status
+                },
+                actions,
+                new Dictionary<string, StatusBadgeViewModel>
+                {
+                    ["status"] = new(GetBillStatusKind(bill.Status), bill.Status)
+                });
+        }).ToArray();
 
         var table = new DataTableViewModel(
             "/user/bills",
@@ -230,45 +243,156 @@ public sealed class UserController : Controller
             dailyTable,
             Payments: payments,
             PaymentMessage: TempData["PaymentMessage"] as string,
-            PaymentError: TempData["PaymentError"] as string ?? paymentError));
+            PaymentError: TempData["PaymentError"] as string ?? paymentError,
+            LateFeeIfPaidToday: BillPaymentPageViewModel.CalculateLateFee(
+                bill, DateOnly.FromDateTime(DateTime.UtcNow))));
     }
 
-    [HttpPost("bills/{billId:guid}/pay")]
+    [HttpPost("bills/{billId:guid}/razorpay/order")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> PayBill(
+    public async Task<IActionResult> CreateRazorpayOrder(
         Guid billId,
-        [FromForm] string methodLabel,
-        [FromForm] bool simulateFailure = false,
+        [FromForm] Guid idempotencyKey,
         CancellationToken cancellationToken = default)
     {
-        if (billId == Guid.Empty)
-        {
-            return BadRequest("A valid bill identifier is required.");
-        }
+        if (billId == Guid.Empty || idempotencyKey == Guid.Empty)
+            return BadRequest(new { message = "A valid bill and payment request key are required." });
 
-        var result = await _billsApiClient.AttemptMockPaymentAsync(
+        var result = await _billsApiClient.CreateRazorpayOrderAsync(
             billId,
-            new AttemptMockPaymentApiRequest(methodLabel, simulateFailure),
+            new CreateRazorpayOrderApiRequest(idempotencyKey),
             cancellationToken);
+        if (!result.Success || result.Value is null)
+            return StatusCode(result.Problem?.Status ?? StatusCodes.Status502BadGateway,
+                new { message = result.Message ?? "Razorpay could not create the checkout order." });
+        return Json(result.Value);
+    }
 
+    [HttpPost("bills/{billId:guid}/razorpay/verify")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> VerifyRazorpayPayment(
+        Guid billId,
+        [FromForm] string razorpay_order_id,
+        [FromForm] string razorpay_payment_id,
+        [FromForm] string razorpay_signature,
+        CancellationToken cancellationToken = default)
+    {
+        if (billId == Guid.Empty) return BadRequest(new { message = "A valid bill is required." });
+        var result = await _billsApiClient.VerifyRazorpayPaymentAsync(
+            new VerifyRazorpayPaymentApiRequest(razorpay_order_id, razorpay_payment_id, razorpay_signature),
+            cancellationToken);
+        if (!result.Success || result.Value is null)
+            return StatusCode(result.Problem?.Status ?? StatusCodes.Status502BadGateway,
+                new { message = result.Message ?? "Razorpay could not verify the payment." });
+
+        return Json(new
+        {
+            redirectUrl = Url.Action(nameof(PaymentResult), new
+            {
+                billId,
+                transactionId = result.Value.Transaction.Id
+            })
+        });
+    }
+
+    [HttpPost("bills/{billId:guid}/razorpay/failure")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RecordRazorpayFailure(
+        Guid billId,
+        [FromForm] string orderId,
+        [FromForm] string paymentId,
+        [FromForm] string? failureReason,
+        CancellationToken cancellationToken = default)
+    {
+        if (billId == Guid.Empty) return BadRequest(new { message = "A valid bill is required." });
+        var result = await _billsApiClient.RecordRazorpayFailureAsync(
+            new RecordRazorpayFailureApiRequest(orderId, paymentId, failureReason),
+            cancellationToken);
+        if (!result.Success || result.Value is null)
+            return StatusCode(result.Problem?.Status ?? StatusCodes.Status502BadGateway,
+                new { message = result.Message ?? "Razorpay could not confirm the failed payment." });
+
+        return Json(new
+        {
+            redirectUrl = Url.Action(nameof(PaymentResult), new
+            {
+                billId,
+                transactionId = result.Value.Transaction.Id
+            })
+        });
+    }
+
+    [HttpGet("bills/{billId:guid}/payments/{transactionId:guid}")]
+    public async Task<IActionResult> PaymentResult(
+        Guid billId,
+        Guid transactionId,
+        CancellationToken cancellationToken = default)
+    {
+        if (billId == Guid.Empty || transactionId == Guid.Empty) return BadRequest();
+
+        var result = await _billsApiClient.GetBillPaymentsAsync(billId, cancellationToken);
+        if (result.NotFound) return NotFound();
         if (result.Problem?.Status == StatusCodes.Status401Unauthorized) return Challenge();
         if (result.Problem?.Status == StatusCodes.Status403Forbidden) return Forbid();
-        if (result.NotFound) return NotFound();
-
         if (!result.Success || result.Value is null)
         {
-            TempData["PaymentError"] = result.Message ?? "The mock payment could not be processed.";
-        }
-        else if (string.Equals(result.Value.Transaction.Status, "Succeeded", StringComparison.OrdinalIgnoreCase))
-        {
-            TempData["PaymentMessage"] = $"Mock payment succeeded. Reference: {result.Value.Transaction.ReferenceNumber}";
-        }
-        else
-        {
-            TempData["PaymentError"] = result.Value.Transaction.FailureReason ?? "The mock payment failed.";
+            TempData["PaymentError"] = result.Message ?? "The payment result could not be loaded.";
+            return RedirectToAction(nameof(BillDetails), new { billId });
         }
 
-        return RedirectToAction(nameof(BillDetails), new { billId });
+        var payment = result.Value.FirstOrDefault(item => item.Id == transactionId);
+        if (payment is null) return NotFound();
+
+        return View("~/Views/EndUser/PaymentResult.cshtml", new PaymentResultPageViewModel(payment));
+    }
+
+    [HttpGet("bills/{billId:guid}/pay")]
+    public async Task<IActionResult> PayBillPage(Guid billId, CancellationToken cancellationToken = default)
+    {
+        if (billId == Guid.Empty) return BadRequest();
+
+        var result = await _billsApiClient.GetBillAsync(billId, cancellationToken);
+        if (result.NotFound) return NotFound();
+        if (result.Problem?.Status == StatusCodes.Status401Unauthorized) return Challenge();
+        if (result.Problem?.Status == StatusCodes.Status403Forbidden) return Forbid();
+        if (!result.Success || result.Value is null)
+        {
+            TempData["PaymentError"] = result.Message ?? "The bill could not be loaded for payment.";
+            return RedirectToAction(nameof(BillDetails), new { billId });
+        }
+
+        if (string.Equals(result.Value.Status, "Paid", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["PaymentError"] = "This bill has already been paid.";
+            return RedirectToAction(nameof(BillDetails), new { billId });
+        }
+
+        return View("~/Views/EndUser/PayBill.cshtml", new BillPaymentPageViewModel(
+            result.Value,
+            Guid.NewGuid(),
+            BillPaymentPageViewModel.CalculateLateFee(result.Value, DateOnly.FromDateTime(DateTime.UtcNow)),
+            Error: TempData["PaymentError"] as string));
+    }
+
+    [HttpGet("payments/{transactionId:guid}/receipt")]
+    public async Task<IActionResult> DownloadPaymentReceipt(
+        Guid transactionId,
+        CancellationToken cancellationToken = default)
+    {
+        if (transactionId == Guid.Empty) return BadRequest();
+
+        var result = await _billsApiClient.DownloadPaymentReceiptAsync(transactionId, cancellationToken);
+        if (result.NotFound) return NotFound();
+        if (result.Problem?.Status == StatusCodes.Status401Unauthorized) return Challenge();
+        if (result.Problem?.Status == StatusCodes.Status403Forbidden) return Forbid();
+        if (result.Value is not { } download)
+        {
+            TempData["PaymentError"] = result.Message ?? "The payment receipt could not be downloaded.";
+            return RedirectToAction(nameof(Bills));
+        }
+
+        Response.RegisterForDispose(download);
+        return File(download.Content, download.ContentType, download.FileName);
     }
 
     [HttpGet("bills/{billId:guid}/pdf")]

@@ -547,6 +547,7 @@ internal static class MdmsSeedData
                     BillingMonth = billingMonth,
                     Units = Math.Round(totalUnits, 3),
                     Amount = Math.Round(totalAmount, 2),
+                    TariffRatePerKwh = tariffRate,
                     GeneratedDate = generatedDate,
                     DueDate = dueDate,
                     PaidDate = paidDate,

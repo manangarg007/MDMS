@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.DTOs;
+using MDMS.API.Reports;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,15 +18,15 @@ public sealed class PaymentsController : ApiControllerBase
     }
 
     [Authorize(Policy = "EndUserOnly")]
-    [HttpPost("bills/{billId:guid}/payments/mock")]
-    [ProducesResponseType(typeof(MockPaymentResultDto), StatusCodes.Status200OK)]
+    [HttpPost("bills/{billId:guid}/payments/razorpay/order")]
+    [ProducesResponseType(typeof(RazorpayCheckoutOrderDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> AttemptMockPayment(
+    public async Task<IActionResult> CreateRazorpayOrder(
         Guid billId,
-        [FromBody] AttemptMockPaymentRequest? request,
+        [FromBody] CreateRazorpayOrderRequest? request,
         CancellationToken cancellationToken = default)
     {
         if (billId == Guid.Empty)
@@ -35,10 +36,40 @@ public sealed class PaymentsController : ApiControllerBase
 
         if (request is null)
         {
-            return BadRequestProblem("Mock payment payload is required.");
+            return BadRequestProblem("Razorpay order payload is required.");
         }
 
-        return Ok(await _paymentService.AttemptMockPaymentAsync(billId, request, cancellationToken));
+        return Ok(await _paymentService.CreateRazorpayOrderAsync(billId, request, cancellationToken));
+    }
+
+    [Authorize(Policy = "EndUserOnly")]
+    [HttpPost("payments/razorpay/verify")]
+    [ProducesResponseType(typeof(RazorpayPaymentResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> VerifyRazorpayPayment(
+        [FromBody] VerifyRazorpayPaymentRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request is null) return BadRequestProblem("Razorpay verification payload is required.");
+        return Ok(await _paymentService.VerifyRazorpayPaymentAsync(request, cancellationToken));
+    }
+
+    [Authorize(Policy = "EndUserOnly")]
+    [HttpPost("payments/razorpay/failure")]
+    [ProducesResponseType(typeof(RazorpayPaymentResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RecordRazorpayFailure(
+        [FromBody] RecordRazorpayFailureRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request is null) return BadRequestProblem("Razorpay failure payload is required.");
+        return Ok(await _paymentService.RecordRazorpayFailureAsync(request, cancellationToken));
     }
 
     [Authorize(Policy = "EndUserOnly")]
@@ -67,4 +98,31 @@ public sealed class PaymentsController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetMyPayments(CancellationToken cancellationToken = default) =>
         Ok(await _paymentService.GetUserPaymentsAsync(cancellationToken));
+
+    [Authorize(Policy = "EndUserOnly")]
+    [HttpGet("payments/{transactionId:guid}/receipt")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DownloadReceipt(
+        Guid transactionId,
+        CancellationToken cancellationToken = default)
+    {
+        if (transactionId == Guid.Empty)
+        {
+            return BadRequestProblem("Route parameter 'transactionId' must be a non-empty GUID.");
+        }
+
+        var payment = await _paymentService.GetPaymentForReceiptAsync(transactionId, cancellationToken);
+        if (payment is null)
+        {
+            return NotFoundProblem("Successful payment receipt was not found.");
+        }
+
+        return File(
+            ReportDocuments.PaymentReceiptPdf(payment, DateTimeOffset.UtcNow),
+            "application/pdf",
+            $"payment-receipt-{transactionId:D}.pdf");
+    }
 }
