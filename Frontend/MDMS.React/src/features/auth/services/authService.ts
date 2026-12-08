@@ -155,11 +155,12 @@ function toResetFailureReason(reason?: string | null): ResetTokenFailureReason {
   return 'not-found';
 }
 
-export async function authenticate(email: string, password: string): Promise<AuthSessionResult> {
+export async function authenticate(email: string, password: string, rememberMe: boolean): Promise<AuthSessionResult> {
   try {
     const response = await backendHttp.post<BackendLoginResponseDto>('/api/auth/login', {
       email: email.trim(),
       password,
+      rememberMe,
     });
 
     return {
@@ -179,6 +180,14 @@ export async function authenticate(email: string, password: string): Promise<Aut
       throw new Error(problem.detail, { cause: err });
     }
     throw err;
+  }
+}
+
+export async function revokeAuthSession(): Promise<void> {
+  try {
+    await backendHttp.post('/api/auth/logout', {});
+  } catch {
+    // Clear the local session even when the API cannot be reached.
   }
 }
 

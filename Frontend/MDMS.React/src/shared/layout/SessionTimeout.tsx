@@ -18,7 +18,7 @@ function currentPath(): string | undefined {
 }
 
 export function SessionTimeout() {
-  const { logout, user, expiresAt } = useAuth();
+  const { logout, user } = useAuth();
   const userId = user?.id;
   const isEnterpriseAdmin = user?.role === 'enterprise';
   const navigate = useNavigate();
@@ -26,9 +26,8 @@ export function SessionTimeout() {
   useLayoutEffect(() => subscribeToSessionFailures((failure) => {
     const pathname = window.location.pathname;
     if (failure === 403) {
-      if (pathname !== '/access-denied' && pathname !== '/login' && pathname !== '/session-expired') {
-        void navigate('/access-denied', { replace: true });
-      }
+      logout();
+      if (pathname !== '/login') void navigate('/login', { replace: true });
       return;
     }
 
@@ -63,7 +62,7 @@ export function SessionTimeout() {
     }
 
     function deadline(): number {
-      return Math.min(expiresAt ?? 0, lastActivity + timeoutMs);
+      return lastActivity + timeoutMs;
     }
 
     function checkDeadline() {
@@ -138,7 +137,7 @@ export function SessionTimeout() {
       window.removeEventListener('pagehide', saveActivity);
       document.removeEventListener('visibilitychange', checkDeadline);
     };
-  }, [expiresAt, isEnterpriseAdmin, logout, navigate, userId]);
+  }, [isEnterpriseAdmin, logout, navigate, userId]);
 
   return <Outlet />;
 }

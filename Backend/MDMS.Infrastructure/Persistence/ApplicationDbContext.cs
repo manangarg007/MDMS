@@ -27,6 +27,7 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     public DbSet<EnterpriseSettings> EnterpriseSettings => Set<EnterpriseSettings>();
     public DbSet<UserNotificationPreference> UserNotificationPreferences => Set<UserNotificationPreference>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<MailMessage> MailMessages => Set<MailMessage>();
 
     IQueryable<User> IApplicationDbContext.Users => Users.AsNoTracking();
@@ -44,6 +45,7 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
         UserNotificationPreferences.AsNoTracking();
     IQueryable<PasswordResetToken> IApplicationDbContext.PasswordResetTokens =>
         PasswordResetTokens.AsNoTracking();
+    IQueryable<RefreshToken> IApplicationDbContext.RefreshTokens => RefreshTokens.AsNoTracking();
     IQueryable<MailMessage> IApplicationDbContext.MailMessages =>
         MailMessages.AsNoTracking();
 
@@ -84,6 +86,21 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(token => token.UsedAtUtc, usedAtUtc),
                 cancellationToken) == 1;
+
+    public async Task<bool> TryRevokeRefreshTokenAsync(
+        string tokenHash, DateTimeOffset revokedAtUtc, CancellationToken cancellationToken = default) =>
+        await RefreshTokens.Where(token => token.TokenHash == tokenHash && token.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedAtUtc, revokedAtUtc), cancellationToken) == 1;
+
+    public async Task RevokeRefreshTokenFamilyAsync(
+        Guid familyId, DateTimeOffset revokedAtUtc, CancellationToken cancellationToken = default) =>
+        await RefreshTokens.Where(token => token.FamilyId == familyId && token.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedAtUtc, revokedAtUtc), cancellationToken);
+
+    public async Task RevokeUserRefreshTokensAsync(
+        Guid userId, DateTimeOffset revokedAtUtc, CancellationToken cancellationToken = default) =>
+        await RefreshTokens.Where(token => token.UserId == userId && token.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedAtUtc, revokedAtUtc), cancellationToken);
 
     public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)

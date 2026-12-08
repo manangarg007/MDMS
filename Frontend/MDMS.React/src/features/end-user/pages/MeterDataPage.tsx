@@ -48,6 +48,7 @@ export default function MeterDataPage() {
   const [range, setRange] = useState<TimeRange>('month');
   const [from, setFrom] = useState<string>(DEFAULT_FROM);
   const [to, setTo] = useState<string>(DEFAULT_TO);
+  const [readingAt, setReadingAt] = useState('');
   const [page, setPage] = useState(1);
   const [dateError, setDateError] = useState<string | null>(null);
 
@@ -66,6 +67,7 @@ export default function MeterDataPage() {
     range,
     from,
     to,
+    readingAt: readingAt || undefined,
     page,
     limit: PAGE_SIZE,
   });
@@ -77,6 +79,7 @@ export default function MeterDataPage() {
       return;
     }
     setDateError(null);
+    setReadingAt('');
     setFrom(nextFrom);
     setPage(1);
   };
@@ -88,6 +91,7 @@ export default function MeterDataPage() {
       return;
     }
     setDateError(null);
+    setReadingAt('');
     setTo(nextTo);
     setPage(1);
   };
@@ -95,6 +99,7 @@ export default function MeterDataPage() {
   const handleRangeChange = (nextRange: TimeRange) => {
     setRange(nextRange);
     setDateError(null);
+    setReadingAt('');
     const days =
       nextRange === 'day' ? 1 : nextRange === 'week' ? 7 : nextRange === 'year' ? 365 : 30;
     const end = new Date();
@@ -107,6 +112,7 @@ export default function MeterDataPage() {
 
   const handleResetDates = () => {
     setDateError(null);
+    setReadingAt('');
     setFrom(DEFAULT_FROM);
     setTo(DEFAULT_TO);
     setPage(1);
@@ -317,7 +323,29 @@ export default function MeterDataPage() {
               initialPageSize={PAGE_SIZE}
               getRowId={(row) => row.id}
               searchKeys={['timestamp', 'notes']}
-              searchPlaceholder={t('common.searchReadings')}
+              showSearch={false}
+              filterSlot={(
+                <label className="flex w-full flex-col gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-300 md:max-w-xs">
+                  {t('table.search')}
+                  <input
+                    type="datetime-local"
+                    aria-label={t('common.searchReadingTime')}
+                    value={readingAt}
+                    max={`${DEFAULT_TO}T23:59`}
+                    onChange={(event) => {
+                      const selectedDateTime = event.target.value;
+                      setReadingAt(selectedDateTime);
+                      if (!selectedDateTime) return;
+                      setDateError(null);
+                      const selectedDate = selectedDateTime.slice(0, 10);
+                      setFrom(selectedDate);
+                      setTo(selectedDate);
+                      setPage(1);
+                    }}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </label>
+              )}
             />
 
             <Pagination

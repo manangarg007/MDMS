@@ -1,6 +1,6 @@
 namespace MDMS.Application.DTOs;
 
-public sealed record LoginRequest(string Email, string Password);
+public sealed record LoginRequest(string Email, string Password, bool RememberMe = false);
 
 public sealed record AuthUserDto(
     Guid Id,
@@ -17,7 +17,18 @@ public sealed record AuthUserDto(
 public sealed record LoginResponseDto(
     string AccessToken,
     DateTimeOffset ExpiresAtUtc,
-    AuthUserDto User);
+    AuthUserDto User,
+    string? RefreshToken = null,
+    DateTimeOffset? RefreshExpiresAtUtc = null,
+    bool IsPersistent = false);
+
+public sealed record RefreshTokenRequest(string? RefreshToken = null);
+public sealed record RefreshTokenResponseDto(
+    string AccessToken,
+    DateTimeOffset ExpiresAtUtc,
+    string? RefreshToken,
+    DateTimeOffset RefreshExpiresAtUtc,
+    bool IsPersistent);
 
 public sealed record ForgotPasswordRequest(string Email);
 

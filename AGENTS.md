@@ -24,7 +24,7 @@ The implementation status below comes from source inspection. Browser, PostgreSQ
 
 | Area | Current API surface |
 |---|---|
-| Authentication | `/api/auth/login`, `forgot-password`, `reset-password`, `reset-password/{token}/validate`, `change-password`, `me`. App-managed PBKDF2 password hashes on `User`, hashed reset tokens and signed JWTs. ASP.NET Core Identity remains a brief requirement. |
+| Authentication | `/api/auth/login`, `refresh`, `logout`, `forgot-password`, `reset-password`, `reset-password/{token}/validate`, `change-password`, `me`. 10-minute signed access JWTs and hashed, single-use rotating refresh sessions stored in PostgreSQL. React refreshes through an HttpOnly cookie; Razor stores the refresh token in its protected server-side auth ticket. Password reset/change and logout revoke refresh sessions. |
 | Management | Zone create/edit/status and deactivation impact, meter create/edit/status, customer create/edit/status, Enterprise user edit/status. See `ZonesController`, `MetersController`, `CustomersController` and `UsersController`. Management use cases write audit records. |
 | Tables and dashboards | Paged reads across management lists, bills, readings, alerts, notifications and audit logs. Dashboard endpoints at `/api/dashboard/end-user`, `/api/dashboard/zone/{zoneId}` and `/api/dashboard/enterprise`. |
 | CSV and bulk | `POST /api/{meters,customers}/import/validate` and `/import/csv`, plus existing JSON import routes. Zone Admin meter export at `GET /api/meters/export` and bulk deactivation at `POST /api/meters/bulk-deactivate`. |
@@ -32,11 +32,11 @@ The implementation status below comes from source inspection. Browser, PostgreSQ
 | Notifications | List and unread count, `PATCH /api/notifications/{id}/read` and `PATCH /api/notifications/read-all`. |
 | Email | `Email:Mode` supports `Mailbox`, `Smtp` and `Both`. Development defaults to PostgreSQL-backed mailbox previews through `/api/mails`. The anonymous preview API is enabled in Development or when configured for `Mailbox`/`Both`. Current onboarding includes temporary-password emails. Time-limited account setup links and removing credentials or reset links from persisted mail previews remain open. |
 
-JWT validation checks signature, issuer, audience and lifetime. Current tokens include extra user/scope claims and the configured fallback lifetime is 480 minutes. Align claims and lifetime with the brief, and verify scope and deactivation against trusted database records. Keep JWTs, passwords and reset tokens out of logs. Never place JWTs in URLs.
+JWT validation checks signature, issuer, audience and lifetime. Access tokens expire after 10 minutes. Refresh tokens are opaque, stored only as hashes, rotated after use, and family-revoked when reuse is detected. Keep JWTs, passwords and refresh/reset tokens out of logs. Never place JWTs in URLs.
 
 ## React SPA
 
-- `src/services/http.ts` exports one Axios instance, `backendHttp` (also the default export), using `VITE_BACKEND_API_BASE_URL` and defaulting to `http://localhost:5000`. It attaches the Bearer token and maps API errors. There is no global 401/403 response redirect interceptor. Route guards handle missing sessions and wrong roles.
+- `src/services/http.ts` exports one Axios instance, `backendHttp` (also the default export), using `VITE_BACKEND_API_BASE_URL` and defaulting to `http://localhost:5000`. It attaches the short-lived Bearer token, refreshes once on expiry/401, and clears the session on 401/403. Role-forbidden routes sign the user out.
 - `src/features/auth/` implements API login, logout, forgot/reset password and browser-persisted sessions. `src/app/` holds role guards and route definitions. `SessionTimeout` implements a client-side inactivity logout with a settings lookup and a 30-minute fallback. JWT lifetime is configured separately.
 - `src/services/api/`, feature services and `src/shared/hooks/useServerTable.ts` connect React screens to API paging, filters and sorting. Check each page before assuming all table state is reflected in the URL.
 - End-user screens cover dashboard, bills and bill detail, meter data, alerts and profile. Zone screens cover dashboard, meters, customers, reports, alerts and settings. Enterprise screens cover dashboard, zones, meters, users, reports, alerts, audit logs and settings. Management screens wire API mutations, and Zone screens include CSV preview/import, meter export and bulk deactivation.
@@ -51,7 +51,7 @@ The React app is maintained in `Frontend/MDMS.React` and uses `Backend/MDMS.API`
 ## Razor MVC
 
 - `Program.cs` registers typed API clients under `Services/ApiClient/` with `ApiSettings:BaseUrl`. MVC controllers map API DTOs into view models. Use typed clients for writes and keep HTTP calls out of views.
-- `Services/DevContext/`, `RoleMenuConfiguration` and Development-only `/dev/role` and `/dev/login-role/{role}` support the demo role UI. `Development:CustomerId` and `Development:ZoneId` drive seeded views. The account screens are present, but real API sign-in, authenticated server-side sessions, Bearer forwarding and proper 401/403 handling remain open.
+- `Services/DevContext/`, `RoleMenuConfiguration` and Development-only `/dev/role` and `/dev/login-role/{role}` support the demo role UI. `Development:CustomerId` and `Development:ZoneId` drive seeded views. API sign-in uses an HttpOnly app cookie and a server-side ticket; API Bearer calls rotate refresh sessions after 401 and sign out on forbidden responses.
 - Read screens cover End-user, Zone Admin and Enterprise dashboards, tables and details. Several form actions still validate without saving, including profile/password/preferences and Zone meter creation. Inspect the corresponding MVC action before assuming a screen persists data.
 - Complete the remaining write flows, CSV/bulk operations and live notifications against the same API contracts. Add field errors, saving states, confirmations and refresh behaviour as each flow lands.
 

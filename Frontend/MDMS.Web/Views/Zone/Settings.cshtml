@@ -1,10 +1,10 @@
 @model ZoneSettingsPageViewModel
 @{
-    ViewData["Title"] = "Zone Settings";
+ViewData["Title"] = "Settings";
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    "Zone Settings", Model.ZoneName is null ? T["Manage alert thresholds and notification channels."].Value : T["Settings for {0}.", Model.ZoneName].Value))
+    "Settings", Model.ZoneName is null ? T["Manage alert thresholds and notification channels."].Value : T["Settings for {0}.", Model.ZoneName].Value))
 
 @if (TempData["ZoneSettingsNotice"] is string notice)
 {

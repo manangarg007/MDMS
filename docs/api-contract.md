@@ -2,6 +2,8 @@
 
 Base URL (Development): `http://localhost:5000` (Swagger UI at `/swagger`)
 
+Cookie-based browser refresh requests require the frontend origin in `Cors:AllowedOrigins`; the API enables credentialed CORS only for those configured origins. Deploy React and the API under the same site so the `SameSite=Lax` refresh cookie is sent.
+
 ## Authentication & Authorization
 Send the JWT access token in the `Authorization` header:
 
@@ -17,9 +19,16 @@ JWT claims:
 
 ### Auth Endpoints
 - `POST /api/auth/login` (Anonymous)
-  - Body: `{ "email": "string", "password": "string" }`
+  - Body: `{ "email": "string", "password": "string", "rememberMe": false }`
   - `200 OK`: `{ "accessToken": "string", "expiresAtUtc": "ISO-8601", "user": { "id", "code", "name", "email", "phone", "role", "status", "zoneId", "zoneName", "createdAtUtc" } }`
+  - Access tokens expire after 10 minutes. Browser clients receive the rotating refresh token in an HttpOnly cookie; the Razor server receives it in its server-to-server response and keeps it in the protected auth ticket.
   - `401` (`code: "unknown-email"` | `"wrong-password"`), `403` (`code: "deactivated"`)
+- `POST /api/auth/refresh` (Anonymous)
+  - React sends an empty JSON body and uses the HttpOnly cookie. Razor sends `{ "refreshToken": "string" }` server-to-server.
+  - `200 OK`: `{ "accessToken": "string", "expiresAtUtc": "ISO-8601" }` for React; Razor also receives the rotated `refreshToken`, its expiry and persistence flag.
+  - Each refresh token is single-use. Reuse revokes the token family. Refresh sessions expire after 30 days and are revoked at logout, password reset or password change.
+- `POST /api/auth/logout` (Anonymous)
+  - React uses the HttpOnly cookie; Razor sends `{ "refreshToken": "string" }`. Revokes the refresh-token family and clears the browser cookie -> `204 No Content`.
 - `POST /api/auth/forgot-password` (Anonymous)
   - Body: `{ "email": "string" }`
   - `200 OK`: `{ "message": "If an account with that email exists, a password reset link has been sent." }`

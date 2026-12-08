@@ -156,18 +156,26 @@ export function EnterpriseZoneMap() {
   const [markersLoading, setMarkersLoading] = useState(true);
   const [markersError, setMarkersError] = useState<string | null>(null);
   const [mapsApi, setMapsApi] = useState<GoogleMapsApi | null>(null);
-  const [mapsLoading, setMapsLoading] = useState(Boolean(apiKey));
   const [loadError, setLoadError] = useState<'auth' | 'load' | null>(apiKey ? null : 'load');
   const [retryCount, setRetryCount] = useState(0);
   const [leafletApi, setLeafletApi] = useState<LeafletApi | null>(null);
   const [fallbackError, setFallbackError] = useState<string | null>(null);
   const locatedZones = useMemo(() => zones.filter(isLocated), [zones]);
   const useFallback = loadError !== null;
+  const mapsLoading = Boolean(apiKey) && !mapsApi && loadError === null;
+
+  function retryMap() {
+    setMarkersLoading(true);
+    setMarkersError(null);
+    setFallbackError(null);
+    setLeafletApi(null);
+    setMapsApi(null);
+    setLoadError(apiKey ? null : 'load');
+    setRetryCount((count) => count + 1);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
-    setMarkersLoading(true);
-    setMarkersError(null);
     void getZoneMarkers(controller.signal)
       .then(setZones)
       .catch((error: unknown) => {
@@ -180,13 +188,11 @@ export function EnterpriseZoneMap() {
   useEffect(() => {
     if (!apiKey) return;
     let active = true;
-    setMapsLoading(true);
     void loadGoogleMaps(apiKey).then((api) => {
-      if (active) { setMapsApi(api); setLoadError(null); setMapsLoading(false); }
+      if (active) { setMapsApi(api); setLoadError(null); }
     }).catch((error: unknown) => {
       if (active) {
         setLoadError(error instanceof Error && error.message.includes('rejected') ? 'auth' : 'load');
-        setMapsLoading(false);
       }
     });
     return () => { active = false; };
@@ -201,7 +207,7 @@ export function EnterpriseZoneMap() {
       if (active) setFallbackError(error instanceof Error ? error.message : 'Unable to load the OpenStreetMap fallback.');
     });
     return () => { active = false; };
-  }, [useFallback]);
+  }, [retryCount, useFallback]);
 
   useEffect(() => {
     const element = mapElement.current;
@@ -264,7 +270,7 @@ export function EnterpriseZoneMap() {
   if (markersLoading) return <MapStatus>{t('map.loadingMap')}</MapStatus>;
   if (locatedZones.length === 0) return <MapStatus>{t('map.noCoordinates')}</MapStatus>;
   if (useFallback && fallbackError) {
-    return <MapStatus><span>{t('map.loadFailed')} {fallbackError} <button className="ml-2 font-medium text-[var(--accent-text)] hover:underline" type="button" onClick={() => { setFallbackError(null); setRetryCount((count) => count + 1); }}>{t('actions.retry')}</button></span></MapStatus>;
+    return <MapStatus><span>{t('map.loadFailed')} {fallbackError} <button className="ml-2 font-medium text-[var(--accent-text)] hover:underline" type="button" onClick={retryMap}>{t('actions.retry')}</button></span></MapStatus>;
   }
   if (mapsLoading || (useFallback && !leafletApi) || (!useFallback && !mapsApi)) return <MapStatus>{t('map.loadingMap')}</MapStatus>;
 

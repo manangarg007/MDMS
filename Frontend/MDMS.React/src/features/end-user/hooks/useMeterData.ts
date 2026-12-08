@@ -21,6 +21,7 @@ export interface UseMeterDataOptions {
   range: TimeRange;
   from: string;
   to: string;
+  readingAt?: string;
   page: number;
   limit?: number;
 }
@@ -29,6 +30,7 @@ export function useMeterData({
   range,
   from,
   to,
+  readingAt,
   page,
   limit = 10,
 }: UseMeterDataOptions) {
@@ -43,7 +45,7 @@ export function useMeterData({
   const [readingsReloadCount, setReadingsReloadCount] = useState(0);
 
   const seriesKey = `${userId ?? ''}-${range}-${seriesReloadCount}`;
-  const readingsKey = `${meterId ?? ''}-${from}-${to}-${page}-${limit}-${readingsReloadCount}`;
+  const readingsKey = `${meterId ?? ''}-${from}-${to}-${readingAt ?? ''}-${page}-${limit}-${readingsReloadCount}`;
 
   const [seriesState, setSeriesState] = useState<SeriesState>({
     resolvedKey: '',
@@ -118,10 +120,18 @@ export function useMeterData({
     if (!meterId) return;
     const controller = new AbortController();
     let active = true;
+    const selectedInstant = readingAt ? new Date(readingAt) : null;
+    const queryFrom = selectedInstant && !Number.isNaN(selectedInstant.getTime())
+      ? selectedInstant.toISOString()
+      : `${from}T00:00:00.000Z`;
+    const queryTo = selectedInstant && !Number.isNaN(selectedInstant.getTime())
+      ? new Date(selectedInstant.getTime() + 60_000 - 1).toISOString()
+      : `${to}T23:59:59.999Z`;
+
     getReadings({
       meterId,
-      from: `${from}T00:00:00.000Z`,
-      to: `${to}T23:59:59.999Z`,
+      from: queryFrom,
+      to: queryTo,
       page,
       limit,
       signal: controller.signal,
@@ -149,7 +159,7 @@ export function useMeterData({
       active = false;
       controller.abort();
     };
-  }, [from, to, page, limit, meterId, readingsKey]);
+  }, [from, to, readingAt, page, limit, meterId, readingsKey]);
 
   const seriesLoading = seriesState.resolvedKey !== seriesKey;
   const readingsLoading = meterLoading || Boolean(meterId && readingsState.resolvedKey !== readingsKey);

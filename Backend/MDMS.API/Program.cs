@@ -41,8 +41,7 @@ else
 
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "MDMS.API";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "MDMS.Client";
-var jwtExpiryMinutes = int.TryParse(builder.Configuration["Jwt:ExpiryMinutes"], out var exp)
-    ? exp : JwtOptions.DefaultExpiryMinutes;
+var jwtExpiryMinutes = JwtOptions.DefaultExpiryMinutes;
 
 builder.Services.AddSingleton(Options.Create(new JwtOptions
 {
@@ -105,7 +104,8 @@ builder.Services.AddCors(options =>
         {
             policy.WithOrigins(allowedOrigins)
                   .AllowAnyHeader()
-                  .AllowAnyMethod();
+                  .AllowAnyMethod()
+                  .AllowCredentials();
         }
     });
 });

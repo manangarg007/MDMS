@@ -5,6 +5,8 @@ namespace MDMS.Application.Common.Interfaces;
 public interface IAuthService
 {
     Task<LoginResponseDto> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default);
+    Task<RefreshTokenResponseDto> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default);
+    Task RevokeRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default);
 
     Task<ForgotPasswordResponseDto> ForgotPasswordAsync(
         ForgotPasswordRequest request,

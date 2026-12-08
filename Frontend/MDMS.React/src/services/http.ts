@@ -1,7 +1,7 @@
 import axios, { AxiosError, CanceledError, type AxiosInstance, type AxiosRequestConfig } from "axios";
 import { createElement } from "react";
 import { toast } from "react-toastify";
-import { readSessionToken, tokenExpiry } from "./authSession";
+import { readSessionToken, tokenExpiry, updateAccessToken } from "./authSession";
 
 export const BACKEND_API_BASE_URL =
   import.meta.env.VITE_BACKEND_API_BASE_URL || "http://localhost:5000";
@@ -29,6 +29,7 @@ export function createHttpClient(baseURL: string): AxiosInstance {
   return axios.create({
     baseURL,
     timeout: 10000,
+    withCredentials: true,
     headers: {
       "Content-Type": "application/json",
       "X-MDMS-Frontend": "React",
@@ -50,6 +51,7 @@ function isPublicAuthRequest(url?: string): boolean {
   const path = url?.split("?")[0];
   return path === "/api/auth/login" || path === "/api/auth/forgot-password" ||
     path === "/api/auth/setup-password" || path === "/api/auth/reset-password" ||
+    path === "/api/auth/refresh" || path === "/api/auth/logout" ||
     !!path?.startsWith("/api/auth/reset-password/");
 }
 
@@ -58,22 +60,49 @@ function isPublicAuthRequest(url?: string): boolean {
  */
 export const backendHttp = createHttpClient(BACKEND_API_BASE_URL);
 
-backendHttp.interceptors.request.use((config) => {
+let refreshInFlight: Promise<string | null> | null = null;
+
+async function refreshAccessToken(force = false, rejectedToken?: string): Promise<string | null> {
+  if (!refreshInFlight) {
+    const refresh = async (): Promise<string | null> => {
+      const existing = readSessionToken();
+      if (existing && (tokenExpiry(existing) ?? 0) > Date.now() &&
+          (!force || (rejectedToken !== undefined && existing !== rejectedToken))) return existing;
+      const { data } = await axios.post<{ accessToken: string }>(
+        `${BACKEND_API_BASE_URL}/api/auth/refresh`, {},
+        { withCredentials: true, headers: { "X-MDMS-Frontend": "React" }, timeout: 10000 },
+      );
+      if (!data.accessToken) return null;
+      updateAccessToken(data.accessToken);
+      return data.accessToken;
+    };
+    const coordinatedRefresh = typeof navigator !== 'undefined' && navigator.locks
+      ? navigator.locks.request('mdms-refresh-token', refresh)
+      : refresh();
+    refreshInFlight = coordinatedRefresh.catch(() => null).finally(() => { refreshInFlight = null; });
+  }
+  return refreshInFlight;
+}
+
+backendHttp.interceptors.request.use(async (config) => {
   if (isPublicAuthRequest(config.url)) return config;
 
-  const token = readSessionToken();
+  let token = readSessionToken();
   if (token) {
     if ((tokenExpiry(token) ?? 0) <= Date.now()) {
-      handleSessionFailure?.("expired");
-      throw new CanceledError("The session has expired.");
+      token = await refreshAccessToken() ?? "";
+      if (!token) {
+        handleSessionFailure?.("expired");
+        throw new CanceledError("The session has expired.");
+      }
     }
     config.headers.set("Authorization", `Bearer ${token}`);
   }
   return config;
 });
 
-backendHttp.interceptors.response.use(undefined, (error: unknown) => {
-  if (axios.isAxiosError(error) && !isPublicAuthRequest(error.config?.url)) {
+backendHttp.interceptors.response.use(undefined, async (error: unknown) => {
+  if (axios.isAxiosError(error) && error.config && !isPublicAuthRequest(error.config.url)) {
     const status = error.response?.status;
     if (status === 409) {
       toast.error(createElement("div", { role: "alert" },
@@ -83,6 +112,18 @@ backendHttp.interceptors.response.use(undefined, (error: unknown) => {
           className: "mt-2 rounded border border-current px-2 py-1 font-semibold",
           onClick: () => window.location.reload(),
         }, "Reload latest data")), { autoClose: false });
+    }
+    if (status === 401 && !error.config.headers.get("X-MDMS-Retry")) {
+      const sentAuthorization = error.config.headers.get("Authorization");
+      const rejectedToken = typeof sentAuthorization === "string" && sentAuthorization.startsWith("Bearer ")
+        ? sentAuthorization.slice(7)
+        : undefined;
+      const refreshedToken = await refreshAccessToken(true, rejectedToken);
+      if (refreshedToken) {
+        error.config.headers.set("Authorization", `Bearer ${refreshedToken}`);
+        error.config.headers.set("X-MDMS-Retry", "1");
+        return backendHttp(error.config);
+      }
     }
     if (status === 401 || status === 403) {
       // A response from a previous session must have no effect on the current session.

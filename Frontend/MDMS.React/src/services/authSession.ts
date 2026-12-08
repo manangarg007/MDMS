@@ -80,3 +80,7 @@ export function saveSession(user: User, token: string, rememberMe: boolean): voi
   storage.setItem(ACTIVITY_KEY, String(Date.now()));
   storage.setItem(SESSION_KEY, JSON.stringify(user));
 }
+
+export function updateAccessToken(token: string): void {
+  currentStorage().setItem(TOKEN_KEY, token);
+}

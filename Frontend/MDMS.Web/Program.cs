@@ -35,14 +35,16 @@ builder.Services
         options.SlidingExpiration = false;
         options.Events.OnRedirectToLogin = context =>
         {
+            context.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
             var returnUrl = context.Request.PathBase + context.Request.Path + context.Request.QueryString;
             context.Response.Redirect($"/login?returnUrl={Uri.EscapeDataString(returnUrl)}");
             return Task.CompletedTask;
         };
-        options.Events.OnRedirectToAccessDenied = context =>
+        options.Events.OnRedirectToAccessDenied = async context =>
         {
-            context.Response.Redirect("/access-denied");
-            return Task.CompletedTask;
+            context.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
+            await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            context.Response.Redirect("/login");
         };
     });
 builder.Services
@@ -116,6 +118,12 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseRequestLocalization(localizationOptions);
 app.UseAuthorization();
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true || context.Request.Path.Equals("/login", StringComparison.OrdinalIgnoreCase))
+        context.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
+    await next();
+});
 
 app.MapStaticAssets();
 
