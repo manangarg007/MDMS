@@ -3,6 +3,7 @@ using MDMS.Application.Common.Interfaces;
 using MDMS.Domain.Configuration;
 using MDMS.Domain.Entities;
 using MDMS.Infrastructure.Email;
+using MDMS.Infrastructure.Payments;
 using MDMS.Infrastructure.Persistence;
 using MDMS.Infrastructure.Security;
 using Microsoft.AspNetCore.Identity;
@@ -99,6 +100,7 @@ public static class DependencyInjection
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IAccountSetupService, AccountSetupService>();
+        services.AddSingleton<IDummyPaymentGateway, DummyPaymentGateway>();
 
         return services;
     }
