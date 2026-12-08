@@ -13,6 +13,7 @@ namespace MDMS.Application.UseCases.Auth;
 public sealed class AuthService : IAuthService
 {
     private static readonly TimeSpan ResetTokenLifetime = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan RefreshTokenLifetime = TimeSpan.FromDays(30);
     private const string GenericForgotPasswordMessage =
         "If an account with that email exists, a password reset link has been sent.";
 
@@ -84,9 +85,102 @@ public sealed class AuthService : IAuthService
         }
 
         var token = _jwtTokenGenerator.GenerateToken(user);
+        var now = DateTimeOffset.UtcNow;
+        var refreshToken = CreateRefreshToken(user.Id, Guid.NewGuid(), now, request.RememberMe);
+        _db.AddEntity(refreshToken.Record);
+        await _db.SaveChangesAsync(cancellationToken);
         var userDto = await MapUserDtoAsync(user, cancellationToken);
-        return new LoginResponseDto(token.AccessToken, token.ExpiresAtUtc, userDto);
+        return new LoginResponseDto(token.AccessToken, token.ExpiresAtUtc, userDto,
+            refreshToken.RawToken, refreshToken.Record.ExpiresAtUtc, request.RememberMe);
     }
+
+    public async Task<RefreshTokenResponseDto> RefreshAsync(
+        string refreshToken, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken)) throw InvalidRefreshToken();
+        var tokenHash = HashResetToken(refreshToken.Trim());
+        var storedToken = await _executor.FirstOrDefaultAsync(
+            _db.RefreshTokens.Where(token => token.TokenHash == tokenHash), cancellationToken);
+        if (storedToken is null) throw InvalidRefreshToken();
+
+        var now = DateTimeOffset.UtcNow;
+        var rejected = false;
+        RefreshTokenResponseDto? result = null;
+        await _db.ExecuteInTransactionAsync(async ct =>
+        {
+            if (storedToken.RevokedAtUtc.HasValue)
+            {
+                await _db.RevokeRefreshTokenFamilyAsync(storedToken.FamilyId, now, ct);
+                rejected = true;
+                return;
+            }
+
+            var user = await _executor.FirstOrDefaultAsync(
+                _db.Users.Where(candidate => candidate.Id == storedToken.UserId), ct);
+            if (storedToken.ExpiresAtUtc <= now)
+            {
+                await _db.TryRevokeRefreshTokenAsync(tokenHash, now, ct);
+                rejected = true;
+                return;
+            }
+
+            if (user is null || user.Status != UserStatus.Active)
+            {
+                await _db.RevokeUserRefreshTokensAsync(storedToken.UserId, now, ct);
+                rejected = true;
+                return;
+            }
+
+            if (!await _db.TryRevokeRefreshTokenAsync(tokenHash, now, ct))
+            {
+                await _db.RevokeRefreshTokenFamilyAsync(storedToken.FamilyId, now, ct);
+                rejected = true;
+                return;
+            }
+
+            var replacement = CreateRefreshToken(user.Id, storedToken.FamilyId, now, storedToken.IsPersistent);
+            _db.AddEntity(replacement.Record);
+            await _db.SaveChangesAsync(ct);
+            var accessToken = _jwtTokenGenerator.GenerateToken(user);
+            result = new RefreshTokenResponseDto(accessToken.AccessToken, accessToken.ExpiresAtUtc,
+                replacement.RawToken, replacement.Record.ExpiresAtUtc, storedToken.IsPersistent);
+        }, cancellationToken);
+
+        if (rejected || result is null) throw InvalidRefreshToken();
+        return result;
+    }
+
+    public async Task RevokeRefreshTokenAsync(
+        string refreshToken, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken)) return;
+        var tokenHash = HashResetToken(refreshToken.Trim());
+        var storedToken = await _executor.FirstOrDefaultAsync(
+            _db.RefreshTokens.Where(token => token.TokenHash == tokenHash), cancellationToken);
+        if (storedToken is null) return;
+        await _db.ExecuteInTransactionAsync(async ct =>
+            await _db.RevokeRefreshTokenFamilyAsync(storedToken.FamilyId, DateTimeOffset.UtcNow, ct), cancellationToken);
+    }
+
+    private static (string RawToken, RefreshToken Record) CreateRefreshToken(
+        Guid userId, Guid familyId, DateTimeOffset now, bool isPersistent)
+    {
+        var rawToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var record = new RefreshToken
+        {
+            UserId = userId,
+            FamilyId = familyId,
+            IsPersistent = isPersistent,
+            TokenHash = HashResetToken(rawToken),
+            ExpiresAtUtc = now.Add(RefreshTokenLifetime)
+        };
+        return (rawToken, record);
+    }
+
+    private static AuthFailureException InvalidRefreshToken() => new(
+        AuthFailureReason.TokenExpired, "invalid-refresh-token", 401,
+        "The refresh session is invalid or expired. Sign in again.");
 
     public async Task<ForgotPasswordResponseDto> ForgotPasswordAsync(
         ForgotPasswordRequest request,
@@ -228,6 +322,7 @@ public sealed class AuthService : IAuthService
 
             _db.UpdateEntity(user);
             user.PasswordHash = newPasswordHash;
+            await _db.RevokeUserRefreshTokensAsync(user.Id, now, transactionCancellationToken);
             await _db.SaveChangesAsync(transactionCancellationToken);
         }, cancellationToken);
 
@@ -284,9 +379,13 @@ public sealed class AuthService : IAuthService
                 "Current password is incorrect.");
         }
 
-        _db.UpdateEntity(user);
-        user.PasswordHash = _passwordHasher.HashPassword(request.NewPassword);
-        await _db.SaveChangesAsync(cancellationToken);
+        await _db.ExecuteInTransactionAsync(async ct =>
+        {
+            _db.UpdateEntity(user);
+            user.PasswordHash = _passwordHasher.HashPassword(request.NewPassword);
+            await _db.RevokeUserRefreshTokensAsync(user.Id, DateTimeOffset.UtcNow, ct);
+            await _db.SaveChangesAsync(ct);
+        }, cancellationToken);
     }
 
     public async Task<AuthUserDto?> GetCurrentUserAsync(

@@ -52,11 +52,12 @@ public sealed class AccountController : Controller
         try
         {
             var response = await _authApiClient.LoginAsync(
-                new AuthLoginRequest(model.Email.Trim(), model.Password),
+                new AuthLoginRequest(model.Email.Trim(), model.Password, model.RememberMe),
                 cancellationToken);
 
             var role = RoleMenuConfiguration.ParseRole(response.User.Role);
-            if (!role.HasValue || response.ExpiresAtUtc <= DateTimeOffset.UtcNow)
+            if (!role.HasValue || response.ExpiresAtUtc <= DateTimeOffset.UtcNow ||
+                string.IsNullOrWhiteSpace(response.RefreshToken) || response.RefreshExpiresAtUtc is null)
             {
                 _logger.LogWarning("Authentication API returned an invalid role or expired token for a login attempt.");
                 ModelState.AddModelError(string.Empty, _localizer["The account could not be signed in. Please contact support."]);
@@ -71,7 +72,8 @@ public sealed class AccountController : Controller
                 new(ClaimTypes.Role, role.Value.ToString()),
                 new("userCode", response.User.Code),
                 new("accountStatus", response.User.Status),
-                new(AuthSessionClaims.AccessToken, response.AccessToken)
+                new(AuthSessionClaims.AccessToken, response.AccessToken),
+                new(AuthSessionClaims.RefreshToken, response.RefreshToken!)
             };
 
             if (response.User.ZoneId.HasValue)
@@ -84,7 +86,7 @@ public sealed class AccountController : Controller
             var properties = new AuthenticationProperties
             {
                 IsPersistent = model.RememberMe,
-                ExpiresUtc = response.ExpiresAtUtc,
+                ExpiresUtc = response.RefreshExpiresAtUtc,
                 AllowRefresh = false
             };
 
@@ -292,6 +294,18 @@ public sealed class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
+        var refreshToken = User.FindFirst(AuthSessionClaims.RefreshToken)?.Value;
+        if (!string.IsNullOrWhiteSpace(refreshToken))
+        {
+            try
+            {
+                await _authApiClient.RevokeRefreshTokenAsync(refreshToken, HttpContext.RequestAborted);
+            }
+            catch (Exception exception) when (exception is AuthApiException or HttpRequestException)
+            {
+                _logger.LogWarning("The API refresh session could not be revoked during logout ({ExceptionType}).", exception.GetType().Name);
+            }
+        }
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return Redirect("/login");
     }

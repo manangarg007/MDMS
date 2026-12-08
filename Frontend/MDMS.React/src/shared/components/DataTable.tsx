@@ -33,6 +33,7 @@ export interface DataTableProps<T extends object> {
   filters?: DataTableFilter<T>[];
   /** An optional zone selector, kept separate from the other filters. */
   zoneFilter?: DataTableFilter<T>;
+  showSearch?: boolean;
   searchPlaceholder?: string;
   searchKeys?: (keyof T)[];
   initialPageSize?: number;
@@ -237,6 +238,7 @@ export function DataTable<T extends object>({
   zoneColumn,
   filters = [],
   zoneFilter,
+  showSearch = true,
   searchPlaceholder = 'common.searchRows',
   searchKeys,
   initialPageSize = 5,
@@ -469,7 +471,7 @@ export function DataTable<T extends object>({
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-col gap-3 border-b border-slate-200 p-4 dark:border-slate-800 md:flex-row md:items-end md:justify-between">
-        <label className="flex w-full flex-col gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-300 md:max-w-xs">
+        {showSearch ? <label className="flex w-full flex-col gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-300 md:max-w-xs">
           {t('table.search')}
           <input
             type="search"
@@ -485,7 +487,7 @@ export function DataTable<T extends object>({
             placeholder={t(searchPlaceholder, { defaultValue: searchPlaceholder })}
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
-        </label>
+        </label> : null}
 
         {activeFilters.length > 0 ? (
           <div className="flex flex-wrap gap-3">

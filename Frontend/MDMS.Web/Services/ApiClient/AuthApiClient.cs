@@ -45,6 +45,22 @@ public sealed class AuthApiClient : IAuthApiClient
         return result;
     }
 
+    public async Task<AuthRefreshResponse> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default)
+    {
+        using var response = await _httpClient.PostAsJsonAsync("/api/auth/refresh", new { refreshToken }, JsonOptions, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            throw await CreateExceptionAsync("refresh session", response, cancellationToken);
+        var result = await response.Content.ReadFromJsonAsync<AuthRefreshResponse>(JsonOptions, cancellationToken);
+        return result ?? throw new AuthApiException((int)response.StatusCode, "The authentication service returned an invalid refresh response.");
+    }
+
+    public async Task RevokeRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
+    {
+        using var response = await _httpClient.PostAsJsonAsync("/api/auth/logout", new { refreshToken }, JsonOptions, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            throw await CreateExceptionAsync("revoke session", response, cancellationToken);
+    }
+
     public async Task<string> RequestPasswordResetAsync(
         string email,
         CancellationToken cancellationToken = default)

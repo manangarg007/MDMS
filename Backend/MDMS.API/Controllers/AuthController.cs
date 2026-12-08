@@ -38,7 +38,41 @@ public sealed class AuthController : ApiControllerBase
         CancellationToken cancellationToken = default)
     {
         var result = await _authService.LoginAsync(request, cancellationToken);
+        if (UsesRefreshCookie)
+        {
+            WriteRefreshCookie(result.RefreshToken!, result.RefreshExpiresAtUtc!.Value, result.IsPersistent);
+            return Ok(result with { RefreshToken = null });
+        }
         return Ok(result);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("refresh")]
+    [ProducesResponseType(typeof(RefreshTokenResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Refresh(
+        [FromBody] RefreshTokenRequest request, CancellationToken cancellationToken = default)
+    {
+        var rawToken = UsesRefreshCookie ? Request.Cookies[RefreshCookieName] : request.RefreshToken;
+        var result = await _authService.RefreshAsync(rawToken ?? string.Empty, cancellationToken);
+        if (UsesRefreshCookie)
+        {
+            WriteRefreshCookie(result.RefreshToken!, result.RefreshExpiresAtUtc, result.IsPersistent);
+            return Ok(result with { RefreshToken = null });
+        }
+        return Ok(result);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Logout(
+        [FromBody] RefreshTokenRequest request, CancellationToken cancellationToken = default)
+    {
+        var rawToken = UsesRefreshCookie ? Request.Cookies[RefreshCookieName] : request.RefreshToken;
+        await _authService.RevokeRefreshTokenAsync(rawToken ?? string.Empty, cancellationToken);
+        Response.Cookies.Delete(RefreshCookieName, RefreshCookieOptions());
+        return NoContent();
     }
 
     [AllowAnonymous]
@@ -110,4 +144,25 @@ public sealed class AuthController : ApiControllerBase
         var user = await _authService.GetCurrentUserAsync(CurrentUserId.Value, cancellationToken);
         return user is null ? NotFoundProblem("User account was not found.") : Ok(user);
     }
+
+    private const string RefreshCookieName = "mdms.refresh";
+    private bool IsRazorClient => string.Equals(
+        Request.Headers["X-MDMS-Frontend"], "Razor", StringComparison.OrdinalIgnoreCase);
+    private bool UsesRefreshCookie => !IsRazorClient;
+
+    private void WriteRefreshCookie(string token, DateTimeOffset expiresAtUtc, bool isPersistent)
+    {
+        var options = RefreshCookieOptions();
+        if (isPersistent) options.Expires = expiresAtUtc;
+        Response.Cookies.Append(RefreshCookieName, token, options);
+    }
+
+    private CookieOptions RefreshCookieOptions() => new()
+    {
+        HttpOnly = true,
+        Secure = Request.IsHttps || !HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment(),
+        SameSite = SameSiteMode.Lax,
+        Path = "/api/auth",
+        IsEssential = true
+    };
 }

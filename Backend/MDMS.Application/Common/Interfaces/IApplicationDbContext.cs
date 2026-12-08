@@ -19,6 +19,7 @@ public interface IApplicationDbContext
     IQueryable<EnterpriseSettings> EnterpriseSettings { get; }
     IQueryable<UserNotificationPreference> UserNotificationPreferences { get; }
     IQueryable<PasswordResetToken> PasswordResetTokens { get; }
+    IQueryable<RefreshToken> RefreshTokens => Array.Empty<RefreshToken>().AsQueryable();
     IQueryable<MailMessage> MailMessages { get; }
 
     void AddEntity<TEntity>(TEntity entity) where TEntity : class;
@@ -56,4 +57,11 @@ public interface IApplicationDbContext
         Func<CancellationToken, Task> action,
         CancellationToken cancellationToken = default) =>
         action(cancellationToken);
+
+    Task<bool> TryRevokeRefreshTokenAsync(string tokenHash, DateTimeOffset revokedAtUtc, CancellationToken cancellationToken = default) =>
+        Task.FromException<bool>(new NotSupportedException("Refresh-token storage is not configured."));
+    Task RevokeRefreshTokenFamilyAsync(Guid familyId, DateTimeOffset revokedAtUtc, CancellationToken cancellationToken = default) =>
+        Task.FromException(new NotSupportedException("Refresh-token storage is not configured."));
+    Task RevokeUserRefreshTokensAsync(Guid userId, DateTimeOffset revokedAtUtc, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
 }

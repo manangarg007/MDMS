@@ -3,18 +3,30 @@ namespace MDMS.Web.Services.ApiClient;
 public interface IAuthApiClient
 {
     Task<AuthLoginResponse> LoginAsync(AuthLoginRequest request, CancellationToken cancellationToken = default);
+    Task<AuthRefreshResponse> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default);
+    Task RevokeRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default);
     Task<string> RequestPasswordResetAsync(string email, CancellationToken cancellationToken = default);
     Task<AuthResetTokenValidation> ValidateResetTokenAsync(string token, CancellationToken cancellationToken = default);
     Task ResetPasswordAsync(string token, string newPassword, CancellationToken cancellationToken = default);
     Task SetupPasswordAsync(string token, string newPassword, CancellationToken cancellationToken = default);
 }
 
-public sealed record AuthLoginRequest(string Email, string Password);
+public sealed record AuthLoginRequest(string Email, string Password, bool RememberMe = false);
 
 public sealed record AuthLoginResponse(
     string AccessToken,
     DateTimeOffset ExpiresAtUtc,
-    AuthUserResponse User);
+    AuthUserResponse User,
+    string? RefreshToken = null,
+    DateTimeOffset? RefreshExpiresAtUtc = null,
+    bool IsPersistent = false);
+
+public sealed record AuthRefreshResponse(
+    string AccessToken,
+    DateTimeOffset ExpiresAtUtc,
+    string? RefreshToken,
+    DateTimeOffset RefreshExpiresAtUtc,
+    bool IsPersistent);
 
 public sealed record AuthUserResponse(
     Guid Id,

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { User } from '../../shared/types';
 import { setStoredRole } from '../../shared/routes';
 import { clearSession, readSessionToken, saveSession, SESSION_KEY, tokenExpiry } from '../../services/authSession';
-import { authenticate } from './services/authService';
+import { authenticate, revokeAuthSession } from './services/authService';
 import { AuthContext } from './AuthContext';
 
 function readSession(): User | null {
@@ -47,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string, rememberMe: boolean) => {
-    const { user: authenticatedUser, accessToken } = await authenticate(email, password);
+    const { user: authenticatedUser, accessToken } = await authenticate(email, password, rememberMe);
     const deadline = tokenExpiry(accessToken);
     if (deadline === null || deadline <= Date.now()) throw new Error('The access token has expired.');
     saveSession(authenticatedUser, accessToken, rememberMe);
@@ -58,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    void revokeAuthSession();
     clearSession();
     setExpiresAt(null);
     setUser(null);

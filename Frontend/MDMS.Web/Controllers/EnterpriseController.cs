@@ -16,19 +16,22 @@ public sealed partial class EnterpriseController : Controller
     private readonly IEnterpriseOperationsApiClient _enterpriseApiClient;
     private readonly IZoneOperationsApiClient _zoneOperationsApiClient;
     private readonly IMemoryCache _memoryCache;
+    private readonly IConfiguration _configuration;
 
     public EnterpriseController(
         IZonesApiClient zonesApiClient,
         IDashboardApiClient dashboardApiClient,
         IEnterpriseOperationsApiClient enterpriseApiClient,
         IZoneOperationsApiClient zoneOperationsApiClient,
-        IMemoryCache memoryCache)
+        IMemoryCache memoryCache,
+        IConfiguration configuration)
     {
         _zonesApiClient = zonesApiClient;
         _dashboardApiClient = dashboardApiClient;
         _enterpriseApiClient = enterpriseApiClient;
         _zoneOperationsApiClient = zoneOperationsApiClient;
         _memoryCache = memoryCache;
+        _configuration = configuration;
     }
 
     [HttpGet("dashboard")]
