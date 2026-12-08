@@ -70,6 +70,54 @@ public sealed class MeterCommandsControllerTests
     }
 
     [Fact]
+    public async Task GetBulkCommandRequestById_WhenUnauthenticated_ReturnsUnauthorized()
+    {
+        var controller = CreateController();
+        AttachAnonymous(controller);
+
+        var result = await controller.GetBulkCommandRequestById(Guid.NewGuid());
+
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status401Unauthorized, objectResult.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetBulkCommandRequestById_WhenEndUser_ReturnsForbidden()
+    {
+        var controller = CreateController();
+        AttachPrincipal(controller, Guid.NewGuid(), UserRole.EndUser, Guid.NewGuid());
+
+        var result = await controller.GetBulkCommandRequestById(Guid.NewGuid());
+
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status403Forbidden, objectResult.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetMeterCommands_WhenUnauthenticated_ReturnsUnauthorized()
+    {
+        var controller = CreateController();
+        AttachAnonymous(controller);
+
+        var result = await controller.GetMeterCommands(Guid.NewGuid());
+
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status401Unauthorized, objectResult.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetMeterCommands_WhenEndUser_ReturnsForbidden()
+    {
+        var controller = CreateController();
+        AttachPrincipal(controller, Guid.NewGuid(), UserRole.EndUser, Guid.NewGuid());
+
+        var result = await controller.GetMeterCommands(Guid.NewGuid());
+
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status403Forbidden, objectResult.StatusCode);
+    }
+
+    [Fact]
     public async Task GetMeterCommands_WhenInvalidSortField_ReturnsBadRequestProblem()
     {
         var controller = CreateController();
