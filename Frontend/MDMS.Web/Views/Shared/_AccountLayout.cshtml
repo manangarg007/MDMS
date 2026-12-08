@@ -14,8 +14,12 @@
     </script>
     <link rel="stylesheet" href="~/vendor/bootstrap/5.3.9/bootstrap.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 </head>
-<body class="account-page">
+@{
+    var isSplitAuth = ViewData["UseSplitAuthLayout"] as bool? == true;
+}
+<body class="account-page @(isSplitAuth ? "account-page-split" : "")">
     <header class="account-header">
         <a class="brand" href="/" aria-label="@T["MDMS home"]">
             <span class="brand-mark" aria-hidden="true">M</span>
@@ -25,7 +29,7 @@
             <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.6 8.6 0 1 0 20.2 15.1Z" /></svg>
         </button>
     </header>
-    <main class="account-main">
+    <main class="account-main @(isSplitAuth ? "account-main-split" : "")">
         @RenderBody()
     </main>
     <script src="~/vendor/bootstrap/5.3.9/bootstrap.bundle.min.js" asp-append-version="true"></script>

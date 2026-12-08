@@ -2,9 +2,16 @@
 @using MDMS.Web.Resources
 @{
     ViewData["Title"] = T["Log in"];
+    ViewData["UseSplitAuthLayout"] = true;
 }
 
-<section class="account-card">
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth-showcase.css" asp-append-version="true" />
+}
+
+<div class="account-split-shell">
+    <div class="account-split-form">
+        <section class="account-card">
     <div class="account-card-heading">
         <span class="account-eyebrow">@T["MDMS account"]</span>
         <h1>@T["Log in"]</h1>
@@ -41,8 +48,13 @@
         <button class="btn btn-primary w-100" type="submit">@T["Log in"]</button>
     </form>
 
-</section>
+        </section>
+    </div>
+
+    @await Html.PartialAsync("~/Views/Account/_AuthShowcasePanel.cshtml")
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/auth-showcase.js" asp-append-version="true"></script>
 }
