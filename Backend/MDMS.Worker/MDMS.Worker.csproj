@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\MDMS.Domain\MDMS.Domain.csproj" />
+    <ProjectReference Include="..\MDMS.Application\MDMS.Application.csproj" />
+    <ProjectReference Include="..\MDMS.Infrastructure\MDMS.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

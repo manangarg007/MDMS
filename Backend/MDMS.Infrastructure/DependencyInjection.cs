@@ -21,23 +21,8 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException("DefaultConnection is not configured.");
-        }
-
-        services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseNpgsql(connectionString, npgsql =>
-                npgsql.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName)));
-
-        services.AddScoped<IApplicationDbContext>(sp =>
-            sp.GetRequiredService<ApplicationDbContext>());
-        services.AddScoped<IPasswordResetTokenRedemption>(sp =>
-            sp.GetRequiredService<ApplicationDbContext>());
-        services.AddScoped<IOpenAlertStore>(sp =>
-            sp.GetRequiredService<ApplicationDbContext>());
-        services.AddScoped<IAsyncQueryableExecutor, EfAsyncQueryableExecutor>();
+        services.AddPersistence(configuration);
+        services.AddMessaging(configuration);
         services.AddScoped<IUserPreferenceStore, UserPreferenceStore>();
 
         var jwtSection = configuration.GetSection(JwtOptions.SectionName);
@@ -90,6 +75,53 @@ public static class DependencyInjection
         services.AddSingleton(billingOptions);
         services.AddSingleton(Options.Create(billingOptions));
 
+        services.AddDataProtection();
+        services.AddIdentityCore<User>()
+            .AddRoles<MdmsIdentityRole>()
+            .AddUserStore<IdentityUserStore>()
+            .AddRoleStore<IdentityRoleStore>()
+            .AddTokenProvider<AccountSetupTokenProvider>(AccountSetupService.Provider);
+        services.AddScoped<IdentityUserStore>(sp =>
+            (IdentityUserStore)sp.GetRequiredService<IUserStore<User>>());
+        services.AddScoped<IPasswordHasher<User>, LegacyIdentityPasswordHasher>();
+        services.AddScoped<IPasswordHasher, PasswordHasherService>();
+        services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddScoped<IEmailService, EmailService>();
+        services.AddScoped<IAccountSetupService, AccountSetupService>();
+        services.AddSingleton<IDummyPaymentGateway, DummyPaymentGateway>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddPersistence(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException("DefaultConnection is not configured.");
+        }
+
+        services.AddDbContext<ApplicationDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName)));
+
+        services.AddScoped<IApplicationDbContext>(sp =>
+            sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<IPasswordResetTokenRedemption>(sp =>
+            sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<IOpenAlertStore>(sp =>
+            sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<IAsyncQueryableExecutor, EfAsyncQueryableExecutor>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddMessaging(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
         var rabbitSection = configuration.GetSection(RabbitMqOptions.SectionName);
         var rabbitOptions = new RabbitMqOptions
         {
@@ -105,21 +137,6 @@ public static class DependencyInjection
         };
         services.AddSingleton(Options.Create(rabbitOptions));
         services.AddSingleton<IMeterCommandPublisher, RabbitMqMeterCommandPublisher>();
-
-        services.AddDataProtection();
-        services.AddIdentityCore<User>()
-            .AddRoles<MdmsIdentityRole>()
-            .AddUserStore<IdentityUserStore>()
-            .AddRoleStore<IdentityRoleStore>()
-            .AddTokenProvider<AccountSetupTokenProvider>(AccountSetupService.Provider);
-        services.AddScoped<IdentityUserStore>(sp =>
-            (IdentityUserStore)sp.GetRequiredService<IUserStore<User>>());
-        services.AddScoped<IPasswordHasher<User>, LegacyIdentityPasswordHasher>();
-        services.AddScoped<IPasswordHasher, PasswordHasherService>();
-        services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
-        services.AddScoped<IEmailService, EmailService>();
-        services.AddScoped<IAccountSetupService, AccountSetupService>();
-        services.AddSingleton<IDummyPaymentGateway, DummyPaymentGateway>();
 
         return services;
     }
