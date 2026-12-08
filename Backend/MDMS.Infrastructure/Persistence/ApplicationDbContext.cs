@@ -20,6 +20,7 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     public DbSet<MeterReading> MeterReadings => Set<MeterReading>();
     public DbSet<Bill> Bills => Set<Bill>();
     public DbSet<BillDay> BillDays => Set<BillDay>();
+    public DbSet<Tariff> Tariffs => Set<Tariff>();
     public DbSet<Alert> Alerts => Set<Alert>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -36,6 +37,7 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     IQueryable<MeterReading> IApplicationDbContext.MeterReadings => MeterReadings.AsNoTracking();
     IQueryable<Bill> IApplicationDbContext.Bills => Bills.AsNoTracking();
     IQueryable<BillDay> IApplicationDbContext.BillDays => BillDays.AsNoTracking();
+    IQueryable<Tariff> IApplicationDbContext.Tariffs => Tariffs.AsNoTracking();
     IQueryable<Alert> IApplicationDbContext.Alerts => Alerts.AsNoTracking();
     IQueryable<Notification> IApplicationDbContext.Notifications => Notifications.AsNoTracking();
     IQueryable<AuditLog> IApplicationDbContext.AuditLogs => AuditLogs.AsNoTracking();

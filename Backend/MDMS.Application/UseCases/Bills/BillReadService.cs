@@ -71,7 +71,8 @@ public sealed class BillReadService : IBillReadService
             .Take(pageSize)
             .Select(b => new BillDto(
                 b.Id, b.Code, b.UserId, b.User.Name, b.MeterId, b.Meter.MeterNumber,
-                b.BillingMonth, b.Units, b.Amount, b.GeneratedDate, b.DueDate, b.PaidDate, b.Status)),
+                b.BillingMonth, b.Units, b.Amount, b.GeneratedDate, b.DueDate, b.PaidDate, b.Status,
+                b.OpeningReading, b.ClosingReading, b.TariffRatePerKwh)),
             cancellationToken);
 
         return new PagedResult<BillDto>(items, total, page, pageSize);
@@ -85,7 +86,8 @@ public sealed class BillReadService : IBillReadService
             {
                 b.Id, b.Code, b.UserId, UserName = b.User.Name, b.MeterId,
                 MeterNumber = b.Meter.MeterNumber, b.BillingMonth, b.Units, b.Amount,
-                b.GeneratedDate, b.DueDate, b.PaidDate, b.Status
+                b.GeneratedDate, b.DueDate, b.PaidDate, b.Status,
+                b.OpeningReading, b.ClosingReading, b.TariffRatePerKwh
             }), cancellationToken);
 
         if (bill is null) return null;
@@ -99,6 +101,7 @@ public sealed class BillReadService : IBillReadService
         return new BillDetailsDto(
             bill.Id, bill.Code, bill.UserId, bill.UserName, bill.MeterId, bill.MeterNumber,
             bill.BillingMonth, bill.Units, bill.Amount, bill.GeneratedDate, bill.DueDate,
-            bill.PaidDate, bill.Status, days);
+            bill.PaidDate, bill.Status, days,
+            bill.OpeningReading, bill.ClosingReading, bill.TariffRatePerKwh);
     }
 }

@@ -1,4 +1,6 @@
+using System.Globalization;
 using MDMS.Application.Common.Interfaces;
+using MDMS.Domain.Configuration;
 using MDMS.Domain.Entities;
 using MDMS.Infrastructure.Email;
 using MDMS.Infrastructure.Persistence;
@@ -59,6 +61,30 @@ public static class DependencyInjection
             EnableSsl = !bool.TryParse(emailSection[nameof(EmailOptions.EnableSsl)], out var ssl) || ssl
         };
         services.AddSingleton(Options.Create(emailOptions));
+
+        var billingSection = configuration.GetSection(BillingTariffOptions.SectionName);
+        var billingOptions = new BillingTariffOptions
+        {
+            FixedRatePerKwh = decimal.TryParse(
+                    billingSection[nameof(BillingTariffOptions.FixedRatePerKwh)],
+                    NumberStyles.Number,
+                    CultureInfo.InvariantCulture,
+                    out var rate) && rate > 0m
+                ? rate
+                : BillingTariffOptions.DefaultFixedRatePerKwh,
+            DueDays = int.TryParse(
+                    billingSection[nameof(BillingTariffOptions.DueDays)],
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out var dueDays) && dueDays > 0
+                ? dueDays
+                : BillingTariffOptions.DefaultDueDays,
+            Currency = string.IsNullOrWhiteSpace(billingSection[nameof(BillingTariffOptions.Currency)])
+                ? "INR"
+                : billingSection[nameof(BillingTariffOptions.Currency)]!.Trim()
+        };
+        services.AddSingleton(billingOptions);
+        services.AddSingleton(Options.Create(billingOptions));
 
         services.AddDataProtection();
         services.AddIdentityCore<User>()
