@@ -33,6 +33,7 @@ public sealed class Bill : BaseEntity
     public Meter Meter { get; set; } = null!;
     public Tariff? Tariff { get; set; }
     public ICollection<BillDay> DailyBreakdowns { get; set; } = new List<BillDay>();
+    public ICollection<PaymentTransaction> PaymentTransactions { get; set; } = new List<PaymentTransaction>();
 
     public bool IsUnpaid => Status is BillStatus.Pending or BillStatus.Overdue or BillStatus.Unpaid;
 
