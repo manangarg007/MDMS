@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useEffect } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { NavIcon } from '../components';
+import { usePermission } from '../permissions/usePermission';
 import { ROLE_MENU_CONFIG, ROLE_META } from '../routes';
 import type { UserRole } from '../types';
 
@@ -14,7 +15,8 @@ export interface SidebarProps {
 
 export function Sidebar({ role, collapsed, mobileOpen, onCloseMobile }: SidebarProps) {
   const { t } = useTranslation();
-  const menuItems = ROLE_MENU_CONFIG[role];
+  const { canAccess } = usePermission(role);
+  const menuItems = ROLE_MENU_CONFIG[role].filter((item) => canAccess(item.path));
   const meta = ROLE_META[role];
 
   useEffect(() => {
