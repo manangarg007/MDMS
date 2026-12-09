@@ -1,3 +1,4 @@
+import { downsampleChart } from '../../../shared/utils/downsampleChart';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -486,7 +487,7 @@ export default function EnterpriseMetersPage() {
         ) : (
           <ChartWrapper height={280}>
             {(theme) => (
-              <BarChart data={zoneConsumption} margin={{ top: 8, right: 12, left: 8, bottom: 4 }}>
+              <BarChart data={downsampleChart(zoneConsumption, (zone) => zone.consumptionKwh)} margin={{ top: 8, right: 12, left: 8, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={theme.gridColor} vertical={false} />
                 <XAxis dataKey="zoneName" tick={{ fill: theme.axisColor, fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: theme.axisColor, fontSize: 11 }} axisLine={false} tickLine={false} width={52} />

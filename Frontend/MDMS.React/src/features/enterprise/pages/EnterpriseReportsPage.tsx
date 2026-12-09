@@ -1,3 +1,4 @@
+import { downsampleChart } from '../../../shared/utils/downsampleChart';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { useCallback, useEffect, useId, useState } from 'react';
@@ -41,16 +42,17 @@ const REPORT_TABS = [
   { id: 'zones', label: 'pageTitles.zoneComparison', panelId: 'ent-report-zones-panel' },
 ] as const;
 
+import {
+  formatCurrency,
+  formatNumber,
+} from '../../../shared/utils/localeFormatters';
+
 function formatKwh(value: number): string {
-  return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
 }
 
 function formatInr(value: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(value);
+  return formatCurrency(value, { maximumFractionDigits: 0 });
 }
 
 function saveDownload(fileName: string, content: string, mimeType: string) {
@@ -103,7 +105,7 @@ function ConsumptionChart({ points }: { points: ChartSeriesPoint[] }) {
   return (
     <ChartWrapper height={300}>
       {(theme) => (
-        <AreaChart data={points} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
+        <AreaChart data={downsampleChart(points, (point) => point.value)} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
           <defs>
             <linearGradient id={`${gradientId}-fill`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.25} />
@@ -217,7 +219,7 @@ function ZoneComparisonChart({ rows }: { rows: EnterpriseZoneReportRow[] }) {
   return (
     <ChartWrapper height={300}>
       {(theme) => (
-        <BarChart data={rows} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
+        <BarChart data={downsampleChart(rows, (row) => row.totalConsumptionKwh)} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
           <CartesianGrid stroke={theme.gridColor} strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="zoneName"

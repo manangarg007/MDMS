@@ -56,7 +56,8 @@ public sealed record DataTableActionViewModel(
     string CssClass = "",
     bool IsDisabled = false,
     string? DisabledReason = null,
-    ConfirmDialogViewModel? ConfirmDialog = null);
+    ConfirmDialogViewModel? ConfirmDialog = null,
+    bool IsDownload = false);
 
 public sealed record DataTableRowViewModel(
     string Key,

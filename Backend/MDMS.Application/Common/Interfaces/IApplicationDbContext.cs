@@ -12,10 +12,10 @@ public interface IApplicationDbContext
     IQueryable<MeterReading> MeterReadings { get; }
     IQueryable<Bill> Bills { get; }
     IQueryable<BillDay> BillDays { get; }
-    IQueryable<Tariff> Tariffs => Array.Empty<Tariff>().AsQueryable();
     IQueryable<PaymentTransaction> PaymentTransactions => Array.Empty<PaymentTransaction>().AsQueryable();
     IQueryable<Alert> Alerts { get; }
     IQueryable<Notification> Notifications { get; }
+    IQueryable<NotificationDelivery> NotificationDeliveries => Array.Empty<NotificationDelivery>().AsQueryable();
     IQueryable<AuditLog> AuditLogs { get; }
     IQueryable<ZoneSettings> ZoneSettings { get; }
     IQueryable<EnterpriseSettings> EnterpriseSettings { get; }
@@ -43,6 +43,7 @@ public interface IApplicationDbContext
             "M" => Meters.Select(meter => meter.Code),
             "Z" => Zones.Select(zone => zone.Code),
             "B" => Bills.Select(bill => bill.Code),
+            "N" => Notifications.Select(notification => notification.Code),
             "LOG" => AuditLogs.Select(log => log.Code),
             _ => throw new ArgumentException("Unknown display code prefix.", nameof(prefix))
         };
@@ -62,6 +63,9 @@ public interface IApplicationDbContext
         Func<CancellationToken, Task> action,
         CancellationToken cancellationToken = default) =>
         action(cancellationToken);
+
+    Task LockBulkCommandRequestAsync(Guid requestId, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
 
     Task<bool> TryRevokeRefreshTokenAsync(string tokenHash, DateTimeOffset revokedAtUtc, CancellationToken cancellationToken = default) =>
         Task.FromException<bool>(new NotSupportedException("Refresh-token storage is not configured."));

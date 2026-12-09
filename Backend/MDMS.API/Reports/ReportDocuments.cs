@@ -1,6 +1,8 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using MDMS.Application.DTOs;
+using MDMS.Documents;
+using QuestPDF.Fluent;
 
 namespace MDMS.API.Reports;
 
@@ -25,49 +27,114 @@ public static class ReportDocuments
     {
         var from = filter.FromUtc ?? (logs.Count == 0 ? null : logs.Min(log => log.TimestampUtc));
         var to = filter.ToUtc ?? (logs.Count == 0 ? null : logs.Max(log => log.TimestampUtc));
-        var scope = string.IsNullOrWhiteSpace(filter.Resource) ? "All resources" : filter.Resource.Trim();
-        var header = new[]
+        var resource = string.IsNullOrWhiteSpace(filter.Resource) ? "All resources" : filter.Resource.Trim();
+        return PdfReport.Create("Audit log report", "Enterprise report", column =>
         {
-            $"Period: {Utc(from)} to {Utc(to)}",
-            $"Generated: {Utc(generatedUtc)}",
-            $"Scope: Enterprise | Resource: {scope}",
-            $"User: {filter.UserId?.ToString("D") ?? "Any"} | Status: {filter.Status?.ToString() ?? "Any"}",
-            $"Search: {filter.Search?.Trim() ?? "Any"}"
-        };
-        var rows = logs.SelectMany(log => new[]
-        {
-            $"{log.Code} | {Utc(log.TimestampUtc)} | {log.UserName} | {log.Status}",
-            $"{log.Action} | {log.Resource}: {log.ResourceId ?? "-"}",
-            log.Details ?? string.Empty,
-            string.Empty
+            PdfReport.Facts(column.Item(),
+                ("Period", $"{Utc(from)} to {Utc(to)}"),
+                ("Generated", Utc(generatedUtc)),
+                ("Scope", $"Enterprise | Resource: {resource}"),
+                ("User", filter.UserId?.ToString("D") ?? "Any"),
+                ("Status", filter.Status?.ToString() ?? "Any"),
+                ("Search", filter.Search?.Trim() ?? "Any"));
+            if (logs.Count == 0)
+                column.Item().Text("No matching entries.");
+            else
+                PdfReport.Table(column.Item(), ["Entry / UTC", "User / Action", "Resource", "Status / Details"],
+                    [1.25f, 1.1f, 1.1f, 2f], logs.Select(log => new[]
+                    {
+                        $"{log.Code}\n{Utc(log.TimestampUtc)}", $"{log.UserName}\n{log.Action}",
+                        $"{log.Resource}\n{log.ResourceId ?? "-"}", $"{log.Status}\n{log.Details}"
+                    }), firstNumericColumn: 4);
         });
-        return Pdf("MDMS Audit Log Report", header, logs.Count == 0 ? ["No matching entries."] : rows);
     }
 
     public static byte[] BillPdf(BillDetailsDto bill, MeterDetailsDto meter, DateTimeOffset generatedUtc)
     {
-        var header = new[]
+        var currency = bill.TariffBreakdown?.Currency ?? "INR";
+        return PdfReport.Create("Electricity bill", bill.Code, column =>
         {
-            $"Period: {bill.BillingMonth}",
-            $"Generated: {Utc(generatedUtc)}",
-            $"Zone: {meter.ZoneName} ({meter.ZoneId:D})",
-            $"Meter: {bill.MeterNumber} ({bill.MeterId:D})"
-        };
-        var rows = new List<string>
-        {
-            $"Bill: {bill.Code} | Customer: {bill.UserName}",
-            $"Issued: {Date(bill.GeneratedDate)} | Due: {Date(bill.DueDate)} | Status: {bill.Status}",
-            $"Usage: {Number(bill.Units)} kWh | Amount: INR {Number(bill.Amount)}",
-            string.Empty,
-            "Stored daily breakdown",
-            "Date         Reading          Consumption (kWh)     Cost (INR)"
-        };
-        rows.AddRange(bill.DailyBreakdowns.Select(day =>
-            $"{Date(day.Date),-13}{Number(day.Reading),-17}{Number(day.Consumption),-22}{Number(day.Cost)}"));
-        if (bill.DailyBreakdowns.Count == 0) rows.Add("No daily breakdown was stored.");
+            PdfReport.Facts(column.Item(),
+                ("Customer", bill.UserName),
+                ("Billing period", bill.BillingMonth),
+                ("Zone", $"{meter.ZoneName} ({meter.ZoneId:D})"),
+                ("Meter", $"{bill.MeterNumber} ({bill.MeterId:D})"),
+                ("Issued", Date(bill.GeneratedDate)),
+                ("Due date", Date(bill.DueDate)),
+                ("Status", bill.Status.ToString()),
+                ("PDF generated", Utc(generatedUtc)));
+            PdfReport.Heading(column.Item(), $"Bill total  {currency} {Money(bill.Amount)}");
+            column.Item().Text($"Meter usage: {Number(bill.Units)} kWh");
+            if (bill.TariffBreakdown is { IsReference: true } reference)
+            {
+                PdfReport.Heading(column.Item(), "Current slab rates");
+                column.Item().Text("The original slab breakdown is unavailable. These rates are shown for reference.");
+                PdfReport.Table(column.Item(), ["Band (kWh)", $"Rate ({currency}/kWh)"], [1.4f, 1f],
+                    reference.Slabs.Select(slab => new[] { SlabBand(slab), Money(slab.RatePerKwh) }), firstNumericColumn: 1);
+            }
+            else if (bill.TariffBreakdown is { } tariff)
+            {
+                PdfReport.Heading(column.Item(), "Progressive slab tariff");
+                PdfReport.Table(column.Item(), ["Band (kWh)", "Billed units", $"Rate ({currency}/kWh)", $"Charge ({currency})"],
+                    [1.4f, 1f, 1.25f, 1f], tariff.Slabs.Select(slab => new[]
+                    {
+                        SlabBand(slab),
+                        Number(slab.Units), Money(slab.RatePerKwh), Money(slab.Amount)
+                    }), firstNumericColumn: 1);
+                PdfReport.Facts(column.Item(),
+                    ("Energy subtotal", $"{currency} {Money(tariff.EnergyCharge)}"),
+                    ("Fixed charge", $"{currency} {Money(tariff.FixedCharge)}"),
+                    ("Tax", $"{currency} {Money(tariff.TaxAmount)} ({tariff.TaxRate:P0})"));
+            }
 
-        return Pdf("MDMS Electricity Bill", header, rows);
+            PdfReport.Heading(column.Item(), "Stored daily breakdown");
+            if (bill.DailyBreakdowns.Count == 0)
+                column.Item().Text("No daily breakdown was stored.");
+            else
+                PdfReport.Table(column.Item(), ["Date", "Reading", "Usage (kWh)", $"Cost ({currency})"],
+                    [1.2f, 1f, 1f, 1f], bill.DailyBreakdowns.Select(day =>
+                        new[] { Date(day.Date), Number(day.Reading), Number(day.Consumption), Money(day.Cost) }),
+                    firstNumericColumn: 1);
+        });
     }
+
+    public static byte[] PaymentReceiptPdf(PaymentTransactionDto payment, DateTimeOffset generatedUtc) =>
+        PdfReport.Create("Payment receipt", payment.BillCode, column =>
+        {
+            PdfReport.Heading(column.Item(), $"Total paid  INR {Money(payment.Amount)}");
+            PdfReport.Facts(column.Item(),
+                ("Bill", $"{payment.BillCode} ({payment.BillId:D})"),
+                ("Reference", payment.ReferenceNumber),
+                ("Transaction", payment.Id.ToString("D")),
+                ("Customer", payment.UserId.ToString("D")),
+                ("Payment time", Utc(payment.ProcessedAtUtc)),
+                ("Generated", Utc(generatedUtc)),
+                ("Method", payment.MethodLabel),
+                ("Status", payment.Status.ToString()),
+                ("Bill amount", $"INR {Money(payment.BillAmount)}"),
+                ("Late fee", $"INR {Money(payment.LateFee)}"));
+        });
+
+    public static byte[] AlertPdf(AlertDto alert, DateTimeOffset generatedUtc) =>
+        PdfReport.Create("Meter alert", alert.Code, column =>
+        {
+            PdfReport.Heading(column.Item(), alert.Title);
+            PdfReport.Facts(column.Item(),
+                ("Zone", alert.ZoneName),
+                ("Meter", alert.MeterNumber ?? "Unassigned"),
+                ("Severity", alert.Severity.ToString()),
+                ("Status", alert.Status.ToString()),
+                ("Created", Utc(alert.CreatedAtUtc)),
+                ("Acknowledged", Utc(alert.AcknowledgedAtUtc)),
+                ("Resolved", Utc(alert.ResolvedAtUtc)),
+                ("Generated", Utc(generatedUtc)),
+                ("Consumption", alert.ConsumptionValue is decimal units ? $"{Number(units)} kWh" : "Unspecified"),
+                ("Threshold", alert.ThresholdValue is decimal threshold ? $"{Number(threshold)} kWh" : "Unspecified"));
+            column.Item().Text(alert.Message);
+        });
+
+    private static string SlabBand(BillTariffSlabDto slab) =>
+        slab.ToUnits is decimal limit ? $"{slab.FromUnits:G}–{limit:G}" : $"Above {slab.FromUnits:G}";
 
     private static string CsvCell(string? value)
     {
@@ -84,70 +151,5 @@ public static class ReportDocuments
 
     private static string Date(DateOnly value) => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     private static string Number(decimal value) => value.ToString(CultureInfo.InvariantCulture);
-
-    // Text-only, paginated PDF using a standard font and byte offsets for the cross-reference table.
-    private static byte[] Pdf(string title, IEnumerable<string> metadata, IEnumerable<string> rows)
-    {
-        const int linesPerPage = 51;
-        var lines = metadata.Append(string.Empty).Concat(rows).SelectMany(Wrap);
-        var pages = lines.Chunk(linesPerPage).ToArray();
-        using var stream = new MemoryStream();
-        var offsets = new List<long> { 0 };
-
-        void Write(string value) => stream.Write(Encoding.Latin1.GetBytes(value));
-        void WriteObject(string body)
-        {
-            offsets.Add(stream.Position);
-            Write($"{offsets.Count - 1} 0 obj\n{body}\nendobj\n");
-        }
-
-        Write("%PDF-1.4\n");
-        WriteObject("<< /Type /Catalog /Pages 2 0 R >>");
-        var children = string.Join(" ", Enumerable.Range(0, pages.Length).Select(i => $"{4 + i * 2} 0 R"));
-        WriteObject($"<< /Type /Pages /Kids [{children}] /Count {pages.Length} >>");
-        WriteObject("<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>");
-        for (var page = 0; page < pages.Length; page++)
-        {
-            WriteObject($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents {5 + page * 2} 0 R >>");
-
-            var content = new StringBuilder("BT\n/F1 16 Tf\n48 744 Td\n")
-                .Append('(').Append(EscapePdf(title)).Append(") Tj\n")
-                .Append("/F1 10 Tf\n0 -20 Td\n13 TL\n");
-            foreach (var line in pages[page])
-                content.Append('(').Append(EscapePdf(line)).Append(") Tj\nT*\n");
-            content.Append("ET\n");
-            var data = content.ToString();
-            WriteObject($"<< /Length {Encoding.Latin1.GetByteCount(data)} >>\nstream\n{data}endstream");
-        }
-
-        var xref = stream.Position;
-        Write($"xref\n0 {offsets.Count}\n0000000000 65535 f \n");
-        foreach (var offset in offsets.Skip(1))
-            Write($"{offset.ToString("D10", CultureInfo.InvariantCulture)} 00000 n \n");
-        Write($"trailer\n<< /Size {offsets.Count} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return stream.ToArray();
-    }
-
-    private static IEnumerable<string> Wrap(string value)
-    {
-        const int width = 83;
-        var line = value.Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ');
-        if (line.Length == 0)
-            yield return string.Empty;
-
-        for (var start = 0; start < line.Length; start += width)
-            yield return line.Substring(start, Math.Min(width, line.Length - start));
-    }
-
-    private static string EscapePdf(string text)
-    {
-        var escaped = new StringBuilder(text.Length);
-        foreach (var character in text)
-        {
-            if (character is '\\' or '(' or ')') escaped.Append('\\');
-            escaped.Append(character is >= ' ' and <= '~' or >= '\u00a0' and <= '\u00ff' ? character : '?');
-        }
-
-        return escaped.ToString();
-    }
+    private static string Money(decimal value) => value.ToString("F2", CultureInfo.InvariantCulture);
 }

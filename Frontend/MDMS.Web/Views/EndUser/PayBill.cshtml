@@ -1,0 +1,167 @@
+@model BillPaymentPageViewModel
+@{
+    ViewData["Title"] = "Pay Bill";
+    var orderUrl = Url.Action("CreateRazorpayOrder", "User", new { billId = Model.Bill.Id });
+    var verifyUrl = Url.Action("VerifyRazorpayPayment", "User", new { billId = Model.Bill.Id });
+    var failureUrl = Url.Action("RecordRazorpayFailure", "User", new { billId = Model.Bill.Id });
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Pay bill with Razorpay",
+    $"Bill {Model.Bill.Code} | {Model.Bill.BillingMonth}",
+    [new("Back to bill", $"/user/bills/{Model.Bill.Id:D}", "btn-outline-secondary")]))
+
+@if (Model.Error is not null)
+{
+    <div class="alert alert-danger" role="alert">@Model.Error</div>
+}
+
+<section class="bill-summary-card" aria-labelledby="payment-summary-title">
+    <h2 id="payment-summary-title">Payment summary</h2>
+    <dl class="bill-summary-grid">
+        <div><dt>Bill amount</dt><dd>@Model.Bill.Amount.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</dd></div>
+        <div><dt>Late fee</dt><dd>@Model.LateFee.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</dd></div>
+        <div><dt>Total due</dt><dd><strong>@Model.TotalAmount.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</strong></dd></div>
+    </dl>
+</section>
+
+<section class="bill-breakdown-section" aria-labelledby="payment-method-title">
+    <div class="alert alert-info" role="status">
+        <strong>Razorpay Standard Checkout | TEST MODE</strong>
+        <div>Razorpay opens its secure test checkout. Use Razorpay test payment details only; no real payment is made.</div>
+    </div>
+    <h2 class="section-title" id="payment-method-title">Available payment methods</h2>
+    <div class="d-flex flex-wrap gap-2 mb-3" aria-label="Razorpay payment methods">
+        <span class="badge bg-secondary">UPI</span>
+        <span class="badge bg-secondary">Credit or debit card</span>
+        <span class="badge bg-secondary">Net banking</span>
+    </div>
+    <p class="text-muted">An unpaid bill incurs a one-time late fee after its due date. MDMS verifies the Razorpay payment before marking the bill paid.</p>
+    <form id="razorpayCheckoutForm" data-order-url="@orderUrl" data-verify-url="@verifyUrl" data-failure-url="@failureUrl" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="idempotencyKey" value="@Model.IdempotencyKey" />
+        <button class="btn btn-success" type="submit">Continue to Razorpay | @Model.TotalAmount.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</button>
+        <p id="razorpayCheckoutStatus" class="mt-3" role="status" aria-live="polite"></p>
+    </form>
+</section>
+
+@section Scripts {
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script>
+        (() => {
+            const form = document.getElementById('razorpayCheckoutForm');
+            const status = document.getElementById('razorpayCheckoutStatus');
+            const button = form.querySelector('button[type="submit"]');
+            const token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+
+            const postForm = async (url, fields) => {
+                const body = new URLSearchParams({ __RequestVerificationToken: token, ...fields });
+                return fetch(url, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body
+                });
+            };
+
+            const showError = async response => {
+                let message = 'Razorpay could not complete the request. Please retry.';
+                try {
+                    const problem = await response.json();
+                    if (problem.message) message = problem.message;
+                } catch { }
+                status.textContent = message;
+                status.className = 'mt-3 text-danger';
+                button.disabled = false;
+            };
+
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (button.disabled) return;
+                button.disabled = true;
+                status.textContent = 'Creating a secure Razorpay order…';
+                status.className = 'mt-3 text-info';
+
+                if (typeof window.Razorpay !== 'function') {
+                    status.textContent = 'Razorpay Checkout could not be loaded. Check your internet connection and retry.';
+                    status.className = 'mt-3 text-danger';
+                    button.disabled = false;
+                    return;
+                }
+
+                try {
+                    const orderResponse = await postForm(form.dataset.orderUrl, {
+                        idempotencyKey: form.querySelector('input[name="idempotencyKey"]').value
+                    });
+                    if (!orderResponse.ok) {
+                        await showError(orderResponse);
+                        return;
+                    }
+                    const order = await orderResponse.json();
+                    status.textContent = 'Opening Razorpay test checkout…';
+
+                    const checkout = new Razorpay({
+                        key: order.keyId,
+                        amount: order.amountPaise,
+                        currency: order.currency,
+                        name: 'MDMS',
+                        description: order.description,
+                        order_id: order.orderId,
+                        theme: { color: '#198754' },
+                        handler: async response => {
+                            status.textContent = 'Verifying payment with MDMS…';
+                            const verifyResponse = await postForm(form.dataset.verifyUrl, {
+                                razorpay_order_id: response.razorpay_order_id,
+                                razorpay_payment_id: response.razorpay_payment_id,
+                                razorpay_signature: response.razorpay_signature
+                            });
+                            if (!verifyResponse.ok) {
+                                await showError(verifyResponse);
+                                return;
+                            }
+                            const result = await verifyResponse.json();
+                            window.location.assign(result.redirectUrl);
+                        },
+                        modal: {
+                            ondismiss: () => {
+                                status.textContent = 'Checkout closed. No payment was confirmed. You can try again.';
+                                status.className = 'mt-3 text-warning';
+                                button.disabled = false;
+                            }
+                        }
+                    });
+
+                    checkout.on('payment.failed', async event => {
+                        const error = event.error || {};
+                        const paymentId = error.metadata && error.metadata.payment_id;
+                        if (!paymentId) {
+                            status.textContent = error.description || 'Razorpay declined the payment. Please retry.';
+                            status.className = 'mt-3 text-danger';
+                            button.disabled = false;
+                            return;
+                        }
+
+                        status.textContent = 'Confirming the declined payment with Razorpay…';
+                        const failedResponse = await postForm(form.dataset.failureUrl, {
+                            orderId: order.orderId,
+                            paymentId,
+                            failureReason: error.description || 'Razorpay declined the payment.'
+                        });
+                        if (!failedResponse.ok) {
+                            await showError(failedResponse);
+                            return;
+                        }
+                        const result = await failedResponse.json();
+                        window.location.assign(result.redirectUrl);
+                    });
+
+                    checkout.open();
+                } catch {
+                    status.textContent = 'Razorpay Checkout could not be opened. Please retry.';
+                    status.className = 'mt-3 text-danger';
+                    button.disabled = false;
+                }
+            });
+        })();
+    </script>
+}

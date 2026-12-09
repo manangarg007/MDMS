@@ -156,6 +156,10 @@
                                         {
                                             <button class="btn btn-sm @action.CssClass" type="button" disabled title="@T[action.DisabledReason ?? string.Empty]">@T[action.Label]</button>
                                         }
+                                        else if (action.IsDownload)
+                                        {
+                                            <a class="@action.CssClass" href="@action.Url" data-file-download>@T[action.Label]</a>
+                                        }
                                         else
                                         {
                                             <a class="@action.CssClass" href="@action.Url">@T[action.Label]</a>

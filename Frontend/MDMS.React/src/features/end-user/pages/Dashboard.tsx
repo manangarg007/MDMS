@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
+import { memo, useState } from 'react';
+import { LastSynced } from '../../../shared/components/LastSynced';
 import { Link } from 'react-router-dom';
 import {
   Area,
@@ -21,28 +22,11 @@ import type { TimeRange } from '../../../shared/types';
 import { useDashboardData } from '../hooks/useDashboardData';
 import type { DashboardSummary } from '../types/dashboard';
 import { formatInr } from '../utils/formatters';
-
-const REFERENCE_DATE_FORMATTER = new Intl.DateTimeFormat('en-IN', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-const TIMESTAMP_FORMATTER = new Intl.DateTimeFormat('en-IN', {
-  timeStyle: 'short',
-  timeZone: 'Asia/Kolkata',
-});
+import { formatDate as formatLocaleDate, formatNumber } from '../../../shared/utils/localeFormatters';
 
 function formatDate(value: string): string {
   const date = new Date(`${value.slice(0, 10)}T00:00:00Z`);
-  return Number.isNaN(date.getTime()) ? 'Date unavailable' : REFERENCE_DATE_FORMATTER.format(date);
-}
-
-function formatTimestamp(value?: string): string {
-  if (!value) return 'Unavailable';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Unavailable' : TIMESTAMP_FORMATTER.format(date);
+  return Number.isNaN(date.getTime()) ? 'Date unavailable' : formatLocaleDate(date, { timeZone: 'UTC' });
 }
 
 function formatMoney(value: number): string {
@@ -51,7 +35,7 @@ function formatMoney(value: number): string {
 
 function formatConsumption(value: number | null): string {
   if (value === null) return 'Unavailable';
-  return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 2 })} kWh`;
 }
 
 function detailPath(billId: string | undefined): string {
@@ -90,7 +74,7 @@ function StatCardsSkeleton() {
   );
 }
 
-function WelcomeBanner({ summary }: { summary: DashboardSummary }) {
+function WelcomeBanner({ summary, at, stale }: { summary: DashboardSummary; at: number | null; stale: boolean }) {
   return (
     <PageHeader
       title={`Welcome, ${summary.user.name}`}
@@ -98,12 +82,7 @@ function WelcomeBanner({ summary }: { summary: DashboardSummary }) {
       className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]"
       actions={
         <div className="space-y-2 text-sm sm:text-right">
-          <p>
-            <span className="text-[var(--text-secondary)]">Last synced: </span>
-            <span className="font-medium text-[var(--text-primary)]">
-              {formatTimestamp(summary.meter.lastReadingAt)}
-            </span>
-          </p>
+          <LastSynced at={at} stale={stale} />
           <p className="text-[var(--text-secondary)]">
             Data source: Smart meter{' '}
             <span className="font-medium text-[var(--text-primary)]">
@@ -119,11 +98,9 @@ function WelcomeBanner({ summary }: { summary: DashboardSummary }) {
 function SummaryCards({ summary }: { summary: DashboardSummary }) {
   const { t } = useTranslation();
   const latestBill = summary.latestBill;
-  const latestPaidBill = summary.latestPaidBill;
-  const paymentDescription = latestPaidBill?.paidDate
-    ? `Paid on ${formatDate(latestPaidBill.paidDate)}`
-    : latestPaidBill
-      ? 'Payment date unavailable'
+  const lastPayment = summary.lastPayment;
+  const paymentDescription = lastPayment?.processedAtUtc
+    ? `Paid on ${formatDate(lastPayment.processedAtUtc)}`
       : 'No payment recorded';
 
   return (
@@ -176,7 +153,7 @@ function SummaryCards({ summary }: { summary: DashboardSummary }) {
       >
         <StatCard
           title={t('pageTitles.lastPayment')}
-          value={latestPaidBill ? formatMoney(latestPaidBill.amount) : 'No payment'}
+          value={lastPayment ? formatMoney(lastPayment.amount) : 'No payment'}
           description={paymentDescription}
           className="h-full transition-colors hover:border-[var(--accent-border)]"
         />
@@ -301,15 +278,17 @@ function ConsumptionChart({
   );
 }
 
+const MemoConsumptionChart = memo(ConsumptionChart);
+
 export default function Dashboard() {
   const { t } = useTranslation();
   const [range, setRange] = useState<TimeRange>('day');
-  const { summary, isSummaryLoading, summaryError, consumption } = useDashboardData(range);
+  const { summary, isSummaryLoading, summaryError, consumption, lastSyncedAt, stale } = useDashboardData(range);
 
   return (
     <div className="space-y-6">
       {summary ? (
-        <WelcomeBanner summary={summary} />
+        <WelcomeBanner summary={summary} at={lastSyncedAt} stale={stale} />
       ) : isSummaryLoading ? (
         <WelcomeSkeleton />
       ) : (
@@ -335,7 +314,7 @@ export default function Dashboard() {
         <SummaryCards summary={summary} />
       ) : null}
 
-      <ConsumptionChart
+      <MemoConsumptionChart
         range={range}
         onRangeChange={setRange}
         isLoading={consumption.isLoading}

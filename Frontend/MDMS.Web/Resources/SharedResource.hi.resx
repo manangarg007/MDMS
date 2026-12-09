@@ -657,12 +657,6 @@
   <data name="No readings were found in the selected current period." xml:space="preserve">
     <value>चुनी गई वर्तमान अवधि में कोई रीडिंग नहीं मिली।</value>
   </data>
-  <data name="Redirecting" xml:space="preserve">
-    <value>रीडायरेक्ट किया जा रहा है</value>
-  </data>
-  <data name="Continuing to your account..." xml:space="preserve">
-    <value>आपके खाते पर जा रहे हैं...</value>
-  </data>
   <data name="Unable to load zone dashboard" xml:space="preserve">
     <value>ज़ोन डैशबोर्ड लोड नहीं हो सका</value>
   </data>

@@ -45,7 +45,8 @@ public sealed class AlertsController(IZoneOperationsApiClient apiClient) : Contr
                 ["date"] = alert.CreatedAtUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
                 ["status"] = alert.Status,
                 ["severity"] = alert.Severity
-            })).ToArray();
+            },
+            Actions: [new("Download PDF", $"/alerts/{alert.Id:D}/pdf", "btn btn-sm btn-outline-primary", IsDownload: true)])).ToArray();
 
         var table = new DataTableViewModel(
             AlertsPath,
@@ -76,5 +77,21 @@ public sealed class AlertsController(IZoneOperationsApiClient apiClient) : Contr
             EmptyTitle: "No alerts");
 
         return View(new AlertsViewModel(Table: table));
+    }
+
+    [HttpGet("{id:guid}/pdf")]
+    public async Task<IActionResult> DownloadPdf(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await apiClient.DownloadAlertPdfAsync(id, cancellationToken);
+        if (result.NotFound) return NotFound();
+        if (result.Problem?.Status == StatusCodes.Status401Unauthorized) return Challenge();
+        if (result.Problem?.Status == StatusCodes.Status403Forbidden) return Forbid();
+        if (!result.Success || result.Value is null)
+            return View(nameof(Index), new AlertsViewModel(Error: new ErrorStateViewModel(
+                result.Message ?? "The alert PDF could not be downloaded.",
+                Actions: [new("Back to alerts", AlertsPath)])));
+
+        Response.RegisterForDispose(result.Value);
+        return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
     }
 }

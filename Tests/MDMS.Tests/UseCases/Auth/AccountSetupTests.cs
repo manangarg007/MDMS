@@ -3,6 +3,7 @@ using MDMS.Domain.Common;
 using MDMS.Domain.Entities;
 using MDMS.Infrastructure;
 using MDMS.Infrastructure.Email;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -64,6 +65,33 @@ public sealed class AccountSetupTests
             Assert.Equal("Sensitive content was redacted from this preview.", preview.Body);
             Assert.Null(preview.ResetUrl);
         });
+    }
+
+    [Theory]
+    [InlineData("Razor", "https://razor.example.test")]
+    [InlineData("React", "https://react.example.test")]
+    [InlineData(null, "https://react.example.test")]
+    public void BuildPasswordResetUrl_UsesRequestFrontend(string? frontend, string expectedBaseUrl)
+    {
+        var context = new DefaultHttpContext();
+        if (frontend is not null)
+        {
+            context.Request.Headers["X-MDMS-Frontend"] = frontend;
+        }
+
+        var email = new EmailService(
+            new AuthServiceTests.InMemoryAuthDbContext([], []),
+            new AuthServiceTests.InMemoryExecutor(),
+            Options.Create(new EmailOptions
+            {
+                AppBaseUrl = "https://react.example.test/",
+                RazorAppBaseUrl = "https://razor.example.test/"
+            }),
+            NullLogger<EmailService>.Instance,
+            new HostingEnvironment(),
+            new HttpContextAccessor { HttpContext = context });
+
+        Assert.Equal($"{expectedBaseUrl}/reset-password/test%2Ftoken", email.BuildPasswordResetUrl("test/token"));
     }
 
     private static ServiceProvider BuildServices()

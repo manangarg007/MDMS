@@ -1,3 +1,4 @@
+using MDMS.API.Reports;
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
@@ -108,6 +109,15 @@ public sealed class AlertsController : ApiControllerBase
         return Ok(alert);
     }
 
+    [HttpGet("{id:guid}/pdf")]
+    public async Task<IActionResult> GetAlertPdf(Guid id, CancellationToken cancellationToken = default)
+    {
+        var result = await GetAlert(id, cancellationToken);
+        return result is OkObjectResult { Value: AlertDto alert }
+            ? File(ReportDocuments.AlertPdf(alert, DateTimeOffset.UtcNow), "application/pdf", $"alert-{id:D}.pdf")
+            : result;
+    }
+
     [Authorize(Policy = "ZoneOrEnterprise")]
     [HttpPatch("{id:guid}/status")]
     [ProducesResponseType(typeof(AlertDto), StatusCodes.Status200OK)]
@@ -122,6 +132,50 @@ public sealed class AlertsController : ApiControllerBase
     {
         if (id == Guid.Empty) return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
         return Ok(await _alertService.SetAlertStatusAsync(id, request, cancellationToken));
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPut("{id:guid}/acknowledge")]
+    public async Task<IActionResult> Acknowledge(
+        Guid id,
+        [FromBody] AlertTransitionRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty) return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        if (request is null) return BadRequestProblem("A note is required to acknowledge an alert.");
+        return Ok(await _alertService.SetAlertStatusAsync(
+            id,
+            new SetAlertStatusRequest(AlertStatus.Acknowledged, request.ConcurrencyToken, request.Note, true),
+            cancellationToken));
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPut("{id:guid}/resolve")]
+    public async Task<IActionResult> Resolve(
+        Guid id,
+        [FromBody] AlertTransitionRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty) return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        if (request is null) return BadRequestProblem("A note is required to resolve an alert.");
+        return Ok(await _alertService.SetAlertStatusAsync(
+            id,
+            new SetAlertStatusRequest(AlertStatus.Resolved, request.ConcurrencyToken, request.Note, true),
+            cancellationToken));
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpGet("rollup")]
+    public async Task<IActionResult> GetCriticalRollup(CancellationToken cancellationToken = default)
+    {
+        if (_currentUser.Role == UserRole.ZoneAdmin)
+        {
+            if (!_currentUser.ZoneId.HasValue) return ForbiddenProblem();
+            return Ok(await _service.GetCriticalRollupAsync(_currentUser.ZoneId, cancellationToken));
+        }
+
+        if (_currentUser.Role != UserRole.EnterpriseAdmin) return ForbiddenProblem();
+        return Ok(await _service.GetCriticalRollupAsync(null, cancellationToken));
     }
 
     private IActionResult? EnsureScopedReadAuthorized()

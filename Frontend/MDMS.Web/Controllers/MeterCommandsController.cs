@@ -51,7 +51,7 @@ public sealed class MeterCommandsController : Controller
             errorMessage: null,
             cancellationToken: cancellationToken);
 
-        return View("~/Views/MeterCommands/Index.cshtml", model);
+        return View("~/Views/MeterCommands/Index.cshtml", await LoadRecentCommandsAsync(model, cancellationToken));
     }
 
     [HttpPost("")]
@@ -103,7 +103,7 @@ public sealed class MeterCommandsController : Controller
             errorMessage: validationError,
             cancellationToken: cancellationToken);
 
-        return View("~/Views/MeterCommands/Index.cshtml", model);
+        return View("~/Views/MeterCommands/Index.cshtml", await LoadRecentCommandsAsync(model, cancellationToken));
     }
 
     [HttpGet("{requestId:guid}")]
@@ -166,6 +166,16 @@ public sealed class MeterCommandsController : Controller
             PageSize = commandsResult.Value?.PageSize ?? pageSize,
             ShouldAutoRefresh = shouldAutoRefresh
         });
+    }
+
+    private async Task<BulkCommandCreatePageViewModel> LoadRecentCommandsAsync(
+        BulkCommandCreatePageViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var result = await _meterCommandsApiClient.GetRecentBulkCommandsAsync(cancellationToken);
+        return result.Success && result.Value is not null
+            ? model with { RecentCommands = result.Value.Items }
+            : model with { RecentCommandsError = result.Message ?? "Could not load recent bulk commands." };
     }
 
     private async Task<BulkCommandCreatePageViewModel> BuildCreateViewModelAsync(

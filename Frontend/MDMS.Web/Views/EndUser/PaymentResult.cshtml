@@ -1,0 +1,59 @@
+@model PaymentResultPageViewModel
+@{
+    ViewData["Title"] = Model.Succeeded ? "Payment successful" : Model.Failed ? "Payment declined" : "Payment pending";
+    var payment = Model.Payment;
+    var currency = System.Globalization.CultureInfo.GetCultureInfo("en-IN");
+}
+
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    "Razorpay payment result",
+    $"Bill {payment.BillCode}",
+    [new("Back to bill", $"/user/bills/{payment.BillId:D}", "btn-outline-secondary")]))
+
+<section class="bill-summary-card" aria-labelledby="payment-result-title">
+    @if (Model.Succeeded)
+    {
+        <div class="alert alert-success" role="status">
+            <h2 id="payment-result-title">Payment successful</h2>
+            <p class="mb-0">The mock gateway approved this payment. The bill is now marked paid.</p>
+        </div>
+    }
+    else if (Model.Failed)
+    {
+        <div class="alert alert-danger" role="alert">
+            <h2 id="payment-result-title">Payment declined</h2>
+            <p class="mb-0">@(payment.FailureReason ?? "Razorpay declined the payment. You can retry below.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning" role="status">
+            <h2 id="payment-result-title">Payment pending confirmation</h2>
+            <p class="mb-0">Razorpay has not confirmed the final payment status. The bill remains unpaid. Check again shortly or contact support before retrying.</p>
+        </div>
+    }
+
+    <h3>Transaction details</h3>
+    <dl class="bill-summary-grid">
+        <div><dt>Transaction ID</dt><dd><code>@payment.Id</code></dd></div>
+        <div><dt>Gateway reference</dt><dd><code>@payment.ReferenceNumber</code></dd></div>
+        <div><dt>Payment method</dt><dd>@payment.MethodLabel</dd></div>
+        <div><dt>Processed</dt><dd>@payment.ProcessedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz")</dd></div>
+        <div><dt>Bill amount</dt><dd>@payment.BillAmount.ToString("C", currency)</dd></div>
+        <div><dt>Late fee</dt><dd>@payment.LateFee.ToString("C", currency)</dd></div>
+        <div><dt>Attempted total</dt><dd><strong>@payment.Amount.ToString("C", currency)</strong></dd></div>
+        <div><dt>Status</dt><dd>@payment.Status</dd></div>
+    </dl>
+
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        @if (Model.Succeeded)
+        {
+            <a class="btn btn-primary" asp-action="DownloadPaymentReceipt" asp-route-transactionId="@payment.Id">Download receipt PDF</a>
+        }
+        else if (Model.Failed)
+        {
+            <a class="btn btn-primary" asp-action="PayBillPage" asp-route-billId="@payment.BillId">Retry payment</a>
+        }
+        <a class="btn btn-outline-secondary" asp-action="BillDetails" asp-route-billId="@payment.BillId">View bill and payment history</a>
+    </div>
+</section>

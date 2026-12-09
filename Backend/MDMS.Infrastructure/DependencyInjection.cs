@@ -1,4 +1,3 @@
-using System.Globalization;
 using MDMS.Application.Common.Interfaces;
 using MDMS.Domain.Configuration;
 using MDMS.Domain.Entities;
@@ -21,23 +20,8 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException("DefaultConnection is not configured.");
-        }
-
-        services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseNpgsql(connectionString, npgsql =>
-                npgsql.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName)));
-
-        services.AddScoped<IApplicationDbContext>(sp =>
-            sp.GetRequiredService<ApplicationDbContext>());
-        services.AddScoped<IPasswordResetTokenRedemption>(sp =>
-            sp.GetRequiredService<ApplicationDbContext>());
-        services.AddScoped<IOpenAlertStore>(sp =>
-            sp.GetRequiredService<ApplicationDbContext>());
-        services.AddScoped<IAsyncQueryableExecutor, EfAsyncQueryableExecutor>();
+        services.AddPersistence(configuration);
+        services.AddMessaging(configuration);
         services.AddScoped<IUserPreferenceStore, UserPreferenceStore>();
 
         var jwtSection = configuration.GetSection(JwtOptions.SectionName);
@@ -66,30 +50,71 @@ public static class DependencyInjection
         };
         services.AddSingleton(Options.Create(emailOptions));
 
-        var billingSection = configuration.GetSection(BillingTariffOptions.SectionName);
-        var billingOptions = new BillingTariffOptions
-        {
-            FixedRatePerKwh = decimal.TryParse(
-                    billingSection[nameof(BillingTariffOptions.FixedRatePerKwh)],
-                    NumberStyles.Number,
-                    CultureInfo.InvariantCulture,
-                    out var rate) && rate > 0m
-                ? rate
-                : BillingTariffOptions.DefaultFixedRatePerKwh,
-            DueDays = int.TryParse(
-                    billingSection[nameof(BillingTariffOptions.DueDays)],
-                    NumberStyles.Integer,
-                    CultureInfo.InvariantCulture,
-                    out var dueDays) && dueDays > 0
-                ? dueDays
-                : BillingTariffOptions.DefaultDueDays,
-            Currency = string.IsNullOrWhiteSpace(billingSection[nameof(BillingTariffOptions.Currency)])
-                ? "INR"
-                : billingSection[nameof(BillingTariffOptions.Currency)]!.Trim()
-        };
+        var billingOptions = configuration.GetSection(BillingTariffOptions.SectionName)
+            .Get<BillingTariffOptions>() ?? new BillingTariffOptions();
         services.AddSingleton(billingOptions);
         services.AddSingleton(Options.Create(billingOptions));
 
+        services.AddDataProtection();
+        services.AddIdentityCore<User>()
+            .AddRoles<MdmsIdentityRole>()
+            .AddUserStore<IdentityUserStore>()
+            .AddRoleStore<IdentityRoleStore>()
+            .AddTokenProvider<AccountSetupTokenProvider>(AccountSetupService.Provider);
+        services.AddScoped<IdentityUserStore>(sp =>
+            (IdentityUserStore)sp.GetRequiredService<IUserStore<User>>());
+        services.AddScoped<IPasswordHasher<User>, LegacyIdentityPasswordHasher>();
+        services.AddScoped<IPasswordHasher, PasswordHasherService>();
+        services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddScoped<IEmailService, EmailService>();
+        services.AddScoped<IAccountSetupService, AccountSetupService>();
+
+        var razorpaySection = configuration.GetSection(RazorpayOptions.SectionName);
+        var razorpayOptions = new RazorpayOptions
+        {
+            KeyId = razorpaySection[nameof(RazorpayOptions.KeyId)] ?? string.Empty,
+            KeySecret = razorpaySection[nameof(RazorpayOptions.KeySecret)] ?? string.Empty,
+            Currency = string.IsNullOrWhiteSpace(razorpaySection[nameof(RazorpayOptions.Currency)])
+                ? "INR"
+                : razorpaySection[nameof(RazorpayOptions.Currency)]!.Trim().ToUpperInvariant()
+        };
+        services.AddSingleton(razorpayOptions);
+        services.AddHttpClient<IRazorpayGateway, RazorpayGateway>(client =>
+            client.BaseAddress = new Uri("https://api.razorpay.com/v1/"));
+
+        return services;
+    }
+
+    public static IServiceCollection AddPersistence(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException("DefaultConnection is not configured.");
+        }
+
+        services.AddDbContext<ApplicationDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName)));
+
+        services.AddScoped<IApplicationDbContext>(sp =>
+            sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<IPasswordResetTokenRedemption>(sp =>
+            sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<IOpenAlertStore>(sp =>
+            sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<IAsyncQueryableExecutor, EfAsyncQueryableExecutor>();
+        services.AddScoped<INotificationService, NotificationDispatcher>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddMessaging(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
         var rabbitSection = configuration.GetSection(RabbitMqOptions.SectionName);
         var rabbitOptions = new RabbitMqOptions
         {
@@ -105,21 +130,6 @@ public static class DependencyInjection
         };
         services.AddSingleton(Options.Create(rabbitOptions));
         services.AddSingleton<IMeterCommandPublisher, RabbitMqMeterCommandPublisher>();
-
-        services.AddDataProtection();
-        services.AddIdentityCore<User>()
-            .AddRoles<MdmsIdentityRole>()
-            .AddUserStore<IdentityUserStore>()
-            .AddRoleStore<IdentityRoleStore>()
-            .AddTokenProvider<AccountSetupTokenProvider>(AccountSetupService.Provider);
-        services.AddScoped<IdentityUserStore>(sp =>
-            (IdentityUserStore)sp.GetRequiredService<IUserStore<User>>());
-        services.AddScoped<IPasswordHasher<User>, LegacyIdentityPasswordHasher>();
-        services.AddScoped<IPasswordHasher, PasswordHasherService>();
-        services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
-        services.AddScoped<IEmailService, EmailService>();
-        services.AddScoped<IAccountSetupService, AccountSetupService>();
-        services.AddSingleton<IDummyPaymentGateway, DummyPaymentGateway>();
 
         return services;
     }

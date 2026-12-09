@@ -78,6 +78,11 @@ public sealed class BulkCommandReadService : IBulkCommandReadService
             baseQuery = baseQuery.Where(r => r.Status == query.Status.Value);
         }
 
+        if (query.CompletedOnly)
+        {
+            baseQuery = baseQuery.Where(r => r.CompletedAtUtc != null);
+        }
+
         var desc = PaginationBounds.IsDescending(query.SortDirection);
         var sortKey = query.SortBy?.Trim().ToLowerInvariant() ?? "createdat";
 
@@ -92,7 +97,7 @@ public sealed class BulkCommandReadService : IBulkCommandReadService
             _ => desc ? baseQuery.OrderByDescending(r => r.CreatedAtUtc) : baseQuery.OrderBy(r => r.CreatedAtUtc)
         };
 
-        var projected = sorted.Select(r => new BulkCommandRequestSummaryDto(
+        var projected = sorted.ThenBy(r => r.Id).Select(r => new BulkCommandRequestSummaryDto(
             r.Id,
             r.CommandType,
             r.Status,

@@ -1,3 +1,5 @@
+using MDMS.Application.UseCases.Bills;
+using MDMS.Domain.Configuration;
 using System.Security.Cryptography;
 using System.Text;
 using MDMS.Domain.Entities;
@@ -40,18 +42,18 @@ internal static class MdmsSeedData
     public static async Task SeedAsync(
         ApplicationDbContext context,
         ILogger logger,
+        BillingTariffOptions tariffOptions,
         CancellationToken cancellationToken = default)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
         await SeedEnterpriseSettingsAsync(context, logger, cancellationToken);
-        await EnsureTariffsAsync(context, logger, cancellationToken);
 
         var (zones, customers) = await EnsureZonesAndUsersAsync(context, logger, cancellationToken);
         await EnsurePasswordHashesAsync(context, logger, cancellationToken);
         var meters = await EnsureMetersAsync(context, zones, customers, logger, cancellationToken);
         await EnsureMeterReadingsAsync(context, meters, logger, cancellationToken);
-        await EnsureBillsAsync(context, customers, meters, logger, cancellationToken);
+        await EnsureBillsAsync(context, customers, meters, new ProgressiveTariff(tariffOptions), logger, cancellationToken);
         await EnsureAlertsAsync(context, zones, meters, logger, cancellationToken);
         await EnsureNotificationsAsync(context, customers, logger, cancellationToken);
         await EnsureAuditLogsAsync(context, zones, customers, logger, cancellationToken);
@@ -85,32 +87,6 @@ internal static class MdmsSeedData
         await context.EnterpriseSettings.AddAsync(settings, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Seeded EnterpriseSettings.");
-    }
-
-    private static async Task EnsureTariffsAsync(
-        ApplicationDbContext context,
-        ILogger logger,
-        CancellationToken cancellationToken)
-    {
-        if (await context.Tariffs.AnyAsync(cancellationToken))
-        {
-            return;
-        }
-
-        var tariff = new Tariff(DeterministicGuid("tariff:TAR01"))
-        {
-            Code = "TAR01",
-            Name = "Standard Fixed Tariff",
-            RatePerKwh = 5.00m,
-            Currency = "INR",
-            IsActive = true,
-            EffectiveFromUtc = AnchorUtc
-        };
-
-        await context.Tariffs.AddAsync(tariff, cancellationToken);
-        await context.SaveChangesAsync(cancellationToken);
-        logger.LogInformation("Seeded default fixed tariff {TariffCode} at {Rate} {Currency}/kWh.",
-            tariff.Code, tariff.RatePerKwh, tariff.Currency);
     }
 
     private static async Task<(List<Zone> Zones, List<User> Customers)> EnsureZonesAndUsersAsync(
@@ -225,6 +201,8 @@ internal static class MdmsSeedData
                 HighVoltageThreshold = 250m,
                 TamperAlertsEnabled = true,
                 AbnormalFrequencyMinutes = 15,
+                AbnormalFrequencyMinReadings = ZoneSettings.DefaultAbnormalFrequencyMinReadings,
+                AbnormalFrequencyMaxReadings = ZoneSettings.DefaultAbnormalFrequencyMaxReadings,
                 InactiveMeterHours = 24,
                 EmailNotifications = true,
                 SmsNotifications = zi % 2 == 0
@@ -449,6 +427,7 @@ internal static class MdmsSeedData
         ApplicationDbContext context,
         List<User> customers,
         List<Meter> meters,
+        ProgressiveTariff tariff,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -489,7 +468,6 @@ internal static class MdmsSeedData
                 var daysInMonth = DateTime.DaysInMonth(monthStart.Year, monthStart.Month);
                 var billingMonth = $"{monthStart.Year:D4}-{monthStart.Month:D2}";
                 var generatedDate = monthStart.AddMonths(1);
-                var dueDate = generatedDate.AddDays(14);
 
                 // Guarantee every customer has Paid (10 months), Overdue (1 month), and Pending (latest month)
                 var status = mOffset switch
@@ -501,19 +479,11 @@ internal static class MdmsSeedData
 
                 DateOnly? paidDate = status == BillStatus.Paid ? generatedDate.AddDays(5 + (ci % 6)) : null;
 
-                var tariffRate = meter.TariffCategory switch
-                {
-                    TariffCategory.Industrial => 9.25m,
-                    TariffCategory.Commercial => 7.80m,
-                    _ => 5.60m
-                };
-
                 var billCode = $"B{billSeq:D4}";
                 billSeq++;
 
                 var billId = DeterministicGuid($"bill:{billCode}");
                 decimal totalUnits = 0m;
-                decimal totalAmount = 0m;
                 var createDays = includeAllMonthsDays || mOffset <= 2;
 
                 var meterBase = 1000m + ((13 - mOffset) * 280m) + (ci * 15m);
@@ -521,9 +491,8 @@ internal static class MdmsSeedData
                 for (var day = 1; day <= daysInMonth; day++)
                 {
                     var dailyUnits = Math.Round(8.2m + ((ci + mOffset + day) % 7) * 1.1m, 3);
-                    var dailyCost = Math.Round(dailyUnits * tariffRate, 2);
+                    var dailyCost = tariff.DailyBillCost(totalUnits, totalUnits + dailyUnits);
                     totalUnits += dailyUnits;
-                    totalAmount += dailyCost;
 
                     if (createDays)
                     {
@@ -539,19 +508,19 @@ internal static class MdmsSeedData
                     }
                 }
 
-                bills.Add(new Bill(billId)
+                var bill = new Bill(billId)
                 {
                     Code = billCode,
                     UserId = customer.Id,
                     MeterId = meter.Id,
                     BillingMonth = billingMonth,
                     Units = Math.Round(totalUnits, 3),
-                    Amount = Math.Round(totalAmount, 2),
                     GeneratedDate = generatedDate,
-                    DueDate = dueDate,
                     PaidDate = paidDate,
                     Status = status
-                });
+                };
+                tariff.ApplyTo(bill);
+                bills.Add(bill);
             }
         }
 

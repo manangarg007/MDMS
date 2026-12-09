@@ -10,6 +10,7 @@ import {
 import type { DataTableFilter } from '../../../shared/components';
 import { downloadAuditLogExport, getAuditLogUsers, loadAuditLogsPage, type AuditLogTableRow } from '../../../services/api/auditLogsApi';
 import { useServerTable } from '../../../shared/hooks/useServerTable';
+import { formatDateTime } from '../../../shared/utils/localeFormatters';
 import type { TableColumn } from '../../../shared/types';
 
 const STATUS_FILTER: DataTableFilter<AuditLogTableRow> = {
@@ -21,15 +22,6 @@ const STATUS_FILTER: DataTableFilter<AuditLogTableRow> = {
     { label: 'Failed', labelKey: 'common.failed', value: 'failed' },
   ],
 };
-
-function formatDateTime(isoString: string): string {
-  const parsed = new Date(isoString);
-  if (Number.isNaN(parsed.getTime())) return isoString;
-  return parsed.toLocaleString('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-}
 
 const AUDIT_COLUMNS: TableColumn<AuditLogTableRow>[] = [
   { key: 'code', accessorKey: 'code', header: 'columns.logId', sortable: true },
@@ -47,13 +39,41 @@ const AUDIT_COLUMNS: TableColumn<AuditLogTableRow>[] = [
     sortable: true,
     render: (entry) => (
       <div>
-        <p className="font-medium text-[var(--text-primary)]">{entry.userName}</p>
-        <p className="font-mono text-xs text-[var(--text-muted)]">{entry.userId}</p>
+        <p className="font-medium text-[var(--text-primary)]">{entry.userName || 'System'}</p>
+        {entry.userId ? (
+          <p className="font-mono text-xs text-[var(--text-muted)]">{entry.userId}</p>
+        ) : null}
       </div>
     ),
   },
-  { key: 'action', accessorKey: 'action', header: 'columns.action', sortable: true },
-  { key: 'resource', accessorKey: 'resource', header: 'table.headers.resource', sortable: true },
+  {
+    key: 'action',
+    accessorKey: 'action',
+    header: 'columns.action',
+    sortable: true,
+    render: (entry) => (
+      <div className="max-w-md">
+        <p className="font-medium text-[var(--text-primary)]">{entry.action}</p>
+        {entry.details ? (
+          <p className="text-xs text-[var(--text-muted)]">{entry.details}</p>
+        ) : null}
+      </div>
+    ),
+  },
+  {
+    key: 'resource',
+    accessorKey: 'resource',
+    header: 'table.headers.resource',
+    sortable: true,
+    render: (entry) => (
+      <div>
+        <p className="font-medium text-[var(--text-primary)]">{entry.resource}</p>
+        {entry.resourceId ? (
+          <p className="font-mono text-xs text-[var(--text-muted)]">{entry.resourceId}</p>
+        ) : null}
+      </div>
+    ),
+  },
   {
     key: 'status',
     accessorKey: 'status',

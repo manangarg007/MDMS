@@ -7,8 +7,8 @@
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Billing Management",
     isEnterpriseAdmin
-        ? "Generate fixed-tariff bills across meters and review organization bill history."
-        : "Generate fixed-tariff bills for meters in your assigned zone and review bill history."))
+        ? "Generate slab-based bills across meters and review organization bill history."
+        : "Generate slab-based bills for meters in your assigned zone and review bill history."))
 
 @if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
 {
@@ -27,12 +27,12 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h2 class="h5 mb-1" id="generate-bill-title">@T["Generate Monthly Bill"]</h2>
-            <p class="text-muted small mb-0">@T["Uses stored meter readings (closing minus opening) and the configured fixed per-kWh tariff."]</p>
+            <p class="text-muted small mb-0">@T["Applies progressive rates to the difference between the stored opening and closing readings."]</p>
         </div>
         @if (Model.ActiveTariff is not null)
         {
             <span class="badge text-bg-light border px-3 py-2">
-                @T["Fixed Tariff"]: @Model.ActiveTariff.Currency @Model.ActiveTariff.RatePerKwh.ToString("N2") / kWh
+                @T[Model.ActiveTariff.Name]
             </span>
         }
     </div>

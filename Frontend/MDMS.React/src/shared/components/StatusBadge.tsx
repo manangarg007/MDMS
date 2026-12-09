@@ -8,6 +8,7 @@ export type StatusBadgeStatus =
   | 'paid'
   | 'unpaid'
   | 'pending'
+  | 'open'
   | 'overdue'
   | 'critical'
   | 'warning'
@@ -37,6 +38,7 @@ const STATUS_TONES: Record<StatusBadgeStatus, StatusTone> = {
   paid: 'success',
   unpaid: 'warning',
   pending: 'warning',
+  open: 'warning',
   overdue: 'danger',
   critical: 'danger',
   warning: 'warning',

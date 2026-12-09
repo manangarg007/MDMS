@@ -26,6 +26,7 @@ public sealed class Alert : BaseEntity, IConcurrencyTracked
     public Guid? MeterId { get; set; }
     public Guid? CustomerId { get; set; }
     public AlertRuleType? RuleType { get; set; }
+    public decimal? Value { get; set; }
     public decimal? ConsumptionValue { get; set; }
     public decimal? ThresholdValue { get; set; }
     public Guid? UpdatedBy { get; private set; }

@@ -11,6 +11,7 @@ import {
   useToast,
 } from '../../../shared/components';
 import type { BillDay, TableColumn } from '../../../shared/types';
+import { calculateBill, calculateDailyBillCosts, tariffFromBreakdown } from '../../billing/tariff';
 import { useBillDetails } from '../hooks/useBillDetails';
 import { downloadBillPdf } from '../services/billService';
 import { formatDate, formatInr, formatMonth } from '../utils/formatters';
@@ -22,6 +23,16 @@ export default function BillDetailsPage() {
   const navigate = useNavigate();
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const { bill, billDays, loading, notFound, error, reload } = useBillDetails(billId);
+  const displayBillDays = useMemo(() => {
+    if (!bill || !bill.tariffBreakdown) return billDays;
+    return calculateDailyBillCosts(
+      billDays,
+      bill.units,
+      bill.amount,
+      tariffFromBreakdown(bill.tariffBreakdown),
+      bill.lateFeeIfPaidToday ?? 0,
+    );
+  }, [bill, billDays]);
 
   const columns = useMemo<TableColumn<BillDay>[]>(
     () => [
@@ -222,6 +233,64 @@ export default function BillDetailsPage() {
         </div>
       </section>
 
+      {bill.tariffBreakdown && (
+        <section className="space-y-3">
+          <h2 className="text-base font-semibold">
+            {bill.tariffBreakdown.isReference ? 'Current slab rates' : 'Progressive slab tariff'}
+          </h2>
+          {bill.tariffBreakdown.isReference && (
+            <p className="text-sm">The original slab breakdown is unavailable. These rates are shown for reference.</p>
+          )}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th scope="col" className="p-2">Consumption band</th>
+                  {!bill.tariffBreakdown.isReference && <th scope="col" className="p-2">Billed units (kWh)</th>}
+                  <th scope="col" className="p-2">Rate per kWh</th>
+                  {!bill.tariffBreakdown.isReference && <th scope="col" className="p-2">Energy charge</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {bill.tariffBreakdown.slabs.map((slab) => (
+                  <tr key={slab.fromUnits} className="border-t border-slate-200 dark:border-slate-700">
+                    <td className="p-2">{slab.toUnits === null ? `Above ${slab.fromUnits}` : `${slab.fromUnits}–${slab.toUnits}`} kWh</td>
+                    {!bill.tariffBreakdown?.isReference && <td className="p-2">{slab.units}</td>}
+                    <td className="p-2">{bill.tariffBreakdown?.currency} {slab.ratePerKwh.toFixed(2)}</td>
+                    {!bill.tariffBreakdown?.isReference && (
+                      <td className="p-2">{bill.tariffBreakdown?.currency} {slab.amount.toFixed(2)}</td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {!bill.tariffBreakdown.isReference && (() => {
+            const calculation = calculateBill(
+              bill.units,
+              tariffFromBreakdown(bill.tariffBreakdown),
+              bill.lateFeeIfPaidToday ?? 0,
+            );
+            return (
+              <dl className="grid gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2 dark:bg-slate-800/60">
+                <div><dt className="text-slate-500">Energy charge</dt><dd className="font-semibold">{formatInr(calculation.energyCharge)}</dd></div>
+                <div><dt className="text-slate-500">Fixed charge</dt><dd className="font-semibold">{formatInr(calculation.fixedCharge)}</dd></div>
+                <div><dt className="text-slate-500">Tax ({(bill.tariffBreakdown.taxRate * 100).toFixed(0)}%)</dt><dd className="font-semibold">{formatInr(calculation.taxAmount)}</dd></div>
+                {calculation.lateFee > 0 && <div><dt className="text-slate-500">Late fee</dt><dd className="font-semibold">{formatInr(calculation.lateFee)}</dd></div>}
+                <div className="sm:col-span-2"><dt className="text-slate-500">{calculation.lateFee > 0 ? 'Total due today' : 'Bill total'}</dt><dd className="text-base font-bold">{formatInr(calculation.total)}</dd></div>
+              </dl>
+            );
+          })()}
+          {bill.tariffBreakdown.isReference && (
+            <dl className="grid gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2 dark:bg-slate-800/60">
+              <div><dt className="text-slate-500">Bill total</dt><dd className="font-semibold">{formatInr(bill.amount)}</dd></div>
+              <div><dt className="text-slate-500">Late fee if paid today</dt><dd className="font-semibold">{formatInr(bill.lateFeeIfPaidToday ?? 0)}</dd></div>
+              <div className="sm:col-span-2"><dt className="text-slate-500">Total due today</dt><dd className="text-base font-bold">{formatInr(bill.amount + (bill.lateFeeIfPaidToday ?? 0))}</dd></div>
+            </dl>
+          )}
+        </section>
+      )}
+
       {/* Daily breakdown */}
       <section className="space-y-3">
         <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -235,7 +304,7 @@ export default function BillDetailsPage() {
           />
         ) : (
           <DataTable
-            data={billDays}
+            data={displayBillDays}
             columns={columns}
             initialPageSize={31}
             getRowId={(row) => row.id}

@@ -18,7 +18,8 @@ public sealed record BillDto(
     BillStatus Status,
     decimal OpeningReading = 0m,
     decimal ClosingReading = 0m,
-    decimal TariffRatePerKwh = 0m);
+    decimal TariffRatePerKwh = 0m,
+    decimal LateFeeIfPaidToday = 0m);
 
 public sealed record BillDayDto(
     Guid Id,
@@ -45,7 +46,20 @@ public sealed record BillDetailsDto(
     IReadOnlyList<BillDayDto> DailyBreakdowns,
     decimal OpeningReading = 0m,
     decimal ClosingReading = 0m,
-    decimal TariffRatePerKwh = 0m);
+    decimal TariffRatePerKwh = 0m,
+    BillTariffBreakdownDto? TariffBreakdown = null,
+    decimal LateFeeIfPaidToday = 0m);
+
+public sealed record BillTariffSlabDto(decimal FromUnits, decimal? ToUnits, decimal Units, decimal RatePerKwh, decimal Amount);
+
+public sealed record BillTariffBreakdownDto(
+    string Currency,
+    IReadOnlyList<BillTariffSlabDto> Slabs,
+    decimal EnergyCharge,
+    decimal FixedCharge,
+    decimal TaxRate,
+    decimal TaxAmount,
+    bool IsReference = false);
 
 public sealed record GenerateBillRequest(
     Guid MeterId,

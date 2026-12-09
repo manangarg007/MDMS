@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using MDMS.API.Controllers;
 using MDMS.API.Reports;
 using MDMS.Application.Common.Exceptions;
@@ -16,6 +17,8 @@ using MDMS.Domain.Enums;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using UglyToad.PdfPig;
+using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
 
 namespace MDMS.Tests.UseCases.Reports;
 
@@ -170,18 +173,18 @@ public sealed class ReportingTests
     }
 
     [Fact]
-    public void AuditPdf_IncludesMetadataAndCrossReferencesAllPages()
+    public void AuditPdf_IncludesMetadataAndRepeatsTableHeadingsAcrossPages()
     {
         var log = new AuditLogDto(Guid.NewGuid(), "LOG001", Timestamp, null, "Operator", "Update",
             "Meter", "MTR1", AuditLogStatus.Success, "Stored details");
-        var pdf = Encoding.Latin1.GetString(ReportDocuments.AuditPdf(
+        using var pdf = PdfDocument.Open(ReportDocuments.AuditPdf(
             Enumerable.Repeat(log, 60).ToArray(), new AuditLogQueryParams(Resource: "Meter"), Timestamp));
 
-        Assert.StartsWith("%PDF-1.4", pdf);
-        Assert.Contains("Period: 2026-01-01", pdf);
-        Assert.Contains("Generated: 2026-01-01 06:00:00 UTC", pdf);
-        Assert.Contains("Enterprise | Resource: Meter", pdf);
-        AssertPdfCrossReferences(pdf);
+        Assert.True(pdf.NumberOfPages > 1);
+        var firstPage = ContentOrderTextExtractor.GetText(pdf.GetPage(1));
+        Assert.Contains("2026-01-01 06:00:00 UTC", firstPage);
+        Assert.Contains("Enterprise | Resource: Meter", firstPage);
+        Assert.All(pdf.GetPages(), page => Assert.Contains("Entry / UTC", ContentOrderTextExtractor.GetText(page)));
     }
 
     [Fact]
@@ -192,7 +195,9 @@ public sealed class ReportingTests
         {
             Code = "BILL01", UserId = data.Owner.Id, User = data.Owner,
             MeterId = data.Meter.Id, Meter = data.Meter, BillingMonth = "2026-01",
-            GeneratedDate = January, DueDate = January.AddDays(20), Amount = 123.45m
+            GeneratedDate = January, DueDate = January.AddDays(20), Amount = 123.45m,
+            TariffBreakdownJson = JsonSerializer.Serialize(new BillTariffBreakdownDto(
+                "INR", [new(0m, 100m, 20m, 3.50m, 70m)], 70m, 50m, 0.05m, 6m))
         };
         data.BillStore.Add(bill);
         data.DayStore.Add(new BillDay(Guid.NewGuid()) { BillId = bill.Id, Date = January, Cost = 8.19m });
@@ -202,14 +207,16 @@ public sealed class ReportingTests
 
         var allowed = await Controller(new(UserRole.EndUser, data.Owner.Id)).GetBillPdf(bill.Id);
         var file = Assert.IsType<FileContentResult>(allowed);
-        var pdf = Encoding.Latin1.GetString(file.FileContents);
+        using var pdf = PdfDocument.Open(file.FileContents);
+        var text = string.Join("\n", pdf.GetPages().Select(page => ContentOrderTextExtractor.GetText(page)));
         Assert.Equal("application/pdf", file.ContentType);
-        Assert.Contains("Period: 2026-01", pdf);
-        Assert.Contains("Zone: North", pdf);
-        Assert.Contains("Meter: MTR1", pdf);
-        Assert.Contains("123.45", pdf);
-        Assert.Contains("8.19", pdf);
-        AssertPdfCrossReferences(pdf);
+        Assert.Contains("2026-01", text);
+        Assert.Contains("North", text);
+        Assert.Contains("MTR1", text);
+        Assert.Contains("123.45", text);
+        Assert.Contains("8.19", text);
+        Assert.Contains("Progressive slab tariff", text);
+        Assert.Contains("3.50", text);
 
         var otherOwner = await Controller(new(UserRole.EndUser, Guid.NewGuid())).GetBillPdf(bill.Id);
         var otherZone = await Controller(new(UserRole.ZoneAdmin, ZoneId: data.OtherZone.Id)).GetBillPdf(bill.Id);
@@ -217,18 +224,34 @@ public sealed class ReportingTests
         Assert.Equal(403, Assert.IsType<ObjectResult>(otherZone).StatusCode);
     }
 
-    private static void AssertPdfCrossReferences(string pdf)
+    [Fact]
+    public void ReceiptPdf_DisplaysTheRecordedBillFeeAndTotal()
     {
-        var marker = pdf.LastIndexOf("startxref\n", StringComparison.Ordinal);
-        var xref = int.Parse(pdf[(marker + "startxref\n".Length)..].Split('\n')[0]);
-        var entries = pdf[xref..].Split('\n');
-        Assert.Equal("xref", entries[0]);
-        var count = int.Parse(entries[1].Split(' ')[1]);
-        for (var id = 1; id < count; id++)
-        {
-            var offset = int.Parse(entries[id + 2][..10]);
-            Assert.StartsWith($"{id} 0 obj", pdf[offset..]);
-        }
+        var payment = new PaymentTransactionDto(Guid.NewGuid(), Guid.NewGuid(), "BILL42", Guid.NewGuid(),
+            "pay_example", 1276.80m, 25m, 1301.80m, "UPI", PaymentStatus.Succeeded, null, Timestamp);
+        using var pdf = PdfDocument.Open(ReportDocuments.PaymentReceiptPdf(payment, Timestamp));
+        var text = ContentOrderTextExtractor.GetText(pdf.GetPage(1));
+
+        Assert.Contains("pay_example", text);
+        Assert.Contains("1276.80", text);
+        Assert.Contains("25.00", text);
+        Assert.Contains("1301.80", text);
+    }
+
+    [Fact]
+    public void AlertPdf_DisplaysAlertContextAndThreshold()
+    {
+        var alert = new AlertDto(Guid.NewGuid(), "AL-42", Guid.NewGuid(), "North", Guid.NewGuid(), "MTR42",
+            "High consumption", "Consumption exceeded the zone threshold.", AlertSeverity.Warning, AlertStatus.Open,
+            Timestamp, null, null, ConsumptionValue: 651m, ThresholdValue: 650m);
+        using var pdf = PdfDocument.Open(ReportDocuments.AlertPdf(alert, Timestamp));
+        var text = ContentOrderTextExtractor.GetText(pdf.GetPage(1));
+
+        Assert.Contains("AL-42", text);
+        Assert.Contains("MTR42", text);
+        Assert.Contains("651 kWh", text);
+        Assert.Contains("650 kWh", text);
+        Assert.Contains("Warning", text);
     }
 
     private static T AttachProblems<T>(T controller) where T : ControllerBase

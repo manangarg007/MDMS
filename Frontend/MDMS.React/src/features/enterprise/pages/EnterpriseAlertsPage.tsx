@@ -38,6 +38,7 @@ const STATUS_FILTER: DataTableFilter<AlertTableRow> = {
   accessorKey: 'status',
   label: 'table.headers.status',
   options: [
+    { label: 'Open', labelKey: 'common.open', value: 'open' },
     { label: 'Pending', labelKey: 'common.pending', value: 'pending' },
     { label: 'Acknowledged', labelKey: 'common.acknowledged', value: 'acknowledged' },
     { label: 'Resolved', labelKey: 'common.resolved', value: 'resolved' },
@@ -73,6 +74,8 @@ const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
     header: 'columns.meter',
     render: (alert) => alert.meterNumber ?? alert.meterId ?? '—',
   },
+  { key: 'consumptionValue', header: 'columns.consumptionKwh', accessorKey: 'consumptionValue' },
+  { key: 'thresholdValue', header: 'columns.thresholdKwh', accessorKey: 'thresholdValue' },
   {
     key: 'severity',
     accessorKey: 'severity',
@@ -156,7 +159,7 @@ export default function EnterpriseAlertsPage() {
       {
         id: 'acknowledge',
         label: 'buttons.acknowledge',
-        hidden: (alert) => alert.status !== 'pending',
+        hidden: (alert) => alert.status !== 'pending' && alert.status !== 'open',
         onClick: (alert) => setPendingAction({ alert, kind: 'acknowledge' }),
       },
       {
@@ -177,10 +180,10 @@ export default function EnterpriseAlertsPage() {
 
     try {
       if (kind === 'acknowledge') {
-        await setAlertStatus(alert.id, 'acknowledged', alert.concurrencyToken);
+        await setAlertStatus(alert.id, 'acknowledged', 'Acknowledged by enterprise administrator.', alert.concurrencyToken);
         showToast({ type: 'success', message: `Alert ${alert.id} acknowledged.` });
       } else {
-        await setAlertStatus(alert.id, 'resolved', alert.concurrencyToken);
+        await setAlertStatus(alert.id, 'resolved', 'Resolved by enterprise administrator.', alert.concurrencyToken);
         showToast({ type: 'success', message: `Alert ${alert.id} resolved.` });
       }
       setPendingAction(null);

@@ -33,7 +33,7 @@ public sealed class BulkCommandServiceTests
             publisher);
 
         var result = await service.CreateBulkCommandAsync(
-            new CreateBulkCommandRequest(MeterCommandType.PingMeter, [meter1Id, meter2Id]));
+            new CreateBulkCommandRequest(MeterCommandType.PingMeter, [meter1Id, meter2Id, meter1Id]));
 
         Assert.True(publisher.SawPersistedRowsDuringPublish);
         Assert.Equal(2, publisher.PublishedMessages.Count);
@@ -43,6 +43,7 @@ public sealed class BulkCommandServiceTests
         var storedRequest = Assert.Single(db.BulkCommandRequestStore);
         Assert.Equal(MeterCommandStatus.Queued, storedRequest.Status);
         Assert.Equal(2, db.MeterCommandStore.Count);
+        Assert.Equal(new[] { meter1Id, meter2Id }.Order(), db.MeterCommandStore.Select(c => c.MeterId).Order());
         Assert.All(db.MeterCommandStore, cmd =>
         {
             Assert.Equal(MeterCommandStatus.Queued, cmd.Status);
@@ -114,6 +115,38 @@ public sealed class BulkCommandServiceTests
         Assert.Equal(MeterCommandStatus.Pending, Assert.Single(db.MeterCommandStore).Status);
     }
 
+    [Fact]
+    public async Task CreateBulkCommandAsync_DoesNotOverwriteWorkerProgressAfterPublish()
+    {
+        var adminId = Guid.NewGuid();
+        var zone = new Zone(Guid.NewGuid());
+        var meter1 = new Meter { Zone = zone, ZoneId = zone.Id };
+        var meter2 = new Meter { Zone = zone, ZoneId = zone.Id };
+        var db = new InMemoryBulkCommandDbContext(
+            [zone], [new User(adminId) { Name = "Zone Admin" }], [meter1, meter2]);
+        var publisher = new CapturingPublisher(db, shouldSucceed: true)
+        {
+            OnPublish = () =>
+            {
+                var batch = Assert.Single(db.BulkCommandRequestStore);
+                batch.Status = MeterCommandStatus.Processing;
+                batch.SucceededCount = 1;
+                db.MeterCommandStore.Single(c => c.MeterId == meter1.Id).Status = MeterCommandStatus.Succeeded;
+            }
+        };
+        var service = new BulkCommandService(
+            db, new InMemoryExecutor(), new TestCurrentUser(true, adminId, "Zone Admin", UserRole.ZoneAdmin, zone.Id),
+            publisher);
+
+        var result = await service.CreateBulkCommandAsync(
+            new CreateBulkCommandRequest(MeterCommandType.PingMeter, [meter1.Id, meter2.Id]));
+
+        Assert.Equal(MeterCommandStatus.Processing, result.Status);
+        Assert.Equal(1, result.SucceededCount);
+        Assert.Equal(MeterCommandStatus.Succeeded, db.MeterCommandStore.Single(c => c.MeterId == meter1.Id).Status);
+        Assert.Equal(MeterCommandStatus.Queued, db.MeterCommandStore.Single(c => c.MeterId == meter2.Id).Status);
+    }
+
     private sealed class CapturingPublisher : IMeterCommandPublisher
     {
         private readonly InMemoryBulkCommandDbContext _db;
@@ -127,6 +160,7 @@ public sealed class BulkCommandServiceTests
 
         public bool SawPersistedRowsDuringPublish { get; private set; }
         public List<MeterCommandMessage> PublishedMessages { get; } = [];
+        public Action? OnPublish { get; init; }
 
         public Task<bool> PublishAsync(MeterCommandMessage message, CancellationToken cancellationToken = default) =>
             PublishBatchAsync([message], cancellationToken);
@@ -141,6 +175,7 @@ public sealed class BulkCommandServiceTests
                 _db.SaveCalls > 0;
 
             PublishedMessages.AddRange(messages);
+            OnPublish?.Invoke();
             return Task.FromResult(_shouldSucceed);
         }
     }

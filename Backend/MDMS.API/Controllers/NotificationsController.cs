@@ -10,11 +10,11 @@ namespace MDMS.API.Controllers;
 public sealed class NotificationsController : ApiControllerBase
 {
     private readonly INotificationReadService _service;
-    private readonly INotificationService _notificationService;
+    private readonly INotificationInboxService _notificationService;
 
     public NotificationsController(
         INotificationReadService service,
-        INotificationService notificationService)
+        INotificationInboxService notificationService)
     {
         _service = service;
         _notificationService = notificationService;

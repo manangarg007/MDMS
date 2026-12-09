@@ -41,13 +41,25 @@ public interface IBillsApiClient
     Task<ApiResult<TariffApiDto>> GetActiveTariffAsync(
         CancellationToken cancellationToken = default);
 
-    Task<ApiResult<MockPaymentResultApiDto>> AttemptMockPaymentAsync(
+    Task<ApiResult<RazorpayCheckoutOrderApiDto>> CreateRazorpayOrderAsync(
         Guid billId,
-        AttemptMockPaymentApiRequest request,
+        CreateRazorpayOrderApiRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<ApiResult<RazorpayPaymentResultApiDto>> VerifyRazorpayPaymentAsync(
+        VerifyRazorpayPaymentApiRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<ApiResult<RazorpayPaymentResultApiDto>> RecordRazorpayFailureAsync(
+        RecordRazorpayFailureApiRequest request,
         CancellationToken cancellationToken = default);
 
     Task<ApiResult<IReadOnlyList<PaymentTransactionApiDto>>> GetBillPaymentsAsync(
         Guid billId,
+        CancellationToken cancellationToken = default);
+
+    Task<ApiResult<ApiFileDownload>> DownloadPaymentReceiptAsync(
+        Guid transactionId,
         CancellationToken cancellationToken = default);
 }
 
@@ -137,15 +149,35 @@ public sealed class BillsApiClient : ApiClientBase, IBillsApiClient
         CancellationToken cancellationToken = default) =>
         GetAsync<TariffApiDto>("api/billing/tariff", "active tariff", cancellationToken);
 
-    public Task<ApiResult<MockPaymentResultApiDto>> AttemptMockPaymentAsync(
+    public Task<ApiResult<RazorpayCheckoutOrderApiDto>> CreateRazorpayOrderAsync(
         Guid billId,
-        AttemptMockPaymentApiRequest request,
+        CreateRazorpayOrderApiRequest request,
         CancellationToken cancellationToken = default) =>
-        SendJsonAsync<MockPaymentResultApiDto>(
+        SendJsonAsync<RazorpayCheckoutOrderApiDto>(
             HttpMethod.Post,
-            $"api/bills/{billId:D}/payments/mock",
+            $"api/bills/{billId:D}/payments/razorpay/order",
             request,
-            "submit mock payment",
+            "create Razorpay order",
+            cancellationToken);
+
+    public Task<ApiResult<RazorpayPaymentResultApiDto>> VerifyRazorpayPaymentAsync(
+        VerifyRazorpayPaymentApiRequest request,
+        CancellationToken cancellationToken = default) =>
+        SendJsonAsync<RazorpayPaymentResultApiDto>(
+            HttpMethod.Post,
+            "api/payments/razorpay/verify",
+            request,
+            "verify Razorpay payment",
+            cancellationToken);
+
+    public Task<ApiResult<RazorpayPaymentResultApiDto>> RecordRazorpayFailureAsync(
+        RecordRazorpayFailureApiRequest request,
+        CancellationToken cancellationToken = default) =>
+        SendJsonAsync<RazorpayPaymentResultApiDto>(
+            HttpMethod.Post,
+            "api/payments/razorpay/failure",
+            request,
+            "record Razorpay failure",
             cancellationToken);
 
     public Task<ApiResult<IReadOnlyList<PaymentTransactionApiDto>>> GetBillPaymentsAsync(
@@ -154,6 +186,16 @@ public sealed class BillsApiClient : ApiClientBase, IBillsApiClient
         GetAsync<IReadOnlyList<PaymentTransactionApiDto>>(
             $"api/bills/{billId:D}/payments",
             "bill payment history",
+            cancellationToken);
+
+    public Task<ApiResult<ApiFileDownload>> DownloadPaymentReceiptAsync(
+        Guid transactionId,
+        CancellationToken cancellationToken = default) =>
+        GetFileAsync(
+            $"api/payments/{transactionId:D}/receipt",
+            "payment receipt",
+            "application/pdf",
+            $"payment-receipt-{transactionId:D}.pdf",
             cancellationToken);
 
     public Task<ApiResult<ApiFileDownload>> DownloadBillPdfAsync(Guid billId, CancellationToken cancellationToken = default) =>

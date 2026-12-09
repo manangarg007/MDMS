@@ -12,4 +12,8 @@ public interface IAlertReadService
     Task<AlertDto?> GetAlertByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default);
+
+    Task<AlertRollupDto> GetCriticalRollupAsync(
+        Guid? zoneId = null,
+        CancellationToken cancellationToken = default);
 }

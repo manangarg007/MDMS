@@ -3,7 +3,7 @@ using MDMS.Web.ViewModels.Shared;
 
 namespace MDMS.Web.ViewModels.MeterCommands;
 
-public sealed class BulkCommandCreatePageViewModel
+public sealed record BulkCommandCreatePageViewModel
 {
     public IReadOnlyList<MeterApiDto> Meters { get; init; } = [];
     public IReadOnlySet<Guid> SelectedMeterIds { get; init; } = new HashSet<Guid>();
@@ -16,6 +16,8 @@ public sealed class BulkCommandCreatePageViewModel
     public int TotalPages => PageSize > 0 ? (int)Math.Ceiling(TotalCount / (double)PageSize) : 0;
     public string? ErrorMessage { get; init; }
     public ErrorStateViewModel? LoadError { get; init; }
+    public IReadOnlyList<BulkCommandRequestSummaryApiDto> RecentCommands { get; init; } = [];
+    public string? RecentCommandsError { get; init; }
 }
 
 public sealed class BulkCommandStatusPageViewModel
