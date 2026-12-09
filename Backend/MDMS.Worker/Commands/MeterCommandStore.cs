@@ -1,3 +1,4 @@
+using MDMS.Application.Common.Interfaces;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
 using MDMS.Infrastructure.Persistence;
@@ -8,8 +9,15 @@ namespace MDMS.Worker.Commands;
 internal sealed class MeterCommandStore(ApplicationDbContext db) : IMeterCommandStore
 {
     public Task<bool> ExecuteLockedAsync(
-        Guid requestId, Func<CancellationToken, Task<bool>> action, CancellationToken cancellationToken) =>
-        db.ExecuteWithBulkCommandLockAsync(requestId, action, cancellationToken);
+        MeterCommandMessage message, Func<CancellationToken, Task<bool>> action, CancellationToken cancellationToken)
+    {
+        Task<bool> ExecuteInBatchAsync(CancellationToken ct) =>
+            db.ExecuteWithBulkCommandLockAsync(message.BulkCommandRequestId, action, ct);
+
+        return message.CommandType == MeterCommandType.RequestLatestReading
+            ? db.ExecuteWithMeterReadingLockAsync(message.MeterId, ExecuteInBatchAsync, cancellationToken)
+            : ExecuteInBatchAsync(cancellationToken);
+    }
 
     public Task<MeterCommand?> FindAsync(Guid commandId, CancellationToken cancellationToken) =>
         db.MeterCommands
@@ -20,7 +28,7 @@ internal sealed class MeterCommandStore(ApplicationDbContext db) : IMeterCommand
     public Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
         db.ExecuteInTransactionAsync(action, cancellationToken);
 
-    public void AddReading(MeterReading reading) => db.MeterReadings.Add(reading);
+    public void AddReading(Meter meter, MeterReading reading) => db.AddMeterReading(meter, reading);
 
     public Task<Dictionary<MeterCommandStatus, int>> CountOtherCommandsAsync(
         Guid requestId, Guid commandId, CancellationToken cancellationToken) =>

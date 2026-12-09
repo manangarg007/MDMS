@@ -1,8 +1,5 @@
 export {
   getZoneById,
-  getZoneConsumptionTrend,
-  getZoneDashboardOverview,
-  getZoneKpiSummary,
 } from './zoneDashboardService';
 export { getZoneMeterById, getZoneMeterReadings } from './zoneMeterService';
 export { meterService } from './meterService';

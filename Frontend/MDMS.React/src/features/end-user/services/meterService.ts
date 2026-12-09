@@ -92,10 +92,10 @@ export async function getReadings({
   signal,
 }: GetReadingsParams): Promise<PaginatedResult<MeterReading>> {
   const result = await getBackendMeterReadings(meterId, {
-    fromUtc: from,
-    toUtc: to,
+    from,
+    to,
     page,
-    pageSize: limit,
+    limit,
   }, signal);
 
   return {

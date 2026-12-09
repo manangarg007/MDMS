@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   CartesianGrid,
@@ -19,19 +19,15 @@ import {
   SkeletonTable,
   StatusBadge,
 } from '../../../shared/components';
-import type { Meter, MeterReading, TableColumn } from '../../../shared/types';
+import type { MeterReading, TableColumn } from '../../../shared/types';
+import { usePolling } from '../../../shared/hooks/usePolling';
+import { LastSynced } from '../../../shared/components/LastSynced';
+import { downsampleChart } from '../../../shared/utils/downsampleChart';
 import { useAuth } from '../../auth/AuthContext';
 import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
 import { getZoneMeterById, getZoneMeterReadings } from '../services';
 
 const EMPTY_READINGS: MeterReading[] = [];
-
-interface MeterDetailsState {
-  requestKey: string;
-  meter: Meter | null;
-  readings: MeterReading[];
-  error: string | null;
-}
 
 interface UsagePoint {
   timestamp: string;
@@ -43,10 +39,6 @@ function formatDateTime(value: string | undefined): string {
   if (!value) return '—';
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-}
-
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Unable to load meter details.';
 }
 
 const READING_COLUMNS: TableColumn<MeterReading>[] = [
@@ -86,56 +78,29 @@ export default function ZoneMeterDetailsPage() {
   const { meterId } = useParams<{ meterId: string }>();
   const { user } = useAuth();
   const zoneId = user?.zoneId ?? '';
-  const [retryKey, setRetryKey] = useState(0);
-  const [details, setDetails] = useState<MeterDetailsState>({
-    requestKey: '',
-    meter: null,
-    readings: [],
-    error: null,
-  });
-  const requestKey = `${zoneId}:${meterId ?? ''}:${retryKey}`;
+  const loadDetails = useCallback(async (signal: AbortSignal) => {
+    const meter = await getZoneMeterById(meterId ?? '', signal);
+    if (meter.zoneId !== zoneId) throw new Error('This meter is not assigned to the active zone.');
+    const readings = await getZoneMeterReadings(meter.id, 20, signal);
+    return { meter, readings };
+  }, [meterId, zoneId]);
+  const details = usePolling(meterId && zoneId ? loadDetails : null);
+  const detailsLoading = details.loading;
+  const detailsError = details.data ? null : details.error?.message ?? null;
+  const currentReadings = details.data?.readings ?? EMPTY_READINGS;
 
-  useEffect(() => {
-    const controller = new AbortController();
-    if (!meterId) {
-      return () => controller.abort();
-    }
-
-    void getZoneMeterById(meterId, controller.signal)
-      .then(async (meter) => {
-        if (meter.zoneId !== zoneId) {
-          throw new Error('This meter is not assigned to the active zone.');
-        }
-        const readings = await getZoneMeterReadings(meter.id, 20, controller.signal);
-        if (!controller.signal.aborted) {
-          setDetails({ requestKey, meter, readings, error: null });
-        }
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setDetails({ requestKey, meter: null, readings: [], error: getErrorMessage(error) });
-      });
-
-    return () => controller.abort();
-  }, [meterId, requestKey, zoneId]);
-
-  const detailsAreCurrent = details.requestKey === requestKey;
-  const detailsLoading = Boolean(meterId) && !detailsAreCurrent;
-  const detailsError = detailsAreCurrent ? details.error : null;
-  const currentMeter = detailsAreCurrent ? details.meter : null;
-  const currentReadings = detailsAreCurrent ? details.readings : EMPTY_READINGS;
-
-  const usagePoints = useMemo<UsagePoint[]>(() => (
+  const usagePoints = useMemo<UsagePoint[]>(() => downsampleChart(
     [...currentReadings]
       .sort((left, right) => left.timestamp.localeCompare(right.timestamp))
       .map((reading) => ({
         timestamp: reading.timestamp,
         label: new Date(reading.timestamp).toLocaleDateString(),
         consumption: reading.consumption,
-      }))
+      })),
+    (point) => point.consumption,
   ), [currentReadings]);
 
-  const meter = currentMeter;
+  const meter = details.data?.meter;
   const zoneName = useZoneDisplayName(zoneId, meter?.zoneName?.trim() || user?.zoneName);
 
   return (
@@ -151,6 +116,7 @@ export default function ZoneMeterDetailsPage() {
         metadataBadge={meter ? (
           <StatusBadge status={meter.status === 'deactivated' ? 'inactive' : meter.status} />
         ) : undefined}
+        actions={<LastSynced at={details.lastSyncedAt} stale={Boolean(details.error)} />}
       />
 
       {!meterId ? (
@@ -168,7 +134,7 @@ export default function ZoneMeterDetailsPage() {
         <EmptyState
           title={t('messages.unableMeter')}
           description={detailsError}
-          action={{ label: 'Try again', onClick: () => setRetryKey((current) => current + 1) }}
+          action={{ label: 'Try again', onClick: details.refresh }}
         />
       ) : meter ? (
         <>

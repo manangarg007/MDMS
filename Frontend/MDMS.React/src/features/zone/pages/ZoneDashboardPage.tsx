@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import axios from 'axios';
-import { useCallback, useEffect, useId, useState } from 'react';
+import { memo, useCallback, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Area,
@@ -23,11 +22,11 @@ import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
 import type { ChartSeriesPoint, TimeRange } from '../../../shared/types';
 import { useAuth } from '../../auth/AuthContext';
 import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
-import {
-  getZoneConsumptionTrend,
-  getZoneDashboardOverview,
-} from '../services';
-import type { ZoneDashboardOverview } from '../types';
+import { getZoneById } from '../services';
+import { getZoneDashboard, mapDashboardChart } from '../../../services/api/dashboardApi';
+import { LastSynced } from '../../../shared/components/LastSynced';
+import { usePolling } from '../../../shared/hooks/usePolling';
+import { downsampleChart } from '../../../shared/utils/downsampleChart';
 import { formatNumber } from '../../../shared/utils/localeFormatters';
 
 // ─── constants ───────────────────────────────────────────────────────────────
@@ -211,113 +210,37 @@ function ConsumptionChart({ points }: ConsumptionChartProps) {
 
 // ─── main page ────────────────────────────────────────────────────────────────
 
+const MemoConsumptionChart = memo(ConsumptionChart);
+
 export default function ZoneDashboardPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const zoneId = user?.zoneId ?? '';
   const zoneName = useZoneDisplayName(zoneId, user?.zoneName);
 
-  // overview (KPI + header)
-  const [overview, setOverview] = useState<ZoneDashboardOverview | null>(null);
-  const [overviewLoading, setOverviewLoading] = useState(true);
-  const [overviewError, setOverviewError] = useState<string | null>(null);
-  const [reloadCount, setReloadCount] = useState(0);
-
-  // chart
   const [chartRange, setChartRange] = useState<TimeRange>('month');
-  const [chartPoints, setChartPoints] = useState<ChartSeriesPoint[]>([]);
-  const [chartLoading, setChartLoading] = useState(false);
+  const loadZone = useCallback((signal: AbortSignal) => getZoneById(zoneId, signal), [zoneId]);
+  const loadDashboard = useCallback((signal: AbortSignal) => getZoneDashboard(zoneId, chartRange, signal), [chartRange, zoneId]);
+  const zoneRequest = usePolling(zoneId ? loadZone : null, 0);
+  const dashboard = usePolling(zoneId ? loadDashboard : null, undefined, zoneId);
+  const zone = zoneRequest.data;
+  const kpis = dashboard.data;
+  const overviewLoading = zoneRequest.loading || dashboard.loading;
+  const overviewError = (zoneRequest.error ?? dashboard.error)?.message;
+  const handleRetry = () => {
+    if (!zone) zoneRequest.refresh();
+    dashboard.refresh();
+  };
+  const chartPoints = useMemo(() => downsampleChart(
+    mapDashboardChart(kpis?.consumptionTrend ?? null), (point) => point.value,
+  ), [kpis?.consumptionTrend]);
 
-  const handleRetry = useCallback(() => {
-    setReloadCount((prev) => prev + 1);
-  }, []);
-
-  // ── effect: load overview (zone info + KPIs + initial trend) ──────────────
-  useEffect(() => {
-    const controller = new AbortController();
-    let cancelled = false;
-
-    async function loadOverview() {
-      setOverviewLoading(true);
-      setOverviewError(null);
-
-      try {
-        const data = await getZoneDashboardOverview(
-          zoneId,
-          'month',
-          controller.signal,
-        );
-        if (!cancelled) {
-          setOverview(data);
-          // seed chart with the month trend already fetched in the overview
-          setChartPoints(data.consumptionTrend);
-          setChartRange('month');
-        }
-      } catch (err: unknown) {
-        if (cancelled || axios.isCancel(err) || controller.signal.aborted) {
-          return;
-        }
-        const message =
-          err instanceof Error
-            ? err.message
-            : 'Unable to load zone dashboard metrics.';
-        setOverviewError(message);
-      } finally {
-        if (!cancelled) {
-          setOverviewLoading(false);
-        }
-      }
-    }
-
-    void loadOverview();
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [zoneId, reloadCount]);
-
-  // ── effect: reload trend when chartRange changes (skip initial 'month') ───
-  useEffect(() => {
-    // skip the initial seed — overview already loaded 'month' data
-    if (chartRange === 'month' && chartPoints.length > 0) return;
-
-    const controller = new AbortController();
-    let cancelled = false;
-
-    async function loadTrend() {
-      setChartLoading(true);
-      try {
-        const points = await getZoneConsumptionTrend(
-          zoneId,
-          chartRange,
-          controller.signal,
-        );
-        if (!cancelled) setChartPoints(points);
-      } catch {
-        // non-critical: keep existing points on error
-      } finally {
-        if (!cancelled) setChartLoading(false);
-      }
-    }
-
-    void loadTrend();
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-    // chartPoints intentionally excluded — we only re-run on range/zone change
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zoneId, chartRange]);
-
-  // ── loading state ─────────────────────────────────────────────────────────
   if (overviewLoading) {
     return <ZoneDashboardSkeleton />;
   }
 
   // ── error state ───────────────────────────────────────────────────────────
-  if (overviewError || !overview) {
+  if (!zone || !kpis) {
     return (
       <section className="space-y-6">
         <PageHeader
@@ -345,13 +268,12 @@ export default function ZoneDashboardPage() {
     );
   }
 
-  const { zone, kpis } = overview;
   const activeRatio =
     kpis.totalMeters > 0
       ? Math.round((kpis.activeMeters / kpis.totalMeters) * 100)
       : 0;
   const consumptionDelta = calculateDeltaPercent(
-    kpis.monthlyConsumptionKwh,
+    kpis.currentMonthConsumptionKwh,
     kpis.averageUsageKwh,
   );
 
@@ -365,6 +287,7 @@ export default function ZoneDashboardPage() {
         metadataBadge={<StatusBadge status={zone.status} />}
         actions={
           <>
+            <LastSynced at={dashboard.lastSyncedAt} stale={Boolean(dashboard.error)} />
             <Link
               to={`/zone/meters?action=add&zoneId=${encodeURIComponent(zone.id)}`}
               className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-card-hover)]"
@@ -450,11 +373,11 @@ export default function ZoneDashboardPage() {
 
         <StatCard
           title={t('pageTitles.pendingAlerts')}
-          value={kpis.pendingAlerts}
+          value={kpis.pendingStatusAlerts}
           trend={{
-            value: `${kpis.openAlerts} open`,
-            direction: kpis.pendingAlerts > 0 ? 'up' : 'flat',
-            tone: kpis.pendingAlerts > 0 ? 'negative' : 'positive',
+            value: `${kpis.pendingAlerts} open`,
+            direction: kpis.pendingStatusAlerts > 0 ? 'up' : 'flat',
+            tone: kpis.pendingStatusAlerts > 0 ? 'negative' : 'positive',
             description: `${kpis.tamperedMeters} tamper alert(s)`,
           }}
           icon={
@@ -486,11 +409,7 @@ export default function ZoneDashboardPage() {
           <TimeRangeToggle value={chartRange} onChange={setChartRange} />
         }
       >
-        {chartLoading ? (
-          <Skeleton className="h-64 w-full rounded-lg" />
-        ) : (
-          <ConsumptionChart points={chartPoints} />
-        )}
+        <MemoConsumptionChart points={chartPoints} />
       </ChartCard>
 
     </section>

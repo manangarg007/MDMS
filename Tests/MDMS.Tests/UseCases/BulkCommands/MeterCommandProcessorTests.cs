@@ -126,10 +126,15 @@ public sealed class MeterCommandProcessorTests
         public Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
             action(cancellationToken);
 
-        public void AddReading(MeterReading reading) => Readings.Add(reading);
+        public void AddReading(Meter meter, MeterReading reading)
+        {
+            Readings.Add(reading);
+            meter.LastReading = reading.ReadingValue;
+            meter.LastReadingAtUtc = reading.ReadingTimestampUtc;
+        }
 
         public Task<bool> ExecuteLockedAsync(
-            Guid requestId, Func<CancellationToken, Task<bool>> action, CancellationToken cancellationToken) =>
+            MeterCommandMessage message, Func<CancellationToken, Task<bool>> action, CancellationToken cancellationToken) =>
             action(cancellationToken);
 
         public Task<MeterCommand?> FindAsync(Guid commandId, CancellationToken cancellationToken) =>
