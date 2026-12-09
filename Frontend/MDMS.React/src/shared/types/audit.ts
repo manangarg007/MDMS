@@ -7,6 +7,8 @@ export interface AuditLog {
   userName: string;
   action: string;
   resource: string;
+  resourceId?: string | null;
+  details?: string | null;
   status: AuditLogStatus;
 }
 

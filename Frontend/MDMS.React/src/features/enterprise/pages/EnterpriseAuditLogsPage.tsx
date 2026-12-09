@@ -47,13 +47,41 @@ const AUDIT_COLUMNS: TableColumn<AuditLogTableRow>[] = [
     sortable: true,
     render: (entry) => (
       <div>
-        <p className="font-medium text-[var(--text-primary)]">{entry.userName}</p>
-        <p className="font-mono text-xs text-[var(--text-muted)]">{entry.userId}</p>
+        <p className="font-medium text-[var(--text-primary)]">{entry.userName || 'System'}</p>
+        {entry.userId ? (
+          <p className="font-mono text-xs text-[var(--text-muted)]">{entry.userId}</p>
+        ) : null}
       </div>
     ),
   },
-  { key: 'action', accessorKey: 'action', header: 'columns.action', sortable: true },
-  { key: 'resource', accessorKey: 'resource', header: 'table.headers.resource', sortable: true },
+  {
+    key: 'action',
+    accessorKey: 'action',
+    header: 'columns.action',
+    sortable: true,
+    render: (entry) => (
+      <div className="max-w-md">
+        <p className="font-medium text-[var(--text-primary)]">{entry.action}</p>
+        {entry.details ? (
+          <p className="text-xs text-[var(--text-muted)]">{entry.details}</p>
+        ) : null}
+      </div>
+    ),
+  },
+  {
+    key: 'resource',
+    accessorKey: 'resource',
+    header: 'table.headers.resource',
+    sortable: true,
+    render: (entry) => (
+      <div>
+        <p className="font-medium text-[var(--text-primary)]">{entry.resource}</p>
+        {entry.resourceId ? (
+          <p className="font-mono text-xs text-[var(--text-muted)]">{entry.resourceId}</p>
+        ) : null}
+      </div>
+    ),
+  },
   {
     key: 'status',
     accessorKey: 'status',
