@@ -491,7 +491,7 @@ internal static class MdmsSeedData
                 for (var day = 1; day <= daysInMonth; day++)
                 {
                     var dailyUnits = Math.Round(8.2m + ((ci + mOffset + day) % 7) * 1.1m, 3);
-                    var dailyCost = tariff.DailyEnergyCharge(totalUnits, totalUnits + dailyUnits);
+                    var dailyCost = tariff.DailyBillCost(totalUnits, totalUnits + dailyUnits);
                     totalUnits += dailyUnits;
 
                     if (createDays)

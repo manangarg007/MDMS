@@ -39,16 +39,21 @@ public sealed class ProgressiveTariff
     public BillTariffBreakdownDto ApplyTo(Bill bill)
     {
         var breakdown = Calculate(bill.Units);
-        bill.Amount = RoundMoney(breakdown.EnergyCharge + breakdown.FixedCharge + breakdown.TaxAmount);
+        bill.Amount = TotalFor(bill.Units);
         bill.DueDate = _options.GetDueDate(bill.GeneratedDate);
         bill.TariffBreakdownJson = JsonSerializer.Serialize(breakdown);
         return breakdown;
     }
 
-    public decimal DailyEnergyCharge(decimal before, decimal after) =>
-        RoundMoney(Calculate(after).EnergyCharge) - RoundMoney(Calculate(before).EnergyCharge);
+    public decimal DailyBillCost(decimal before, decimal after) => TotalFor(after) - TotalFor(before);
 
     private static decimal RoundMoney(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    private decimal TotalFor(decimal consumption)
+    {
+        var charges = Calculate(consumption);
+        return RoundMoney(charges.EnergyCharge + charges.FixedCharge + charges.TaxAmount);
+    }
 
     private static BillTariffSlabDto CreateSlab(decimal consumption, decimal from, decimal? to, decimal rate)
     {

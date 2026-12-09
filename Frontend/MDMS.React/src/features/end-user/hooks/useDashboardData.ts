@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import type { TimeRange } from '../../../shared/types';
 import { usePolling } from '../../../shared/hooks/usePolling';
-import { getBills, getLatestBill, getOutstandingBills } from '../services/billService';
+import { getBills, getOutstandingBills, getUserPayments } from '../services/billService';
 import { getConsumptionSeries } from '../services/consumptionService';
 import { getPrimaryMeter, getReadings } from '../services/meterService';
 import { getUserById } from '../services/profileService';
@@ -48,14 +48,18 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
     const controller = new AbortController();
 
     async function loadSummary(id: string) {
-      const [customer, meter, latestBill, outstandingBills, pendingBills, paidBills] = await Promise.all([
+      const now = new Date();
+      const billingMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const [customer, meter, currentMonthBills, outstandingBills, pendingBills, paidBills, payments] = await Promise.all([
         getUserById(id, controller.signal),
         getPrimaryMeter(id, controller.signal),
-        getLatestBill(id),
+        getBills({ userId: id, billingMonth, page: 1, limit: 1 }),
         getOutstandingBills(id),
         getBills({ userId: id, status: 'pending', page: 1, limit: 1 }),
         getBills({ userId: id, status: 'paid', page: 1, limit: 1 }),
+        getUserPayments(controller.signal).catch(() => []),
       ]);
+      const latestBill = currentMonthBills.items[0] ?? null;
       if (controller.signal.aborted) return;
       if (!meter) throw new Error('No meter is assigned to your account.');
       // The member-facing profile and meter expose the zone label; zone details are admin-only.
@@ -78,9 +82,15 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
           user: customer, zone, meter, latestBill,
           latestPendingBill: pendingBills.items[0] ?? null,
           latestPaidBill: paidBills.items[0] ?? null,
+          lastPayment: payments[0]
+            ? { amount: payments[0].amount, processedAtUtc: payments[0].processedAtUtc }
+            : null,
           currentConsumption: latestBill?.units ?? null,
           currentConsumptionSource: latestBill ? 'bill' : null,
-          outstandingBalance: outstandingBills.reduce((total, bill) => total + bill.amount, 0),
+          outstandingBalance: outstandingBills.reduce(
+            (total, bill) => total + bill.amount + (bill.lateFeeIfPaidToday ?? 0),
+            0,
+          ),
         },
       });
     }

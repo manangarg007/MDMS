@@ -3,6 +3,7 @@ using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
 using MDMS.Domain.Configuration;
+using MDMS.Domain.Enums;
 
 namespace MDMS.Application.UseCases.Bills;
 
@@ -36,11 +37,25 @@ public sealed class BillReadService : IBillReadService
     {
         var (page, pageSize) = PaginationBounds.Clamp(query.Page, query.PageSize);
         var bills = _db.Bills;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
         if (query.UserId.HasValue) bills = bills.Where(b => b.UserId == query.UserId.Value);
         if (query.MeterId.HasValue) bills = bills.Where(b => b.MeterId == query.MeterId.Value);
         if (query.ZoneId.HasValue) bills = bills.Where(b => b.Meter.ZoneId == query.ZoneId.Value);
-        if (query.Status.HasValue) bills = bills.Where(b => b.Status == query.Status.Value);
+        if (query.Status == BillStatus.Overdue)
+        {
+            bills = bills.Where(b => b.Status == BillStatus.Overdue ||
+                                     (b.Status != BillStatus.Paid && b.DueDate < today));
+        }
+        else if (query.Status == BillStatus.Pending)
+        {
+            bills = bills.Where(b => (b.Status == BillStatus.Pending || b.Status == BillStatus.Unpaid) &&
+                                     b.DueDate >= today);
+        }
+        else if (query.Status.HasValue)
+        {
+            bills = bills.Where(b => b.Status == query.Status.Value);
+        }
         if (!string.IsNullOrWhiteSpace(query.BillingMonth))
         {
             var month = query.BillingMonth.Trim();
@@ -78,8 +93,16 @@ public sealed class BillReadService : IBillReadService
             .Take(pageSize)
             .Select(b => new BillDto(
                 b.Id, b.Code, b.UserId, b.User.Name, b.MeterId, b.Meter.MeterNumber,
-                b.BillingMonth, b.Units, b.Amount, b.GeneratedDate, b.DueDate, b.PaidDate, b.Status,
-                b.OpeningReading, b.ClosingReading)),
+                b.BillingMonth, b.Units, b.Amount, b.GeneratedDate, b.DueDate, b.PaidDate,
+                b.Status == BillStatus.Paid
+                    ? BillStatus.Paid
+                    : b.Status == BillStatus.Overdue || b.DueDate < today
+                        ? BillStatus.Overdue
+                        : BillStatus.Pending,
+                b.OpeningReading, b.ClosingReading, 0m,
+                b.Status != BillStatus.Paid && b.DueDate < today
+                    ? _tariffOptions.LateFee
+                    : 0m)),
             cancellationToken);
 
         return new PagedResult<BillDto>(items, total, page, pageSize);
@@ -87,13 +110,19 @@ public sealed class BillReadService : IBillReadService
 
     public async Task<BillDetailsDto?> GetBillByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var bill = await _executor.FirstOrDefaultAsync(_db.Bills
             .Where(b => b.Id == id)
             .Select(b => new
             {
                 b.Id, b.Code, b.UserId, UserName = b.User.Name, b.MeterId,
                 MeterNumber = b.Meter.MeterNumber, b.BillingMonth, b.Units, b.Amount,
-                b.GeneratedDate, b.DueDate, b.PaidDate, b.Status,
+                b.GeneratedDate, b.DueDate, b.PaidDate,
+                Status = b.Status == BillStatus.Paid
+                    ? BillStatus.Paid
+                    : b.Status == BillStatus.Overdue || b.DueDate < today
+                        ? BillStatus.Overdue
+                        : BillStatus.Pending,
                 b.OpeningReading, b.ClosingReading, b.TariffBreakdownJson
             }), cancellationToken);
 

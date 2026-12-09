@@ -1,5 +1,6 @@
 export {
   getZoneById,
+  getZoneBillingTotals,
 } from './zoneDashboardService';
 export { getZoneMeterById, getZoneMeterReadings } from './zoneMeterService';
 export { meterService } from './meterService';

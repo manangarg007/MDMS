@@ -7,6 +7,7 @@ export interface DashboardSummary {
   latestBill: Bill | null;
   latestPendingBill: Bill | null;
   latestPaidBill: Bill | null;
+  lastPayment: { amount: number; processedAtUtc: string } | null;
   currentConsumption: number | null;
   outstandingBalance: number;
   currentConsumptionSource: 'reading' | 'bill' | null;
