@@ -84,6 +84,9 @@ html[data-bs-theme="dark"] body.account-page-split {
 }
 
 .account-page-split .account-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   border-bottom-color: var(--auth-header-border);
   background: var(--auth-header-bg);
   box-shadow: none;
@@ -523,6 +526,62 @@ html[data-bs-theme="dark"] body.account-page-split {
 
   .account-split-form .account-card {
     padding: 8px 4px;
+  }
+}
+
+@media (min-width: 992px) and (max-height: 820px) {
+  .account-main.account-main-split {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .account-split-shell {
+    gap: clamp(16px, 2vw, 24px);
+    padding: 12px;
+  }
+
+  .account-split-form .account-card {
+    padding: 8px 12px;
+  }
+
+  .account-split-shell .auth-showcase-panel {
+    gap: 14px;
+    padding: clamp(18px, 2.2vw, 24px);
+  }
+
+  .account-split-shell .auth-showcase-title {
+    font-size: clamp(1.35rem, 2vw, 1.7rem);
+  }
+
+  .account-split-shell .auth-showcase-quotemark {
+    margin: 6px 0 2px;
+    font-size: 2rem;
+  }
+
+  .account-split-shell .auth-showcase-carousel {
+    min-height: 104px;
+  }
+
+  .account-split-shell .auth-showcase-quote {
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .account-split-shell .auth-showcase-controls {
+    margin-top: 12px;
+  }
+
+  .account-split-shell .auth-showcase-highlight {
+    padding: 18px 18px 14px;
+  }
+
+  .account-split-shell .auth-showcase-highlight p {
+    margin-bottom: 10px;
+  }
+
+  .account-split-shell .auth-showcase-pills {
+    gap: 6px;
   }
 }
 
