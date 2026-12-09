@@ -1,4 +1,7 @@
 using System.Data.Common;
+using System.Diagnostics;
+using MDMS.Application.UseCases.Alerts;
+using MDMS.Application.UseCases.Bills;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
 using MDMS.Infrastructure.Persistence;
@@ -22,12 +25,17 @@ internal sealed class ReadingSimulator(
 
         try
         {
+            var tickStartedAt = Stopwatch.GetTimestamp();
             while (!stoppingToken.IsCancellationRequested)
             {
                 var interval = TimeSpan.FromSeconds(
                     Random.Shared.Next(settings.IntervalMinSeconds, settings.IntervalMaxSeconds + 1));
-                await Task.Delay(interval, stoppingToken);
+                var remaining = interval - Stopwatch.GetElapsedTime(tickStartedAt);
+                if (remaining > TimeSpan.Zero)
+                    await Task.Delay(remaining, stoppingToken);
 
+                stoppingToken.ThrowIfCancellationRequested();
+                tickStartedAt = Stopwatch.GetTimestamp();
                 try
                 {
                     await RunTickAsync(settings, interval, stoppingToken);
@@ -52,6 +60,8 @@ internal sealed class ReadingSimulator(
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var alerts = scope.ServiceProvider.GetRequiredService<AutomaticAlertEngine>();
+        var bills = scope.ServiceProvider.GetRequiredService<BillNotificationScheduler>();
         var activeMeterIds = await db.Meters.Where(meter => meter.Status == MeterStatus.Active)
             .Select(meter => meter.Id)
             .ToListAsync(cancellationToken);
@@ -62,14 +72,15 @@ internal sealed class ReadingSimulator(
         foreach (var meterId in activeMeterIds)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (meterId == silentMeter)
-                continue;
-
             try
             {
-                if (await db.ExecuteWithMeterReadingLockAsync(meterId,
-                    ct => SaveReadingAsync(db, meterId, interval, meterId == spikeMeter, meterId == settings.SpikeMeter, ct),
-                    cancellationToken))
+                if (await db.ExecuteWithMeterReadingLockAsync(meterId, async ct =>
+                {
+                    var added = meterId != silentMeter &&
+                        await SaveReadingAsync(db, meterId, interval, meterId == spikeMeter, meterId == settings.SpikeMeter, ct);
+                    await alerts.EvaluateMeterAsync(meterId, DateTimeOffset.UtcNow, ct);
+                    return added;
+                }, cancellationToken))
                 {
                     written++;
                 }
@@ -86,6 +97,7 @@ internal sealed class ReadingSimulator(
 
         logger.LogInformation("Simulation tick added {ReadingCount} readings for {ActiveMeterCount} active meters.",
             written, activeMeterIds.Count);
+        await bills.EvaluateAsync(DateOnly.FromDateTime(DateTime.UtcNow), cancellationToken);
     }
 
     private static Guid? SelectMeter(IReadOnlyList<Guid> activeMeterIds, Guid? excludedId, double probability)
@@ -129,7 +141,6 @@ internal sealed class ReadingSimulator(
         };
 
         db.AddMeterReading(meter, reading);
-        // M2-3 can evaluate this reading while the meter lock is held.
         await db.SaveChangesAsync(cancellationToken);
         return true;
     }

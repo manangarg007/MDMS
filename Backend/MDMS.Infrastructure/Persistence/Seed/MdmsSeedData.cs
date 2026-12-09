@@ -201,6 +201,8 @@ internal static class MdmsSeedData
                 HighVoltageThreshold = 250m,
                 TamperAlertsEnabled = true,
                 AbnormalFrequencyMinutes = 15,
+                AbnormalFrequencyMinReadings = ZoneSettings.DefaultAbnormalFrequencyMinReadings,
+                AbnormalFrequencyMaxReadings = ZoneSettings.DefaultAbnormalFrequencyMaxReadings,
                 InactiveMeterHours = 24,
                 EmailNotifications = true,
                 SmsNotifications = zi % 2 == 0

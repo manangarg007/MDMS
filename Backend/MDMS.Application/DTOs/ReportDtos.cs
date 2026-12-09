@@ -12,4 +12,5 @@ public sealed record ConsumptionReportDto(
 
 public sealed record ZoneMarkerDto(
     Guid Id, string Name, double? Latitude, double? Longitude,
-    int CustomerCount, decimal MonthlyConsumptionKwh, int CriticalAlertCount);
+    int CustomerCount, decimal MonthlyConsumptionKwh, int CriticalAlertCount,
+    IReadOnlyList<string>? TopCriticalAlertRules = null);

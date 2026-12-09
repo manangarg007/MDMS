@@ -20,7 +20,8 @@ public sealed class SettingsReadService : ISettingsReadService
             .Select(s => new ZoneSettingsDto(
                 s.Id, s.ZoneId, s.Zone.Name, s.HighConsumptionThreshold, s.LowConsumptionThreshold,
                 s.LowVoltageThreshold, s.HighVoltageThreshold, s.TamperAlertsEnabled,
-                s.AbnormalFrequencyMinutes, s.InactiveMeterHours, s.EmailNotifications, s.SmsNotifications, s.ConcurrencyToken)),
+                s.AbnormalFrequencyMinutes, s.InactiveMeterHours, s.EmailNotifications, s.SmsNotifications, s.ConcurrencyToken,
+                s.AbnormalFrequencyMinReadings, s.AbnormalFrequencyMaxReadings)),
             cancellationToken);
 
     public Task<EnterpriseSettingsDto?> GetEnterpriseSettingsAsync(CancellationToken cancellationToken = default) =>

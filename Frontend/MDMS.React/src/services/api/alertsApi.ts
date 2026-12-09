@@ -1,4 +1,4 @@
-import { getJson, patchJson } from '../http';
+import { getJson, putJson } from '../http';
 import type { ApiTableQuery } from '../apiTableQuery';
 import type { Alert, AlertSeverity, AlertStatus } from '../../shared/types';
 import type { AlertListQuery, AlertListSort, PagedResultDto } from './contracts';
@@ -14,12 +14,16 @@ export interface AlertDto {
   thresholdValue?: number | null;
   title: string;
   message: string;
+  ruleType?: string | null;
   severity: 'Info' | 'Warning' | 'Critical';
   status: 'Open' | 'Pending' | 'Acknowledged' | 'Resolved';
   createdAtUtc: string;
   acknowledgedAtUtc: string | null;
   resolvedAtUtc: string | null;
   concurrencyToken?: string;
+  note?: string | null;
+  changedBy?: string | null;
+  changedAtUtc?: string | null;
 }
 
 export type AlertTableRow = Alert & { code: string; isRead: boolean; concurrencyToken?: string };
@@ -66,6 +70,7 @@ export function mapAlertDto(alert: AlertDto): AlertTableRow {
     thresholdValue: alert.thresholdValue ?? undefined,
     title: alert.title,
     message: alert.message,
+    ruleType: alert.ruleType ?? alert.title,
     severity: alert.severity.toLowerCase() as AlertSeverity,
     status: alert.status.toLowerCase() as AlertStatus,
     createdAt: alert.createdAtUtc,
@@ -88,9 +93,15 @@ export function loadEnterpriseAlertsPage(query: ApiTableQuery, signal?: AbortSig
   return loadAlertsPage('enterprise', query, signal);
 }
 
-export async function setAlertStatus(id: string, status: 'acknowledged' | 'resolved', concurrencyToken?: string) {
-  await patchJson<AlertDto>(`/api/alerts/${encodeURIComponent(id)}/status`, {
-    status: status === 'acknowledged' ? 'Acknowledged' : 'Resolved',
+export async function setAlertStatus(
+  id: string,
+  status: 'acknowledged' | 'resolved',
+  note: string,
+  concurrencyToken?: string,
+) {
+  const route = status === 'acknowledged' ? 'acknowledge' : 'resolve';
+  return putJson<AlertDto>(`/api/alerts/${encodeURIComponent(id)}/${route}`, {
+    note,
     concurrencyToken,
   });
 }

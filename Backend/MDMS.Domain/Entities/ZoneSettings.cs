@@ -4,6 +4,9 @@ namespace MDMS.Domain.Entities;
 
 public sealed class ZoneSettings : BaseEntity, IConcurrencyTracked
 {
+    public const int DefaultAbnormalFrequencyMinReadings = 1;
+    public const int DefaultAbnormalFrequencyMaxReadings = 100;
+
     public ZoneSettings()
     {
     }
@@ -21,6 +24,8 @@ public sealed class ZoneSettings : BaseEntity, IConcurrencyTracked
     public decimal? HighVoltageThreshold { get; set; }
     public bool TamperAlertsEnabled { get; set; } = true;
     public int AbnormalFrequencyMinutes { get; set; } = 15;
+    public int AbnormalFrequencyMinReadings { get; set; } = DefaultAbnormalFrequencyMinReadings;
+    public int AbnormalFrequencyMaxReadings { get; set; } = DefaultAbnormalFrequencyMaxReadings;
     public int InactiveMeterHours { get; set; } = 24;
     public bool EmailNotifications { get; set; } = true;
     public bool SmsNotifications { get; set; }

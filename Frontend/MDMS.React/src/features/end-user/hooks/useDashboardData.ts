@@ -106,8 +106,10 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
 
   const loadReading = useCallback(async (signal: AbortSignal) => {
     if (!meterId) return null;
-    const from = new Date(Date.now() - 30 * 86_400_000).toISOString();
-    const readings = await getReadings({ meterId, from, page: 1, limit: 1, signal });
+    const now = Date.now();
+    const from = new Date(now - 30 * 86_400_000).toISOString();
+    const to = new Date(now).toISOString();
+    const readings = await getReadings({ meterId, from, to, page: 1, limit: 1, signal });
     return readings.items[0] ?? null;
   }, [meterId]);
   const loadSeries = useCallback((signal: AbortSignal) => getConsumptionSeries('user', userId ?? '', range, signal), [range, userId]);

@@ -39,6 +39,7 @@ export interface DataTableProps<T extends object> {
   initialPageSize?: number;
   getRowId?: (row: T, index: number) => string;
   rowActions?: TableRowAction<T>[];
+  onRowClick?: (row: T) => void;
   selection?: TableSelectionConfig;
   loading?: boolean;
   emptyTitle?: string;
@@ -244,6 +245,7 @@ export function DataTable<T extends object>({
   initialPageSize = 5,
   getRowId,
   rowActions = [],
+  onRowClick,
   selection,
   loading = false,
   emptyTitle = 'table.noResults',
@@ -578,7 +580,15 @@ export function DataTable<T extends object>({
               {pageRows.map((row, index) => (
                 <tr
                   key={getRowKey(row, (currentPage - 1) * activePageSize + index)}
-                  className="text-slate-700 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/60"
+                  className={`text-slate-700 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/60 ${onRowClick ? 'cursor-pointer' : ''}`}
+                  onClick={() => onRowClick?.(row)}
+                  onKeyDown={(event) => {
+                    if (onRowClick && (event.key === 'Enter' || event.key === ' ')) {
+                      event.preventDefault();
+                      onRowClick(row);
+                    }
+                  }}
+                  tabIndex={onRowClick ? 0 : undefined}
                 >
                   {hasSelection ? (
                     <td className="w-12 px-4 py-3">
@@ -600,7 +610,7 @@ export function DataTable<T extends object>({
                     </td>
                   ))}
                   {hasActions ? (
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right" onClick={(event) => event.stopPropagation()}>
                       <RowActionsMenu row={row} actions={rowActions} />
                     </td>
                   ) : null}

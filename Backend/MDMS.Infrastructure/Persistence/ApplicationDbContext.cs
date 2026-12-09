@@ -26,6 +26,7 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
     public DbSet<Alert> Alerts => Set<Alert>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationDelivery> NotificationDeliveries => Set<NotificationDelivery>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ZoneSettings> ZoneSettings => Set<ZoneSettings>();
     public DbSet<EnterpriseSettings> EnterpriseSettings => Set<EnterpriseSettings>();
@@ -45,6 +46,7 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     IQueryable<PaymentTransaction> IApplicationDbContext.PaymentTransactions => PaymentTransactions.AsNoTracking();
     IQueryable<Alert> IApplicationDbContext.Alerts => Alerts.AsNoTracking();
     IQueryable<Notification> IApplicationDbContext.Notifications => Notifications.AsNoTracking();
+    IQueryable<NotificationDelivery> IApplicationDbContext.NotificationDeliveries => NotificationDeliveries.AsNoTracking();
     IQueryable<AuditLog> IApplicationDbContext.AuditLogs => AuditLogs.AsNoTracking();
     IQueryable<ZoneSettings> IApplicationDbContext.ZoneSettings => ZoneSettings.AsNoTracking();
     IQueryable<EnterpriseSettings> IApplicationDbContext.EnterpriseSettings => EnterpriseSettings.AsNoTracking();

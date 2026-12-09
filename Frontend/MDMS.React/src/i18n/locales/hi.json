@@ -196,8 +196,10 @@
   "columns": {
     "alertId": "अलर्ट आईडी",
     "alert": "अलर्ट",
+    "alertType": "प्रकार",
     "meter": "मीटर",
     "created": "बनाया गया",
+    "time": "समय",
     "readStatus": "पढ़ने की स्थिति",
     "reading": "रीडिंग",
     "meterReading": "मीटर रीडिंग",
@@ -331,6 +333,7 @@
     "userCount": "उपयोगकर्ता: {{count}}",
     "monthlyConsumption": "इस महीने {{value}} kWh",
     "criticalAlertCount": "गंभीर अलर्ट: {{count}}",
+    "topCriticalRules": "शीर्ष नियम: {{rules}}",
     "missingKey": "मानचित्र दिखाने के लिए React ऐप के स्थानीय environment में VITE_GOOGLE_MAPS_API_KEY जोड़ें।",
     "markersLoadFailed": "ज़ोन मार्कर डेटा लोड नहीं हो सका।",
     "loadFailed": "Google Maps लोड नहीं हुआ। कुंजी और नेटवर्क कनेक्शन जाँचें।",
