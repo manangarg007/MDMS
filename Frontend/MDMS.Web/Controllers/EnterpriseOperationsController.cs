@@ -298,7 +298,7 @@ public sealed partial class EnterpriseController
             {
                 ["meterNumber"] = meter.MeterNumber,
                 ["owner"] = meter.OwnerName,
-                ["zone"] = $"{meter.ZoneName} ({meter.ZoneId:D})",
+                ["zone"] = meter.ZoneName,
                 ["status"] = meter.Status,
                 ["lastReading"] = meter.LastReading.ToString("N2", CultureInfo.CurrentCulture),
                 ["installed"] = meter.InstalledDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)

@@ -100,9 +100,9 @@ else
     const showMessage = text => { message.textContent = text; message.hidden = false; };
     const makeInfo = zone => {
         const box = document.createElement('div');
-        box.style.cssText = 'color:var(--text-primary);background:var(--bg-surface);color-scheme:light';
+        box.style.cssText = 'color:var(--text-primary);background:var(--bg-surface);border:1px solid var(--border-default);border-radius:.5rem;padding:.5rem .65rem;color-scheme:normal';
         const heading = document.createElement('strong');
-        heading.textContent = zone.Name + ' (' + zone.Id + ')';
+        heading.textContent = zone.Name;
         box.append(heading);
         [zone.CustomerCount + ' users', new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(zone.MonthlyConsumptionKwh) + ' kWh this month', zone.CriticalAlertCount + ' critical alerts'].forEach(value => {
             const line = document.createElement('div'); line.textContent = value; box.append(line);

@@ -337,7 +337,7 @@ public sealed class AccountController : Controller
     }
 
     private IActionResult RedirectReplacingHistory(string localUrl) =>
-        View("~/Views/Account/ReplaceRedirect.cshtml", Url.IsLocalUrl(localUrl) ? localUrl : "/login");
+        Redirect(Url.IsLocalUrl(localUrl) ? localUrl : "/login");
 
     private void AddFieldErrors(IReadOnlyDictionary<string, string[]> errors)
     {

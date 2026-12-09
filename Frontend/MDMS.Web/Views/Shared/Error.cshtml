@@ -6,13 +6,6 @@
 <h1 class="text-danger">@T["Error."]</h1>
 <h2 class="text-danger">@T["An error occurred while processing your request."]</h2>
 
-@if (Model.ShowRequestId)
-{
-    <p>
-        <strong>@T["Request ID:"]</strong> <code>@Model.RequestId</code>
-    </p>
-}
-
 <h3>@T["Development Mode"]</h3>
 <p>
     @T["Swapping to"] <strong>Development</strong> @T["environment will display more detailed information about the error that occurred."]
