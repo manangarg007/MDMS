@@ -29,7 +29,11 @@ public sealed record ZoneDashboardDto(
     decimal PreviousMonthConsumptionKwh,
     int PendingAlerts,
     IReadOnlyList<ChartSeriesPointDto> ConsumptionTrend,
-    IReadOnlyList<AlertDto> RecentAlerts);
+    IReadOnlyList<AlertDto> RecentAlerts,
+    int MaintenanceMeters = 0,
+    int InactiveMeters = 0,
+    int PendingStatusAlerts = 0,
+    int TamperedMeters = 0);
 
 public sealed record ZoneConsumptionSummaryDto(
     Guid ZoneId,
@@ -42,7 +46,10 @@ public sealed record ZoneConsumptionSummaryDto(
     double? Longitude = null,
     int UserCount = 0,
     int CriticalAlerts = 0,
-    decimal YearConsumptionKwh = 0m);
+    decimal YearConsumptionKwh = 0m,
+    decimal RangeConsumptionKwh = 0m,
+    int ActiveMeters = 0,
+    int TamperedMeters = 0);
 
 public sealed record UserStatusBreakdownDto(
     int Year,
@@ -57,4 +64,5 @@ public sealed record EnterpriseDashboardDto(
     IReadOnlyList<ZoneConsumptionSummaryDto> ZoneConsumption,
     IReadOnlyList<AlertDto> RecentCriticalAlerts,
     UserStatusBreakdownDto UserBreakdown,
-    IReadOnlyList<ChartSeriesPointDto>? ConsumptionTrend = null);
+    IReadOnlyList<ChartSeriesPointDto>? ConsumptionTrend = null,
+    int TotalUsers = 0);

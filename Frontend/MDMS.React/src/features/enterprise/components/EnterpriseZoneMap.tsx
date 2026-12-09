@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { loadLeaflet, type LeafletApi } from './leaflet';
 import { getZoneMarkers, type ZoneMarkerDto } from '../../../services/api/zoneMarkersApi';
 import {
   loadGoogleMaps,

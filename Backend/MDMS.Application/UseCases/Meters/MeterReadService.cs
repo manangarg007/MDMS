@@ -202,11 +202,13 @@ public sealed class MeterReadService : IMeterReadService
             readingsQuery = readingsQuery.Where(r => r.ReadingTimestampUtc <= query.ToUtc.Value);
         }
 
-        var ordered = readingsQuery.OrderByDescending(r => r.ReadingTimestampUtc);
-        var totalCount = await _executor.CountAsync(ordered, cancellationToken);
+        var totalCount = await _executor.CountAsync(readingsQuery, cancellationToken);
+        var offset = (long)(page - 1) * pageSize;
+        if (offset >= totalCount)
+            return new PagedResult<MeterReadingDto>([], totalCount, page, pageSize);
 
-        var projected = ordered
-            .Skip((page - 1) * pageSize)
+        var projected = readingsQuery.OrderByDescending(r => r.ReadingTimestampUtc).ThenBy(r => r.Id)
+            .Skip((int)offset)
             .Take(pageSize)
             .Select(r => new MeterReadingDto(
                 r.Id,

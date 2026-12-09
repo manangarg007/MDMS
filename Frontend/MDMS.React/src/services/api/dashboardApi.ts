@@ -6,6 +6,10 @@ type ChartPointDto = Omit<ChartSeriesPoint, 'previousValue'> & { previousValue: 
 
 interface ZoneDashboardDto {
   activeMeters: number;
+  maintenanceMeters: number;
+  inactiveMeters: number;
+  pendingStatusAlerts: number;
+  tamperedMeters: number;
   totalMeters: number;
   customerCount: number;
   averageUsageKwh: number;
@@ -20,12 +24,16 @@ interface EnterpriseDashboardDto {
   activeZones: number;
   totalMeters: number;
   criticalAlerts: number;
+  totalUsers: number;
   recentCriticalAlerts: AlertDto[];
   zoneConsumption: {
     zoneId: string;
     zoneName: string;
     totalConsumptionKwh: number;
     yearConsumptionKwh: number;
+    rangeConsumptionKwh: number;
+    activeMeters: number;
+    tamperedMeters: number;
   }[];
   userBreakdown: { year: number; activeUsers: number; deactivatedUsers: number };
   consumptionTrend: ChartPointDto[] | null;

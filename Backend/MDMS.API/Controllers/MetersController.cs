@@ -204,7 +204,10 @@ public sealed class MetersController : ApiControllerBase
         [FromQuery] DateTimeOffset? toUtc = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery(Name = "from")] DateTimeOffset? from = null,
+        [FromQuery(Name = "to")] DateTimeOffset? to = null,
+        [FromQuery] int? limit = null)
     {
         var authError = EnsureReadAuthorized();
         if (authError is not null) return authError;
@@ -219,11 +222,14 @@ public sealed class MetersController : ApiControllerBase
             return BadRequestProblem("Query parameter 'page' must be greater than or equal to 1.");
         }
 
-        if (pageSize < 1 || pageSize > PaginationBounds.MaxPageSize)
+        var effectivePageSize = limit ?? pageSize;
+        if (effectivePageSize < 1 || effectivePageSize > PaginationBounds.MaxPageSize)
         {
-            return BadRequestProblem($"Query parameter 'pageSize' must be between 1 and {PaginationBounds.MaxPageSize}.");
+            return BadRequestProblem($"Query parameter 'limit' or 'pageSize' must be between 1 and {PaginationBounds.MaxPageSize}.");
         }
 
+        fromUtc = (from ?? fromUtc)?.ToUniversalTime();
+        toUtc = (to ?? toUtc)?.ToUniversalTime();
         if (fromUtc.HasValue && toUtc.HasValue && fromUtc.Value > toUtc.Value)
         {
             return BadRequestProblem("Query parameter 'fromUtc' must be earlier than or equal to 'toUtc'.");
@@ -240,7 +246,7 @@ public sealed class MetersController : ApiControllerBase
 
         var readings = await _meterReadService.GetMeterReadingsAsync(
             id,
-            new MeterReadingQueryParams(fromUtc, toUtc, page, pageSize),
+            new MeterReadingQueryParams(fromUtc, toUtc, page, effectivePageSize),
             cancellationToken);
 
         return Ok(readings);

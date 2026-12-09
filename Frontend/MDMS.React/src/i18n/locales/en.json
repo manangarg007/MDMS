@@ -299,6 +299,8 @@
     "noReadingRange": "No readings in this date range",
     "noReadingsBetweenDates": "No meter readings were recorded between {{from}} and {{to}}.",
     "noReadingsAtTime": "No meter readings were recorded at {{dateTime}}.",
+    "lastSynced": "Last synced",
+    "staleData": "Refresh failed",
     "meterDataForMeter": "Detailed consumption and interval readings for {{meterNumber}} ({{zoneName}}).",
     "meterDataAssigned": "Detailed consumption and interval readings for your assigned meter.",
     "startDateAfterEndDate": "Start date cannot be after end date.",

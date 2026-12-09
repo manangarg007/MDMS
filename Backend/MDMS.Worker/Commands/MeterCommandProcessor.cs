@@ -14,7 +14,7 @@ public sealed class MeterCommandProcessor(
 {
     public Task<bool> ProcessAsync(MeterCommandMessage message, CancellationToken cancellationToken) =>
         store.ExecuteLockedAsync(
-            message.BulkCommandRequestId, ct => ProcessLockedAsync(message, ct), cancellationToken);
+            message, ct => ProcessLockedAsync(message, ct), cancellationToken);
 
     private async Task<bool> ProcessLockedAsync(MeterCommandMessage message, CancellationToken cancellationToken)
     {
@@ -42,7 +42,14 @@ public sealed class MeterCommandProcessor(
 
             try
             {
-                (payload, error, reading) = await simulator.ExecuteAsync(command.CommandType, command.Meter, cancellationToken);
+                if (command.BulkCommandRequest.ZoneId is Guid requestedZoneId && command.Meter.ZoneId != requestedZoneId)
+                {
+                    error = "The meter is no longer in the command's assigned zone.";
+                }
+                else
+                {
+                    (payload, error, reading) = await simulator.ExecuteAsync(command.CommandType, command.Meter, cancellationToken);
+                }
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
@@ -63,9 +70,7 @@ public sealed class MeterCommandProcessor(
             {
                 // Alert insertion saves through the shared context. Stage the reading and final status after it returns.
                 await alerts.CreateHighConsumptionAlertAsync(command.MeterId, reading.Consumption, ct);
-                store.AddReading(reading);
-                command.Meter.LastReading = reading.ReadingValue;
-                command.Meter.LastReadingAtUtc = reading.ReadingTimestampUtc;
+                store.AddReading(command.Meter, reading);
             }
             command.Status = error is null ? MeterCommandStatus.Succeeded : MeterCommandStatus.Failed;
             command.ResultPayload = payload;

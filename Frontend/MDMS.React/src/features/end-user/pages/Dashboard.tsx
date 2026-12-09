@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
+import { memo, useState } from 'react';
+import { LastSynced } from '../../../shared/components/LastSynced';
 import { Link } from 'react-router-dom';
 import {
   Area,
@@ -21,21 +22,11 @@ import type { TimeRange } from '../../../shared/types';
 import { useDashboardData } from '../hooks/useDashboardData';
 import type { DashboardSummary } from '../types/dashboard';
 import { formatInr } from '../utils/formatters';
-import {
-  formatDate as formatLocaleDate,
-  formatDateTime as formatLocaleDateTime,
-  formatNumber,
-} from '../../../shared/utils/localeFormatters';
+import { formatDate as formatLocaleDate, formatNumber } from '../../../shared/utils/localeFormatters';
 
 function formatDate(value: string): string {
   const date = new Date(`${value.slice(0, 10)}T00:00:00Z`);
   return Number.isNaN(date.getTime()) ? 'Date unavailable' : formatLocaleDate(date, { timeZone: 'UTC' });
-}
-
-function formatTimestamp(value?: string): string {
-  if (!value) return 'Unavailable';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Unavailable' : formatLocaleDateTime(date, { dateStyle: undefined, timeStyle: 'short' });
 }
 
 function formatMoney(value: number): string {
@@ -83,7 +74,7 @@ function StatCardsSkeleton() {
   );
 }
 
-function WelcomeBanner({ summary }: { summary: DashboardSummary }) {
+function WelcomeBanner({ summary, at, stale }: { summary: DashboardSummary; at: number | null; stale: boolean }) {
   return (
     <PageHeader
       title={`Welcome, ${summary.user.name}`}
@@ -91,12 +82,7 @@ function WelcomeBanner({ summary }: { summary: DashboardSummary }) {
       className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]"
       actions={
         <div className="space-y-2 text-sm sm:text-right">
-          <p>
-            <span className="text-[var(--text-secondary)]">Last synced: </span>
-            <span className="font-medium text-[var(--text-primary)]">
-              {formatTimestamp(summary.meter.lastReadingAt)}
-            </span>
-          </p>
+          <LastSynced at={at} stale={stale} />
           <p className="text-[var(--text-secondary)]">
             Data source: Smart meter{' '}
             <span className="font-medium text-[var(--text-primary)]">
@@ -294,15 +280,17 @@ function ConsumptionChart({
   );
 }
 
+const MemoConsumptionChart = memo(ConsumptionChart);
+
 export default function Dashboard() {
   const { t } = useTranslation();
   const [range, setRange] = useState<TimeRange>('day');
-  const { summary, isSummaryLoading, summaryError, consumption } = useDashboardData(range);
+  const { summary, isSummaryLoading, summaryError, consumption, lastSyncedAt, stale } = useDashboardData(range);
 
   return (
     <div className="space-y-6">
       {summary ? (
-        <WelcomeBanner summary={summary} />
+        <WelcomeBanner summary={summary} at={lastSyncedAt} stale={stale} />
       ) : isSummaryLoading ? (
         <WelcomeSkeleton />
       ) : (
@@ -328,7 +316,7 @@ export default function Dashboard() {
         <SummaryCards summary={summary} />
       ) : null}
 
-      <ConsumptionChart
+      <MemoConsumptionChart
         range={range}
         onRangeChange={setRange}
         isLoading={consumption.isLoading}

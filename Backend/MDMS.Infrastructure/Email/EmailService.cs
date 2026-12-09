@@ -40,7 +40,7 @@ public sealed class EmailService : IEmailService
 
     public string BuildPasswordResetUrl(string rawToken)
     {
-        var baseUrl = (_options.AppBaseUrl ?? "http://localhost:5173").TrimEnd('/');
+        var baseUrl = GetFrontendBaseUrl();
         return $"{baseUrl}/reset-password/{Uri.EscapeDataString(rawToken)}";
     }
 
@@ -50,7 +50,7 @@ public sealed class EmailService : IEmailService
         string setupToken,
         CancellationToken cancellationToken = default)
     {
-        var baseUrl = GetAccountSetupBaseUrl();
+        var baseUrl = GetFrontendBaseUrl();
         var setupUrl = $"{baseUrl}/setup-password#{setupToken}";
         const string subject = "Welcome to MDMS - Set up your account";
         var body =
@@ -61,14 +61,14 @@ public sealed class EmailService : IEmailService
         return DispatchAsync(toEmail, subject, body, "account-setup", cancellationToken);
     }
 
-    private string GetAccountSetupBaseUrl()
+    private string GetFrontendBaseUrl()
     {
         var frontend = _httpContextAccessor?.HttpContext?.Request.Headers["X-MDMS-Frontend"].ToString();
         if (string.Equals(frontend, "Razor", StringComparison.OrdinalIgnoreCase))
         {
             if (string.IsNullOrWhiteSpace(_options.RazorAppBaseUrl))
             {
-                throw new InvalidOperationException("Email:RazorAppBaseUrl must be configured for Razor onboarding.");
+                throw new InvalidOperationException("Email:RazorAppBaseUrl must be configured for Razor email links.");
             }
 
             return _options.RazorAppBaseUrl.TrimEnd('/');

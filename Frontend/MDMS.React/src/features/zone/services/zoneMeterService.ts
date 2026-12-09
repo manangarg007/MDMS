@@ -9,6 +9,7 @@ export async function getZoneMeterById(meterId: string, signal?: AbortSignal): P
 }
 
 export async function getZoneMeterReadings(meterId: string, limit = 20, signal?: AbortSignal): Promise<MeterReading[]> {
-  const result = await getMeterReadings(meterId, { page: 1, pageSize: Math.min(limit, 100) }, signal);
+  const from = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const result = await getMeterReadings(meterId, { from, limit: Math.min(limit, 100) }, signal);
   return result.items.map(mapMeterReadingDto);
 }
