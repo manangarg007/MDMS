@@ -70,7 +70,8 @@ public sealed class AlertReadService : IAlertReadService
                 a.Meter != null ? a.Meter.MeterNumber : null, a.Title, a.Message, a.Severity,
                 a.Status, a.CreatedAtUtc, a.AcknowledgedAtUtc, a.ResolvedAtUtc, a.ConcurrencyToken,
                 a.ConsumptionValue, a.RuleType == AlertRuleType.AbnormalReadingFrequency || a.RuleType == AlertRuleType.InactiveMeter ? null : a.ThresholdValue,
-                a.RuleType, a.Value ?? a.ConsumptionValue, a.ThresholdValue)), cancellationToken);
+                a.RuleType, a.Value ?? a.ConsumptionValue, a.ThresholdValue,
+                a.Note, a.UpdatedBy, a.UpdatedAtUtc)), cancellationToken);
         return new PagedResult<AlertDto>(items, total, page, pageSize);
     }
 
@@ -80,5 +81,40 @@ public sealed class AlertReadService : IAlertReadService
                 a.Meter != null ? a.Meter.MeterNumber : null, a.Title, a.Message, a.Severity,
                 a.Status, a.CreatedAtUtc, a.AcknowledgedAtUtc, a.ResolvedAtUtc, a.ConcurrencyToken,
                 a.ConsumptionValue, a.RuleType == AlertRuleType.AbnormalReadingFrequency || a.RuleType == AlertRuleType.InactiveMeter ? null : a.ThresholdValue,
-                a.RuleType, a.Value ?? a.ConsumptionValue, a.ThresholdValue)), cancellationToken);
+                a.RuleType, a.Value ?? a.ConsumptionValue, a.ThresholdValue,
+                a.Note, a.UpdatedBy, a.UpdatedAtUtc)), cancellationToken);
+
+    public async Task<AlertRollupDto> GetCriticalRollupAsync(
+        Guid? zoneId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _db.Alerts.Where(a => a.Severity == AlertSeverity.Critical &&
+            a.Status != AlertStatus.Resolved);
+        if (zoneId.HasValue)
+            query = query.Where(a => a.ZoneId == zoneId.Value);
+
+        var alerts = await _executor.ToListAsync(query.Select(a => new
+        {
+            a.ZoneId,
+            ZoneName = a.Zone.Name,
+            a.RuleType,
+            a.Title
+        }), cancellationToken);
+
+        var zones = alerts.GroupBy(a => new { a.ZoneId, a.ZoneName })
+            .OrderBy(group => group.Key.ZoneName)
+            .Select(group => new AlertZoneRollupDto(
+                group.Key.ZoneId,
+                group.Key.ZoneName,
+                group.Count(),
+                group.GroupBy(item => item.RuleType?.ToString() ?? item.Title)
+                    .OrderByDescending(rule => rule.Count())
+                    .ThenBy(rule => rule.Key)
+                    .Take(3)
+                    .Select(rule => rule.Key)
+                    .ToArray()))
+            .ToArray();
+
+        return new AlertRollupDto(alerts.Count, zones);
+    }
 }

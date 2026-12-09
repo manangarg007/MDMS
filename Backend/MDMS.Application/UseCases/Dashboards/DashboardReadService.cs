@@ -174,10 +174,24 @@ public sealed class DashboardReadService : IDashboardReadService
 
         var openCriticalAlertsByZone = await _executor.ToListAsync(_db.Alerts
             .Where(a => a.Severity == AlertSeverity.Critical && a.Status != AlertStatus.Resolved)
-            .Select(a => a.ZoneId), cancellationToken);
+            .Select(a => new
+            {
+                a.ZoneId,
+                a.RuleType,
+                a.Title
+            }), cancellationToken);
         var criticalByZone = openCriticalAlertsByZone
-            .GroupBy(id => id)
+            .GroupBy(alert => alert.ZoneId)
             .ToDictionary(g => g.Key, g => g.Count());
+        var criticalRulesByZone = openCriticalAlertsByZone
+            .GroupBy(alert => alert.ZoneId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g
+                .GroupBy(alert => alert.RuleType?.ToString() ?? alert.Title)
+                .OrderByDescending(rule => rule.Count())
+                .ThenBy(rule => rule.Key)
+                .Take(3)
+                .Select(rule => rule.Key)
+                .ToArray());
 
         var summaries = zones.Select(z =>
         {
@@ -195,7 +209,8 @@ public sealed class DashboardReadService : IDashboardReadService
                 z.UserCount,
                 criticalByZone.GetValueOrDefault(z.Id),
                 totals?.Year ?? 0m,
-                rangeByZone.GetValueOrDefault(z.Id), z.ActiveMeters, tamperByZone.GetValueOrDefault(z.Id));
+                rangeByZone.GetValueOrDefault(z.Id), z.ActiveMeters, tamperByZone.GetValueOrDefault(z.Id),
+                criticalRulesByZone.GetValueOrDefault(z.Id));
         }).ToArray();
 
         var criticalAlerts = openCriticalAlertsByZone.Count;

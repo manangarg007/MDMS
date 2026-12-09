@@ -53,12 +53,32 @@ public sealed class ZoneMarkerReadService(
         var alerts = await executor.ToListAsync(database.Alerts
             .Where(alert => ids.Contains(alert.ZoneId) && alert.Severity == AlertSeverity.Critical &&
                 alert.Status != AlertStatus.Resolved)
-            .GroupBy(alert => alert.ZoneId)
-            .Select(group => new { ZoneId = group.Key, Count = group.Count() }), cancellationToken);
-        var criticalCounts = alerts.ToDictionary(alert => alert.ZoneId, alert => alert.Count);
+            .Select(alert => new
+            {
+                alert.ZoneId,
+                alert.RuleType,
+                alert.Title
+            }), cancellationToken);
+        var criticalCounts = alerts.GroupBy(alert => alert.ZoneId)
+            .ToDictionary(alertsByZone => alertsByZone.Key, alertsByZone => alertsByZone.Count());
+        var criticalRules = alerts.GroupBy(alert => alert.ZoneId)
+            .ToDictionary(alertsByZone => alertsByZone.Key, alertsByZone =>
+            {
+                var rules = alertsByZone
+                    .Select(alert => alert.RuleType?.ToString() ?? alert.Title)
+                    .Where(rule => !string.IsNullOrWhiteSpace(rule))
+                    .GroupBy(rule => rule)
+                    .OrderByDescending(rule => rule.Count())
+                    .ThenBy(rule => rule.Key)
+                    .Take(3)
+                    .Select(rule => rule.Key)
+                    .ToArray();
+                return rules.Length == 0 ? null : (IReadOnlyList<string>)rules;
+            });
 
         return markers.Select(marker => new ZoneMarkerDto(
             marker.Id, marker.Name, marker.Latitude, marker.Longitude, marker.CustomerCount,
-            monthlyConsumption.GetValueOrDefault(marker.Id), criticalCounts.GetValueOrDefault(marker.Id))).ToArray();
+            monthlyConsumption.GetValueOrDefault(marker.Id), criticalCounts.GetValueOrDefault(marker.Id),
+            criticalRules.GetValueOrDefault(marker.Id))).ToArray();
     }
 }

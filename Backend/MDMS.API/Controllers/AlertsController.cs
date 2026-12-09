@@ -134,6 +134,50 @@ public sealed class AlertsController : ApiControllerBase
         return Ok(await _alertService.SetAlertStatusAsync(id, request, cancellationToken));
     }
 
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPut("{id:guid}/acknowledge")]
+    public async Task<IActionResult> Acknowledge(
+        Guid id,
+        [FromBody] AlertTransitionRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty) return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        if (request is null) return BadRequestProblem("A note is required to acknowledge an alert.");
+        return Ok(await _alertService.SetAlertStatusAsync(
+            id,
+            new SetAlertStatusRequest(AlertStatus.Acknowledged, request.ConcurrencyToken, request.Note, true),
+            cancellationToken));
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpPut("{id:guid}/resolve")]
+    public async Task<IActionResult> Resolve(
+        Guid id,
+        [FromBody] AlertTransitionRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        if (id == Guid.Empty) return BadRequestProblem("Route parameter 'id' must be a non-empty GUID.");
+        if (request is null) return BadRequestProblem("A note is required to resolve an alert.");
+        return Ok(await _alertService.SetAlertStatusAsync(
+            id,
+            new SetAlertStatusRequest(AlertStatus.Resolved, request.ConcurrencyToken, request.Note, true),
+            cancellationToken));
+    }
+
+    [Authorize(Policy = "ZoneOrEnterprise")]
+    [HttpGet("rollup")]
+    public async Task<IActionResult> GetCriticalRollup(CancellationToken cancellationToken = default)
+    {
+        if (_currentUser.Role == UserRole.ZoneAdmin)
+        {
+            if (!_currentUser.ZoneId.HasValue) return ForbiddenProblem();
+            return Ok(await _service.GetCriticalRollupAsync(_currentUser.ZoneId, cancellationToken));
+        }
+
+        if (_currentUser.Role != UserRole.EnterpriseAdmin) return ForbiddenProblem();
+        return Ok(await _service.GetCriticalRollupAsync(null, cancellationToken));
+    }
+
     private IActionResult? EnsureScopedReadAuthorized()
     {
         if (!_currentUser.IsAuthenticated) return UnauthorizedProblem();

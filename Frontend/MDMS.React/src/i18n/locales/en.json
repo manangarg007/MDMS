@@ -331,6 +331,7 @@
     "userCount": "Users: {{count}}",
     "monthlyConsumption": "{{value}} kWh this month",
     "criticalAlertCount": "Critical alerts: {{count}}",
+    "topCriticalRules": "Top rules: {{rules}}",
     "missingKey": "Add VITE_GOOGLE_MAPS_API_KEY to the React app's local environment to display the map.",
     "markersLoadFailed": "Zone marker data could not be loaded.",
     "loadFailed": "Google Maps could not be loaded. Check the key and network connection.",

@@ -26,6 +26,9 @@ function createInfoContent(zone: ZoneMarkerDto, translate: TFunction): HTMLEleme
     translate('map.userCount', { count: zone.customerCount }),
     translate('map.monthlyConsumption', { value: zone.monthlyConsumptionKwh }),
     translate('map.criticalAlertCount', { count: zone.criticalAlertCount }),
+    ...(zone.topCriticalAlertRules?.length
+      ? [translate('map.topCriticalRules', { rules: zone.topCriticalAlertRules.join(', ') })]
+      : []),
   ]) {
     const line = document.createElement('div');
     line.textContent = detail;

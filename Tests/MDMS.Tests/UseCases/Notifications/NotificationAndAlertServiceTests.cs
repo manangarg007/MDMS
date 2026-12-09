@@ -3,6 +3,7 @@ using MDMS.Application.Common.Interfaces;
 using MDMS.Application.DTOs;
 using MDMS.Application.UseCases.Alerts;
 using MDMS.Application.UseCases.Notifications;
+using MDMS.Domain.Common;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
 
@@ -70,6 +71,55 @@ public sealed class NotificationAndAlertServiceTests
         Assert.Equal(AlertStatus.Resolved, resolved.Status);
         Assert.NotNull(resolved.ResolvedAtUtc);
         Assert.Equal(2, db.AuditLogStore.Count);
+    }
+
+    [Fact]
+    public async Task AlertLifecycle_RejectsSkippingAndReopening()
+    {
+        var zoneId = Guid.NewGuid();
+        var alert = new Alert(Guid.NewGuid())
+        {
+            Code = "AL-LIFE",
+            ZoneId = zoneId,
+            Status = AlertStatus.Open,
+            Severity = AlertSeverity.Critical
+        };
+        var db = new InMemoryNotificationAlertDbContext([], [alert], [new Zone(zoneId)]);
+        var service = new AlertService(
+            db,
+            new InMemoryExecutor(),
+            new TestCurrentUser(true, Guid.NewGuid(), "Zone Admin", UserRole.ZoneAdmin, zoneId),
+            db);
+
+        await Assert.ThrowsAsync<DomainValidationException>(() => service.SetAlertStatusAsync(
+            alert.Id, new SetAlertStatusRequest(AlertStatus.Resolved, alert.ConcurrencyToken, "skip")));
+        await service.SetAlertStatusAsync(
+            alert.Id, new SetAlertStatusRequest(AlertStatus.Acknowledged, alert.ConcurrencyToken, "reviewed"));
+        await Assert.ThrowsAsync<DomainValidationException>(() => service.SetAlertStatusAsync(
+            alert.Id, new SetAlertStatusRequest(AlertStatus.Acknowledged, alert.ConcurrencyToken, "again")));
+        await service.SetAlertStatusAsync(
+            alert.Id, new SetAlertStatusRequest(AlertStatus.Resolved, alert.ConcurrencyToken, "fixed"));
+        Assert.Equal(AlertStatus.Resolved, alert.Status);
+        Assert.Equal("fixed", alert.Note);
+    }
+
+    [Fact]
+    public async Task CriticalRollup_ExcludesResolvedAndReturnsTopRules()
+    {
+        var zoneId = Guid.NewGuid();
+        var zone = new Zone(zoneId) { Name = "North" };
+        var db = new InMemoryNotificationAlertDbContext([], [
+            new Alert { ZoneId = zoneId, Zone = zone, Severity = AlertSeverity.Critical, Status = AlertStatus.Open, RuleType = AlertRuleType.HighConsumption },
+            new Alert { ZoneId = zoneId, Zone = zone, Severity = AlertSeverity.Critical, Status = AlertStatus.Acknowledged, RuleType = AlertRuleType.HighConsumption },
+            new Alert { ZoneId = zoneId, Zone = zone, Severity = AlertSeverity.Critical, Status = AlertStatus.Resolved, RuleType = AlertRuleType.InactiveMeter }
+        ], [zone]);
+
+        var result = await new AlertReadService(db, new InMemoryExecutor()).GetCriticalRollupAsync();
+
+        Assert.Equal(2, result.TotalCriticalAlerts);
+        var summary = Assert.Single(result.Zones);
+        Assert.Equal(2, summary.CriticalAlertCount);
+        Assert.Equal("HighConsumption", Assert.Single(summary.TopRules));
     }
 
     [Theory]
