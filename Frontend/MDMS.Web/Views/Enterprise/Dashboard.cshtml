@@ -100,7 +100,7 @@ else
     const showMessage = text => { message.textContent = text; message.hidden = false; };
     const makeInfo = zone => {
         const box = document.createElement('div');
-        box.style.cssText = 'color:#0f172a;background:#fff;color-scheme:light';
+        box.style.cssText = 'color:var(--text-primary);background:var(--bg-surface);color-scheme:light';
         const heading = document.createElement('strong');
         heading.textContent = zone.Name + ' (' + zone.Id + ')';
         box.append(heading);
@@ -126,6 +126,11 @@ else
         document.head.append(script);
     });
     const renderGoogle = async zones => {
+        const cssHex = name => {
+            const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+            const match = value.match(/rgba?\(\s*(\d+)\D+(\d+)\D+(\d+)/i);
+            return match ? '#' + match.slice(1, 4).map(channel => Number(channel).toString(16).padStart(2, '0')).join('') : value;
+        };
         const key = config?.dataset.googleMapsKey?.trim();
         if (!key) throw new Error('Google Maps API key is not configured.');
         const id = ++requestId;
@@ -143,7 +148,7 @@ else
         const info = new google.maps.InfoWindow();
         zones.forEach((zone, index) => {
             const position = points[index]; bounds.extend(position);
-            const marker = new google.maps.Marker({ map: googleMap, position, title: zone.Name, icon: { path: 'M 0,0 C -2,-4 -7,-8 -7,-12 A 7,7 0 1,1 7,-12 C 7,-8 2,-4 0,0 Z', fillColor: '#dc2626', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2, scale: 1.4 } });
+            const marker = new google.maps.Marker({ map: googleMap, position, title: zone.Name, icon: { path: 'M 0,0 C -2,-4 -7,-8 -7,-12 A 7,7 0 1,1 7,-12 C 7,-8 2,-4 0,0 Z', fillColor: cssHex('--accent'), fillOpacity: 1, strokeColor: cssHex('--accent-on'), strokeWeight: 2, scale: 1.4 } });
             const open = () => info.setContent(makeInfo(zone)) || info.open({ map: googleMap, anchor: marker });
             marker.addListener('click', open); marker.addListener('mouseover', open);
         });
@@ -159,7 +164,7 @@ else
         const points = zones.map(zone => [zone.Latitude, zone.Longitude]);
         leafletMap = L.map(element).setView(points[0], 8);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(leafletMap);
-        const icon = L.divIcon({ className: 'mdms-zone-marker', html: '<span aria-hidden="true" style="display:block;width:18px;height:18px;border:3px solid white;border-radius:50% 50% 50% 0;background:#dc2626;transform:rotate(-45deg);box-shadow:0 1px 4px #333"></span>', iconSize: [22, 22], iconAnchor: [11, 11] });
+        const icon = L.divIcon({ className: 'mdms-zone-marker', html: '<span aria-hidden="true"></span>', iconSize: [22, 22], iconAnchor: [11, 11] });
         zones.forEach(zone => L.marker([zone.Latitude, zone.Longitude], { title: zone.Name, icon }).addTo(leafletMap).bindPopup(makeInfo(zone)).on('mouseover', function () { this.openPopup(); }).on('click', function () { this.openPopup(); }));
         if (points.length > 1) leafletMap.fitBounds(points, { padding: [24, 24] });
     };

@@ -14,7 +14,7 @@ body.account-page-split {
   --auth-toggle-bg: #f1f5f9;
   --auth-toggle-hover-bg: #e2e8f0;
   --auth-toggle-border: #cbd5e1;
-  --auth-toggle-color: #0f172a;
+  --auth-toggle-color: var(--text-primary);
   --auth-glow-strong: rgba(37, 99, 235, 0.14);
   --auth-glow-soft: rgba(37, 99, 235, 0.08);
   --auth-heading: #0f172a;
@@ -29,21 +29,21 @@ body.account-page-split {
   --auth-input-focus-ring: var(--focus-ring);
   --auth-accent: var(--accent);
   --auth-accent-hover: var(--accent-hover);
-  --auth-accent-active: #1e40af;
+  --auth-accent-active: var(--accent-hover);
   --auth-disabled-bg: #64748b;
   --auth-link: var(--accent-text);
   --auth-link-hover: var(--accent-hover);
-  --auth-panel-bg: linear-gradient(155deg, var(--accent) 0%, var(--accent-hover) 55%, #1e40af 100%);
+  --auth-panel-bg: linear-gradient(155deg, var(--accent) 0%, var(--accent-hover) 55%, var(--accent-text) 100%);
   --auth-panel-text: #ffffff;
   --auth-panel-copy: rgba(255, 255, 255, 0.95);
   --auth-panel-author: rgba(255, 255, 255, 0.84);
   --auth-panel-decoration: rgba(255, 255, 255, 0.14);
   --auth-arrow-prev-bg: rgba(255, 255, 255, 0.92);
-  --auth-arrow-prev-color: #111827;
+  --auth-arrow-prev-color: var(--text-primary);
   --auth-arrow-prev-hover-bg: #ffffff;
-  --auth-arrow-next-bg: #111827;
+  --auth-arrow-next-bg: var(--text-primary);
   --auth-arrow-next-color: #ffffff;
-  --auth-arrow-next-hover-bg: #0f172a;
+  --auth-arrow-next-hover-bg: var(--text-secondary);
   --auth-arrow-border: transparent;
   --auth-arrow-focus: #ffffff;
   --auth-highlight-bg: #ffffff;
@@ -72,15 +72,64 @@ html[data-bs-theme="dark"] body.account-page-split {
   --auth-toggle-bg: #111827;
   --auth-toggle-hover-bg: #1f2937;
   --auth-toggle-border: #1f2937;
-  --auth-toggle-color: #f8fafc;
+  --auth-toggle-color: var(--text-primary);
   --auth-glow-strong: rgba(59, 130, 246, 0.22);
   --auth-glow-soft: rgba(59, 130, 246, 0.12);
   --auth-heading: #ffffff;
   --auth-muted: #94a3b8;
   --auth-label: #e2e8f0;
-  --auth-accent-active: #1d4ed8;
+  --auth-accent-active: var(--accent-hover);
   --auth-highlight-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
   --auth-badge-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+
+/* Keep the account showcase on the same canonical MDMS token system. */
+body.account-page-split,
+html[data-bs-theme="dark"] body.account-page-split {
+  --auth-canvas-bg: var(--bg-app);
+  --auth-shell-bg: var(--bg-surface);
+  --auth-shell-border: var(--border-subtle);
+  --auth-shell-shadow: var(--shadow-md);
+  --auth-header-bg: var(--bg-surface);
+  --auth-header-border: var(--border-subtle);
+  --auth-brand-text: var(--text-primary);
+  --auth-brand-mark-text: var(--accent-on);
+  --auth-action-text: var(--accent-on);
+  --auth-toggle-bg: var(--bg-subtle);
+  --auth-toggle-hover-bg: var(--bg-card-hover);
+  --auth-toggle-border: var(--border-default);
+  --auth-toggle-color: var(--text-primary);
+  --auth-glow-strong: var(--accent-soft);
+  --auth-glow-soft: var(--accent-soft);
+  --auth-heading: var(--text-primary);
+  --auth-muted: var(--text-muted);
+  --auth-label: var(--text-primary);
+  --auth-input-bg: var(--bg-surface);
+  --auth-input-text: var(--text-primary);
+  --auth-input-placeholder: var(--text-muted);
+  --auth-input-border: var(--border-default);
+  --auth-accent-active: var(--accent-hover);
+  --auth-disabled-bg: var(--text-muted);
+  --auth-panel-bg: linear-gradient(155deg, var(--accent), var(--accent-hover));
+  --auth-panel-text: var(--accent-on);
+  --auth-panel-copy: var(--accent-on);
+  --auth-panel-author: var(--accent-on);
+  --auth-panel-decoration: var(--accent-soft);
+  --auth-arrow-prev-bg: var(--bg-surface);
+  --auth-arrow-prev-color: var(--text-primary);
+  --auth-arrow-prev-hover-bg: var(--bg-card-hover);
+  --auth-arrow-next-bg: var(--text-primary);
+  --auth-arrow-next-color: var(--bg-surface);
+  --auth-arrow-next-hover-bg: var(--text-secondary);
+  --auth-arrow-focus: var(--accent-on);
+  --auth-highlight-bg: var(--bg-surface);
+  --auth-highlight-border: var(--border-subtle);
+  --auth-highlight-shadow: var(--shadow-md);
+  --auth-highlight-heading: var(--text-primary);
+  --auth-highlight-copy: var(--text-secondary);
+  --auth-badge-text: var(--accent-on);
+  --auth-badge-border: var(--accent-on);
+  --auth-badge-shadow: var(--shadow-md);
 }
 
 .account-page-split .account-header {
@@ -381,20 +430,6 @@ html[data-bs-theme="dark"] body.account-page-split {
   font-size: 0.96rem;
   line-height: 1.6;
   color: var(--auth-panel-copy);
-}
-
-.account-split-shell .auth-showcase-author strong {
-  display: block;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--auth-panel-text);
-}
-
-.account-split-shell .auth-showcase-author span {
-  display: block;
-  margin-top: 2px;
-  font-size: 0.8rem;
-  color: var(--auth-panel-author);
 }
 
 .account-split-shell .auth-showcase-controls {

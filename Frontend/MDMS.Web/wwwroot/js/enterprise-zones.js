@@ -72,7 +72,7 @@ if (zoneLocationMap) {
         }).addTo(map);
 
         let marker = hasSelection ? L.circleMarker(initialPosition, {
-            radius: 9, color: "#fff", weight: 2, fillColor: "#f97316", fillOpacity: 1
+            radius: 9, color: getComputedStyle(document.documentElement).getPropertyValue('--accent-on').trim(), weight: 2, fillColor: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), fillOpacity: 1
         }).addTo(map) : null;
 
         const selectedLabel = zoneLocationMap.dataset.selectedLabel || "Location selected. Click the map to move the marker.";
@@ -86,7 +86,7 @@ if (zoneLocationMap) {
             status.textContent = selectedLabel;
             if (!marker) {
                 marker = L.circleMarker(point, {
-                    radius: 9, color: "#fff", weight: 2, fillColor: "#f97316", fillOpacity: 1
+                    radius: 9, color: getComputedStyle(document.documentElement).getPropertyValue('--accent-on').trim(), weight: 2, fillColor: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), fillOpacity: 1
                 }).addTo(map);
             } else {
                 marker.setLatLng(point);
@@ -104,7 +104,7 @@ if (zoneLocationMap) {
             const point = [selectedLat, selectedLng];
             if (!marker) {
                 marker = L.circleMarker(point, {
-                    radius: 9, color: "#fff", weight: 2, fillColor: "#f97316", fillOpacity: 1
+                    radius: 9, color: getComputedStyle(document.documentElement).getPropertyValue('--accent-on').trim(), weight: 2, fillColor: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), fillOpacity: 1
                 }).addTo(map);
             } else {
                 marker.setLatLng(point);

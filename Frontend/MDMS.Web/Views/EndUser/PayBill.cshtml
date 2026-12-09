@@ -53,6 +53,11 @@
             const status = document.getElementById('razorpayCheckoutStatus');
             const button = form.querySelector('button[type="submit"]');
             const token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+            const cssHex = name => {
+                const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+                const match = value.match(/rgba?\(\s*(\d+)\D+(\d+)\D+(\d+)/i);
+                return match ? '#' + match.slice(1, 4).map(channel => Number(channel).toString(16).padStart(2, '0')).join('') : value;
+            };
 
             const postForm = async (url, fields) => {
                 const body = new URLSearchParams({ __RequestVerificationToken: token, ...fields });
@@ -107,7 +112,7 @@
                         name: 'MDMS',
                         description: order.description,
                         order_id: order.orderId,
-                        theme: { color: '#198754' },
+                        theme: { color: cssHex('--accent') },
                         handler: async response => {
                             status.textContent = 'Verifying payment with MDMS…';
                             const verifyResponse = await postForm(form.dataset.verifyUrl, {

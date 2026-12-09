@@ -6,12 +6,12 @@
         getComputedStyle(root).getPropertyValue(name).trim() || fallback;
 
     const palette = () => [
-        cssColor("--app-accent", "#2366d1"),
-        cssColor("--status-active", "#16834a"),
-        cssColor("--status-warning", "#a15c00"),
-        cssColor("--status-critical", "#bd3434"),
-        cssColor("--status-paid", "#087e8b"),
-        cssColor("--status-deactivated", "#667085")
+        cssColor("--chart-1", "transparent"),
+        cssColor("--chart-2", "transparent"),
+        cssColor("--chart-3", "transparent"),
+        cssColor("--chart-4", "transparent"),
+        cssColor("--chart-5", "transparent"),
+        cssColor("--chart-6", "transparent")
     ];
 
     const alphaColor = (color, alpha = "26") => /^#[\da-f]{6}$/i.test(color) ? `${color}${alpha}` : color;
@@ -24,10 +24,10 @@
 
     const applyTheme = (chart, kind) => {
         const colors = palette();
-        const text = cssColor("--app-text", "#182230");
-        const muted = cssColor("--app-muted", "#667085");
-        const border = cssColor("--app-border", "#e5eaf1");
-        const surface = cssColor("--app-surface", "#ffffff");
+        const text = cssColor("--text-primary", "transparent");
+        const muted = cssColor("--text-muted", "transparent");
+        const border = cssColor("--border-subtle", "transparent");
+        const surface = cssColor("--bg-surface", "transparent");
 
         chart.options.color = text;
         if (chart.options.plugins?.legend?.labels) {
@@ -75,10 +75,10 @@
     };
 
     const defaultOptions = (kind) => {
-        const text = cssColor("--app-text", "#182230");
-        const muted = cssColor("--app-muted", "#667085");
-        const border = cssColor("--app-border", "#e5eaf1");
-        const elevated = cssColor("--bg-elevated", "#ffffff");
+        const text = cssColor("--text-primary", "transparent");
+        const muted = cssColor("--text-muted", "transparent");
+        const border = cssColor("--border-subtle", "transparent");
+        const elevated = cssColor("--bg-elevated", "transparent");
         const isDonut = kind === "donut";
         const isBar = kind === "bar" || kind === "groupedbar";
         const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
