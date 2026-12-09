@@ -28,13 +28,14 @@ import {
   getZoneDashboardOverview,
 } from '../services';
 import type { ZoneDashboardOverview } from '../types';
+import { formatNumber } from '../../../shared/utils/localeFormatters';
 
 // ─── constants ───────────────────────────────────────────────────────────────
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
 function formatKwh(value: number): string {
-  return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
 }
 
 function calculateDeltaPercent(

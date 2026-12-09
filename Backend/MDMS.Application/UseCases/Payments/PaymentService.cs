@@ -292,7 +292,8 @@ public sealed class PaymentService : IPaymentService
                 "RazorpayPaymentFailed",
                 "PaymentTransaction",
                 payment.PaymentId,
-                $"Razorpay payment {payment.PaymentId} ({transaction.MethodLabel}) failed for bill {bill.Code}: {transaction.FailureReason}"));
+                $"Razorpay payment {payment.PaymentId} ({transaction.MethodLabel}) failed for bill {bill.Code}: {transaction.FailureReason}",
+                AuditLogStatus.Failed));
             await _db.SaveChangesAsync(ct);
         }, cancellationToken);
 

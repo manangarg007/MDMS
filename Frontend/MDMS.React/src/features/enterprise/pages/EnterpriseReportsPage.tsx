@@ -41,16 +41,17 @@ const REPORT_TABS = [
   { id: 'zones', label: 'pageTitles.zoneComparison', panelId: 'ent-report-zones-panel' },
 ] as const;
 
+import {
+  formatCurrency,
+  formatNumber,
+} from '../../../shared/utils/localeFormatters';
+
 function formatKwh(value: number): string {
-  return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
 }
 
 function formatInr(value: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(value);
+  return formatCurrency(value, { maximumFractionDigits: 0 });
 }
 
 function saveDownload(fileName: string, content: string, mimeType: string) {

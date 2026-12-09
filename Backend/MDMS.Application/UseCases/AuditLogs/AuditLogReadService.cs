@@ -39,8 +39,17 @@ public sealed class AuditLogReadService : IAuditLogReadService
         await _executor.ToListAsync(Project(FilterAndSort(query).ThenBy(log => log.Id)), cancellationToken);
 
     private static IQueryable<AuditLogDto> Project(IQueryable<AuditLog> logs) =>
-        logs.Select(log => new AuditLogDto(log.Id, log.Code, log.TimestampUtc, log.UserId, log.UserName,
-            log.Action, log.Resource, log.ResourceId, log.Status, log.Details));
+        logs.Select(log => new AuditLogDto(
+            log.Id,
+            log.Code,
+            log.TimestampUtc,
+            log.UserId,
+            log.User != null ? log.User.Name : log.UserName,
+            log.Action,
+            log.Resource,
+            log.ResourceId,
+            log.Status,
+            log.Details));
 
     private IOrderedQueryable<AuditLog> FilterAndSort(AuditLogQueryParams query)
     {
@@ -57,7 +66,8 @@ public sealed class AuditLogReadService : IAuditLogReadService
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var term = query.Search.Trim().ToLowerInvariant();
-            logs = logs.Where(l => l.Code.ToLower().Contains(term) || l.UserName.ToLower().Contains(term) ||
+            logs = logs.Where(l => l.Code.ToLower().Contains(term) ||
+                                   (l.User != null ? l.User.Name : l.UserName).ToLower().Contains(term) ||
                                    l.Action.ToLower().Contains(term) || l.Resource.ToLower().Contains(term) ||
                                    (l.ResourceId != null && l.ResourceId.ToLower().Contains(term)) ||
                                    (l.Details != null && l.Details.ToLower().Contains(term)));
@@ -68,7 +78,9 @@ public sealed class AuditLogReadService : IAuditLogReadService
         return sort switch
         {
             "code" => desc ? logs.OrderByDescending(l => l.Code) : logs.OrderBy(l => l.Code),
-            "username" => desc ? logs.OrderByDescending(l => l.UserName) : logs.OrderBy(l => l.UserName),
+            "username" => desc
+                ? logs.OrderByDescending(l => l.User != null ? l.User.Name : l.UserName)
+                : logs.OrderBy(l => l.User != null ? l.User.Name : l.UserName),
             "action" => desc ? logs.OrderByDescending(l => l.Action) : logs.OrderBy(l => l.Action),
             "resource" => desc ? logs.OrderByDescending(l => l.Resource) : logs.OrderBy(l => l.Resource),
             "status" => desc ? logs.OrderByDescending(l => l.Status) : logs.OrderBy(l => l.Status),
