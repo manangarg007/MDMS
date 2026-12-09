@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
-import type { MeterReading, TimeRange } from '../../../shared/types';
-import { startPolling } from '../../../shared/hooks/startPolling';
+import type { TimeRange } from '../../../shared/types';
+import { usePolling } from '../../../shared/hooks/usePolling';
 import { getBills, getLatestBill, getOutstandingBills } from '../services/billService';
 import { getConsumptionSeries } from '../services/consumptionService';
 import { getPrimaryMeter, getReadings } from '../services/meterService';
@@ -21,6 +21,8 @@ export interface UseDashboardDataResult {
   isSummaryLoading: boolean;
   summaryError: string | null;
   consumption: ConsumptionState;
+  lastSyncedAt: number | null;
+  stale: boolean;
 }
 
 function getErrorMessage(error: unknown): string {
@@ -37,13 +39,6 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
     summary: DashboardSummary | null;
     error: string | null;
   } | null>(null);
-  const [consumption, setConsumption] = useState<ConsumptionState & { userId?: string }>({
-    range: null,
-    series: null,
-    isLoading: true,
-    error: null,
-  });
-  const [latest, setLatest] = useState<{ userId: string; meterId: string; reading?: MeterReading }>();
   const activeSummary = summaryState?.userId === userId && summaryState?.zoneId === zoneId ? summaryState : null;
   const summary = activeSummary?.summary ?? null;
   const meterId = summary?.meter.id;
@@ -99,55 +94,35 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
     return () => controller.abort();
   }, [userId, zoneId]);
 
-  useEffect(() => {
-    if (!userId || !meterId) return;
-    return startPolling((signal) => getReadings({ meterId, page: 1, limit: 1, signal })
-      .then(({ items }) => {
-        if (!signal.aborted) setLatest({ userId, meterId, reading: items[0] });
-      })
-      .catch(() => {
-        // Keep the latest successful reading while the next poll retries.
-      }));
-  }, [meterId, userId]);
-
-  useEffect(() => {
-    if (!userId) return;
-    return startPolling((signal, background) =>
-      getConsumptionSeries('user', userId, range, signal)
-      .then((series) => {
-        if (!signal.aborted) {
-          setConsumption({ userId, range, series, isLoading: false, error: null });
-        }
-      })
-      .catch((error: unknown) => {
-        if (!signal.aborted && !background) {
-          setConsumption({
-            userId,
-            range,
-            series: null,
-            isLoading: false,
-            error: `Unable to load consumption data: ${getErrorMessage(error)}`,
-          });
-        }
-      }));
-  }, [range, userId]);
-
-  const activeConsumption =
-    consumption.range === range && consumption.userId === userId
-      ? consumption
-      : { range, series: null, isLoading: true, error: null };
-
-  const reading = latest?.userId === userId && latest?.meterId === meterId ? latest?.reading : undefined;
+  const loadReading = useCallback(async (signal: AbortSignal) => {
+    if (!meterId) return null;
+    const from = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    const readings = await getReadings({ meterId, from, page: 1, limit: 1, signal });
+    return readings.items[0] ?? null;
+  }, [meterId]);
+  const loadSeries = useCallback((signal: AbortSignal) => getConsumptionSeries('user', userId ?? '', range, signal), [range, userId]);
+  const latest = usePolling(meterId ? loadReading : null);
+  const trend = usePolling(userId ? loadSeries : null);
+  const reading = latest.data;
+  const liveSummary = useMemo(() => summary && reading ? {
+    ...summary,
+    meter: { ...summary.meter, lastReading: reading.reading, lastReadingAt: reading.timestamp },
+    currentConsumption: reading.consumption,
+    currentConsumptionSource: 'reading' as const,
+  } : summary, [reading, summary]);
 
   return {
-    summary: summary && reading ? {
-      ...summary,
-      meter: { ...summary.meter, lastReading: reading.reading, lastReadingAt: reading.timestamp },
-      currentConsumption: reading.consumption,
-      currentConsumptionSource: 'reading',
-    } : summary,
+    summary: liveSummary,
     isSummaryLoading: Boolean(userId && !activeSummary),
     summaryError: activeSummary?.error ?? null,
-    consumption: activeConsumption,
+    consumption: {
+      range,
+      series: trend.data,
+      isLoading: trend.loading,
+      error: trend.data ? null : trend.error?.message ?? null,
+    },
+    lastSyncedAt: latest.lastSyncedAt === null || trend.lastSyncedAt === null
+      ? null : Math.min(latest.lastSyncedAt, trend.lastSyncedAt),
+    stale: Boolean(latest.error || trend.error),
   };
 }

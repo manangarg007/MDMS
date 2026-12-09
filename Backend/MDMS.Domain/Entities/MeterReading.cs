@@ -4,6 +4,8 @@ namespace MDMS.Domain.Entities;
 
 public sealed class MeterReading : BaseEntity
 {
+    public const string LiveSimulationSource = "LiveSimulation";
+
     public MeterReading()
     {
     }

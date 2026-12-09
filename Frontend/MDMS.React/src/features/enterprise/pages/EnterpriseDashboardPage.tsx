@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import axios from "axios";
-import { useCallback, useEffect, useId, useState } from "react";
+import { memo, useCallback, useId, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Area,
@@ -28,13 +27,11 @@ import type {
   ZoneConsumptionPeriod,
   ZoneConsumptionTotal,
 } from "../../../shared/utils/chartGrouping";
-import {
-  getEnterpriseConsumptionTrend,
-  getEnterpriseDashboardOverview,
-  getEnterpriseZoneConsumptionHeatmap,
-  getEnterpriseZoneComparison,
-} from "../services";
-import type { EnterpriseDashboardOverview, ZoneComparisonItem } from "../types";
+import { getEnterpriseDashboard, mapDashboardChart } from "../../../services/api/dashboardApi";
+import { mapAlertDto } from "../../../services/api/alertsApi";
+import { LastSynced } from "../../../shared/components/LastSynced";
+import { usePolling } from "../../../shared/hooks/usePolling";
+import { downsampleChart } from "../../../shared/utils/downsampleChart";
 
 function formatKwh(value: number): string {
   return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value)} kWh`;
@@ -215,7 +212,7 @@ export function OrgConsumptionChart({ points }: OrgConsumptionChartProps) {
 }
 
 interface ZoneComparisonChartProps {
-  items: ZoneComparisonItem[];
+  items: ZoneConsumptionTotal[];
 }
 
 function ZoneComparisonChart({ items }: ZoneComparisonChartProps) {
@@ -402,158 +399,33 @@ function CriticalAlertRow({ alert }: CriticalAlertRowProps) {
   );
 }
 
+const MemoOrgConsumptionChart = memo(OrgConsumptionChart);
+const MemoZoneComparisonChart = memo(ZoneComparisonChart);
+
 export default function EnterpriseDashboardPage() {
   const { t } = useTranslation();
-  const [overview, setOverview] = useState<EnterpriseDashboardOverview | null>(
-    null,
-  );
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadCount, setReloadCount] = useState(0);
-
   const [chartRange, setChartRange] = useState<TimeRange>("month");
-  const [trendPoints, setTrendPoints] = useState<ChartSeriesPoint[]>([]);
-  const [zoneComparison, setZoneComparison] = useState<ZoneComparisonItem[]>(
-    [],
-  );
-  const [chartLoading, setChartLoading] = useState(false);
-  const [heatmapPeriod, setHeatmapPeriod] =
-    useState<ZoneConsumptionPeriod>("month");
-  const [heatmapData, setHeatmapData] = useState<
-    Record<ZoneConsumptionPeriod, ZoneConsumptionTotal[]>
-  >({
-    month: [],
-    year: [],
-  });
-  const [heatmapLoading, setHeatmapLoading] = useState(true);
-  const [heatmapError, setHeatmapError] = useState<string | null>(null);
-
-  const handleRetry = useCallback(() => {
-    setReloadCount((prev) => prev + 1);
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let cancelled = false;
-
-    async function loadOverview() {
-      setLoading(true);
-      setError(null);
-
-      try {
-        const data = await getEnterpriseDashboardOverview(
-          "month",
-          controller.signal,
-        );
-        if (!cancelled) {
-          setOverview(data);
-          setTrendPoints(data.consumptionTrend);
-          setZoneComparison(data.zoneComparison);
-          setChartRange("month");
-        }
-      } catch (err: unknown) {
-        if (cancelled || axios.isCancel(err) || controller.signal.aborted) {
-          return;
-        }
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Unable to load enterprise dashboard metrics.";
-        setError(message);
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadOverview();
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [reloadCount]);
-
-  useEffect(() => {
-    if (!overview) return;
-    if (
-      chartRange === "month" &&
-      trendPoints.length > 0 &&
-      zoneComparison.length > 0
-    ) {
-      return;
-    }
-
-    const controller = new AbortController();
-    let cancelled = false;
-
-    async function loadRangeData() {
-      setChartLoading(true);
-      try {
-        const [nextTrend, nextZones] = await Promise.all([
-          getEnterpriseConsumptionTrend(chartRange, controller.signal),
-          getEnterpriseZoneComparison(chartRange, controller.signal),
-        ]);
-        if (!cancelled) {
-          setTrendPoints(nextTrend);
-          setZoneComparison(nextZones);
-        }
-      } catch {
-        // Keep existing series if range switch fails
-      } finally {
-        if (!cancelled) {
-          setChartLoading(false);
-        }
-      }
-    }
-
-    void loadRangeData();
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chartRange]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let cancelled = false;
-
-    async function loadHeatmapData() {
-      setHeatmapLoading(true);
-      setHeatmapError(null);
-      try {
-        const data = await getEnterpriseZoneConsumptionHeatmap(
-          controller.signal,
-        );
-        if (!cancelled) setHeatmapData(data);
-      } catch (err: unknown) {
-        if (cancelled || controller.signal.aborted || axios.isCancel(err))
-          return;
-        setHeatmapError(
-          err instanceof Error
-            ? err.message
-            : "Unable to load zone consumption readings.",
-        );
-      } finally {
-        if (!cancelled) setHeatmapLoading(false);
-      }
-    }
-
-    void loadHeatmapData();
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [reloadCount]);
+  const [heatmapPeriod, setHeatmapPeriod] = useState<ZoneConsumptionPeriod>("month");
+  const loadDashboard = useCallback((signal: AbortSignal) => getEnterpriseDashboard(chartRange, signal), [chartRange]);
+  const dashboard = usePolling(loadDashboard, undefined, "enterprise-dashboard");
+  const { data, loading, error, refresh: handleRetry } = dashboard;
+  const trendPoints = useMemo(() => downsampleChart(
+    mapDashboardChart(data?.consumptionTrend ?? null), (point) => point.value,
+  ), [data?.consumptionTrend]);
+  const zoneComparison = useMemo(() => downsampleChart((data?.zoneConsumption ?? []).map((zone) => ({
+    zoneId: zone.zoneId, zoneName: zone.zoneName, consumptionKwh: zone.rangeConsumptionKwh,
+  })), (zone) => zone.consumptionKwh), [data?.zoneConsumption]);
+  const heatmapZones = useMemo(() => (data?.zoneConsumption ?? []).map((zone) => ({
+    zoneId: zone.zoneId,
+    zoneName: zone.zoneName,
+    consumptionKwh: heatmapPeriod === "month" ? zone.totalConsumptionKwh : zone.yearConsumptionKwh,
+  })), [data?.zoneConsumption, heatmapPeriod]);
 
   if (loading) {
     return <EnterpriseDashboardSkeleton />;
   }
 
-  if (error || !overview) {
+  if (!data) {
     return (
       <section className="space-y-6">
         <PageHeader
@@ -573,7 +445,7 @@ export default function EnterpriseDashboardPage() {
         <EmptyState
           title={t('messages.enterpriseDashboardFailed')}
           description={
-            error ?? "No enterprise metrics were returned from the server."
+            error?.message ?? "No enterprise metrics were returned from the server."
           }
           action={{ label: "Try Again", onClick: handleRetry }}
         />
@@ -581,10 +453,13 @@ export default function EnterpriseDashboardPage() {
     );
   }
 
-  const { kpis, recentCriticalAlerts } = overview;
+  const kpis = data;
+  const recentCriticalAlerts = data.recentCriticalAlerts.map(mapAlertDto);
+  const activeMeters = data.zoneConsumption.reduce((total, zone) => total + zone.activeMeters, 0);
+  const tamperedMeters = data.zoneConsumption.reduce((total, zone) => total + zone.tamperedMeters, 0);
   const activeRatio =
     kpis.totalMeters > 0
-      ? Math.round((kpis.activeMeters / kpis.totalMeters) * 100)
+      ? Math.round((activeMeters / kpis.totalMeters) * 100)
       : 0;
   return (
     <section className="space-y-6">
@@ -604,6 +479,7 @@ export default function EnterpriseDashboardPage() {
         }
         actions={
           <>
+            <LastSynced at={dashboard.lastSyncedAt} stale={Boolean(dashboard.error)} />
             <Link
               to="/enterprise/zones"
               className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-card-hover)]"
@@ -649,7 +525,7 @@ export default function EnterpriseDashboardPage() {
             value: `${activeRatio}% active`,
             direction: activeRatio >= 80 ? "up" : "flat",
             tone: activeRatio >= 80 ? "positive" : "neutral",
-            description: `${kpis.activeMeters} active · ${kpis.tamperedMeters} tampered`,
+            description: `${activeMeters} active · ${tamperedMeters} tampered`,
           }}
           icon={
             <svg
@@ -695,11 +571,7 @@ export default function EnterpriseDashboardPage() {
             <TimeRangeToggle value={chartRange} onChange={setChartRange} />
           }
         >
-          {chartLoading ? (
-            <Skeleton className="h-[260px] w-full rounded-lg" />
-          ) : (
-            <OrgConsumptionChart points={trendPoints} />
-          )}
+          <MemoOrgConsumptionChart points={trendPoints} />
         </ChartCard>
       </div>
 
@@ -716,11 +588,7 @@ export default function EnterpriseDashboardPage() {
             </Link>
           }
         >
-          {chartLoading ? (
-            <Skeleton className="h-[260px] w-full rounded-lg" />
-          ) : (
-            <ZoneComparisonChart items={zoneComparison} />
-          )}
+          <MemoZoneComparisonChart items={zoneComparison} />
         </ChartCard>
       </div>
 
@@ -749,21 +617,7 @@ export default function EnterpriseDashboardPage() {
           />
         }
       >
-        {heatmapLoading ? (
-          <Skeleton className="h-48 w-full rounded-lg" />
-        ) : heatmapError ? (
-          <EmptyState
-            title={t('messages.zoneConsumptionFailed')}
-            description={heatmapError}
-            action={{ label: "Retry", onClick: handleRetry }}
-            className="min-h-44"
-          />
-        ) : (
-          <ZoneConsumptionHeatMap
-            zones={heatmapData[heatmapPeriod]}
-            period={heatmapPeriod}
-          />
-        )}
+        <ZoneConsumptionHeatMap zones={heatmapZones} period={heatmapPeriod} />
       </ChartCard>
 
       <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)]">

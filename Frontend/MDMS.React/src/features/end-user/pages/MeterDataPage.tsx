@@ -1,3 +1,4 @@
+import { LastSynced } from '../../../shared/components/LastSynced';
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import {
@@ -63,6 +64,8 @@ export default function MeterDataPage() {
     readingsLoading,
     readingsError,
     reloadReadings,
+    lastSyncedAt,
+    stale,
   } = useMeterData({
     range,
     from,
@@ -175,11 +178,7 @@ export default function MeterDataPage() {
         }
       />
 
-      {meter && (
-        <p className="text-sm text-[var(--text-secondary)]">
-          {t('messages.lastSynced')} {meter.lastReadingAt ? formatDateTime(meter.lastReadingAt) : '—'}
-        </p>
-      )}
+      <LastSynced at={lastSyncedAt} stale={stale} />
 
       {/* Date range filter bar */}
       <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">

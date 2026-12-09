@@ -125,7 +125,7 @@ internal sealed class ReadingSimulator(
             ReadingTimestampUtc = now,
             Consumption = consumption,
             ReadingValue = meter.LastReading + consumption,
-            Source = "LiveSimulation"
+            Source = MeterReading.LiveSimulationSource
         };
 
         db.AddMeterReading(meter, reading);

@@ -1,22 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { useAuth } from '../../auth/AuthContext';
-import { startPolling } from '../../../shared/hooks/startPolling';
-import type { ChartSeriesPoint, Meter, MeterReading, TimeRange } from '../../../shared/types';
+import { usePolling } from '../../../shared/hooks/usePolling';
+import type { TimeRange } from '../../../shared/types';
 import { getConsumptionSeries } from '../services/consumptionService';
 import { getPrimaryMeter, getReadings } from '../services/meterService';
-
-interface SeriesState {
-  resolvedKey: string;
-  points: ChartSeriesPoint[];
-  error: string | null;
-}
-
-interface ReadingsState {
-  resolvedKey: string;
-  readings: MeterReading[];
-  total: number;
-  error: string | null;
-}
 
 export interface UseMeterDataOptions {
   range: TimeRange;
@@ -37,128 +24,36 @@ export function useMeterData({
 }: UseMeterDataOptions) {
   const { user } = useAuth();
   const userId = user?.id;
-  const [meterState, setMeterState] = useState<{ userId: string; meter: Meter | null; error: string | null } | null>(null);
-  const activeMeter = meterState?.userId === userId ? meterState : null;
-  const meter = activeMeter?.meter ?? null;
+  const loadMeter = useCallback((signal: AbortSignal) => getPrimaryMeter(userId ?? '', signal), [userId]);
+  const assignedMeter = usePolling(userId ? loadMeter : null, 0);
+  const meter = assignedMeter.data;
   const meterId = meter?.id;
-  const meterLoading = Boolean(userId && !activeMeter);
-  const [seriesReloadCount, setSeriesReloadCount] = useState(0);
-  const [readingsReloadCount, setReadingsReloadCount] = useState(0);
-
-  const seriesKey = `${userId ?? ''}-${range}-${seriesReloadCount}`;
-  const readingsKey = `${meterId ?? ''}-${from}-${to}-${readingAt ?? ''}-${page}-${limit}-${readingsReloadCount}`;
-
-  const [seriesState, setSeriesState] = useState<SeriesState>({
-    resolvedKey: '',
-    points: [],
-    error: null,
-  });
-
-  const [readingsState, setReadingsState] = useState<ReadingsState>({
-    resolvedKey: '',
-    readings: [],
-    total: 0,
-    error: null,
-  });
-
-  const reloadSeries = useCallback(() => {
-    setSeriesReloadCount((prev) => prev + 1);
-  }, []);
-
-  const reloadReadings = useCallback(() => {
-    setReadingsReloadCount((prev) => prev + 1);
-  }, []);
-
-  useEffect(() => {
-    if (!userId) return;
-    return startPolling((signal, background) => getPrimaryMeter(userId, signal)
-      .then((meter) => {
-        if (!signal.aborted) setMeterState({ userId, meter, error: null });
-      })
-      .catch((error: unknown) => {
-        if (!signal.aborted && !background) {
-          setMeterState({
-            userId, meter: null,
-            error: error instanceof Error ? error.message : 'Unable to load your assigned meters.',
-          });
-        }
-      }));
-  }, [userId]);
-
-  // Load consumption series for the selected TimeRange
-  useEffect(() => {
-    if (!userId) return;
-    return startPolling((signal, background) => getConsumptionSeries('user', userId, range, signal)
-      .then((series) => {
-        if (signal.aborted) return;
-        setSeriesState({
-          resolvedKey: seriesKey,
-          points: series.points,
-          error: null,
-        });
-      })
-      .catch(() => {
-        if (signal.aborted || background) return;
-        setSeriesState({
-          resolvedKey: seriesKey,
-          points: [],
-          error: 'Unable to load consumption chart data.',
-        });
-      }));
-  }, [range, seriesKey, userId]);
-
-  // Load paginated meter readings for the selected date range
-  useEffect(() => {
-    if (!meterId) return;
+  const loadSeries = useCallback((signal: AbortSignal) => getConsumptionSeries('user', userId ?? '', range, signal), [range, userId]);
+  const series = usePolling(userId ? loadSeries : null);
+  const loadReadings = useCallback((signal: AbortSignal) => {
     const selectedInstant = readingAt ? new Date(readingAt) : null;
-    const queryFrom = selectedInstant && !Number.isNaN(selectedInstant.getTime())
-      ? selectedInstant.toISOString()
-      : `${from}T00:00:00.000Z`;
-    const queryTo = selectedInstant && !Number.isNaN(selectedInstant.getTime())
+    const hasInstant = selectedInstant && !Number.isNaN(selectedInstant.getTime());
+    const queryFrom = hasInstant ? selectedInstant.toISOString() : `${from}T00:00:00.000Z`;
+    const queryTo = hasInstant
       ? new Date(selectedInstant.getTime() + 60_000 - 1).toISOString()
       : `${to}T23:59:59.999Z`;
-
-    return startPolling((signal, background) => getReadings({
-      meterId,
-      from: queryFrom,
-      to: queryTo,
-      page,
-      limit,
-      signal,
-    })
-      .then((result) => {
-        if (signal.aborted) return;
-        setReadingsState({
-          resolvedKey: readingsKey,
-          readings: result.items,
-          total: result.total,
-          error: null,
-        });
-      })
-      .catch(() => {
-        if (signal.aborted || background) return;
-        setReadingsState({
-          resolvedKey: readingsKey,
-          readings: [],
-          total: 0,
-          error: 'Unable to load meter readings.',
-        });
-      }));
-  }, [from, to, readingAt, page, limit, meterId, readingsKey]);
-
-  const seriesLoading = seriesState.resolvedKey !== seriesKey;
-  const readingsLoading = meterLoading || Boolean(meterId && readingsState.resolvedKey !== readingsKey);
+    return getReadings({ meterId: meterId ?? '', from: queryFrom, to: queryTo, page, limit, signal });
+  }, [from, limit, meterId, page, readingAt, to]);
+  const readings = usePolling(meterId ? loadReadings : null);
 
   return {
     meter,
-    points: seriesState.points,
-    seriesLoading,
-    seriesError: seriesLoading ? null : seriesState.error,
-    reloadSeries,
-    readings: readingsState.resolvedKey === readingsKey ? readingsState.readings : [],
-    totalReadings: readingsState.resolvedKey === readingsKey ? readingsState.total : 0,
-    readingsLoading,
-    readingsError: readingsLoading ? null : activeMeter?.error ?? (meterId ? readingsState.error : null),
-    reloadReadings,
+    points: series.data?.points ?? [],
+    seriesLoading: series.loading,
+    seriesError: series.data ? null : series.error?.message ?? null,
+    reloadSeries: series.refresh,
+    readings: readings.data?.items ?? [],
+    totalReadings: readings.data?.total ?? 0,
+    readingsLoading: assignedMeter.loading || readings.loading,
+    readingsError: assignedMeter.error?.message ?? (readings.data ? null : readings.error?.message ?? null),
+    reloadReadings: assignedMeter.error ? assignedMeter.refresh : readings.refresh,
+    lastSyncedAt: series.lastSyncedAt === null || readings.lastSyncedAt === null
+      ? null : Math.min(series.lastSyncedAt, readings.lastSyncedAt),
+    stale: Boolean(series.error || readings.error),
   };
 }
