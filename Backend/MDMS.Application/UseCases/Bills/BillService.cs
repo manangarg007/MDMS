@@ -50,13 +50,19 @@ public sealed class BillService : IBillService
                     m.OwnerId,
                     OwnerName = m.Owner.Name,
                     m.ZoneId,
-                    ZoneName = m.Zone.Name
+                    ZoneName = m.Zone.Name,
+                    m.Status
                 }),
             cancellationToken);
 
         if (meter is null)
         {
             throw new ResourceNotFoundException($"Meter '{request.MeterId}' was not found.");
+        }
+
+        if (meter.Status != MeterStatus.Active)
+        {
+            throw new DomainValidationException("Bills can only be generated for active meters.");
         }
 
         if (_currentUser.Role == UserRole.ZoneAdmin && meter.ZoneId != _currentUser.ZoneId)
@@ -145,7 +151,7 @@ public sealed class BillService : IBillService
             Units = consumption,
             GeneratedDate = generatedDate,
             PaidDate = null,
-            Status = BillStatus.Unpaid
+            Status = BillStatus.Pending
         };
         var breakdown = tariff.ApplyTo(bill);
 
@@ -165,7 +171,7 @@ public sealed class BillService : IBillService
                     Date = day.Key,
                     Reading = Math.Round(day.Max(reading => reading.ReadingValue), 3, MidpointRounding.AwayFromZero),
                     Consumption = Math.Round(dayConsumption, 3, MidpointRounding.AwayFromZero),
-                    Cost = tariff.DailyEnergyCharge(cumulativeUnits, nextUnits)
+                    Cost = tariff.DailyBillCost(cumulativeUnits, nextUnits)
                 });
                 cumulativeUnits = nextUnits;
             }
