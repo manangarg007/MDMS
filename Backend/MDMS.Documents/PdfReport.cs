@@ -6,11 +6,14 @@ namespace MDMS.Documents;
 
 public static class PdfReport
 {
-    private const string Ink = "#142C41";
-    private const string Muted = "#465A6D";
-    private const string Accent = "#00675E";
-    private const string Line = "#D6E1E8";
-    private const string Tint = "#EDF6F4";
+    // PDF palette mirrors the Razor Emerald + Charcoal theme.
+    private const string Ink = "#111413";
+    private const string Muted = "#3F4542";
+    private const string Accent = "#047857";
+    private const string Line = "#8A8A85";
+    private const string Tint = "#ECFDF5";
+    private const string Surface = "#FFFFFF";
+    private const string Stripe = "#F5F7F6";
 
     static PdfReport() => ConfigureLicense(null);
 
@@ -95,7 +98,7 @@ public static class PdfReport
                 {
                     var cell = header.Cell().Background(Ink).Padding(7);
                     if (index >= firstNumericColumn) cell = cell.AlignRight();
-                    cell.Text(headings[index]).SemiBold().FontColor(Colors.White);
+                    cell.Text(headings[index]).SemiBold().FontColor(Surface);
                 }
             });
             var rowNumber = 0;
@@ -103,7 +106,7 @@ public static class PdfReport
             {
                 for (var index = 0; index < row.Length; index++)
                 {
-                    var cell = table.Cell().Background(rowNumber % 2 == 0 ? Colors.White : "#F4F7FA")
+                    var cell = table.Cell().Background(rowNumber % 2 == 0 ? Surface : Stripe)
                         .BorderBottom(1).BorderColor(Line).Padding(7);
                     if (index >= firstNumericColumn) cell = cell.AlignRight();
                     cell.Text(row[index]);

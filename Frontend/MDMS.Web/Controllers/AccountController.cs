@@ -95,7 +95,7 @@ public sealed class AccountController : Controller
                 principal,
                 properties);
 
-            return LocalRedirect(GetPostLoginDestination(model.ReturnUrl, role.Value));
+            return RedirectReplacingHistory(GetPostLoginDestination(model.ReturnUrl, role.Value));
         }
         catch (AuthApiException exception)
         {
@@ -309,7 +309,9 @@ public sealed class AccountController : Controller
     {
         var roleValue = User.FindFirst(ClaimTypes.Role)?.Value;
         var role = RoleMenuConfiguration.ParseRole(roleValue);
-        return LocalRedirect(role.HasValue ? RoleMenuConfiguration.GetDashboardPath(role.Value) : "/login");
+        return role.HasValue
+            ? RedirectReplacingHistory(RoleMenuConfiguration.GetDashboardPath(role.Value))
+            : RedirectReplacingHistory("/login");
     }
 
     private string GetPostLoginDestination(string? returnUrl, AppRole role)
@@ -333,6 +335,9 @@ public sealed class AccountController : Controller
             ? returnUrl
             : dashboardPath;
     }
+
+    private IActionResult RedirectReplacingHistory(string localUrl) =>
+        View("~/Views/Account/ReplaceRedirect.cshtml", Url.IsLocalUrl(localUrl) ? localUrl : "/login");
 
     private void AddFieldErrors(IReadOnlyDictionary<string, string[]> errors)
     {
