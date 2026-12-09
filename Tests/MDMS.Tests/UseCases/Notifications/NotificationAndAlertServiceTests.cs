@@ -66,11 +66,16 @@ public sealed class NotificationAndAlertServiceTests
         Assert.Equal(AlertStatus.Acknowledged, ack.Status);
         Assert.NotNull(ack.AcknowledgedAtUtc);
         Assert.Null(ack.ResolvedAtUtc);
+        var acknowledgeAudit = Assert.Single(db.AuditLogStore, log => log.Action == "AcknowledgeAlert");
+        Assert.Contains("Alert AL1: Pending -> Acknowledged", acknowledgeAudit.Details);
+        Assert.DoesNotContain("Note:", acknowledgeAudit.Details);
 
-        var resolved = await service.SetAlertStatusAsync(alertA.Id, new SetAlertStatusRequest(AlertStatus.Resolved, alertA.ConcurrencyToken));
+        var resolved = await service.SetAlertStatusAsync(alertA.Id, new SetAlertStatusRequest(AlertStatus.Resolved, alertA.ConcurrencyToken, "  resolved after review  "));
         Assert.Equal(AlertStatus.Resolved, resolved.Status);
         Assert.NotNull(resolved.ResolvedAtUtc);
-        Assert.Equal(2, db.AuditLogStore.Count);
+        var resolveAudit = Assert.Single(db.AuditLogStore, log => log.Action == "ResolveAlert");
+        Assert.Contains("Alert AL1: Acknowledged -> Resolved", resolveAudit.Details);
+        Assert.Contains("Note: resolved after review", resolveAudit.Details);
     }
 
     [Fact]

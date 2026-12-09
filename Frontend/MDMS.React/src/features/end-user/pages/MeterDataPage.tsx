@@ -25,6 +25,7 @@ import {
 import type { MeterReading, TableColumn, TimeRange } from '../../../shared/types';
 import { useMeterData } from '../hooks/useMeterData';
 import { formatDateTime } from '../utils/formatters';
+import { downsampleChart } from '../../../shared/utils/downsampleChart';
 
 const PAGE_SIZE = 10;
 
@@ -74,6 +75,10 @@ export default function MeterDataPage() {
     page,
     limit: PAGE_SIZE,
   });
+  const chartPoints = useMemo(
+    () => downsampleChart(points, (point) => point.value),
+    [points],
+  );
 
   const handleFromChange = (nextFrom: string) => {
     if (!nextFrom) return;
@@ -254,7 +259,7 @@ export default function MeterDataPage() {
               {t('buttons.retry')}
             </button>
           </div>
-        ) : points.length === 0 ? (
+        ) : chartPoints.length === 0 ? (
           <EmptyState
             title={t('messages.noChartData')}
             description="No consumption series points were found for this time range."
@@ -262,7 +267,7 @@ export default function MeterDataPage() {
         ) : (
           <ChartWrapper height={280}>
             {(theme) => (
-              <LineChart data={points} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+              <LineChart data={chartPoints} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke={theme.gridColor} strokeDasharray="3 3" />
                 <XAxis dataKey="label" stroke={theme.axisColor} fontSize={12} />
                 <YAxis stroke={theme.axisColor} fontSize={12} unit=" kWh" width={64} />
