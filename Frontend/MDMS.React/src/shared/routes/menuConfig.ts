@@ -46,6 +46,7 @@ export const ROLE_MENU_CONFIG: RoleMenuMap = {
     { id: 'ent-reports', label: 'navigation.reportsAndAnalytics', path: '/enterprise/reports', icon: 'reports' },
     { id: 'ent-alerts', label: 'navigation.alerts', path: '/enterprise/alerts', icon: 'alerts' },
     { id: 'ent-audit-logs', label: 'navigation.auditLogs', path: '/enterprise/audit-logs', icon: 'audit-logs' },
+    { id: 'ent-permissions', label: 'Permissions Matrix', path: '/enterprise/permissions', icon: 'settings' },
     { id: 'ent-settings', label: 'navigation.settings', path: '/enterprise/settings', icon: 'settings' },
   ],
 };

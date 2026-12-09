@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
+import { usePermission } from '../shared/permissions/usePermission';
 import type { UserRole } from '../shared/types';
 
 interface ProtectedRouteProps {
@@ -16,6 +17,7 @@ function SignOutFromForbiddenPath() {
 export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
   const { user } = useAuth();
   const location = useLocation();
+  const { canAccess } = usePermission(user?.role);
 
   if (!user) {
     return (
@@ -29,6 +31,10 @@ export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     return <SignOutFromForbiddenPath />;
+  }
+
+  if (!canAccess(location.pathname)) {
+    return <Navigate to="/access-denied" replace />;
   }
 
   return <Outlet />;
