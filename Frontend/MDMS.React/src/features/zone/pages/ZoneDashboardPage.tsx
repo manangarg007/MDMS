@@ -22,7 +22,7 @@ import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
 import type { ChartSeriesPoint, TimeRange } from '../../../shared/types';
 import { useAuth } from '../../auth/AuthContext';
 import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
-import { getZoneById } from '../services';
+import { getZoneBillingTotals, getZoneById } from '../services';
 import { getZoneDashboard, mapDashboardChart } from '../../../services/api/dashboardApi';
 import { LastSynced } from '../../../shared/components/LastSynced';
 import { usePolling } from '../../../shared/hooks/usePolling';
@@ -35,6 +35,10 @@ import { formatNumber } from '../../../shared/utils/localeFormatters';
 
 function formatKwh(value: number): string {
   return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
+}
+
+function formatMoney(value: number): string {
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value);
 }
 
 function calculateDeltaPercent(
@@ -223,6 +227,7 @@ export default function ZoneDashboardPage() {
   const loadDashboard = useCallback((signal: AbortSignal) => getZoneDashboard(zoneId, chartRange, signal), [chartRange, zoneId]);
   const zoneRequest = usePolling(zoneId ? loadZone : null, 0);
   const dashboard = usePolling(zoneId ? loadDashboard : null, undefined, zoneId);
+  const billing = usePolling(zoneId ? (signal: AbortSignal) => getZoneBillingTotals(zoneId, signal) : null, undefined, `${zoneId}-billing`);
   const zone = zoneRequest.data;
   const kpis = dashboard.data;
   const overviewLoading = zoneRequest.loading || dashboard.loading;
@@ -399,6 +404,9 @@ export default function ZoneDashboardPage() {
             </svg>
           }
         />
+        <StatCard title="Billed this month" value={formatMoney(billing.data?.currentMonthBillTotal ?? 0)} description="From current month bills" />
+        <StatCard title="Paid this month" value={formatMoney(billing.data?.currentMonthPaidTotal ?? 0)} description="Bills marked paid" />
+        <StatCard title="Outstanding bills" value={formatMoney(billing.data?.outstandingBillTotal ?? 0)} description="Pending and overdue bills, including late fees" />
       </div>
 
       {/* ── consumption trend chart ── */}

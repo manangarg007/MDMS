@@ -18,7 +18,8 @@ public sealed record BillDto(
     BillStatus Status,
     decimal OpeningReading = 0m,
     decimal ClosingReading = 0m,
-    decimal TariffRatePerKwh = 0m);
+    decimal TariffRatePerKwh = 0m,
+    decimal LateFeeIfPaidToday = 0m);
 
 public sealed record BillDayDto(
     Guid Id,

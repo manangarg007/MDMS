@@ -28,6 +28,7 @@ export interface Bill {
   dueDate: string;
   paidDate?: string;
   status: BillStatus;
+  lateFeeIfPaidToday?: number;
 }
 
 export interface BillDay {

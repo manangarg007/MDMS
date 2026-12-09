@@ -27,10 +27,16 @@ public sealed class BillingAndPaymentTests
         Assert.Equal((decimal)units, result.Units);
         Assert.Equal(expectedPaise / 100m, result.Amount);
         Assert.Equal(new DateOnly(result.GeneratedDate.Year, result.GeneratedDate.Month, 12).AddMonths(1), result.DueDate);
+        Assert.Equal(BillStatus.Pending, Assert.Single(db.Bills).Status);
         Assert.Equal(result.Amount, Assert.Single(db.Bills).Amount);
         var tariff = Assert.IsType<BillTariffBreakdownDto>(result.TariffBreakdown);
         Assert.Equal(new[] { 3.50m, 4.80m, 6.00m }, tariff.Slabs.Select(slab => slab.RatePerKwh));
         Assert.Equal((decimal)units, tariff.Slabs.Sum(slab => slab.Units));
+        var progressiveTariff = new ProgressiveTariff(CreateTariff());
+        var dailyCosts = progressiveTariff.DailyBillCost(0m, Math.Min(units, 100m))
+            + progressiveTariff.DailyBillCost(Math.Min(units, 100m), Math.Min(units, 200m))
+            + progressiveTariff.DailyBillCost(Math.Min(units, 200m), units);
+        Assert.Equal(result.Amount, dailyCosts);
         var stored = await new BillReadService(db, new QueryExecutor()).GetBillByIdAsync(result.Id);
         Assert.Equal(tariff.Slabs.ToArray(), stored?.TariffBreakdown?.Slabs.ToArray());
     }

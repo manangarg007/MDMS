@@ -98,11 +98,9 @@ function WelcomeBanner({ summary, at, stale }: { summary: DashboardSummary; at: 
 function SummaryCards({ summary }: { summary: DashboardSummary }) {
   const { t } = useTranslation();
   const latestBill = summary.latestBill;
-  const latestPaidBill = summary.latestPaidBill;
-  const paymentDescription = latestPaidBill?.paidDate
-    ? `Paid on ${formatDate(latestPaidBill.paidDate)}`
-    : latestPaidBill
-      ? 'Payment date unavailable'
+  const lastPayment = summary.lastPayment;
+  const paymentDescription = lastPayment?.processedAtUtc
+    ? `Paid on ${formatDate(lastPayment.processedAtUtc)}`
       : 'No payment recorded';
 
   return (
@@ -155,7 +153,7 @@ function SummaryCards({ summary }: { summary: DashboardSummary }) {
       >
         <StatCard
           title={t('pageTitles.lastPayment')}
-          value={latestPaidBill ? formatMoney(latestPaidBill.amount) : 'No payment'}
+          value={lastPayment ? formatMoney(lastPayment.amount) : 'No payment'}
           description={paymentDescription}
           className="h-full transition-colors hover:border-[var(--accent-border)]"
         />
