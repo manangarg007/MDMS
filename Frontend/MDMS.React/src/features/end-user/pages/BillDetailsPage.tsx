@@ -174,14 +174,14 @@ export default function BillDetailsPage() {
             >
               {t('actions.print')}
             </button>
-            <button
-              type="button"
-              disabled
-              title="Coming in a later phase"
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {t('actions.payNow')}
-            </button>
+            {bill.status !== 'paid' ? (
+              <Link
+                to={`/user/bills/${bill.id}/pay`}
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+              >
+                {t('actions.payNow')}
+              </Link>
+            ) : null}
           </div>
         }
       />
