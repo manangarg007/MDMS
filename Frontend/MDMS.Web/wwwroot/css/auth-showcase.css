@@ -1,39 +1,39 @@
 /* Scoped split-layout & showcase styles for /login and /forgot-password */
 
 body.account-page-split {
-  --auth-canvas-bg: #f3f7f5;
+  --auth-canvas-bg: #f8fafc;
   --auth-shell-bg: #ffffff;
-  --auth-shell-border: #dce6e1;
+  --auth-shell-border: #e2e8f0;
   --auth-shell-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
   --auth-header-bg: #ffffff;
   --auth-header-border: #e2e8f0;
   --auth-brand-text: #0f172a;
-  --auth-brand-mark-bg: #34a873;
+  --auth-brand-mark-bg: var(--accent);
   --auth-brand-mark-text: #ffffff;
   --auth-action-text: #ffffff;
   --auth-toggle-bg: #f1f5f9;
   --auth-toggle-hover-bg: #e2e8f0;
   --auth-toggle-border: #cbd5e1;
   --auth-toggle-color: #0f172a;
-  --auth-glow-strong: rgba(52, 168, 115, 0.14);
-  --auth-glow-soft: rgba(52, 168, 115, 0.08);
+  --auth-glow-strong: rgba(37, 99, 235, 0.14);
+  --auth-glow-soft: rgba(37, 99, 235, 0.08);
   --auth-heading: #0f172a;
   --auth-muted: #475569;
   --auth-label: #1e293b;
-  --auth-eyebrow: #1f8a5b;
+  --auth-eyebrow: var(--accent-text);
   --auth-input-bg: #ffffff;
   --auth-input-text: #0f172a;
   --auth-input-placeholder: #64748b;
   --auth-input-border: #cbd5e1;
-  --auth-input-focus: #2e9a68;
-  --auth-input-focus-ring: rgba(46, 154, 104, 0.24);
-  --auth-accent: #2e9a68;
-  --auth-accent-hover: #258257;
-  --auth-accent-active: #1f704a;
+  --auth-input-focus: var(--accent);
+  --auth-input-focus-ring: var(--focus-ring);
+  --auth-accent: var(--accent);
+  --auth-accent-hover: var(--accent-hover);
+  --auth-accent-active: #1e40af;
   --auth-disabled-bg: #64748b;
-  --auth-link: #1f8a5b;
-  --auth-link-hover: #166844;
-  --auth-panel-bg: #2f9e6c;
+  --auth-link: var(--accent-text);
+  --auth-link-hover: var(--accent-hover);
+  --auth-panel-bg: linear-gradient(155deg, var(--accent) 0%, var(--accent-hover) 55%, #1e40af 100%);
   --auth-panel-text: #ffffff;
   --auth-panel-copy: rgba(255, 255, 255, 0.95);
   --auth-panel-author: rgba(255, 255, 255, 0.84);
@@ -51,9 +51,9 @@ body.account-page-split {
   --auth-highlight-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
   --auth-highlight-heading: #0f172a;
   --auth-highlight-copy: #475569;
-  --auth-pill-bg: #ecfdf5;
-  --auth-pill-text: #047857;
-  --auth-badge-bg: #2e9a68;
+  --auth-pill-bg: var(--accent-soft);
+  --auth-pill-text: var(--accent-text);
+  --auth-badge-bg: var(--accent);
   --auth-badge-text: #ffffff;
   --auth-badge-border: #ffffff;
   --auth-badge-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
@@ -73,26 +73,20 @@ html[data-bs-theme="dark"] body.account-page-split {
   --auth-toggle-hover-bg: #1f2937;
   --auth-toggle-border: #1f2937;
   --auth-toggle-color: #f8fafc;
-  --auth-glow-strong: rgba(52, 168, 115, 0.22);
-  --auth-glow-soft: rgba(52, 168, 115, 0.12);
+  --auth-glow-strong: rgba(59, 130, 246, 0.22);
+  --auth-glow-soft: rgba(59, 130, 246, 0.12);
   --auth-heading: #ffffff;
   --auth-muted: #94a3b8;
   --auth-label: #e2e8f0;
-  --auth-eyebrow: #38b87e;
-  --auth-input-focus: #34a873;
-  --auth-input-focus-ring: rgba(52, 168, 115, 0.26);
-  --auth-accent: #34a873;
-  --auth-accent-hover: #2c9264;
-  --auth-accent-active: #237d55;
-  --auth-link: #38b87e;
-  --auth-link-hover: #5cd19b;
-  --auth-panel-bg: #34a873;
-  --auth-badge-bg: #34a873;
+  --auth-accent-active: #1d4ed8;
   --auth-highlight-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
   --auth-badge-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
 }
 
 .account-page-split .account-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   border-bottom-color: var(--auth-header-border);
   background: var(--auth-header-bg);
   box-shadow: none;
@@ -532,6 +526,62 @@ html[data-bs-theme="dark"] body.account-page-split {
 
   .account-split-form .account-card {
     padding: 8px 4px;
+  }
+}
+
+@media (min-width: 992px) and (max-height: 820px) {
+  .account-main.account-main-split {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .account-split-shell {
+    gap: clamp(16px, 2vw, 24px);
+    padding: 12px;
+  }
+
+  .account-split-form .account-card {
+    padding: 8px 12px;
+  }
+
+  .account-split-shell .auth-showcase-panel {
+    gap: 14px;
+    padding: clamp(18px, 2.2vw, 24px);
+  }
+
+  .account-split-shell .auth-showcase-title {
+    font-size: clamp(1.35rem, 2vw, 1.7rem);
+  }
+
+  .account-split-shell .auth-showcase-quotemark {
+    margin: 6px 0 2px;
+    font-size: 2rem;
+  }
+
+  .account-split-shell .auth-showcase-carousel {
+    min-height: 104px;
+  }
+
+  .account-split-shell .auth-showcase-quote {
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .account-split-shell .auth-showcase-controls {
+    margin-top: 12px;
+  }
+
+  .account-split-shell .auth-showcase-highlight {
+    padding: 18px 18px 14px;
+  }
+
+  .account-split-shell .auth-showcase-highlight p {
+    margin-bottom: 10px;
+  }
+
+  .account-split-shell .auth-showcase-pills {
+    gap: 6px;
   }
 }
 
