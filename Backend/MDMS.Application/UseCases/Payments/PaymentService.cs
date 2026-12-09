@@ -16,19 +16,22 @@ public sealed class PaymentService : IPaymentService
     private readonly ICurrentUser _currentUser;
     private readonly IRazorpayGateway _razorpayGateway;
     private readonly BillingTariffOptions _billing;
+    private readonly INotificationService? _notifications;
 
     public PaymentService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
         ICurrentUser currentUser,
         IRazorpayGateway razorpayGateway,
-        BillingTariffOptions billing)
+        BillingTariffOptions billing,
+        INotificationService? notifications = null)
     {
         _db = db;
         _executor = executor;
         _currentUser = currentUser;
         _razorpayGateway = razorpayGateway;
         _billing = billing;
+        _notifications = notifications;
     }
 
     public async Task<RazorpayCheckoutOrderDto> CreateRazorpayOrderAsync(
@@ -259,12 +262,26 @@ public sealed class PaymentService : IPaymentService
                 Code = notificationCode,
                 UserId = transaction.UserId,
                 Type = NotificationType.PaymentReceived,
+                EventName = NotificationEvent.PaymentSucceeded.ToString(),
+                ReferenceType = "Payment",
+                ReferenceId = transaction.Id,
                 Title = "Payment received",
                 Message = $"Payment of INR {transaction.Amount:F2} for bill {bill.Code} succeeded. Razorpay payment: {payment.PaymentId}.",
                 IsRead = false
             });
             await _db.SaveChangesAsync(ct);
         }, cancellationToken);
+
+        if (_notifications is not null)
+        {
+            await _notifications.NotifyAsync(new NotificationRequest(
+                transaction.UserId,
+                NotificationEvent.PaymentSucceeded,
+                "Payment",
+                transaction.Id,
+                "Payment received",
+                $"Payment of INR {transaction.Amount:F2} succeeded. Transaction ID: {payment.PaymentId}."), cancellationToken);
+        }
 
         return CreateResult(transaction, bill);
     }

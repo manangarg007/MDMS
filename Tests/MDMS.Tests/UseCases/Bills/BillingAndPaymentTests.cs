@@ -71,6 +71,21 @@ public sealed class BillingAndPaymentTests
         Assert.Equal(request.BillingMonth, bill.BillingMonth);
     }
 
+    [Fact]
+    public async Task GenerateBill_NotifiesOnce_AndDuplicateGenerationDoesNotResend()
+    {
+        var notifications = new RecordingNotificationService();
+        var (service, _, request) = CreateBillingScenario(100, notifications);
+
+        await service.GenerateBillAsync(request);
+        await Assert.ThrowsAsync<DomainValidationException>(() => service.GenerateBillAsync(request));
+
+        var notification = Assert.Single(notifications.Requests);
+        Assert.Equal(NotificationEvent.BillGenerated, notification.Event);
+        Assert.Equal("Bill", notification.ReferenceType);
+        Assert.Contains("2026-12", notification.Body);
+    }
+
     [Theory]
     [InlineData(0, 127680)]
     [InlineData(1, 130180)]
@@ -185,7 +200,37 @@ public sealed class BillingAndPaymentTests
         Assert.False(string.IsNullOrWhiteSpace(transaction.FailureReason));
     }
 
-    private static (BillService Service, BillingDatabase Db, GenerateBillRequest Request) CreateBillingScenario(int units)
+    [Fact]
+    public async Task MockPayment_SuccessNotifiesOnce()
+    {
+        var bill = CreateUnpaidBill();
+        var notifications = new RecordingNotificationService();
+        var (service, db) = CreatePaymentScenario(bill, notifications: notifications);
+
+        var order = await service.CreateRazorpayOrderAsync(bill.Id, new(Guid.NewGuid()));
+        await service.VerifyRazorpayPaymentAsync(new(order.OrderId, "pay_test", "test_signature"));
+
+        var notification = Assert.Single(notifications.Requests);
+        Assert.Equal(NotificationEvent.PaymentSucceeded, notification.Event);
+        Assert.Equal("Payment", notification.ReferenceType);
+        Assert.Equal(Assert.Single(db.PaymentTransactions).Id, notification.ReferenceId);
+    }
+
+    [Fact]
+    public async Task MockPayment_FailureDoesNotNotify()
+    {
+        var bill = CreateUnpaidBill();
+        var notifications = new RecordingNotificationService();
+        var (service, _) = CreatePaymentScenario(bill, paymentStatus: "failed", notifications: notifications);
+
+        var order = await service.CreateRazorpayOrderAsync(bill.Id, new(Guid.NewGuid()));
+        await service.RecordRazorpayFailureAsync(new(order.OrderId, "pay_test"));
+
+        Assert.Empty(notifications.Requests);
+    }
+
+    private static (BillService Service, BillingDatabase Db, GenerateBillRequest Request) CreateBillingScenario(
+        int units, INotificationService? notifications = null)
     {
         var owner = new User { Name = "Customer" };
         var zone = new Zone { Name = "Zone" };
@@ -199,7 +244,7 @@ public sealed class BillingAndPaymentTests
             MeterId = meter.Id, ReadingValue = 1000m + units, ReadingTimestampUtc = new(2026, 12, 30, 12, 0, 0, TimeSpan.Zero)
         };
         var db = new BillingDatabase(meter, opening, closing);
-        return (new BillService(db, new QueryExecutor(), new CurrentUser(Guid.NewGuid(), UserRole.EnterpriseAdmin), CreateTariff()),
+        return (new BillService(db, new QueryExecutor(), new CurrentUser(Guid.NewGuid(), UserRole.EnterpriseAdmin), CreateTariff(), notifications),
             db, new GenerateBillRequest(meter.Id, "2026-12"));
     }
 
@@ -228,11 +273,23 @@ public sealed class BillingAndPaymentTests
     };
 
     private static (PaymentService Service, BillingDatabase Db) CreatePaymentScenario(
-        Bill bill, string paymentStatus = "captured")
+        Bill bill, string paymentStatus = "captured", INotificationService? notifications = null)
     {
         var db = new BillingDatabase(bill);
         return (new PaymentService(db, new QueryExecutor(), new CurrentUser(bill.UserId, UserRole.EndUser),
-            new FakeRazorpayGateway(paymentStatus), CreateTariff()), db);
+            new FakeRazorpayGateway(paymentStatus), CreateTariff(), notifications), db);
+    }
+
+    private sealed class RecordingNotificationService : INotificationService
+    {
+        public List<NotificationRequest> Requests { get; } = [];
+
+        public Task NotifyAsync(NotificationRequest request, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            Requests.Add(request);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FakeRazorpayGateway(string paymentStatus) : IRazorpayGateway
