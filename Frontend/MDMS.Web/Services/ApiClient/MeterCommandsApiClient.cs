@@ -13,6 +13,9 @@ public interface IMeterCommandsApiClient
         Guid requestId,
         CancellationToken cancellationToken = default);
 
+    Task<ApiResult<PagedResultDto<BulkCommandRequestSummaryApiDto>>> GetRecentBulkCommandsAsync(
+        CancellationToken cancellationToken = default);
+
     Task<ApiResult<PagedResultDto<MeterCommandApiDto>>> GetMeterCommandsAsync(
         Guid requestId,
         MeterCommandsQueryRequest? query = null,
@@ -42,6 +45,13 @@ public sealed class MeterCommandsApiClient : ApiClientBase, IMeterCommandsApiCli
         GetAsync<BulkCommandRequestSummaryApiDto>(
             $"api/meter-commands/{requestId:D}",
             "bulk meter command status",
+            cancellationToken);
+
+    public Task<ApiResult<PagedResultDto<BulkCommandRequestSummaryApiDto>>> GetRecentBulkCommandsAsync(
+        CancellationToken cancellationToken = default) =>
+        GetAsync<PagedResultDto<BulkCommandRequestSummaryApiDto>>(
+            "api/meter-commands/recent",
+            "recent bulk meter commands",
             cancellationToken);
 
     public Task<ApiResult<PagedResultDto<MeterCommandApiDto>>> GetMeterCommandsAsync(

@@ -10,10 +10,12 @@ export interface AlertDto {
   zoneName: string;
   meterId: string | null;
   meterNumber: string | null;
+  consumptionValue?: number | null;
+  thresholdValue?: number | null;
   title: string;
   message: string;
   severity: 'Info' | 'Warning' | 'Critical';
-  status: 'Pending' | 'Acknowledged' | 'Resolved';
+  status: 'Open' | 'Pending' | 'Acknowledged' | 'Resolved';
   createdAtUtc: string;
   acknowledgedAtUtc: string | null;
   resolvedAtUtc: string | null;
@@ -39,7 +41,7 @@ async function loadAlertsPage(
     zoneId: role === 'enterprise' && typeof zoneId === 'string' ? zoneId || undefined : undefined,
     severity: role !== 'user' && (severity === 'info' || severity === 'warning' || severity === 'critical')
       ? severity : undefined,
-    status: role !== 'user' && (status === 'pending' || status === 'acknowledged' || status === 'resolved')
+    status: role !== 'user' && (status === 'open' || status === 'pending' || status === 'acknowledged' || status === 'resolved')
       ? status : undefined,
     isRead: role === 'user' && (isRead === 'true' || isRead === 'false') ? isRead === 'true' : undefined,
   };
@@ -60,6 +62,8 @@ export function mapAlertDto(alert: AlertDto): AlertTableRow {
     zoneName: alert.zoneName,
     meterId: alert.meterId ?? undefined,
     meterNumber: alert.meterNumber ?? undefined,
+    consumptionValue: alert.consumptionValue ?? undefined,
+    thresholdValue: alert.thresholdValue ?? undefined,
     title: alert.title,
     message: alert.message,
     severity: alert.severity.toLowerCase() as AlertSeverity,
@@ -67,7 +71,7 @@ export function mapAlertDto(alert: AlertDto): AlertTableRow {
     createdAt: alert.createdAtUtc,
     acknowledgedAt: alert.acknowledgedAtUtc ?? undefined,
     resolvedAt: alert.resolvedAtUtc ?? undefined,
-    isRead: Boolean(alert.acknowledgedAtUtc) || alert.status !== 'Pending',
+    isRead: Boolean(alert.acknowledgedAtUtc) || (alert.status !== 'Pending' && alert.status !== 'Open'),
     concurrencyToken: alert.concurrencyToken,
   };
 }

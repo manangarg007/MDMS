@@ -70,6 +70,26 @@ The Google Maps key is included in the browser bundle. Use a browser key restric
 
 ## Run the application
 
+### SMTP with Docker Compose
+
+The API can send onboarding and password-reset emails through an external SMTP provider. Add the following settings to your local root `.env`, replacing the example values with your provider's SMTP settings.
+
+```dotenv
+EMAIL_MODE=Both
+EMAIL_SMTP_HOST=smtp.example.com
+EMAIL_SMTP_PORT=587
+EMAIL_ENABLE_SSL=true
+EMAIL_FROM_ADDRESS=you@example.com
+EMAIL_SMTP_USERNAME=you@example.com
+EMAIL_SMTP_PASSWORD='your-smtp-password'
+```
+
+`Both` sends email and keeps development mailbox previews. Use `Smtp` for delivery only or `Mailbox` for previews only. Keep SMTP credentials in your local `.env`.
+
+Apply the settings with `docker compose up -d --no-deps --force-recreate api`. Test delivery by requesting a password reset for an MDMS test account with an inbox you control. Compose uses your local Razor URL for email links, so open the message on the machine running MDMS.
+
+### Run the API and Razor directly
+
 Open two PowerShell terminals at the repository root. Start the API first:
 
 ```powershell
@@ -131,6 +151,8 @@ Replace both password placeholders and use the same PostgreSQL database as the A
 
 Look for `Consuming meter commands from mdms.meter.commands.queue` in the Worker log. Then open **Bulk Commands** at `http://localhost:5057/meter-commands` as a Zone Admin or Enterprise Admin and submit **Ping Meter** for an active meter. Stop the Worker with **Ctrl+C** before restarting it with different settings.
 
+**Test a threshold alert.** With a development meter, set `METER_COMMAND_SIMULATED_CONSUMPTION_KWH=1000` in the Compose `.env` and run `docker compose up --build -d worker`. If running the Worker directly, set `MeterCommandExecution__SimulatedConsumptionKwh=1000` before startup. In Razor, submit **Request Latest Reading** for an active meter whose zone threshold is below 1,000 kWh. Refresh **Alerts** after the command succeeds and look for the meter's open **High consumption** alert. A repeat reading above the threshold leaves the existing open alert in place. The test persists simulated readings. Restore the default simulation value of `0.1` and restart the Worker when finished.
+
 ## Run the development stack with Docker Compose
 
 From the repository root, copy [`.env.example`](.env.example) to `.env` if you do not already have one. It lists the PostgreSQL settings, RabbitMQ credentials, published ports, Worker attempt limit, and optional JWT signing key. Replace both password placeholders with local values. Use a PostgreSQL password without double quotes because Compose places it inside a quoted connection-string field.
@@ -191,7 +213,7 @@ Run from the repository root. The xUnit tests use a fake Razorpay gateway and in
 
 The API reads the tariff from the `Billing` section of [`appsettings.json`](Backend/MDMS.API/appsettings.json). Add Rs 50 to the energy subtotal, apply 5% tax to energy plus the fixed charge, and round the bill total once to two decimal places. The bill is due on the 12th of the month after issuance. A new checkout charges one flat Rs 25 fee if the bill is still unpaid after its due date. For 256 units, the total is **Rs 1,276.80**, or **Rs 1,301.80** with the late fee.
 
-New bills store their slab rates, billed units, energy charges, fixed charge, and tax. This breakdown appears on the bill detail pages and PDF even if the configuration changes later. Existing bills keep their recorded amounts and rates.
+New bills and fresh demo seed bills store their slab rates, billed units, energy charges, fixed charge, and tax. Bill details and PDFs show the stored breakdown. For historical bills without a stored breakdown, they show the current slab schedule as a reference and preserve the original bill amount.
 
 ## Folder structure
 

@@ -7,8 +7,8 @@
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
     "Billing Management",
     isEnterpriseAdmin
-        ? "Generate fixed-tariff bills across meters and review organization bill history."
-        : "Generate fixed-tariff bills for meters in your assigned zone and review bill history."))
+        ? "Generate slab-based bills across meters and review organization bill history."
+        : "Generate slab-based bills for meters in your assigned zone and review bill history."))
 
 @if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
 {

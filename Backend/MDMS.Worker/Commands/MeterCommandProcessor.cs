@@ -8,6 +8,7 @@ namespace MDMS.Worker.Commands;
 public sealed class MeterCommandProcessor(
     IMeterCommandStore store,
     MeterCommandSimulator simulator,
+    IAlertService alerts,
     IOptions<MeterCommandExecutionOptions> options,
     ILogger<MeterCommandProcessor> logger)
 {
@@ -32,6 +33,7 @@ public sealed class MeterCommandProcessor(
         command.BulkCommandRequest.Status = MeterCommandStatus.Processing;
 
         string? payload = null;
+        MeterReading? reading = null;
         var error = command.ErrorMessage ?? "The command did not complete within the allowed attempts.";
         while (command.AttemptCount < options.Value.MaxAttempts)
         {
@@ -40,7 +42,7 @@ public sealed class MeterCommandProcessor(
 
             try
             {
-                (payload, error) = await simulator.ExecuteAsync(command.CommandType, command.Meter, cancellationToken);
+                (payload, error, reading) = await simulator.ExecuteAsync(command.CommandType, command.Meter, cancellationToken);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
@@ -55,13 +57,24 @@ public sealed class MeterCommandProcessor(
             command.ErrorMessage = error;
         }
 
-        command.Status = error is null ? MeterCommandStatus.Succeeded : MeterCommandStatus.Failed;
-        command.ResultPayload = payload;
-        command.ErrorMessage = error;
-        command.CompletedAtUtc = DateTimeOffset.UtcNow;
+        await store.ExecuteInTransactionAsync(async ct =>
+        {
+            if (reading is not null)
+            {
+                // Alert insertion saves through the shared context. Stage the reading and final status after it returns.
+                await alerts.CreateHighConsumptionAlertAsync(command.MeterId, reading.Consumption, ct);
+                store.AddReading(reading);
+                command.Meter.LastReading = reading.ReadingValue;
+                command.Meter.LastReadingAtUtc = reading.ReadingTimestampUtc;
+            }
+            command.Status = error is null ? MeterCommandStatus.Succeeded : MeterCommandStatus.Failed;
+            command.ResultPayload = payload;
+            command.ErrorMessage = error;
+            command.CompletedAtUtc = DateTimeOffset.UtcNow;
 
-        await UpdateSummaryAsync(command, cancellationToken);
-        await store.SaveChangesAsync(cancellationToken);
+            await UpdateSummaryAsync(command, ct);
+            await store.SaveChangesAsync(ct);
+        }, cancellationToken);
         return true;
     }
 

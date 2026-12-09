@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using MDMS.Application.Common.Audit;
 using MDMS.Application.Common.Exceptions;
@@ -134,12 +133,7 @@ public sealed class BillService : IBillService
 
         var tariff = new ProgressiveTariff(_tariffOptions);
         var consumption = Bill.CalculateConsumption(openingReading, closingReading);
-        var breakdown = tariff.Calculate(consumption);
-        var amount = Math.Round(
-            breakdown.EnergyCharge + breakdown.FixedCharge + breakdown.TaxAmount, 2, MidpointRounding.AwayFromZero);
-
         var generatedDate = DateOnly.FromDateTime(DateTime.UtcNow);
-        var dueDate = _tariffOptions.GetDueDate(generatedDate);
 
         var bill = new Bill(Guid.NewGuid())
         {
@@ -149,35 +143,31 @@ public sealed class BillService : IBillService
             OpeningReading = Math.Round(openingReading, 3, MidpointRounding.AwayFromZero),
             ClosingReading = Math.Round(closingReading, 3, MidpointRounding.AwayFromZero),
             Units = consumption,
-            Amount = amount,
-            TariffBreakdownJson = JsonSerializer.Serialize(breakdown),
             GeneratedDate = generatedDate,
-            DueDate = dueDate,
             PaidDate = null,
             Status = BillStatus.Unpaid
         };
+        var breakdown = tariff.ApplyTo(bill);
 
         var dailyBreakdowns = new List<BillDay>();
         if (inPeriodReadings.Any(r => r.Consumption > 0m))
         {
             var cumulativeUnits = 0m;
-            var cumulativeEnergyCharge = 0m;
             foreach (var day in inPeriodReadings
                 .GroupBy(r => DateOnly.FromDateTime(r.ReadingTimestampUtc.UtcDateTime))
                 .OrderBy(day => day.Key))
             {
                 var dayConsumption = day.Sum(reading => reading.Consumption);
-                cumulativeUnits = Math.Min(consumption, cumulativeUnits + Math.Max(0m, dayConsumption));
-                var energyCharge = Math.Round(tariff.Calculate(cumulativeUnits).EnergyCharge, 2, MidpointRounding.AwayFromZero);
+                var nextUnits = Math.Min(consumption, cumulativeUnits + Math.Max(0m, dayConsumption));
                 dailyBreakdowns.Add(new BillDay(Guid.NewGuid())
                 {
                     BillId = bill.Id,
                     Date = day.Key,
                     Reading = Math.Round(day.Max(reading => reading.ReadingValue), 3, MidpointRounding.AwayFromZero),
                     Consumption = Math.Round(dayConsumption, 3, MidpointRounding.AwayFromZero),
-                    Cost = energyCharge - cumulativeEnergyCharge
+                    Cost = tariff.DailyEnergyCharge(cumulativeUnits, nextUnits)
                 });
-                cumulativeEnergyCharge = energyCharge;
+                cumulativeUnits = nextUnits;
             }
         }
 
@@ -203,7 +193,7 @@ public sealed class BillService : IBillService
                 "GenerateBill",
                 "Bill",
                 bill.Code,
-                $"Generated bill {bill.Code} for meter {meter.MeterNumber} ({billingMonth}): {consumption} kWh, progressive slab total {amount}.");
+                $"Generated bill {bill.Code} for meter {meter.MeterNumber} ({billingMonth}): {consumption} kWh, progressive slab total {bill.Amount}.");
 
             _db.AddEntity(bill);
             foreach (var day in dailyBreakdowns)

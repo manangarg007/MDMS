@@ -33,7 +33,13 @@ services:
       ASPNETCORE_HTTP_PORTS: "8080"
       Jwt__SecretKey: ${JWT_SECRET_KEY:-}
       QuestPDF__License: ${QUESTPDF_LICENSE:-Community}
-      Email__Mode: Mailbox
+      Email__Mode: ${EMAIL_MODE:-Mailbox}
+      Email__SmtpHost: ${EMAIL_SMTP_HOST:-}
+      Email__SmtpPort: "${EMAIL_SMTP_PORT:-587}"
+      Email__EnableSsl: "${EMAIL_ENABLE_SSL:-true}"
+      Email__FromAddress: ${EMAIL_FROM_ADDRESS:-}
+      Email__SmtpUsername: ${EMAIL_SMTP_USERNAME:-}
+      Email__SmtpPassword: ${EMAIL_SMTP_PASSWORD:-}
       Email__AppBaseUrl: http://localhost:${WEB_PORT}
       Email__RazorAppBaseUrl: http://localhost:${WEB_PORT}
     ports:
@@ -52,6 +58,7 @@ services:
     environment:
       <<: *backend-environment
       MeterCommandExecution__MaxAttempts: "${METER_COMMAND_MAX_ATTEMPTS}"
+      MeterCommandExecution__SimulatedConsumptionKwh: "${METER_COMMAND_SIMULATED_CONSUMPTION_KWH:-0.1}"
     depends_on:
       postgres:
         condition: service_healthy

@@ -1146,6 +1146,20 @@ body.account-page { min-height: 100vh; background: var(--bg-app); }
 .account-field .form-label { margin-bottom: 7px; color: var(--text-primary); font-size: .84rem; font-weight: 650; }
 .account-field .form-control { min-height: 44px; border-color: var(--border-default); background-color: var(--bg-surface); color: var(--text-primary); }
 .account-field .form-control::placeholder { color: var(--text-muted); }
+
+.account-card .account-field .form-control,
+.account-card .btn {
+  min-height: 46px;
+  border-radius: 12px;
+  padding-inline: 14px;
+}
+
+.account-message-card .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+}
 .required-indicator { color: var(--status-danger-text); }
 .account-password-control { display: flex; gap: 8px; }
 .account-password-control .form-control { min-width: 0; }

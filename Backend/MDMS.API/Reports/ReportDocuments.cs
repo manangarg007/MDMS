@@ -65,23 +65,26 @@ public static class ReportDocuments
                 ("PDF generated", Utc(generatedUtc)));
             PdfReport.Heading(column.Item(), $"Bill total  {currency} {Money(bill.Amount)}");
             column.Item().Text($"Meter usage: {Number(bill.Units)} kWh");
-            if (bill.TariffBreakdown is { } tariff)
+            if (bill.TariffBreakdown is { IsReference: true } reference)
+            {
+                PdfReport.Heading(column.Item(), "Current slab rates");
+                column.Item().Text("The original slab breakdown is unavailable. These rates are shown for reference.");
+                PdfReport.Table(column.Item(), ["Band (kWh)", $"Rate ({currency}/kWh)"], [1.4f, 1f],
+                    reference.Slabs.Select(slab => new[] { SlabBand(slab), Money(slab.RatePerKwh) }), firstNumericColumn: 1);
+            }
+            else if (bill.TariffBreakdown is { } tariff)
             {
                 PdfReport.Heading(column.Item(), "Progressive slab tariff");
                 PdfReport.Table(column.Item(), ["Band (kWh)", "Billed units", $"Rate ({currency}/kWh)", $"Charge ({currency})"],
                     [1.4f, 1f, 1.25f, 1f], tariff.Slabs.Select(slab => new[]
                     {
-                        slab.ToUnits is decimal limit ? $"{slab.FromUnits:G}–{limit:G}" : $"Above {slab.FromUnits:G}",
+                        SlabBand(slab),
                         Number(slab.Units), Money(slab.RatePerKwh), Money(slab.Amount)
                     }), firstNumericColumn: 1);
                 PdfReport.Facts(column.Item(),
                     ("Energy subtotal", $"{currency} {Money(tariff.EnergyCharge)}"),
                     ("Fixed charge", $"{currency} {Money(tariff.FixedCharge)}"),
                     ("Tax", $"{currency} {Money(tariff.TaxAmount)} ({tariff.TaxRate:P0})"));
-            }
-            else if (bill.TariffRatePerKwh > 0m)
-            {
-                column.Item().Text($"Fixed tariff: {currency} {Money(bill.TariffRatePerKwh)} / kWh");
             }
 
             PdfReport.Heading(column.Item(), "Stored daily breakdown");
@@ -129,6 +132,9 @@ public static class ReportDocuments
                 ("Threshold", alert.ThresholdValue is decimal threshold ? $"{Number(threshold)} kWh" : "Unspecified"));
             column.Item().Text(alert.Message);
         });
+
+    private static string SlabBand(BillTariffSlabDto slab) =>
+        slab.ToUnits is decimal limit ? $"{slab.FromUnits:G}–{limit:G}" : $"Above {slab.FromUnits:G}";
 
     private static string CsvCell(string? value)
     {

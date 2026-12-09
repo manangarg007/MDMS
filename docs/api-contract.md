@@ -173,6 +173,7 @@ Response shape:
 ## Bills & Razorpay Payments
 
 - `GET /api/bills` and `GET /api/bills/{id}` preserve the existing bill read scopes: End Users see their own bills, Zone Admins see bills in their assigned zone, and Enterprise Admins see organization bills.
+- Bill details and PDFs show the recorded slab breakdown. If the original bill has no slab breakdown, `tariffBreakdown.isReference` identifies the current rates as a reference. The historical bill amount remains authoritative. The deprecated scalar `tariffRatePerKwh` stays in the JSON contract with a value of zero.
 - `POST /api/bills/{billId}/payments/razorpay/order` (`EndUser` bill owner only) creates an INR order using server-configured Razorpay test credentials. The request is `{ "idempotencyKey": "guid" }`; the response supplies the public test Key ID, amount in paise, currency and Razorpay order ID for Standard Checkout.
 - `POST /api/payments/razorpay/verify` (`EndUser` only) verifies the Checkout signature on the server, fetches the Razorpay payment and confirms its order, amount, currency and captured status before marking the bill paid.
 - `POST /api/payments/razorpay/failure` (`EndUser` only) records a failed attempt only after Razorpay confirms the payment failed.

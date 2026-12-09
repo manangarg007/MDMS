@@ -54,10 +54,6 @@ else if (Model.Bill is not null)
                 <div><dt>@T["Opening reading"]</dt><dd>@Model.Bill.OpeningReading.ToString("N3") kWh</dd></div>
                 <div><dt>@T["Closing reading"]</dt><dd>@Model.Bill.ClosingReading.ToString("N3") kWh</dd></div>
                 <div><dt>@T["Consumption"]</dt><dd>@Model.Bill.Units.ToString("N3") kWh</dd></div>
-                @if (Model.Bill.TariffBreakdown is null && Model.Bill.TariffRatePerKwh > 0m)
-                {
-                    <div><dt>@T["Fixed tariff"]</dt><dd>INR @Model.Bill.TariffRatePerKwh.ToString("N2") / kWh</dd></div>
-                }
                 <div><dt>@T["Total amount"]</dt><dd>@Model.Bill.Amount.ToString("C", inCulture)</dd></div>
                 <div><dt>@T["Generated date"]</dt><dd>@Model.Bill.GeneratedDate.ToString("yyyy-MM-dd")</dd></div>
                 <div><dt>@T["Due date"]</dt><dd>@Model.Bill.DueDate.ToString("yyyy-MM-dd")</dd></div>

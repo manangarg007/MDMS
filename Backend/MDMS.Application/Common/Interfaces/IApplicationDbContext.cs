@@ -12,7 +12,6 @@ public interface IApplicationDbContext
     IQueryable<MeterReading> MeterReadings { get; }
     IQueryable<Bill> Bills { get; }
     IQueryable<BillDay> BillDays { get; }
-    IQueryable<Tariff> Tariffs => Array.Empty<Tariff>().AsQueryable();
     IQueryable<PaymentTransaction> PaymentTransactions => Array.Empty<PaymentTransaction>().AsQueryable();
     IQueryable<Alert> Alerts { get; }
     IQueryable<Notification> Notifications { get; }

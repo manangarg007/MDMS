@@ -17,6 +17,11 @@ internal sealed class MeterCommandStore(ApplicationDbContext db) : IMeterCommand
             .Include(c => c.Meter)
             .SingleOrDefaultAsync(c => c.Id == commandId, cancellationToken);
 
+    public Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) =>
+        db.ExecuteInTransactionAsync(action, cancellationToken);
+
+    public void AddReading(MeterReading reading) => db.MeterReadings.Add(reading);
+
     public Task<Dictionary<MeterCommandStatus, int>> CountOtherCommandsAsync(
         Guid requestId, Guid commandId, CancellationToken cancellationToken) =>
         db.MeterCommands

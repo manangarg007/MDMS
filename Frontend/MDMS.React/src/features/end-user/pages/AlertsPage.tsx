@@ -214,6 +214,8 @@ const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
     ),
   },
   { key: 'meterNumber', header: 'columns.meter', accessorKey: 'meterNumber' },
+  { key: 'consumptionValue', header: 'columns.consumptionKwh', accessorKey: 'consumptionValue' },
+  { key: 'thresholdValue', header: 'columns.thresholdKwh', accessorKey: 'thresholdValue' },
   {
     key: 'severity',
     header: 'table.headers.severity',

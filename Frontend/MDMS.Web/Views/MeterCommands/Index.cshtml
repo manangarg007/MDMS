@@ -18,6 +18,60 @@
     <div class="alert alert-danger" role="alert">@T[Model.ErrorMessage]</div>
 }
 
+<section class="card mb-3" aria-labelledby="recent-bulk-commands">
+    <div class="card-header">
+        <h2 id="recent-bulk-commands" class="h5 mb-0">@T["Last 5 completed bulk commands"]</h2>
+    </div>
+    @if (Model.RecentCommandsError is not null)
+    {
+        <div class="card-body text-danger" role="alert">@T[Model.RecentCommandsError]</div>
+    }
+    else if (Model.RecentCommands.Count == 0)
+    {
+        <div class="card-body text-muted">@T["No completed bulk commands yet."]</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>@T["Command Type"]</th>
+                        <th>@T["Zone"]</th>
+                        <th>@T["Completed (UTC)"]</th>
+                        <th>@T["Status"]</th>
+                        <th>@T["Meters"]</th>
+                        <th>@T["Succeeded"]</th>
+                        <th>@T["Failed"]</th>
+                        <th>@T["Details"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var command in Model.RecentCommands)
+                {
+                    var commandLabel = command.CommandType switch
+                    {
+                        "PingMeter" => "Ping Meter",
+                        "RequestLatestReading" => "Request Latest Reading",
+                        _ => command.CommandType
+                    };
+                    <tr>
+                        <td>@T[commandLabel]</td>
+                        <td>@(command.ZoneName ?? "—")</td>
+                        <td class="text-nowrap">@command.CompletedAtUtc?.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td>@T[command.Status]</td>
+                        <td>@command.TotalCount</td>
+                        <td>@command.SucceededCount</td>
+                        <td>@command.FailedCount</td>
+                        <td><a href="/meter-commands/@command.Id">@T["View results"]</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
 <div data-page-loading hidden>
     @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel("Loading meters", SkeletonRows: 4))
 </div>

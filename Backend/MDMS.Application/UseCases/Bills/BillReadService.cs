@@ -79,7 +79,7 @@ public sealed class BillReadService : IBillReadService
             .Select(b => new BillDto(
                 b.Id, b.Code, b.UserId, b.User.Name, b.MeterId, b.Meter.MeterNumber,
                 b.BillingMonth, b.Units, b.Amount, b.GeneratedDate, b.DueDate, b.PaidDate, b.Status,
-                b.OpeningReading, b.ClosingReading, b.TariffRatePerKwh)),
+                b.OpeningReading, b.ClosingReading)),
             cancellationToken);
 
         return new PagedResult<BillDto>(items, total, page, pageSize);
@@ -94,7 +94,7 @@ public sealed class BillReadService : IBillReadService
                 b.Id, b.Code, b.UserId, UserName = b.User.Name, b.MeterId,
                 MeterNumber = b.Meter.MeterNumber, b.BillingMonth, b.Units, b.Amount,
                 b.GeneratedDate, b.DueDate, b.PaidDate, b.Status,
-                b.OpeningReading, b.ClosingReading, b.TariffRatePerKwh, b.TariffBreakdownJson
+                b.OpeningReading, b.ClosingReading, b.TariffBreakdownJson
             }), cancellationToken);
 
         if (bill is null) return null;
@@ -105,13 +105,16 @@ public sealed class BillReadService : IBillReadService
             .Select(d => new BillDayDto(d.Id, d.BillId, d.Date, d.Reading, d.Consumption, d.Cost)),
             cancellationToken);
 
+        var breakdown = bill.TariffBreakdownJson is null
+            ? new ProgressiveTariff(_tariffOptions).Calculate(0m) with { IsReference = true }
+            : JsonSerializer.Deserialize<BillTariffBreakdownDto>(bill.TariffBreakdownJson);
+
         return new BillDetailsDto(
             bill.Id, bill.Code, bill.UserId, bill.UserName, bill.MeterId, bill.MeterNumber,
             bill.BillingMonth, bill.Units, bill.Amount, bill.GeneratedDate, bill.DueDate,
             bill.PaidDate, bill.Status, days,
-            bill.OpeningReading, bill.ClosingReading, bill.TariffRatePerKwh,
-            bill.TariffBreakdownJson is null ? null : JsonSerializer.Deserialize<BillTariffBreakdownDto>(bill.TariffBreakdownJson),
-            _tariffOptions.GetLateFee(bill.Status, bill.DueDate, DateOnly.FromDateTime(DateTime.UtcNow)));
+            bill.OpeningReading, bill.ClosingReading, TariffBreakdown: breakdown,
+            LateFeeIfPaidToday: _tariffOptions.GetLateFee(bill.Status, bill.DueDate, DateOnly.FromDateTime(DateTime.UtcNow)));
     }
 
     public Task<TariffDto> GetActiveTariffAsync(CancellationToken cancellationToken = default) =>

@@ -36,6 +36,21 @@ public sealed class BillingAndPaymentTests
     }
 
     [Fact]
+    public async Task ReadHistoricalBill_ProvidesReferenceRatesWithoutChangingAmount()
+    {
+        var bill = new Bill { Meter = new Meter(), User = new User(), Units = 256m, Amount = 1280m };
+        var service = new BillReadService(new BillingDatabase(bill), new QueryExecutor(), CreateTariff());
+
+        var result = Assert.IsType<BillDetailsDto>(await service.GetBillByIdAsync(bill.Id));
+        var tariff = Assert.IsType<BillTariffBreakdownDto>(result.TariffBreakdown);
+
+        Assert.Equal(1280m, result.Amount);
+        Assert.True(tariff.IsReference);
+        Assert.Equal(new[] { 3.50m, 4.80m, 6.00m }, tariff.Slabs.Select(slab => slab.RatePerKwh));
+        Assert.Null(bill.TariffBreakdownJson);
+    }
+
+    [Fact]
     public async Task GenerateBill_RejectsAnotherBillForTheSameMeterAndMonth()
     {
         var (service, db, request) = CreateBillingScenario(100);

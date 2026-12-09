@@ -1,9 +1,11 @@
 using MDMS.Application.DTOs;
 using MDMS.Domain.Configuration;
+using MDMS.Domain.Entities;
+using System.Text.Json;
 
 namespace MDMS.Application.UseCases.Bills;
 
-internal sealed class ProgressiveTariff
+public sealed class ProgressiveTariff
 {
     private readonly BillingTariffOptions _options;
 
@@ -33,6 +35,20 @@ internal sealed class ProgressiveTariff
         var tax = (energy + tariff.FixedCharge) * tariff.TaxRate;
         return new(_options.Currency, slabs, energy, tariff.FixedCharge, tariff.TaxRate, tax);
     }
+
+    public BillTariffBreakdownDto ApplyTo(Bill bill)
+    {
+        var breakdown = Calculate(bill.Units);
+        bill.Amount = RoundMoney(breakdown.EnergyCharge + breakdown.FixedCharge + breakdown.TaxAmount);
+        bill.DueDate = _options.GetDueDate(bill.GeneratedDate);
+        bill.TariffBreakdownJson = JsonSerializer.Serialize(breakdown);
+        return breakdown;
+    }
+
+    public decimal DailyEnergyCharge(decimal before, decimal after) =>
+        RoundMoney(Calculate(after).EnergyCharge) - RoundMoney(Calculate(before).EnergyCharge);
+
+    private static decimal RoundMoney(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
     private static BillTariffSlabDto CreateSlab(decimal consumption, decimal from, decimal? to, decimal rate)
     {

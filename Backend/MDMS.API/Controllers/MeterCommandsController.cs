@@ -50,6 +50,23 @@ public sealed class MeterCommandsController : ApiControllerBase
         return CreatedAtAction(nameof(GetBulkCommandRequestById), new { requestId = created.Id }, created);
     }
 
+    [HttpGet("recent")]
+    [ProducesResponseType(typeof(PagedResult<BulkCommandRequestSummaryDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetRecentBulkCommands(CancellationToken cancellationToken = default)
+    {
+        var authError = RequireRole(UserRole.ZoneAdmin, UserRole.EnterpriseAdmin);
+        if (authError is not null)
+        {
+            return authError;
+        }
+
+        var result = await _bulkCommandReadService.GetBulkCommandRequestsAsync(
+            new BulkCommandRequestQueryParams(PageSize: 5, SortBy: "completedat", CompletedOnly: true),
+            cancellationToken);
+
+        return Ok(result);
+    }
+
     [HttpGet("{requestId:guid}")]
     [ProducesResponseType(typeof(BulkCommandRequestSummaryDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
