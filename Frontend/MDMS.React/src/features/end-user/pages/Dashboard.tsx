@@ -91,6 +91,7 @@ function StatCardsSkeleton() {
 }
 
 function WelcomeBanner({ summary }: { summary: DashboardSummary }) {
+  const { t } = useTranslation();
   return (
     <PageHeader
       title={`Welcome, ${summary.user.name}`}
@@ -99,7 +100,7 @@ function WelcomeBanner({ summary }: { summary: DashboardSummary }) {
       actions={
         <div className="space-y-2 text-sm sm:text-right">
           <p>
-            <span className="text-[var(--text-secondary)]">Last synced: </span>
+            <span className="text-[var(--text-secondary)]">{t('messages.lastSynced')} </span>
             <span className="font-medium text-[var(--text-primary)]">
               {formatTimestamp(summary.meter.lastReadingAt)}
             </span>

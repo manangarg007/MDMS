@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
+import { startPolling } from '../../../shared/hooks/startPolling';
 import type { ChartSeriesPoint, Meter, MeterReading, TimeRange } from '../../../shared/types';
 import { getConsumptionSeries } from '../services/consumptionService';
 import { getPrimaryMeter, getReadings } from '../services/meterService';
@@ -70,30 +71,26 @@ export function useMeterData({
 
   useEffect(() => {
     if (!userId) return;
-    const controller = new AbortController();
-    void getPrimaryMeter(userId, controller.signal)
+    return startPolling((signal, background) => getPrimaryMeter(userId, signal)
       .then((meter) => {
-        if (!controller.signal.aborted) setMeterState({ userId, meter, error: null });
+        if (!signal.aborted) setMeterState({ userId, meter, error: null });
       })
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) {
+        if (!signal.aborted && !background) {
           setMeterState({
             userId, meter: null,
             error: error instanceof Error ? error.message : 'Unable to load your assigned meters.',
           });
         }
-      });
-    return () => controller.abort();
+      }));
   }, [userId]);
 
   // Load consumption series for the selected TimeRange
   useEffect(() => {
     if (!userId) return;
-    let active = true;
-    const controller = new AbortController();
-    getConsumptionSeries('user', userId, range, controller.signal)
+    return startPolling((signal, background) => getConsumptionSeries('user', userId, range, signal)
       .then((series) => {
-        if (!active) return;
+        if (signal.aborted) return;
         setSeriesState({
           resolvedKey: seriesKey,
           points: series.points,
@@ -101,25 +98,18 @@ export function useMeterData({
         });
       })
       .catch(() => {
-        if (!active) return;
+        if (signal.aborted || background) return;
         setSeriesState({
           resolvedKey: seriesKey,
           points: [],
           error: 'Unable to load consumption chart data.',
         });
-      });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
+      }));
   }, [range, seriesKey, userId]);
 
   // Load paginated meter readings for the selected date range
   useEffect(() => {
     if (!meterId) return;
-    const controller = new AbortController();
-    let active = true;
     const selectedInstant = readingAt ? new Date(readingAt) : null;
     const queryFrom = selectedInstant && !Number.isNaN(selectedInstant.getTime())
       ? selectedInstant.toISOString()
@@ -128,16 +118,16 @@ export function useMeterData({
       ? new Date(selectedInstant.getTime() + 60_000 - 1).toISOString()
       : `${to}T23:59:59.999Z`;
 
-    getReadings({
+    return startPolling((signal, background) => getReadings({
       meterId,
       from: queryFrom,
       to: queryTo,
       page,
       limit,
-      signal: controller.signal,
+      signal,
     })
       .then((result) => {
-        if (!active) return;
+        if (signal.aborted) return;
         setReadingsState({
           resolvedKey: readingsKey,
           readings: result.items,
@@ -146,19 +136,14 @@ export function useMeterData({
         });
       })
       .catch(() => {
-        if (!active) return;
+        if (signal.aborted || background) return;
         setReadingsState({
           resolvedKey: readingsKey,
           readings: [],
           total: 0,
           error: 'Unable to load meter readings.',
         });
-      });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
+      }));
   }, [from, to, readingAt, page, limit, meterId, readingsKey]);
 
   const seriesLoading = seriesState.resolvedKey !== seriesKey;

@@ -20,6 +20,7 @@ import {
   StatusBadge,
 } from '../../../shared/components';
 import type { Meter, MeterReading, TableColumn } from '../../../shared/types';
+import { startPolling } from '../../../shared/hooks/startPolling';
 import { useAuth } from '../../auth/AuthContext';
 import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
 import { getZoneMeterById, getZoneMeterReadings } from '../services';
@@ -96,27 +97,23 @@ export default function ZoneMeterDetailsPage() {
   const requestKey = `${zoneId}:${meterId ?? ''}:${retryKey}`;
 
   useEffect(() => {
-    const controller = new AbortController();
-    if (!meterId) {
-      return () => controller.abort();
-    }
-
-    void getZoneMeterById(meterId, controller.signal)
+    if (!meterId) return;
+    return startPolling((signal, background) => getZoneMeterById(meterId, signal)
       .then(async (meter) => {
         if (meter.zoneId !== zoneId) {
           throw new Error('This meter is not assigned to the active zone.');
         }
-        const readings = await getZoneMeterReadings(meter.id, 20, controller.signal);
-        if (!controller.signal.aborted) {
+        const readings = await getZoneMeterReadings(meter.id, 20, signal);
+        if (!signal.aborted) {
           setDetails({ requestKey, meter, readings, error: null });
         }
       })
       .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setDetails({ requestKey, meter: null, readings: [], error: getErrorMessage(error) });
-      });
-
-    return () => controller.abort();
+        if (signal.aborted) return;
+        setDetails((current) => background && current.meter
+          ? current
+          : { requestKey, meter: null, readings: [], error: getErrorMessage(error) });
+      }));
   }, [meterId, requestKey, zoneId]);
 
   const detailsAreCurrent = details.requestKey === requestKey;
@@ -151,6 +148,11 @@ export default function ZoneMeterDetailsPage() {
         metadataBadge={meter ? (
           <StatusBadge status={meter.status === 'deactivated' ? 'inactive' : meter.status} />
         ) : undefined}
+        actions={meter && (
+          <p className="text-sm text-[var(--text-secondary)]">
+            {t('messages.lastSynced')} {formatDateTime(meter.lastReadingAt)}
+          </p>
+        )}
       />
 
       {!meterId ? (

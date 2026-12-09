@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
-import type { TimeRange } from '../../../shared/types';
+import type { MeterReading, TimeRange } from '../../../shared/types';
+import { startPolling } from '../../../shared/hooks/startPolling';
 import { getBills, getLatestBill, getOutstandingBills } from '../services/billService';
 import { getConsumptionSeries } from '../services/consumptionService';
 import { getPrimaryMeter, getReadings } from '../services/meterService';
@@ -42,6 +43,10 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
     isLoading: true,
     error: null,
   });
+  const [latest, setLatest] = useState<{ userId: string; meterId: string; reading?: MeterReading }>();
+  const activeSummary = summaryState?.userId === userId && summaryState?.zoneId === zoneId ? summaryState : null;
+  const summary = activeSummary?.summary ?? null;
+  const meterId = summary?.meter.id;
 
   useEffect(() => {
     if (!userId) return;
@@ -58,7 +63,6 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
       ]);
       if (controller.signal.aborted) return;
       if (!meter) throw new Error('No meter is assigned to your account.');
-      const readings = await getReadings({ meterId: meter.id, page: 1, limit: 1, signal: controller.signal });
       // The member-facing profile and meter expose the zone label; zone details are admin-only.
       const zone: DashboardSummary['zone'] = {
         id: meter.zoneId,
@@ -71,7 +75,6 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
       };
       if (controller.signal.aborted) return;
 
-      const latestReading = readings.items[0];
       setSummaryState({
         userId: id,
         zoneId,
@@ -80,8 +83,8 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
           user: customer, zone, meter, latestBill,
           latestPendingBill: pendingBills.items[0] ?? null,
           latestPaidBill: paidBills.items[0] ?? null,
-          currentConsumption: latestReading?.consumption ?? latestBill?.units ?? null,
-          currentConsumptionSource: latestReading ? 'reading' : latestBill ? 'bill' : null,
+          currentConsumption: latestBill?.units ?? null,
+          currentConsumptionSource: latestBill ? 'bill' : null,
           outstandingBalance: outstandingBills.reduce((total, bill) => total + bill.amount, 0),
         },
       });
@@ -97,18 +100,27 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
   }, [userId, zoneId]);
 
   useEffect(() => {
-    if (!userId) return;
-    let isCurrent = true;
-    const controller = new AbortController();
+    if (!userId || !meterId) return;
+    return startPolling((signal) => getReadings({ meterId, page: 1, limit: 1, signal })
+      .then(({ items }) => {
+        if (!signal.aborted) setLatest({ userId, meterId, reading: items[0] });
+      })
+      .catch(() => {
+        // Keep the latest successful reading while the next poll retries.
+      }));
+  }, [meterId, userId]);
 
-    getConsumptionSeries('user', userId, range, controller.signal)
+  useEffect(() => {
+    if (!userId) return;
+    return startPolling((signal, background) =>
+      getConsumptionSeries('user', userId, range, signal)
       .then((series) => {
-        if (isCurrent) {
+        if (!signal.aborted) {
           setConsumption({ userId, range, series, isLoading: false, error: null });
         }
       })
       .catch((error: unknown) => {
-        if (isCurrent) {
+        if (!signal.aborted && !background) {
           setConsumption({
             userId,
             range,
@@ -117,12 +129,7 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
             error: `Unable to load consumption data: ${getErrorMessage(error)}`,
           });
         }
-      });
-
-    return () => {
-      isCurrent = false;
-      controller.abort();
-    };
+      }));
   }, [range, userId]);
 
   const activeConsumption =
@@ -130,12 +137,15 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
       ? consumption
       : { range, series: null, isLoading: true, error: null };
 
-  const activeSummary = summaryState && summaryState.userId === userId && summaryState.zoneId === zoneId
-    ? summaryState
-    : null;
+  const reading = latest?.userId === userId && latest?.meterId === meterId ? latest?.reading : undefined;
 
   return {
-    summary: activeSummary?.summary ?? null,
+    summary: summary && reading ? {
+      ...summary,
+      meter: { ...summary.meter, lastReading: reading.reading, lastReadingAt: reading.timestamp },
+      currentConsumption: reading.consumption,
+      currentConsumptionSource: 'reading',
+    } : summary,
     isSummaryLoading: Boolean(userId && !activeSummary),
     summaryError: activeSummary?.error ?? null,
     consumption: activeConsumption,

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { startPolling } from '../../../shared/hooks/startPolling';
 import { useAuth } from '../../auth/AuthContext';
 import type { NotificationItem } from '../../../shared/types';
 import { getNotifications, getUnreadCount } from '../services/notificationService';
@@ -29,15 +30,12 @@ export function useNotifications(unreadOnly: boolean) {
 
   useEffect(() => {
     if (!userId) return;
-    let active = true;
-    const controller = new AbortController();
-
-    Promise.all([
-      getNotifications({ userId, unreadOnly, signal: controller.signal }),
-      getUnreadCount(userId, controller.signal),
+    return startPolling((signal, background) => Promise.all([
+      getNotifications({ userId, unreadOnly, signal }),
+      getUnreadCount(userId, signal),
     ])
       .then(([notifications, unreadCount]) => {
-        if (!active) return;
+        if (signal.aborted) return;
         setState({
           resolvedKey: requestKey,
           notifications,
@@ -46,19 +44,14 @@ export function useNotifications(unreadOnly: boolean) {
         });
       })
       .catch(() => {
-        if (!active) return;
+        if (signal.aborted || background) return;
         setState({
           resolvedKey: requestKey,
           notifications: [],
           unreadCount: 0,
           error: 'Unable to load notifications.',
         });
-      });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
+      }));
   }, [unreadOnly, requestKey, userId]);
 
   const loading = Boolean(userId && state.resolvedKey !== requestKey);

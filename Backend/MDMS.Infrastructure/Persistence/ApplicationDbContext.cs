@@ -61,6 +61,13 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     public void AddEntity<TEntity>(TEntity entity) where TEntity : class =>
         Set<TEntity>().Add(entity);
 
+    public void AddMeterReading(Meter meter, MeterReading reading)
+    {
+        AddEntity(reading);
+        meter.LastReading = reading.ReadingValue;
+        meter.LastReadingAtUtc = reading.ReadingTimestampUtc;
+    }
+
     public async Task<bool> TryInsertOpenAlertAsync(Alert alert, CancellationToken cancellationToken = default)
     {
         var entry = Alerts.Add(alert);
@@ -193,22 +200,42 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
         Database.ExecuteSqlInterpolatedAsync(
             $"SELECT pg_advisory_xact_lock({GetBulkCommandLockKey(requestId)})", cancellationToken);
 
-    public async Task<T> ExecuteWithBulkCommandLockAsync<T>(
+    public Task<T> ExecuteWithBulkCommandLockAsync<T>(
         Guid requestId, Func<CancellationToken, Task<T>> action, CancellationToken cancellationToken)
     {
         var key = GetBulkCommandLockKey(requestId);
+        return ExecuteWithSessionLockAsync(
+            $"SELECT pg_advisory_lock({key})", $"SELECT pg_advisory_unlock({key})", action, cancellationToken);
+    }
+
+    public Task<T> ExecuteWithMeterReadingLockAsync<T>(
+        Guid meterId, Func<CancellationToken, Task<T>> action, CancellationToken cancellationToken)
+    {
+        // PostgreSQL gives the two-integer keys a separate namespace from the batch locks.
+        var bytes = meterId.ToByteArray();
+        var first = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(0, 4));
+        var second = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(4, 4));
+        return ExecuteWithSessionLockAsync(
+            $"SELECT pg_advisory_lock({first}, {second})", $"SELECT pg_advisory_unlock({first}, {second})",
+            action, cancellationToken);
+    }
+
+    private async Task<T> ExecuteWithSessionLockAsync<T>(
+        FormattableString acquireLock, FormattableString releaseLock,
+        Func<CancellationToken, Task<T>> action, CancellationToken cancellationToken)
+    {
         await Database.OpenConnectionAsync(cancellationToken);
         try
         {
             // A session lock keeps deliveries serialized across the individual status commits.
-            await Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_lock({key})", cancellationToken);
+            await Database.ExecuteSqlInterpolatedAsync(acquireLock, cancellationToken);
             try
             {
                 return await action(cancellationToken);
             }
             finally
             {
-                await Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_unlock({key})", CancellationToken.None);
+                await Database.ExecuteSqlInterpolatedAsync(releaseLock, CancellationToken.None);
             }
         }
         finally

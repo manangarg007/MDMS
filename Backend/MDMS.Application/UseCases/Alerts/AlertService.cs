@@ -38,6 +38,9 @@ public sealed class AlertService : IAlertService
             cancellationToken)
             ?? throw new ResourceNotFoundException($"Meter '{meterId}' was not found.");
 
+        if (meter.Status != MeterStatus.Active)
+            return null;
+
         var threshold = await _executor.FirstOrDefaultAsync(
             _db.ZoneSettings.Where(s => s.ZoneId == meter.ZoneId)
                 .Select(s => (decimal?)s.HighConsumptionThreshold),
@@ -70,7 +73,25 @@ public sealed class AlertService : IAlertService
         };
         alert.Code = $"AL-{alert.Id.ToString("N")[..29]}";
 
-        return await _openAlerts.TryInsertOpenAlertAsync(alert, cancellationToken) ? alert : null;
+        var inserted = false;
+        await _db.ExecuteInTransactionAsync(async ct =>
+        {
+            inserted = await _openAlerts.TryInsertOpenAlertAsync(alert, ct);
+            if (!inserted)
+                return;
+
+            var notification = new Notification
+            {
+                UserId = meter.OwnerId,
+                Type = NotificationType.HighConsumption,
+                Title = alert.Title,
+                Message = alert.Message
+            };
+            notification.Code = $"NT-{notification.Id.ToString("N")[..29]}";
+            _db.AddEntity(notification);
+            await _db.SaveChangesAsync(ct);
+        }, cancellationToken);
+        return inserted ? alert : null;
     }
 
     public async Task<AlertDto> SetAlertStatusAsync(
@@ -103,13 +124,13 @@ public sealed class AlertService : IAlertService
             throw new ResourceNotFoundException($"Alert '{id}' was not found.");
         }
 
-        ConcurrencyGuard.EnsureCurrent(alert.ConcurrencyToken, request.ConcurrencyToken, "Alert");
-
         if (_currentUser.Role == UserRole.ZoneAdmin &&
             (!_currentUser.ZoneId.HasValue || alert.ZoneId != _currentUser.ZoneId.Value))
         {
             throw new ForbiddenAccessException("Zone administrators can only update alerts in their assigned zone.");
         }
+
+        ConcurrencyGuard.EnsureCurrent(alert.ConcurrencyToken, request.ConcurrencyToken, "Alert");
 
         var now = DateTimeOffset.UtcNow;
         alert.Status = request.Status;
@@ -123,7 +144,7 @@ public sealed class AlertService : IAlertService
         else if (request.Status == AlertStatus.Resolved)
         {
             alert.AcknowledgedAtUtc ??= now;
-            alert.ResolvedAtUtc = now;
+            alert.ResolvedAtUtc ??= now;
         }
         else
         {

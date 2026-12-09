@@ -59,7 +59,7 @@ public sealed class NotificationAndAlertServiceTests
             db);
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
-            service.SetAlertStatusAsync(alertB.Id, new SetAlertStatusRequest(AlertStatus.Acknowledged, alertA.ConcurrencyToken)));
+            service.SetAlertStatusAsync(alertB.Id, new SetAlertStatusRequest(AlertStatus.Acknowledged, Guid.NewGuid())));
 
         var ack = await service.SetAlertStatusAsync(alertA.Id, new SetAlertStatusRequest(AlertStatus.Acknowledged, alertA.ConcurrencyToken));
         Assert.Equal(AlertStatus.Acknowledged, ack.Status);
@@ -103,10 +103,15 @@ public sealed class NotificationAndAlertServiceTests
         Assert.Equal(650m, alert.ThresholdValue);
         Assert.Null(await service.CreateHighConsumptionAlertAsync(meter.Id, 700m));
         Assert.Single(db.AlertStore);
+        var notification = Assert.Single(db.NotificationStore);
+        Assert.Equal(meter.OwnerId, notification.UserId);
+        Assert.Equal(NotificationType.HighConsumption, notification.Type);
+        Assert.False(notification.IsRead);
 
         alert.Status = AlertStatus.Acknowledged;
         Assert.NotNull(await service.CreateHighConsumptionAlertAsync(meter.Id, 700m));
         Assert.Equal(2, db.AlertStore.Count);
+        Assert.Equal(2, db.NotificationStore.Count);
     }
 
     [Fact]
@@ -192,6 +197,7 @@ public sealed class NotificationAndAlertServiceTests
         public void AddEntity<TEntity>(TEntity entity) where TEntity : class
         {
             if (entity is AuditLog log) AuditLogStore.Add(log);
+            if (entity is Notification notification) NotificationStore.Add(notification);
         }
 
         public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class { }
