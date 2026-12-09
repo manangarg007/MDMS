@@ -52,7 +52,7 @@ public sealed class AlertService : IAlertService
         const AlertRuleType rule = AlertRuleType.HighConsumption;
         var alreadyOpen = await _executor.AnyAsync(
             _db.Alerts.Where(a => a.MeterId == meterId && a.RuleType == rule &&
-                (a.Status == AlertStatus.Open || a.Status == AlertStatus.Pending)),
+                (a.Status == AlertStatus.Open || a.Status == AlertStatus.Acknowledged)),
             cancellationToken);
 
         if (alreadyOpen)
@@ -64,9 +64,10 @@ public sealed class AlertService : IAlertService
             CustomerId = meter.OwnerId,
             ZoneId = meter.ZoneId,
             RuleType = rule,
-            Severity = AlertSeverity.Warning,
+            Severity = AlertSeverity.Critical,
             Status = AlertStatus.Open,
             ConsumptionValue = consumption,
+            Value = consumption,
             ThresholdValue = threshold.Value,
             Title = "High consumption",
             Message = $"Consumption exceeded the zone threshold for meter {meter.MeterNumber}."
@@ -131,6 +132,9 @@ public sealed class AlertService : IAlertService
         }
 
         ConcurrencyGuard.EnsureCurrent(alert.ConcurrencyToken, request.ConcurrencyToken, "Alert");
+
+        if (alert.RuleType.HasValue && request.Status == AlertStatus.Pending)
+            throw new DomainValidationException("Automatic alerts must be Open, Acknowledged, or Resolved.");
 
         var now = DateTimeOffset.UtcNow;
         alert.Status = request.Status;
@@ -199,6 +203,9 @@ public sealed class AlertService : IAlertService
             alert.ResolvedAtUtc,
             alert.ConcurrencyToken,
             alert.ConsumptionValue,
+            alert.RuleType is AlertRuleType.AbnormalReadingFrequency or AlertRuleType.InactiveMeter ? null : alert.ThresholdValue,
+            alert.RuleType,
+            alert.Value ?? alert.ConsumptionValue,
             alert.ThresholdValue);
     }
 }

@@ -21,7 +21,9 @@ interface ZoneSettingsFormValues {
   lowVoltageThreshold: string;
   highVoltageThreshold: string;
   abnormalFrequencyMinutes: string;
-  inactiveMeterHours: string;
+  abnormalFrequencyMinReadings: string;
+  abnormalFrequencyMaxReadings: string;
+  inactiveMeterDays: string;
   emailNotifications: boolean;
   smsNotifications: boolean;
   tamperAlertsEnabled: boolean;
@@ -36,7 +38,9 @@ const DEFAULT_SETTINGS_VALUES: ZoneSettingsFormValues = {
   lowVoltageThreshold: '',
   highVoltageThreshold: '',
   abnormalFrequencyMinutes: '15',
-  inactiveMeterHours: '24',
+  abnormalFrequencyMinReadings: '1',
+  abnormalFrequencyMaxReadings: '100',
+  inactiveMeterDays: '1',
   emailNotifications: true,
   smsNotifications: false,
   tamperAlertsEnabled: true,
@@ -49,7 +53,9 @@ function toFormValues(settings: ZoneSettings): ZoneSettingsFormValues {
     lowVoltageThreshold: settings.lowVoltageThreshold == null ? '' : String(settings.lowVoltageThreshold),
     highVoltageThreshold: settings.highVoltageThreshold == null ? '' : String(settings.highVoltageThreshold),
     abnormalFrequencyMinutes: String(settings.abnormalFrequencyMinutes),
-    inactiveMeterHours: String(settings.inactiveMeterHours),
+    abnormalFrequencyMinReadings: String(settings.abnormalFrequencyMinReadings),
+    abnormalFrequencyMaxReadings: String(settings.abnormalFrequencyMaxReadings),
+    inactiveMeterDays: String(settings.inactiveMeterHours / 24),
     emailNotifications: settings.emailNotifications,
     smsNotifications: settings.smsNotifications,
     tamperAlertsEnabled: settings.tamperAlertsEnabled ?? true,
@@ -61,21 +67,30 @@ function validateForm(values: ZoneSettingsFormValues): ZoneSettingsErrors {
   const highConsumption = Number(values.highConsumptionThreshold);
   const lowConsumption = Number(values.lowConsumptionThreshold);
   const abnormalFrequency = Number(values.abnormalFrequencyMinutes);
-  const inactiveHours = Number(values.inactiveMeterHours);
+  const minimumReadings = Number(values.abnormalFrequencyMinReadings);
+  const maximumReadings = Number(values.abnormalFrequencyMaxReadings);
+  const inactiveHours = Number(values.inactiveMeterDays) * 24;
   const lowVoltageText = values.lowVoltageThreshold.trim();
   const highVoltageText = values.highVoltageThreshold.trim();
 
   if (!Number.isFinite(highConsumption) || highConsumption <= 0) {
     errors.highConsumptionThreshold = 'Enter a threshold greater than zero.';
   }
-  if (!Number.isFinite(lowConsumption) || lowConsumption < 0 || lowConsumption > highConsumption) {
-    errors.lowConsumptionThreshold = 'Enter a value from zero up to the consumption spike threshold.';
+  if (!Number.isFinite(lowConsumption) || lowConsumption < 0 || lowConsumption >= highConsumption) {
+    errors.lowConsumptionThreshold = 'Enter a value from zero to below the consumption spike threshold.';
   }
-  if (!Number.isInteger(abnormalFrequency) || abnormalFrequency < 1) {
-    errors.abnormalFrequencyMinutes = 'Enter at least 1 minute.';
+  if (!Number.isInteger(abnormalFrequency) || abnormalFrequency < 1 || abnormalFrequency > 1440) {
+    errors.abnormalFrequencyMinutes = 'Enter a window from 1 to 1440 minutes.';
   }
-  if (!Number.isFinite(inactiveHours) || inactiveHours < 1) {
-    errors.inactiveMeterHours = 'Enter at least 1 hour.';
+  if (!values.abnormalFrequencyMinReadings.trim() || !Number.isInteger(minimumReadings) ||
+    minimumReadings < 0 || minimumReadings > maximumReadings) {
+    errors.abnormalFrequencyMinReadings = 'Enter a whole number from zero up to the maximum.';
+  }
+  if (!Number.isInteger(maximumReadings) || maximumReadings < 1 || maximumReadings > 10000) {
+    errors.abnormalFrequencyMaxReadings = 'Enter a whole number from 1 to 10000.';
+  }
+  if (!Number.isFinite(inactiveHours) || inactiveHours < 1 || inactiveHours > 720) {
+    errors.inactiveMeterDays = 'Enter a duration from one hour up to 30 days.';
   }
 
   if (lowVoltageText || highVoltageText) {
@@ -174,7 +189,9 @@ export default function ZoneSettingsPage() {
       highConsumptionThreshold: Number(values.highConsumptionThreshold),
       lowConsumptionThreshold: Number(values.lowConsumptionThreshold),
       abnormalFrequencyMinutes: Number(values.abnormalFrequencyMinutes),
-      inactiveMeterHours: Number(values.inactiveMeterHours),
+      abnormalFrequencyMinReadings: Number(values.abnormalFrequencyMinReadings),
+      abnormalFrequencyMaxReadings: Number(values.abnormalFrequencyMaxReadings),
+      inactiveMeterHours: Math.round(Number(values.inactiveMeterDays) * 24),
       emailNotifications: values.emailNotifications,
       smsNotifications: values.smsNotifications,
       tamperAlertsEnabled: values.tamperAlertsEnabled,
@@ -312,7 +329,7 @@ export default function ZoneSettingsPage() {
               </FormField>
               <FormField
                 id="abnormal-frequency-minutes"
-                label="Abnormal reading frequency (minutes)"
+                label="Reading frequency window (minutes)"
                 error={errors.abnormalFrequencyMinutes}
                 required
               >
@@ -327,20 +344,46 @@ export default function ZoneSettingsPage() {
                   disabled={saving}
                 />
               </FormField>
+              <FormField id="minimum-window-readings" label="Minimum readings per window" error={errors.abnormalFrequencyMinReadings} required>
+                <Input
+                  id="minimum-window-readings"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={values.abnormalFrequencyMinReadings}
+                  error={errors.abnormalFrequencyMinReadings}
+                  onChange={(event) => updateField('abnormalFrequencyMinReadings', event.target.value)}
+                  disabled={saving}
+                />
+              </FormField>
+              <FormField id="maximum-window-readings" label="Maximum readings per window" error={errors.abnormalFrequencyMaxReadings} required>
+                <Input
+                  id="maximum-window-readings"
+                  type="number"
+                  min="1"
+                  max="10000"
+                  step="1"
+                  value={values.abnormalFrequencyMaxReadings}
+                  error={errors.abnormalFrequencyMaxReadings}
+                  onChange={(event) => updateField('abnormalFrequencyMaxReadings', event.target.value)}
+                  disabled={saving}
+                />
+              </FormField>
               <FormField
-                id="inactive-meter-hours"
-                label="Inactive meter alert duration (hours)"
-                error={errors.inactiveMeterHours}
+                id="inactive-meter-days"
+                label="Inactive meter alert duration (days)"
+                error={errors.inactiveMeterDays}
                 required
               >
                 <Input
-                  id="inactive-meter-hours"
+                  id="inactive-meter-days"
                   type="number"
-                  min="1"
-                  step="1"
-                  value={values.inactiveMeterHours}
-                  error={errors.inactiveMeterHours}
-                  onChange={(event) => updateField('inactiveMeterHours', event.target.value)}
+                  min="0"
+                  max="30"
+                  step="any"
+                  value={values.inactiveMeterDays}
+                  error={errors.inactiveMeterDays}
+                  onChange={(event) => updateField('inactiveMeterDays', event.target.value)}
                   disabled={saving}
                 />
               </FormField>

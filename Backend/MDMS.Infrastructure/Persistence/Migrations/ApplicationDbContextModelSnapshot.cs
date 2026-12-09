@@ -94,6 +94,9 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("UpdatedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("Value")
+                        .HasColumnType("numeric");
+
                     b.Property<Guid>("ZoneId")
                         .HasColumnType("uuid");
 
@@ -107,7 +110,7 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("MeterId", "RuleType")
                         .IsUnique()
                         .HasDatabaseName("IX_Alerts_MeterId_RuleType_Open")
-                        .HasFilter("\"MeterId\" IS NOT NULL AND \"RuleType\" IS NOT NULL AND \"Status\" IN ('Open', 'Pending')");
+                        .HasFilter("\"MeterId\" IS NOT NULL AND \"RuleType\" IS NOT NULL AND \"Status\" IN ('Open', 'Acknowledged')");
 
                     b.HasIndex("ZoneId", "Status", "Severity");
 
@@ -1037,6 +1040,12 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<int>("AbnormalFrequencyMaxReadings")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AbnormalFrequencyMinReadings")
+                        .HasColumnType("integer");
 
                     b.Property<int>("AbnormalFrequencyMinutes")
                         .HasColumnType("integer");

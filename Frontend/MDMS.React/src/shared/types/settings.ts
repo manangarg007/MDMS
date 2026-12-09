@@ -7,6 +7,8 @@ export interface ZoneSettings {
   highVoltageThreshold?: number | null;
   tamperAlertsEnabled?: boolean;
   abnormalFrequencyMinutes: number;
+  abnormalFrequencyMinReadings: number;
+  abnormalFrequencyMaxReadings: number;
   inactiveMeterHours: number;
   emailNotifications: boolean;
   smsNotifications: boolean;

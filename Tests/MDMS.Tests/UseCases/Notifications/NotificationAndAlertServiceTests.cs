@@ -99,6 +99,7 @@ public sealed class NotificationAndAlertServiceTests
         Assert.Equal(meter.OwnerId, alert.CustomerId);
         Assert.Equal(AlertStatus.Open, alert.Status);
         Assert.Equal(AlertRuleType.HighConsumption, alert.RuleType);
+        Assert.Equal(AlertSeverity.Critical, alert.Severity);
         Assert.Equal(651m, alert.ConsumptionValue);
         Assert.Equal(650m, alert.ThresholdValue);
         Assert.Null(await service.CreateHighConsumptionAlertAsync(meter.Id, 700m));
@@ -109,6 +110,9 @@ public sealed class NotificationAndAlertServiceTests
         Assert.False(notification.IsRead);
 
         alert.Status = AlertStatus.Acknowledged;
+        Assert.Null(await service.CreateHighConsumptionAlertAsync(meter.Id, 700m));
+
+        alert.Status = AlertStatus.Resolved;
         Assert.NotNull(await service.CreateHighConsumptionAlertAsync(meter.Id, 700m));
         Assert.Equal(2, db.AlertStore.Count);
         Assert.Equal(2, db.NotificationStore.Count);

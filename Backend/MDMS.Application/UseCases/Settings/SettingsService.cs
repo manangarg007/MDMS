@@ -90,11 +90,10 @@ public sealed class SettingsService : ISettingsService
             throw new ResourceNotFoundException($"Zone '{zoneId}' was not found.");
         }
 
-        ValidateZoneSettings(request);
-
         var existing = await _executor.FirstOrDefaultAsync(
             _db.ZoneSettings.Where(s => s.ZoneId == zoneId),
             cancellationToken);
+        ValidateZoneSettings(request, existing);
 
         if (existing is null)
         {
@@ -135,7 +134,9 @@ public sealed class SettingsService : ISettingsService
             existing.InactiveMeterHours,
             existing.EmailNotifications,
             existing.SmsNotifications,
-            existing.ConcurrencyToken);
+            existing.ConcurrencyToken,
+            existing.AbnormalFrequencyMinReadings,
+            existing.AbnormalFrequencyMaxReadings);
     }
 
     public async Task<EnterpriseSettingsDto> UpdateEnterpriseSettingsAsync(
@@ -334,7 +335,7 @@ public sealed class SettingsService : ISettingsService
         }
     }
 
-    private static void ValidateZoneSettings(UpdateZoneSettingsRequest request)
+    private static void ValidateZoneSettings(UpdateZoneSettingsRequest request, ZoneSettings? existing)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
 
@@ -374,6 +375,15 @@ public sealed class SettingsService : ISettingsService
         {
             errors["abnormalFrequencyMinutes"] = ["Abnormal frequency minutes must be between 1 and 1440."];
         }
+
+        var minimumReadings = request.AbnormalFrequencyMinReadings ?? existing?.AbnormalFrequencyMinReadings
+            ?? ZoneSettings.DefaultAbnormalFrequencyMinReadings;
+        var maximumReadings = request.AbnormalFrequencyMaxReadings ?? existing?.AbnormalFrequencyMaxReadings
+            ?? ZoneSettings.DefaultAbnormalFrequencyMaxReadings;
+        if (minimumReadings < 0 || minimumReadings > maximumReadings)
+            errors["abnormalFrequencyMinReadings"] = ["Minimum readings must be between zero and the maximum."];
+        if (maximumReadings is < 1 or > 10000)
+            errors["abnormalFrequencyMaxReadings"] = ["Maximum readings must be between 1 and 10000."];
 
         if (request.InactiveMeterHours is < 1 or > 720)
         {
@@ -434,6 +444,8 @@ public sealed class SettingsService : ISettingsService
         target.HighVoltageThreshold = request.HighVoltageThreshold;
         target.TamperAlertsEnabled = request.TamperAlertsEnabled;
         target.AbnormalFrequencyMinutes = request.AbnormalFrequencyMinutes;
+        target.AbnormalFrequencyMinReadings = request.AbnormalFrequencyMinReadings ?? target.AbnormalFrequencyMinReadings;
+        target.AbnormalFrequencyMaxReadings = request.AbnormalFrequencyMaxReadings ?? target.AbnormalFrequencyMaxReadings;
         target.InactiveMeterHours = request.InactiveMeterHours;
         target.EmailNotifications = request.EmailNotifications;
         target.SmsNotifications = request.SmsNotifications;

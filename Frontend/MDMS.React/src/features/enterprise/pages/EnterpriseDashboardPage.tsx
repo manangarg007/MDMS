@@ -416,11 +416,11 @@ export default function EnterpriseDashboardPage() {
   const zoneComparison = useMemo(() => downsampleChart((data?.zoneConsumption ?? []).map((zone) => ({
     zoneId: zone.zoneId, zoneName: zone.zoneName, consumptionKwh: zone.rangeConsumptionKwh,
   })), (zone) => zone.consumptionKwh), [data?.zoneConsumption]);
-  const heatmapZones = useMemo(() => (data?.zoneConsumption ?? []).map((zone) => ({
+  const heatmapZones = useMemo(() => downsampleChart((data?.zoneConsumption ?? []).map((zone) => ({
     zoneId: zone.zoneId,
     zoneName: zone.zoneName,
     consumptionKwh: heatmapPeriod === "month" ? zone.totalConsumptionKwh : zone.yearConsumptionKwh,
-  })), [data?.zoneConsumption, heatmapPeriod]);
+  })), (zone) => zone.consumptionKwh), [data?.zoneConsumption, heatmapPeriod]);
 
   if (loading) {
     return <EnterpriseDashboardSkeleton />;

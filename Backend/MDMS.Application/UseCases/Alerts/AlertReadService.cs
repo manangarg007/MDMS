@@ -69,7 +69,8 @@ public sealed class AlertReadService : IAlertReadService
             .Select(a => new AlertDto(a.Id, a.Code, a.ZoneId, a.Zone.Name, a.MeterId,
                 a.Meter != null ? a.Meter.MeterNumber : null, a.Title, a.Message, a.Severity,
                 a.Status, a.CreatedAtUtc, a.AcknowledgedAtUtc, a.ResolvedAtUtc, a.ConcurrencyToken,
-                a.ConsumptionValue, a.ThresholdValue)), cancellationToken);
+                a.ConsumptionValue, a.RuleType == AlertRuleType.AbnormalReadingFrequency || a.RuleType == AlertRuleType.InactiveMeter ? null : a.ThresholdValue,
+                a.RuleType, a.Value ?? a.ConsumptionValue, a.ThresholdValue)), cancellationToken);
         return new PagedResult<AlertDto>(items, total, page, pageSize);
     }
 
@@ -78,5 +79,6 @@ public sealed class AlertReadService : IAlertReadService
             .Select(a => new AlertDto(a.Id, a.Code, a.ZoneId, a.Zone.Name, a.MeterId,
                 a.Meter != null ? a.Meter.MeterNumber : null, a.Title, a.Message, a.Severity,
                 a.Status, a.CreatedAtUtc, a.AcknowledgedAtUtc, a.ResolvedAtUtc, a.ConcurrencyToken,
-                a.ConsumptionValue, a.ThresholdValue)), cancellationToken);
+                a.ConsumptionValue, a.RuleType == AlertRuleType.AbnormalReadingFrequency || a.RuleType == AlertRuleType.InactiveMeter ? null : a.ThresholdValue,
+                a.RuleType, a.Value ?? a.ConsumptionValue, a.ThresholdValue)), cancellationToken);
 }
