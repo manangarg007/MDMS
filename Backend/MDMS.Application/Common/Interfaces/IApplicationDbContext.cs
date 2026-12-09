@@ -15,6 +15,7 @@ public interface IApplicationDbContext
     IQueryable<PaymentTransaction> PaymentTransactions => Array.Empty<PaymentTransaction>().AsQueryable();
     IQueryable<Alert> Alerts { get; }
     IQueryable<Notification> Notifications { get; }
+    IQueryable<NotificationDelivery> NotificationDeliveries => Array.Empty<NotificationDelivery>().AsQueryable();
     IQueryable<AuditLog> AuditLogs { get; }
     IQueryable<ZoneSettings> ZoneSettings { get; }
     IQueryable<EnterpriseSettings> EnterpriseSettings { get; }

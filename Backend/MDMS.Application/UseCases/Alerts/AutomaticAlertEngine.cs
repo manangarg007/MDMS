@@ -1,6 +1,7 @@
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.DTOs;
 using MDMS.Domain.Enums;
+using MDMS.Domain.Entities;
 
 namespace MDMS.Application.UseCases.Alerts;
 
@@ -38,15 +39,23 @@ public sealed class AutomaticAlertEngine(
         var candidates = AlertRules.Evaluate(meter, readings, thresholds, existing, now);
         if (candidates.Count == 0) return;
 
+        var created = new List<Alert>();
         await db.ExecuteInTransactionAsync(async ct =>
         {
             foreach (var candidate in candidates)
             {
                 var alert = candidate.CreateAlert();
                 if (await openAlerts.TryInsertOpenAlertAsync(alert, ct))
-                    await notifications.NotifyAsync(new(candidate.CustomerId, NotificationEvent.AlertCreated,
-                        "Alert", alert.Id, alert.Title, alert.Message), ct);
+                    created.Add(alert);
             }
         }, cancellationToken);
+
+        foreach (var alert in created)
+        {
+            if (!alert.CustomerId.HasValue)
+                continue;
+            await notifications.NotifyAsync(new(alert.CustomerId.Value, NotificationEvent.AlertCreated,
+                "Alert", alert.Id, alert.Title, alert.Message), cancellationToken);
+        }
     }
 }

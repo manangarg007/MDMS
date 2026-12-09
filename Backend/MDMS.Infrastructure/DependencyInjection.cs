@@ -106,7 +106,7 @@ public static class DependencyInjection
         services.AddScoped<IOpenAlertStore>(sp =>
             sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<IAsyncQueryableExecutor, EfAsyncQueryableExecutor>();
-        services.AddScoped<INotificationService, InAppNotificationService>();
+        services.AddScoped<INotificationService, NotificationDispatcher>();
 
         return services;
     }

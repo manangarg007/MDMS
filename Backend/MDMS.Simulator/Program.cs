@@ -1,6 +1,7 @@
 using MDMS.Infrastructure;
 using MDMS.Simulator;
 using MDMS.Application.UseCases.Alerts;
+using MDMS.Application.UseCases.Bills;
 
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
 {
@@ -16,8 +17,9 @@ builder.Configuration.AddCommandLine(args, new Dictionary<string, string>
     ["--silence-meter"] = "Simulator:SilenceMeter"
 });
 
-builder.Services.AddPersistence(builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<AutomaticAlertEngine>();
+builder.Services.AddScoped<BillNotificationScheduler>();
 builder.Services.AddOptions<SimulatorOptions>()
     .BindConfiguration("Simulator")
     .ValidateDataAnnotations()
