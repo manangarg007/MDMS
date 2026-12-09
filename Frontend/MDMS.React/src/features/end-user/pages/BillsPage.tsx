@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../../shared/components';
 import { BillsTable } from '../../../shared/components/BillsTable';
+import { PaymentHistoryTable } from '../components/PaymentHistoryTable';
 
 export default function BillsPage() {
   const { t } = useTranslation();
@@ -11,6 +12,7 @@ export default function BillsPage() {
         subtitle="All bills are generated on the 1st of every month."
       />
       <BillsTable />
+      <PaymentHistoryTable />
     </div>
   );
 }
