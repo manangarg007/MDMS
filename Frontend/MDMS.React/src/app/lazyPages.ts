@@ -20,6 +20,7 @@ export { default as ZoneUsersPage } from '../features/zone/pages/ZoneUsersPage';
 export const AccessDeniedPage = lazy(() => import('../shared/pages/AccessDeniedPage'));
 export const DevMailboxPage = lazy(() => import('../features/auth/pages/DevMailboxPage'));
 export const EndUserBillDetailsPage = lazy(() => import('../features/end-user/pages/BillDetailsPage'));
+export const EndUserPayBillPage = lazy(() => import('../features/end-user/pages/PayBillPage'));
 export const EnterpriseAuditLogsPage = lazy(() => import('../features/enterprise/pages/EnterpriseAuditLogsPage'));
 export const EnterprisePermissionsPage = lazy(() => import('../features/enterprise/pages/EnterprisePermissionsPage'));
 export const EnterpriseReportsPage = lazy(() => import('../features/enterprise/pages/EnterpriseReportsPage'));

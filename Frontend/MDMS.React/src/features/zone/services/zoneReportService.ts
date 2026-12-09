@@ -130,7 +130,11 @@ export async function getZoneBillingSummary(
   signal?: AbortSignal,
 ): Promise<ZoneBillingSummary> {
   const selectedMeterIds = getSelectedMeterIds(query);
-  const bills = await getAllBills({ zoneId: query.zoneId }, signal);
+  const bills = await getAllBills({
+    zoneId: query.zoneId,
+    fromDate: query.from,
+    toDate: query.to,
+  }, signal);
   const fromMonth = query.from?.slice(0, 7);
   const toMonth = query.to?.slice(0, 7);
   const monthly = new Map<string, ZoneBillingPoint>();

@@ -170,10 +170,14 @@ function BillingChart({ points }: { points: EnterpriseBillingMonthPoint[] }) {
     );
   }
 
+  // Billing points are monthly aggregates; downsampling would drop buckets and change totals.
   return (
     <ChartWrapper height={300}>
       {(theme) => (
-        <BarChart data={points} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
+        <BarChart
+          data={points}
+          margin={{ top: 8, right: 12, left: 4, bottom: 0 }}
+        >
           <CartesianGrid stroke={theme.gridColor} strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="month"

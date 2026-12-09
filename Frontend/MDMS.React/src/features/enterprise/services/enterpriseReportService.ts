@@ -145,9 +145,15 @@ export async function getEnterpriseBillingReport(
   signal?: AbortSignal,
 ): Promise<EnterpriseBillingMonthPoint[]> {
   const selectedZoneId = query.zoneId && query.zoneId !== 'all' ? query.zoneId : undefined;
+  const period = getConsumptionPeriod(query.range ?? 'month');
 
   const [billsRes, metersRes] = await Promise.all([
-    getAllBills({ zoneId: selectedZoneId, billingMonth: query.month }, signal),
+    getAllBills({
+      zoneId: selectedZoneId,
+      billingMonth: query.month,
+      fromDate: period.fromDate,
+      toDate: period.toDate,
+    }, signal),
     selectedZoneId
       ? getAllMeters({ zoneId: selectedZoneId }, signal)
       : Promise.resolve(null),

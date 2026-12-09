@@ -8,7 +8,6 @@ import {
   downloadPaymentReceipt,
   recordRazorpayFailure,
   verifyRazorpayPayment,
-  type PaymentMethod,
   type RazorpayCheckoutResponse,
   type RazorpayFailureResponse,
   type RazorpayPaymentResult,
@@ -21,14 +20,6 @@ interface RazorpayCheckoutOptions {
   name: string;
   description: string;
   order_id: string;
-  method: PaymentMethod;
-  config: {
-    display: {
-      blocks: Record<string, { name: string; instruments: { method: PaymentMethod }[] }>;
-      sequence: string[];
-      preferences: { show_default_blocks: boolean };
-    };
-  };
   theme: { color: string };
   handler: (response: RazorpayCheckoutResponse) => void;
   modal: { ondismiss: () => void };
@@ -71,16 +62,9 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Unable to start the payment. Please retry.';
 }
 
-const PAYMENT_METHODS: { value: PaymentMethod; label: string; description: string }[] = [
-  { value: 'upi', label: 'UPI', description: 'Pay with a UPI app or ID' },
-  { value: 'card', label: 'Card', description: 'Credit or debit card through Razorpay' },
-  { value: 'netbanking', label: 'Net banking', description: 'Pay through your bank' },
-];
-
 export default function PayBillPage() {
   const { billId } = useParams<{ billId: string }>();
   const { bill, loading, notFound, error } = useBillDetails(billId);
-  const [method, setMethod] = useState<PaymentMethod>('upi');
   const [processing, setProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [result, setResult] = useState<RazorpayPaymentResult | null>(null);
@@ -115,27 +99,13 @@ export default function PayBillPage() {
       const loaded = await loadRazorpayCheckout();
       if (!loaded || !window.Razorpay) throw new Error('Razorpay Checkout could not be loaded. Check your connection and retry.');
       const order = await createRazorpayOrder(bill.id, crypto.randomUUID());
-      const methodLabel = PAYMENT_METHODS.find((item) => item.value === method)?.label ?? method;
       const checkout = new window.Razorpay({
         key: order.keyId,
         amount: order.amountPaise,
         currency: order.currency,
         name: 'MDMS',
-        description: `${order.description} · ${methodLabel}`,
+        description: order.description,
         order_id: order.orderId,
-        method,
-        config: {
-          display: {
-            blocks: {
-              selectedMethod: {
-                name: `Pay using ${methodLabel}`,
-                instruments: [{ method }],
-              },
-            },
-            sequence: ['block.selectedMethod'],
-            preferences: { show_default_blocks: false },
-          },
-        },
         theme: { color: '#2563eb' },
         handler: (response) => { void onCheckoutSuccess(response); },
         modal: {
@@ -236,20 +206,13 @@ export default function PayBillPage() {
             <section className="space-y-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5">
               <div>
                 <h2 className="text-lg font-semibold">Choose a payment method</h2>
-                <p className="mt-1 text-sm text-[var(--text-muted)]">Payment details are entered securely in Razorpay Checkout. MDMS does not collect card numbers, UPI PINs, or bank credentials.</p>
+                <p className="mt-1 text-sm text-[var(--text-muted)]">Razorpay Checkout will show the test payment methods enabled for this account, such as UPI, cards, net banking, and wallets. MDMS does not collect card numbers, UPI PINs, or bank credentials.</p>
               </div>
-              <fieldset disabled={processing}>
-                <legend className="sr-only">Payment method</legend>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {PAYMENT_METHODS.map((item) => (
-                    <label key={item.value} className={`cursor-pointer rounded-lg border p-4 transition ${method === item.value ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/20' : 'border-[var(--border-subtle)]'}`}>
-                      <input className="sr-only" type="radio" name="paymentMethod" value={item.value} checked={method === item.value} onChange={() => setMethod(item.value)} />
-                      <span className="block font-semibold">{item.label}</span>
-                      <span className="mt-1 block text-xs text-[var(--text-muted)]">{item.description}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+              <div className="flex flex-wrap gap-2 text-sm">
+                {['UPI', 'Cards', 'Net banking', 'Wallets'].map((label) => (
+                  <span key={label} className="rounded-full border border-[var(--border-subtle)] px-3 py-1.5">{label}</span>
+                ))}
+              </div>
               {paymentError ? <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">{paymentError}</p> : null}
               <button type="button" onClick={() => void startPayment()} disabled={processing} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60">
                 {processing ? <><span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />Processing payment…</> : `Continue securely · ${formatInr(totalDue)}`}
