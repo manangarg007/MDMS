@@ -1,76 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { loadLeaflet, type LeafletApi } from './leaflet';
 import { getZoneMarkers, type ZoneMarkerDto } from '../../../services/api/zoneMarkersApi';
-
-interface MapPosition { lat: number; lng: number }
-interface MapListener { remove(): void }
-interface MapInstance { fitBounds(bounds: MapBounds): void }
-interface MapBounds { extend(position: MapPosition): void }
-interface MapMarker {
-  addListener(event: 'click' | 'mouseover', listener: () => void): MapListener;
-  setMap(map: MapInstance | null): void;
-}
-interface GoogleMapsApi {
-  maps: {
-    Map: new (element: HTMLElement, options: {
-      center: MapPosition; zoom: number; mapTypeControl: boolean;
-      streetViewControl: boolean; fullscreenControl: boolean;
-    }) => MapInstance;
-    Marker: new (options: {
-      map: MapInstance; position: MapPosition; title: string;
-      icon: { path: string; fillColor: string; fillOpacity: number; strokeColor: string; strokeWeight: number; scale: number };
-    }) => MapMarker;
-    InfoWindow: new (options: { content: HTMLElement }) => { open(options: { map: MapInstance; anchor: MapMarker }): void };
-    LatLngBounds: new () => MapBounds;
-  };
-}
-declare global {
-  interface Window {
-    google?: GoogleMapsApi;
-    gm_authFailure?: () => void;
-    __mdmsGoogleMapsReady?: () => void;
-  }
-}
-
-let mapsApiPromise: Promise<GoogleMapsApi> | null = null;
-
-function loadGoogleMaps(apiKey: string): Promise<GoogleMapsApi> {
-  if (window.google) return Promise.resolve(window.google);
-  if (mapsApiPromise) return mapsApiPromise;
-
-  mapsApiPromise = new Promise<GoogleMapsApi>((resolve, reject) => {
-    const script = document.createElement('script');
-    const timeout = window.setTimeout(() => reject(new Error('Google Maps did not finish loading.')), 12000);
-    window.gm_authFailure = () => {
-      window.clearTimeout(timeout);
-      delete window.gm_authFailure;
-      reject(new Error('Google Maps rejected the configured API key.'));
-    };
-    window.__mdmsGoogleMapsReady = () => {
-      window.clearTimeout(timeout);
-      delete window.__mdmsGoogleMapsReady;
-      if (window.google) resolve(window.google);
-      else reject(new Error('Google Maps loaded without exposing its map API.'));
-    };
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&loading=async&callback=__mdmsGoogleMapsReady`;
-    script.async = true;
-    script.defer = true;
-    script.dataset.mdmsGoogleMaps = 'true';
-    script.onerror = () => {
-      window.clearTimeout(timeout);
-      delete window.__mdmsGoogleMapsReady;
-      delete window.gm_authFailure;
-      reject(new Error('Google Maps could not be loaded.'));
-    };
-    document.head.append(script);
-  }).catch((error: unknown) => {
-    mapsApiPromise = null;
-    throw error;
-  });
-  return mapsApiPromise;
-}
+import {
+  loadGoogleMaps,
+  loadLeaflet,
+  type GoogleMapsApi,
+  type LeafletApi,
+  type MapListener,
+  type MapMarker,
+} from './mapLoaders';
 
 function createInfoContent(zone: ZoneMarkerDto, translate: TFunction): HTMLElement {
   const content = document.createElement('div');
@@ -104,7 +44,7 @@ function MapStatus({ children }: { children: React.ReactNode }) {
   return <div role="status" className="flex min-h-24 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-6 text-sm text-[var(--text-secondary)]">{children}</div>;
 }
 
-export function EnterpriseZoneMap() {
+export const EnterpriseZoneMap = memo(function EnterpriseZoneMap() {
   const { t } = useTranslation();
   const mapElement = useRef<HTMLDivElement>(null);
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
@@ -237,4 +177,4 @@ export function EnterpriseZoneMap() {
       <div ref={mapElement} role="region" aria-label={t('map.ariaLabel')} className="h-[420px] w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]" style={{ colorScheme: 'light' }} />
     </div>
   );
-}
+});

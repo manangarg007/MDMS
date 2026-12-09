@@ -60,9 +60,12 @@ Do not commit real passwords, connection strings, API keys, or local configurati
 Start the API as described below, then open a second terminal in `Frontend/MDMS.React`:
 
 ```powershell
+Set-Location Frontend/MDMS.React
 npm ci
 npm run dev
 ```
+
+Copy [`Frontend/MDMS.React/.env.example`](Frontend/MDMS.React/.env.example) to `.env` in `Frontend/MDMS.React/` to override `VITE_BACKEND_API_BASE_URL` or `VITE_GOOGLE_MAPS_API_KEY` locally.
 
 Vite serves the app at `http://localhost:5173`. The React app calls the API at `http://localhost:5000` by default. Set `VITE_BACKEND_API_BASE_URL` in a local `.env` file to use a different API URL. Optional map configuration uses `VITE_GOOGLE_MAPS_API_KEY`; the API-backed development mailbox is available at `/dev/mailbox`.
 
@@ -202,6 +205,22 @@ dotnet test
 ```
 
 Run from the repository root. The xUnit tests use a fake Razorpay gateway and in-memory command storage. They run without PostgreSQL or RabbitMQ.
+
+For the React SPA (`Frontend/MDMS.React`):
+
+```powershell
+Set-Location Frontend/MDMS.React
+npm test       # Vitest + React Testing Library unit & component tests
+npm run lint   # ESLint check
+npm run build  # TypeScript check + Vite production bundle
+```
+
+### Frontend deployment (Vercel / Netlify)
+
+1. Set the root/base directory to `Frontend/MDMS.React`.
+2. Build command: `npm run build`, output directory: `dist`.
+3. Configure `VITE_BACKEND_API_BASE_URL` (and optionally `VITE_GOOGLE_MAPS_API_KEY`) in the hosting environment, and allow the deployed frontend origin in the API's `Cors:AllowedOrigins`.
+4. **Deployed URL**: Configure after deploying to Vercel or Netlify (e.g., `https://<your-mdms-app>.vercel.app`).
 
 ## Data & audit-log retention cleanup
 

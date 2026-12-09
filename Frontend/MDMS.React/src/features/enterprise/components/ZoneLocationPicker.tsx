@@ -22,6 +22,7 @@ export function ZoneLocationPicker({ latitude, longitude, onChange }: ZoneLocati
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
+  useEffect(() => { tRef.current = t; }, [t]);
 
   useEffect(() => {
     positionRef.current = { latitude, longitude };
