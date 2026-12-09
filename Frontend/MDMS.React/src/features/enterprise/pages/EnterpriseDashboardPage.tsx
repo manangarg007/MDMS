@@ -22,6 +22,8 @@ import {
 } from "../../../shared/components";
 import { Skeleton, SkeletonCard } from "../../../shared/components/loading";
 import { EnterpriseZoneMap } from "../components/EnterpriseZoneMap";
+import { generateMonthlyBills, type GeneratedBillSummary } from '../../billing/billingService';
+import { getEnterpriseBillingTotals } from '../services/enterpriseDashboardService';
 import type { Alert, ChartSeriesPoint, TimeRange } from "../../../shared/types";
 import type {
   ZoneConsumptionPeriod,
@@ -36,6 +38,10 @@ import { formatNumber } from "../../../shared/utils/localeFormatters";
 
 function formatKwh(value: number): string {
   return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
+}
+
+function formatMoney(value: number): string {
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value);
 }
 
 function formatExactKwh(value: number): string {
@@ -407,9 +413,35 @@ export default function EnterpriseDashboardPage() {
   const { t } = useTranslation();
   const [chartRange, setChartRange] = useState<TimeRange>("month");
   const [heatmapPeriod, setHeatmapPeriod] = useState<ZoneConsumptionPeriod>("month");
+  const [billingMonth, setBillingMonth] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
+  const [generatingBills, setGeneratingBills] = useState(false);
+  const [billingRun, setBillingRun] = useState<GeneratedBillSummary | null>(null);
+  const [billingRunError, setBillingRunError] = useState<string | null>(null);
   const loadDashboard = useCallback((signal: AbortSignal) => getEnterpriseDashboard(chartRange, signal), [chartRange]);
   const dashboard = usePolling(loadDashboard, undefined, "enterprise-dashboard");
-  const { data, loading, error, refresh: handleRetry } = dashboard;
+  const billing = usePolling(getEnterpriseBillingTotals);
+  const { data, loading, error } = dashboard;
+  const handleRetry = useCallback(() => {
+    dashboard.refresh();
+    billing.refresh();
+  }, [billing, dashboard]);
+  const handleGenerateBills = useCallback(async () => {
+    setGeneratingBills(true);
+    setBillingRun(null);
+    setBillingRunError(null);
+    try {
+      const result = await generateMonthlyBills(billingMonth);
+      setBillingRun(result);
+      handleRetry();
+    } catch (err: unknown) {
+      setBillingRunError(err instanceof Error ? err.message : 'Bill generation failed.');
+    } finally {
+      setGeneratingBills(false);
+    }
+  }, [billingMonth, handleRetry]);
   const trendPoints = useMemo(() => downsampleChart(
     mapDashboardChart(data?.consumptionTrend ?? null), (point) => point.value,
   ), [data?.consumptionTrend]);
@@ -455,6 +487,7 @@ export default function EnterpriseDashboardPage() {
   }
 
   const kpis = data;
+  const billingTotals = billing.data ?? { monthlyRevenue: 0, paidRevenue: 0, outstandingRevenue: 0 };
   const recentCriticalAlerts = data.recentCriticalAlerts.map(mapAlertDto);
   const activeMeters = data.zoneConsumption.reduce((total, zone) => total + zone.activeMeters, 0);
   const tamperedMeters = data.zoneConsumption.reduce((total, zone) => total + zone.tamperedMeters, 0);
@@ -481,6 +514,22 @@ export default function EnterpriseDashboardPage() {
         actions={
           <>
             <LastSynced at={dashboard.lastSyncedAt} stale={Boolean(dashboard.error)} />
+            <label className="sr-only" htmlFor="enterprise-billing-month">Billing month</label>
+            <input
+              id="enterprise-billing-month"
+              type="month"
+              value={billingMonth}
+              onChange={(event) => setBillingMonth(event.target.value)}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)]"
+            />
+            <button
+              type="button"
+              onClick={() => void handleGenerateBills()}
+              disabled={generatingBills || !billingMonth}
+              className="inline-flex items-center rounded-lg bg-[var(--accent)] px-3.5 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-wait disabled:opacity-60"
+            >
+              {generatingBills ? 'Generating…' : 'Generate monthly bills'}
+            </button>
             <Link
               to="/enterprise/zones"
               className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-card-hover)]"
@@ -497,7 +546,15 @@ export default function EnterpriseDashboardPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {billingRun || billingRunError ? (
+        <div role={billingRunError || (billingRun?.failed ?? 0) > 0 ? 'alert' : 'status'}
+          className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3 text-sm text-[var(--text-primary)]">
+          {billingRunError ?? `Billing run for ${billingMonth}: ${billingRun?.generated ?? 0} generated, ${billingRun?.skipped ?? 0} already present, ${billingRun?.failed ?? 0} failed.`}
+          {billingRun?.failures.map((failure) => <p key={failure} className="mt-1 text-red-600">{failure}</p>)}
+        </div>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
           title={t('columns.totalZones')}
           value={kpis.totalZones}
@@ -562,6 +619,9 @@ export default function EnterpriseDashboardPage() {
             </svg>
           }
         />
+        <StatCard title="Billed this month" value={formatMoney(billingTotals.monthlyRevenue)} description="From current month bills" />
+        <StatCard title="Paid this month" value={formatMoney(billingTotals.paidRevenue)} description="Bills marked paid" />
+        <StatCard title="Outstanding bills" value={formatMoney(billingTotals.outstandingRevenue)} description="Pending and overdue bills" />
       </div>
 
       <div>

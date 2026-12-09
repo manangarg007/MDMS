@@ -1,6 +1,6 @@
 import { getEnterpriseDashboard } from '../../../services/api/dashboardApi';
 import { getConsumptionReport } from '../../../services/api/reportsApi';
-import { getAllAlerts, getAllMeters, getAllUsers, getAllZones } from '../../../services/listQuery';
+import { getAllAlerts, getAllBills, getAllMeters, getAllUsers, getAllZones } from '../../../services/listQuery';
 import { getConsumptionPeriod } from '../../../shared/utils/reporting';
 import type { Alert, TimeRange } from '../../../shared/types';
 import type { ZoneComparisonItem } from '../types';
@@ -14,6 +14,33 @@ function isTamperAlert(alert: Alert): boolean {
   return haystack.includes("tamper");
 }
 
+export interface EnterpriseBillingTotals {
+  monthlyRevenue: number;
+  paidRevenue: number;
+  outstandingRevenue: number;
+}
+
+export async function getEnterpriseBillingTotals(signal?: AbortSignal): Promise<EnterpriseBillingTotals> {
+  const bills = await getAllBills(undefined, signal);
+  const now = new Date();
+  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+  let monthlyRevenue = 0;
+  let paidRevenue = 0;
+  let outstandingRevenue = 0;
+
+  for (const bill of bills) {
+    if (bill.month === currentMonth) {
+      monthlyRevenue += bill.amount;
+      if (bill.status === "paid") paidRevenue += bill.amount;
+    }
+    if (bill.status !== 'paid') {
+      outstandingRevenue += bill.amount + (bill.lateFeeIfPaidToday ?? 0);
+    }
+  }
+
+  return { monthlyRevenue: round2(monthlyRevenue), paidRevenue: round2(paidRevenue), outstandingRevenue: round2(outstandingRevenue) };
+}
 export async function getEnterpriseZoneComparison(
   range: TimeRange = "month",
   signal?: AbortSignal,
