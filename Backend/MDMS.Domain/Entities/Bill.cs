@@ -17,12 +17,10 @@ public sealed class Bill : BaseEntity
     public string Code { get; set; } = string.Empty;
     public Guid UserId { get; set; }
     public Guid MeterId { get; set; }
-    public Guid? TariffId { get; set; }
     public string BillingMonth { get; set; } = string.Empty;
     public decimal OpeningReading { get; set; }
     public decimal ClosingReading { get; set; }
     public decimal Units { get; set; }
-    public decimal TariffRatePerKwh { get; set; }
     public decimal Amount { get; set; }
     public string? TariffBreakdownJson { get; set; }
     public DateOnly GeneratedDate { get; set; }
@@ -32,7 +30,6 @@ public sealed class Bill : BaseEntity
 
     public User User { get; set; } = null!;
     public Meter Meter { get; set; } = null!;
-    public Tariff? Tariff { get; set; }
     public ICollection<BillDay> DailyBreakdowns { get; set; } = new List<BillDay>();
     public ICollection<PaymentTransaction> PaymentTransactions { get; set; } = new List<PaymentTransaction>();
 

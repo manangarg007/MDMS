@@ -228,13 +228,6 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.Property<string>("TariffBreakdownJson")
                         .HasColumnType("jsonb");
 
-                    b.Property<Guid?>("TariffId")
-                        .HasColumnType("uuid");
-
-                    b.Property<decimal>("TariffRatePerKwh")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
-
                     b.Property<decimal>("Units")
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");
@@ -249,8 +242,6 @@ namespace MDMS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Code")
                         .IsUnique();
-
-                    b.HasIndex("TariffId");
 
                     b.HasIndex("MeterId", "BillingMonth")
                         .IsUnique();
@@ -785,14 +776,6 @@ namespace MDMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex(new[] { "BillId" }, "IX_PaymentTransactions_BillId_Succeeded")
-                        .IsUnique()
-                        .HasFilter("\"Status\" = 'Succeeded'");
-
-                    b.HasIndex(new[] { "BillId" }, "IX_PaymentTransactions_BillId_Pending")
-                        .IsUnique()
-                        .HasFilter("\"Status\" = 'Pending'");
-
                     b.HasIndex("GatewayOrderId")
                         .IsUnique()
                         .HasFilter("\"GatewayOrderId\" IS NOT NULL");
@@ -810,6 +793,16 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.HasIndex("BillId", "ProcessedAtUtc");
+
+                    b.HasIndex(new[] { "BillId" }, "IX_PaymentTransactions_BillId_Pending")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PaymentTransactions_BillId_Pending")
+                        .HasFilter("\"Status\" = 'Pending'");
+
+                    b.HasIndex(new[] { "BillId" }, "IX_PaymentTransactions_BillId_Succeeded")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PaymentTransactions_BillId_Succeeded")
+                        .HasFilter("\"Status\" = 'Succeeded'");
 
                     b.ToTable("PaymentTransactions", (string)null);
                 });
@@ -856,53 +849,6 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId", "ExpiresAtUtc");
 
                     b.ToTable("RefreshTokens", (string)null);
-                });
-
-            modelBuilder.Entity("MDMS.Domain.Entities.Tariff", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<DateTimeOffset>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Currency")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
-
-                    b.Property<DateTimeOffset>("EffectiveFromUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)");
-
-                    b.Property<decimal>("RatePerKwh")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
-
-                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Code")
-                        .IsUnique();
-
-                    b.HasIndex("IsActive");
-
-                    b.ToTable("Tariffs", (string)null);
                 });
 
             modelBuilder.Entity("MDMS.Domain.Entities.User", b =>
@@ -1226,11 +1172,6 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("MDMS.Domain.Entities.Tariff", "Tariff")
-                        .WithMany()
-                        .HasForeignKey("TariffId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
                     b.HasOne("MDMS.Domain.Entities.User", "User")
                         .WithMany("Bills")
                         .HasForeignKey("UserId")
@@ -1238,8 +1179,6 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Meter");
-
-                    b.Navigation("Tariff");
 
                     b.Navigation("User");
                 });

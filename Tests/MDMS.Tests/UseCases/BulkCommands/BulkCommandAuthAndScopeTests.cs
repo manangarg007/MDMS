@@ -10,6 +10,42 @@ namespace MDMS.Tests.UseCases.BulkCommands;
 public sealed class BulkCommandAuthAndScopeTests
 {
     [Fact]
+    public async Task GetBulkCommandRequestsAsync_ReturnsFiveMostRecentlyCompletedRequestsInZone()
+    {
+        var zoneId = Guid.NewGuid();
+        var requester = new User(Guid.NewGuid()) { Name = "Zone Admin", Role = UserRole.ZoneAdmin, ZoneId = zoneId };
+        var db = new InMemoryScopeDbContext([], [requester], []);
+        var start = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        var requests = Enumerable.Range(0, 6).Select(index => new BulkCommandRequest(Guid.NewGuid())
+        {
+            RequestedByUser = requester,
+            ZoneId = zoneId,
+            CompletedAtUtc = start.AddHours(6 - index),
+            Status = index == 0 ? MeterCommandStatus.Failed : MeterCommandStatus.Succeeded
+        }).ToArray();
+        db.BulkCommandRequestStore.AddRange(requests);
+        db.BulkCommandRequestStore.Add(new BulkCommandRequest(Guid.NewGuid())
+        {
+            RequestedByUser = requester, ZoneId = zoneId, Status = MeterCommandStatus.Processing
+        });
+        db.BulkCommandRequestStore.Add(new BulkCommandRequest(Guid.NewGuid())
+        {
+            RequestedByUser = requester, ZoneId = Guid.NewGuid(), Status = MeterCommandStatus.Succeeded,
+            CompletedAtUtc = start.AddDays(1)
+        });
+
+        var service = new BulkCommandReadService(
+            db, new InMemoryExecutor(), new TestCurrentUser(true, requester.Id, requester.Name, UserRole.ZoneAdmin, zoneId));
+
+        var result = await service.GetBulkCommandRequestsAsync(
+            new BulkCommandRequestQueryParams(PageSize: 5, SortBy: "completedat", CompletedOnly: true));
+
+        Assert.Equal(6, result.TotalCount);
+        Assert.Equal(requests.Take(5).Select(request => request.Id), result.Items.Select(request => request.Id));
+    }
+
+    [Fact]
     public async Task CreateBulkCommandAsync_WhenZoneAdminTargetsOtherZoneMeter_ThrowsForbidden()
     {
         var ownZoneId = Guid.NewGuid();

@@ -2,7 +2,7 @@ import type { ListQueryParams } from './common';
 
 export type AlertSeverity = 'critical' | 'warning' | 'info';
 
-export type AlertStatus = 'pending' | 'acknowledged' | 'resolved';
+export type AlertStatus = 'open' | 'pending' | 'acknowledged' | 'resolved';
 
 /**
  * Operational alert scoped to a zone and optionally a specific meter.
@@ -13,6 +13,8 @@ export interface Alert {
   zoneName?: string;
   meterId?: string;
   meterNumber?: string;
+  consumptionValue?: number;
+  thresholdValue?: number;
   title: string;
   message: string;
   severity: AlertSeverity;

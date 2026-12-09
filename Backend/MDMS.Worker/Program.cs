@@ -1,4 +1,6 @@
 using MDMS.Infrastructure;
+using MDMS.Application.Common.Interfaces;
+using MDMS.Application.UseCases.Alerts;
 using MDMS.Worker;
 using MDMS.Worker.Commands;
 
@@ -10,6 +12,8 @@ var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
 
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddMessaging(builder.Configuration);
+builder.Services.AddSingleton<ICurrentUser, WorkerCurrentUser>();
+builder.Services.AddScoped<IAlertService, AlertService>();
 builder.Services.AddOptions<MeterCommandExecutionOptions>()
     .BindConfiguration(MeterCommandExecutionOptions.SectionName)
     .ValidateDataAnnotations()

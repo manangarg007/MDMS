@@ -13,6 +13,7 @@ export interface Bill {
     fixedCharge: number;
     taxRate: number;
     taxAmount: number;
+    isReference?: boolean;
   } | null;
   id: string;
   code?: string;

@@ -57,7 +57,8 @@ public sealed record BillTariffBreakdownDto(
     decimal EnergyCharge,
     decimal FixedCharge,
     decimal TaxRate,
-    decimal TaxAmount);
+    decimal TaxAmount,
+    bool IsReference = false);
 
 public sealed record GenerateBillRequest(
     Guid MeterId,
