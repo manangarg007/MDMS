@@ -2,8 +2,6 @@
   "preferences": {
     "loading": "Loading your preferences...",
     "saveFailed": "Unable to save your preferences. Try again.",
-    "light": "Light",
-    "dark": "Dark",
     "switchToLight": "Switch to light theme",
     "switchToDark": "Switch to dark theme"
   },
@@ -175,7 +173,6 @@
     "resetDefaults": "Reset defaults",
     "saveChanges": "Save changes",
     "saveSettings": "Save settings",
-    "exportJson": "Export JSON",
     "savePdf": "Save PDF",
     "downloadPdf": "Download PDF",
     "print": "Print",

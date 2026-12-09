@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ThemeToggle } from '../../../shared/components';
+import { AuthShowcasePanel } from './AuthShowcasePanel';
 
 export interface AuthCardShellProps {
   children: ReactNode;
@@ -10,14 +11,23 @@ export interface AuthCardShellProps {
  */
 export function AuthCardShell({ children }: AuthCardShellProps) {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-10 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <div className="absolute top-4 right-4">
+    <div className="auth-page flex min-h-[100dvh] w-full flex-col overflow-y-auto bg-[var(--bg-app)] text-[var(--text-primary)]">
+      <header className="flex h-24 w-full shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 sm:px-10 lg:px-14">
+        <a href="/login" className="flex items-center gap-4 font-bold tracking-tight text-[var(--text-primary)]" aria-label="MDMS home">
+          <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent)] text-xl font-black text-[var(--text-inverse)]">M</span>
+          <span className="text-2xl">MDMS</span>
+        </a>
         <ThemeToggle />
-      </div>
+      </header>
 
-      <div className="w-full max-w-md space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
-        {children}
+      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-8 lg:px-12 lg:py-16">
+      <div className="auth-shell grid w-full max-w-[1060px] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 shadow-[var(--shadow-md)] lg:max-h-[calc(100dvh-10rem)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="auth-form-panel flex min-h-0 items-center justify-center overflow-y-auto p-6 sm:p-10">
+          <div className="w-full max-w-md space-y-6">{children}</div>
+        </div>
+        <AuthShowcasePanel />
       </div>
+      </main>
     </div>
   );
 }

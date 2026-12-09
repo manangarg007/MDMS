@@ -140,7 +140,7 @@ export const EnterpriseZoneMap = memo(function EnterpriseZoneMap() {
     }).addTo(map);
     const icon = leafletApi.divIcon({
       className: 'mdms-zone-marker',
-      html: '<span aria-hidden="true" style="display:block;width:18px;height:18px;border:3px solid white;border-radius:50% 50% 50% 0;background:#dc2626;transform:rotate(-45deg);box-shadow:0 1px 4px #333"></span>',
+      html: '<span aria-hidden="true" style="display:block;width:18px;height:18px;border:3px solid white;border-radius:var(--radius-pill) var(--radius-pill) var(--radius-pill) 0;background:#dc2626;transform:rotate(-45deg);box-shadow:0 1px 4px #333"></span>',
       iconSize: [22, 22], iconAnchor: [11, 11],
     });
     for (const zone of locatedZones) {

@@ -64,14 +64,10 @@ export default function LoginPage() {
 
   return (
     <AuthCardShell>
-      <div className="space-y-1 text-center">
-        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white">
-          M
-        </span>
-        <h1 className="pt-2 text-2xl font-bold tracking-tight">MDMS Sign In</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Enter your credentials to access your metering workspace.
-        </p>
+      <div className="space-y-1">
+        <span className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent-text)]">MDMS account</span>
+        <h1 className="pt-2 text-3xl font-bold tracking-tight">Log in</h1>
+        <p className="text-sm text-[var(--text-muted)]">Enter your details to continue.</p>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
