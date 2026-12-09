@@ -24,4 +24,4 @@ dotnet run --project Backend/MDMS.Simulator -- --interval-min 10 --interval-max 
 | `--spike-meter` | `Simulator__SpikeMeter` | Force a spike for this active meter on every tick |
 | `--silence-meter` | `Simulator__SilenceMeter` | Skip this active meter on every tick |
 
-Set the same options under `Simulator` in `appsettings.json`. When both demo flags are set, use different meter IDs. Press **Ctrl+C** to stop.
+Set the same options under `Simulator` in `appsettings.json`. Use interval bounds between 10 and 30 seconds, with the minimum strictly below the maximum. Processing time counts toward the next interval, and ticks run sequentially. When both demo flags are set, use different meter IDs. Press **Ctrl+C** to stop.

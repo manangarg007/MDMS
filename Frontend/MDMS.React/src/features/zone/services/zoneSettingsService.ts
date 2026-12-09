@@ -17,6 +17,8 @@ export async function updateZoneSettings(zoneId: string, payload: UpdateZoneSett
     highVoltageThreshold: settings.highVoltageThreshold,
     tamperAlertsEnabled: settings.tamperAlertsEnabled ?? current.tamperAlertsEnabled,
     abnormalFrequencyMinutes: settings.abnormalFrequencyMinutes,
+    abnormalFrequencyMinReadings: settings.abnormalFrequencyMinReadings,
+    abnormalFrequencyMaxReadings: settings.abnormalFrequencyMaxReadings,
     inactiveMeterHours: settings.inactiveMeterHours,
     emailNotifications: settings.emailNotifications,
     smsNotifications: settings.smsNotifications,

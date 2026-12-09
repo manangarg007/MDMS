@@ -15,17 +15,20 @@ public sealed class AlertService : IAlertService
     private readonly IAsyncQueryableExecutor _executor;
     private readonly ICurrentUser _currentUser;
     private readonly IOpenAlertStore _openAlerts;
+    private readonly IAuditLogService? _auditLogs;
 
     public AlertService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
         ICurrentUser currentUser,
-        IOpenAlertStore openAlerts)
+        IOpenAlertStore openAlerts,
+        IAuditLogService? auditLogs = null)
     {
         _db = db;
         _executor = executor;
         _currentUser = currentUser;
         _openAlerts = openAlerts;
+        _auditLogs = auditLogs;
     }
 
     public async Task<Alert?> CreateHighConsumptionAlertAsync(
@@ -52,7 +55,7 @@ public sealed class AlertService : IAlertService
         const AlertRuleType rule = AlertRuleType.HighConsumption;
         var alreadyOpen = await _executor.AnyAsync(
             _db.Alerts.Where(a => a.MeterId == meterId && a.RuleType == rule &&
-                (a.Status == AlertStatus.Open || a.Status == AlertStatus.Pending)),
+                (a.Status == AlertStatus.Open || a.Status == AlertStatus.Acknowledged)),
             cancellationToken);
 
         if (alreadyOpen)
@@ -64,9 +67,10 @@ public sealed class AlertService : IAlertService
             CustomerId = meter.OwnerId,
             ZoneId = meter.ZoneId,
             RuleType = rule,
-            Severity = AlertSeverity.Warning,
+            Severity = AlertSeverity.Critical,
             Status = AlertStatus.Open,
             ConsumptionValue = consumption,
+            Value = consumption,
             ThresholdValue = threshold.Value,
             Title = "High consumption",
             Message = $"Consumption exceeded the zone threshold for meter {meter.MeterNumber}."
@@ -99,11 +103,42 @@ public sealed class AlertService : IAlertService
         SetAlertStatusRequest request,
         CancellationToken cancellationToken = default)
     {
+        try
+        {
+            return await SetAlertStatusCoreAsync(id, request, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            if (_auditLogs is not null)
+            {
+                try
+                {
+                    await _auditLogs.RecordAsync(
+                        request.Status == AlertStatus.Acknowledged ? "AcknowledgeAlert" : "ResolveAlert",
+                        "Alert", id.ToString("D"), exception.Message, AuditLogStatus.Failed, cancellationToken);
+                }
+                catch (Exception auditException) when (auditException is not OperationCanceledException)
+                {
+                    // A failed audit must not hide the original lifecycle failure.
+                }
+            }
+
+            throw;
+        }
+    }
+
+    private async Task<AlertDto> SetAlertStatusCoreAsync(
+        Guid id,
+        SetAlertStatusRequest request,
+        CancellationToken cancellationToken)
+    {
         if (!_currentUser.IsAuthenticated ||
             (_currentUser.Role != UserRole.ZoneAdmin && _currentUser.Role != UserRole.EnterpriseAdmin))
-        {
             throw new ForbiddenAccessException("Only Zone or Enterprise administrators can update alert status.");
-        }
 
         if (!Enum.IsDefined(request.Status))
         {
@@ -132,8 +167,24 @@ public sealed class AlertService : IAlertService
 
         ConcurrencyGuard.EnsureCurrent(alert.ConcurrencyToken, request.ConcurrencyToken, "Alert");
 
+        if (request.RequireNote && string.IsNullOrWhiteSpace(request.Note))
+            throw new DomainValidationException("A note is required when changing an alert lifecycle status.");
+        if (request.Note is { Length: > 2000 })
+            throw new DomainValidationException("Alert notes must be 2000 characters or fewer.");
+
+        var validTransition = (alert.Status, request.Status) switch
+        {
+            (AlertStatus.Open, AlertStatus.Acknowledged) => true,
+            (AlertStatus.Pending, AlertStatus.Acknowledged) => true,
+            (AlertStatus.Acknowledged, AlertStatus.Resolved) => true,
+            _ => false
+        };
+        if (!validTransition)
+            throw new DomainValidationException($"Invalid alert transition from {alert.Status} to {request.Status}. Alerts cannot be reopened or skip a lifecycle step.");
+
         var now = DateTimeOffset.UtcNow;
         alert.Status = request.Status;
+        alert.Note = request.Note?.Trim();
         alert.RecordUpdate(_currentUser.UserId, now);
 
         if (request.Status == AlertStatus.Acknowledged)
@@ -199,6 +250,12 @@ public sealed class AlertService : IAlertService
             alert.ResolvedAtUtc,
             alert.ConcurrencyToken,
             alert.ConsumptionValue,
-            alert.ThresholdValue);
+            alert.RuleType is AlertRuleType.AbnormalReadingFrequency or AlertRuleType.InactiveMeter ? null : alert.ThresholdValue,
+            alert.RuleType,
+            alert.Value ?? alert.ConsumptionValue,
+            alert.ThresholdValue,
+            alert.Note,
+            alert.UpdatedBy,
+            alert.UpdatedAtUtc);
     }
 }

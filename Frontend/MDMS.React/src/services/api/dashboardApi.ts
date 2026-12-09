@@ -16,6 +16,7 @@ interface ZoneDashboardDto {
   currentMonthConsumptionKwh: number;
   previousMonthConsumptionKwh: number;
   pendingAlerts: number;
+  criticalAlerts: number;
   consumptionTrend: ChartPointDto[];
 }
 

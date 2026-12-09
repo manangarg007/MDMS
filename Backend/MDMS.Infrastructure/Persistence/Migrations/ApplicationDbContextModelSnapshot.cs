@@ -94,6 +94,9 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("UpdatedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("Value")
+                        .HasColumnType("numeric");
+
                     b.Property<Guid>("ZoneId")
                         .HasColumnType("uuid");
 
@@ -107,7 +110,7 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("MeterId", "RuleType")
                         .IsUnique()
                         .HasDatabaseName("IX_Alerts_MeterId_RuleType_Open")
-                        .HasFilter("\"MeterId\" IS NOT NULL AND \"RuleType\" IS NOT NULL AND \"Status\" IN ('Open', 'Pending')");
+                        .HasFilter("\"MeterId\" IS NOT NULL AND \"RuleType\" IS NOT NULL AND \"Status\" IN ('Open', 'Acknowledged')");
 
                     b.HasIndex("ZoneId", "Status", "Severity");
 
@@ -638,6 +641,11 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("EventName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<bool>("IsRead")
                         .HasColumnType("boolean");
 
@@ -648,6 +656,14 @@ namespace MDMS.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("ReadAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ReferenceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ReferenceType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -672,7 +688,52 @@ namespace MDMS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId", "IsRead");
 
+                    b.HasIndex("UserId", "EventName", "ReferenceType", "ReferenceId")
+                        .IsUnique()
+                        .HasFilter("\"EventName\" <> ''");
+
                     b.ToTable("Notifications", (string)null);
+                });
+
+            modelBuilder.Entity("MDMS.Domain.Entities.NotificationDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("NotificationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Recipient")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<DateTimeOffset>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NotificationId", "Channel")
+                        .IsUnique();
+
+                    b.ToTable("NotificationDeliveries", (string)null);
                 });
 
             modelBuilder.Entity("MDMS.Domain.Entities.PasswordResetToken", b =>
@@ -1038,6 +1099,12 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("AbnormalFrequencyMaxReadings")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AbnormalFrequencyMinReadings")
+                        .HasColumnType("integer");
+
                     b.Property<int>("AbnormalFrequencyMinutes")
                         .HasColumnType("integer");
 
@@ -1272,6 +1339,17 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("MDMS.Domain.Entities.NotificationDelivery", b =>
+                {
+                    b.HasOne("MDMS.Domain.Entities.Notification", "Notification")
+                        .WithMany("Deliveries")
+                        .HasForeignKey("NotificationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Notification");
+                });
+
             modelBuilder.Entity("MDMS.Domain.Entities.PasswordResetToken", b =>
                 {
                     b.HasOne("MDMS.Domain.Entities.User", "User")
@@ -1380,6 +1458,11 @@ namespace MDMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Bills");
 
                     b.Navigation("Readings");
+                });
+
+            modelBuilder.Entity("MDMS.Domain.Entities.Notification", b =>
+                {
+                    b.Navigation("Deliveries");
                 });
 
             modelBuilder.Entity("MDMS.Domain.Entities.User", b =>

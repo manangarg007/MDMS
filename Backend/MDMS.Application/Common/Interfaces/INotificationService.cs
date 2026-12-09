@@ -2,16 +2,9 @@ using MDMS.Application.DTOs;
 
 namespace MDMS.Application.Common.Interfaces;
 
+/// <summary>Records application notifications produced by the alert engine, billing, and payments.</summary>
 public interface INotificationService
 {
-    Task<UnreadNotificationCountDto> GetUnreadCountAsync(
-        Guid userId,
-        CancellationToken cancellationToken = default);
-
-    Task<NotificationDto> MarkAsReadAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
-
-    Task<MarkAllNotificationsReadResultDto> MarkAllAsReadAsync(
-        CancellationToken cancellationToken = default);
+    /// <summary>Records a notification for the recipient and source identified by the caller.</summary>
+    Task NotifyAsync(NotificationRequest request, CancellationToken ct);
 }

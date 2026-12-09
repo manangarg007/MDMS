@@ -13,7 +13,9 @@ public sealed record ZoneSettingsDto(
     int InactiveMeterHours,
     bool EmailNotifications,
     bool SmsNotifications,
-    Guid ConcurrencyToken = default);
+    Guid ConcurrencyToken = default,
+    int AbnormalFrequencyMinReadings = 1,
+    int AbnormalFrequencyMaxReadings = 100);
 
 public sealed record EnterpriseSettingsDto(
     Guid Id,
@@ -56,7 +58,9 @@ public sealed record UpdateZoneSettingsRequest(
     int InactiveMeterHours,
     bool EmailNotifications,
     bool SmsNotifications,
-    Guid? ConcurrencyToken = null);
+    Guid? ConcurrencyToken = null,
+    int? AbnormalFrequencyMinReadings = null,
+    int? AbnormalFrequencyMaxReadings = null);
 
 public sealed record UpdateEnterpriseSettingsRequest(
     int DataRetentionDays,

@@ -29,7 +29,7 @@ public sealed class AlertConfiguration : IEntityTypeConfiguration<Alert>
         builder.HasIndex(a => new { a.MeterId, a.RuleType })
             .HasDatabaseName(OpenRuleIndex)
             .IsUnique()
-            .HasFilter("\"MeterId\" IS NOT NULL AND \"RuleType\" IS NOT NULL AND \"Status\" IN ('Open', 'Pending')");
+            .HasFilter("\"MeterId\" IS NOT NULL AND \"RuleType\" IS NOT NULL AND \"Status\" IN ('Open', 'Acknowledged')");
 
         builder.HasOne(a => a.Zone)
             .WithMany(z => z.Alerts)

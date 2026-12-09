@@ -94,6 +94,13 @@ public sealed class EmailService : IEmailService
         return DispatchAsync(toEmail, subject, body, "password-reset", cancellationToken);
     }
 
+    public Task SendNotificationEmailAsync(
+        string toEmail,
+        string subject,
+        string body,
+        CancellationToken cancellationToken = default) =>
+        DispatchAsync(toEmail, subject, body, "notification", cancellationToken);
+
     public async Task<PagedResult<MailMessageDto>> GetMailMessagesAsync(
         string? toEmail = null,
         int page = 1,

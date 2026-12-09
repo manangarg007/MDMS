@@ -19,6 +19,13 @@ public interface IEmailService
         string resetUrl,
         CancellationToken cancellationToken = default);
 
+    Task SendNotificationEmailAsync(
+        string toEmail,
+        string subject,
+        string body,
+        CancellationToken cancellationToken = default) =>
+        Task.FromException(new NotSupportedException("Notification email delivery is not configured."));
+
     Task<PagedResult<MailMessageDto>> GetMailMessagesAsync(
         string? toEmail = null,
         int page = 1,

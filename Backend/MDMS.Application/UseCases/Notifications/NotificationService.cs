@@ -4,7 +4,7 @@ using MDMS.Application.DTOs;
 
 namespace MDMS.Application.UseCases.Notifications;
 
-public sealed class NotificationService : INotificationService
+public sealed class NotificationService : INotificationInboxService
 {
     private readonly IApplicationDbContext _db;
     private readonly IAsyncQueryableExecutor _executor;

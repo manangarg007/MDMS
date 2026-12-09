@@ -17,6 +17,7 @@ export interface Alert {
   thresholdValue?: number;
   title: string;
   message: string;
+  ruleType?: string;
   severity: AlertSeverity;
   status: AlertStatus;
   createdAt: string;

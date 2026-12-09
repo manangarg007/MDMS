@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 
 type Fetcher<T> = (signal: AbortSignal) => Promise<T>;
 
@@ -9,6 +10,7 @@ interface PollResult<T> {
 }
 
 export function usePolling<T>(fetcher: Fetcher<T> | null, intervalMs = 10_000, scope: string | Fetcher<T> | null = fetcher) {
+  const { key: navigationKey } = useLocation();
   const [state, setState] = useState<(PollResult<T> & { scope: typeof scope }) | null>(null);
   const inFlight = useRef<Promise<void> | null>(null);
   const refreshRequest = useRef<(() => void) | null>(null);
@@ -96,7 +98,7 @@ export function usePolling<T>(fetcher: Fetcher<T> | null, intervalMs = 10_000, s
       refreshRequest.current = null;
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [fetcher, intervalMs, scope]);
+  }, [fetcher, intervalMs, navigationKey, scope]);
 
   const current = fetcher && state?.scope === scope ? state : null;
   return {
