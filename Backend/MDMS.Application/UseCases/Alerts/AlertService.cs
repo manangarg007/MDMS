@@ -182,9 +182,15 @@ public sealed class AlertService : IAlertService
         if (!validTransition)
             throw new DomainValidationException($"Invalid alert transition from {alert.Status} to {request.Status}. Alerts cannot be reopened or skip a lifecycle step.");
 
+        var fromStatus = alert.Status;
+        var toStatus = request.Status;
+        var trimmedNote = request.Note?.Trim();
+        var auditNote = trimmedNote is null
+            ? null
+            : trimmedNote.Length > 1000 ? trimmedNote[..1000] : trimmedNote;
         var now = DateTimeOffset.UtcNow;
         alert.Status = request.Status;
-        alert.Note = request.Note?.Trim();
+        alert.Note = trimmedNote;
         alert.RecordUpdate(_currentUser.UserId, now);
 
         if (request.Status == AlertStatus.Acknowledged)
@@ -228,7 +234,8 @@ public sealed class AlertService : IAlertService
             action,
             "Alert",
             alert.Code,
-            $"Changed alert {alert.Code} status to {alert.Status}.");
+            $"Alert {alert.Code}: {fromStatus} -> {toStatus}." +
+            (string.IsNullOrWhiteSpace(auditNote) ? string.Empty : $" Note: {auditNote}"));
 
         _db.UpdateEntity(alert);
         _db.AddEntity(auditLog);

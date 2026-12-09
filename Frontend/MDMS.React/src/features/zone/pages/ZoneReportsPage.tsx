@@ -186,6 +186,7 @@ function BillingSummaryChart({ summary }: { summary: ZoneBillingSummary }) {
     );
   }
 
+  // Billing points are monthly aggregates; downsampling would drop buckets and change totals.
   return (
     <ChartWrapper height={300}>
       {(theme) => (

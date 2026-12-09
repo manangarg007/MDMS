@@ -19,17 +19,20 @@ public sealed class BillService : IBillService
     private readonly IAsyncQueryableExecutor _executor;
     private readonly ICurrentUser _currentUser;
     private readonly BillingTariffOptions _tariffOptions;
+    private readonly INotificationService? _notifications;
 
     public BillService(
         IApplicationDbContext db,
         IAsyncQueryableExecutor executor,
         ICurrentUser currentUser,
-        BillingTariffOptions tariffOptions)
+        BillingTariffOptions tariffOptions,
+        INotificationService? notifications = null)
     {
         _db = db;
         _executor = executor;
         _currentUser = currentUser;
         _tariffOptions = tariffOptions;
+        _notifications = notifications;
     }
 
     public async Task<BillDetailsDto> GenerateBillAsync(
@@ -209,6 +212,17 @@ public sealed class BillService : IBillService
             _db.AddEntity(auditLog);
             await _db.SaveChangesAsync(ct);
         }, cancellationToken);
+
+        if (_notifications is not null)
+        {
+            await _notifications.NotifyAsync(new NotificationRequest(
+                bill.UserId,
+                NotificationEvent.BillGenerated,
+                "Bill",
+                bill.Id,
+                "Bill generated",
+                $"Bill for {bill.BillingMonth}: {bill.Units:F2} units, INR {bill.Amount:F2}. Due {bill.DueDate:dd MMM yyyy}."), cancellationToken);
+        }
 
         var dayDtos = dailyBreakdowns
             .Select(d => new BillDayDto(d.Id, d.BillId, d.Date, d.Reading, d.Consumption, d.Cost))
