@@ -94,6 +94,8 @@ public sealed class DashboardReadService : IDashboardReadService
             .Where(a => a.ZoneId == zoneId && a.Status != AlertStatus.Resolved), cancellationToken);
         var pendingStatusAlerts = await _executor.CountAsync(_db.Alerts
             .Where(a => a.ZoneId == zoneId && a.Status == AlertStatus.Pending), cancellationToken);
+        var criticalAlerts = await _executor.CountAsync(_db.Alerts
+            .Where(a => a.ZoneId == zoneId && a.Severity == AlertSeverity.Critical && a.Status != AlertStatus.Resolved), cancellationToken);
         var tamperedMeters = await _executor.CountAsync(OpenTamperAlerts()
             .Where(a => a.ZoneId == zoneId).Select(a => a.MeterId).Distinct(), cancellationToken);
         var recentAlerts = await _executor.ToListAsync(_db.Alerts
@@ -111,7 +113,7 @@ public sealed class DashboardReadService : IDashboardReadService
             currentConsumption, previousConsumption, pendingAlerts,
             await GetTrendAsync(meterIds, range, now, cancellationToken), recentAlerts,
             meters.Count(m => m.Status == MeterStatus.Maintenance),
-            meters.Count(m => m.Status == MeterStatus.Deactivated), pendingStatusAlerts, tamperedMeters);
+            meters.Count(m => m.Status == MeterStatus.Deactivated), pendingStatusAlerts, tamperedMeters, criticalAlerts);
     }
 
     public Task<EnterpriseDashboardDto> GetEnterpriseDashboardAsync(

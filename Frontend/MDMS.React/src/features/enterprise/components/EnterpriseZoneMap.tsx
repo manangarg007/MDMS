@@ -1,7 +1,8 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { getZoneMarkers, type ZoneMarkerDto } from '../../../services/api/zoneMarkersApi';
+import { usePolling } from '../../../shared/hooks/usePolling';
 import {
   loadGoogleMaps,
   loadLeaflet,
@@ -50,38 +51,27 @@ export const EnterpriseZoneMap = memo(function EnterpriseZoneMap() {
   const { t } = useTranslation();
   const mapElement = useRef<HTMLDivElement>(null);
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
-  const [zones, setZones] = useState<ZoneMarkerDto[]>([]);
-  const [markersLoading, setMarkersLoading] = useState(true);
-  const [markersError, setMarkersError] = useState<string | null>(null);
   const [mapsApi, setMapsApi] = useState<GoogleMapsApi | null>(null);
   const [loadError, setLoadError] = useState<'auth' | 'load' | null>(apiKey ? null : 'load');
   const [retryCount, setRetryCount] = useState(0);
   const [leafletApi, setLeafletApi] = useState<LeafletApi | null>(null);
   const [fallbackError, setFallbackError] = useState<string | null>(null);
-  const locatedZones = useMemo(() => zones.filter(isLocated), [zones]);
   const useFallback = loadError !== null;
   const mapsLoading = Boolean(apiKey) && !mapsApi && loadError === null;
+  const loadMarkers = useCallback((signal: AbortSignal) => getZoneMarkers(signal), []);
+  const markerRequest = usePolling(loadMarkers, 10_000, `zone-markers-${retryCount}`);
+  const zones = useMemo(() => markerRequest.data ?? [], [markerRequest.data]);
+  const locatedZones = useMemo(() => zones.filter(isLocated), [zones]);
+  const markersLoading = markerRequest.loading && !markerRequest.data;
+  const markersError = markerRequest.error?.message ?? null;
 
   function retryMap() {
-    setMarkersLoading(true);
-    setMarkersError(null);
     setFallbackError(null);
     setLeafletApi(null);
     setMapsApi(null);
     setLoadError(apiKey ? null : 'load');
     setRetryCount((count) => count + 1);
   }
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void getZoneMarkers(controller.signal)
-      .then(setZones)
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setMarkersError(error instanceof Error ? error.message : 'Unable to load zone markers.');
-      })
-      .finally(() => { if (!controller.signal.aborted) setMarkersLoading(false); });
-    return () => controller.abort();
-  }, [retryCount]);
 
   useEffect(() => {
     if (!apiKey) return;
@@ -177,6 +167,22 @@ export const EnterpriseZoneMap = memo(function EnterpriseZoneMap() {
       {useFallback && <p className="text-sm text-[var(--text-secondary)]" role="status">{t(loadError === 'auth' ? 'map.authFailed' : 'map.loadFailed')}</p>}
       {locatedZones.length < zones.length && <p className="text-sm text-[var(--text-secondary)]" role="status">{t('map.zonesWithoutCoordinates', { count: zones.length - locatedZones.length })}</p>}
       <div ref={mapElement} role="region" aria-label={t('map.ariaLabel')} className="h-[420px] w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]" style={{ colorScheme: 'light' }} />
+      <ul aria-label="Zone critical alert summaries" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {locatedZones.map((zone) => (
+          <li key={zone.id}>
+            <div
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-left text-sm transition hover:bg-[var(--bg-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              role="group"
+              tabIndex={0}
+              aria-label={`${zone.name}: ${zone.criticalAlertCount} non-resolved critical alerts`}
+            >
+              <span className="font-semibold text-[var(--text-primary)]">{zone.name}</span>
+              <span className="mt-1 block text-xs text-[var(--text-secondary)]">{t('map.criticalAlertCount', { count: zone.criticalAlertCount })}</span>
+              {zone.topCriticalAlertRules?.length ? <span className="mt-1 block text-xs text-[var(--text-muted)]">{t('map.topCriticalRules', { rules: zone.topCriticalAlertRules.join(', ') })}</span> : null}
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 });

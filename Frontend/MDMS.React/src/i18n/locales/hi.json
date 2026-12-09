@@ -196,8 +196,10 @@
   "columns": {
     "alertId": "अलर्ट आईडी",
     "alert": "अलर्ट",
+    "alertType": "प्रकार",
     "meter": "मीटर",
     "created": "बनाया गया",
+    "time": "समय",
     "readStatus": "पढ़ने की स्थिति",
     "reading": "रीडिंग",
     "meterReading": "मीटर रीडिंग",

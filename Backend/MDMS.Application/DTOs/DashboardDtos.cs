@@ -33,7 +33,8 @@ public sealed record ZoneDashboardDto(
     int MaintenanceMeters = 0,
     int InactiveMeters = 0,
     int PendingStatusAlerts = 0,
-    int TamperedMeters = 0);
+    int TamperedMeters = 0,
+    int CriticalAlerts = 0);
 
 public sealed record ZoneConsumptionSummaryDto(
     Guid ZoneId,

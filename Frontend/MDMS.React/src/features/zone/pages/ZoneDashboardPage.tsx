@@ -305,7 +305,7 @@ export default function ZoneDashboardPage() {
       />
 
       {/* ── KPI stat cards ── */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
         <StatCard
           title={t('columns.activeMeters')}
@@ -398,6 +398,13 @@ export default function ZoneDashboardPage() {
               />
             </svg>
           }
+        />
+
+        <StatCard
+          title={t('pageTitles.criticalAlerts')}
+          value={kpis.criticalAlerts}
+          description="Non-resolved critical alerts"
+          icon={<span aria-hidden="true" className="text-lg">!</span>}
         />
       </div>
 

@@ -196,8 +196,10 @@
   "columns": {
     "alertId": "Alert ID",
     "alert": "Alert",
+    "alertType": "Type",
     "meter": "Meter",
     "created": "Created",
+    "time": "Time",
     "readStatus": "Read status",
     "reading": "Reading",
     "meterReading": "Meter reading",
