@@ -7,7 +7,7 @@ type BillDto = Omit<Bill, 'month' | 'paidDate' | 'status'> & {
   code: string;
   billingMonth: string;
   paidDate: string | null;
-  status: 'Paid' | 'Pending' | 'Overdue';
+  status: 'Paid' | 'Pending' | 'Overdue' | 'Unpaid';
 };
 
 export type BillTableRow = Bill & { code: string };
@@ -40,10 +40,19 @@ export function getBills(params?: Partial<BillListQuery> & {
 }
 
 export function mapBillDto({ billingMonth, paidDate, status, ...bill }: BillDto): BillTableRow {
+  const normalizedStatus = status.toLowerCase();
+  const dueDate = bill.dueDate.slice(0, 10);
+  const today = new Date().toISOString().slice(0, 10);
+  const effectiveStatus = normalizedStatus === 'paid'
+    ? 'paid'
+    : normalizedStatus === 'overdue' || dueDate < today
+      ? 'overdue'
+      : 'pending';
+
   return {
     ...bill,
     month: billingMonth,
     paidDate: paidDate ?? undefined,
-    status: status.toLowerCase() as BillStatus,
+    status: effectiveStatus as BillStatus,
   };
 }

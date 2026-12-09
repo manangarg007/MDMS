@@ -18,6 +18,7 @@ interface BackendBillDto {
   paidDate?: string | null;
   status: string;
   tariffBreakdown?: Bill['tariffBreakdown'];
+  lateFeeIfPaidToday?: number;
 }
 
 interface BackendBillDayDto {
@@ -57,6 +58,13 @@ function toBackendBillStatus(status?: BillStatus): string | undefined {
 }
 
 function mapBill(dto: BackendBillDto): Bill {
+  const status = mapBillStatus(dto.status);
+  const effectiveStatus = status === 'paid'
+    ? status
+    : status === 'overdue' || dto.dueDate.slice(0, 10) < new Date().toISOString().slice(0, 10)
+      ? 'overdue'
+      : 'pending';
+
   return {
     id: dto.id,
     code: dto.code,
@@ -71,7 +79,8 @@ function mapBill(dto: BackendBillDto): Bill {
     generatedDate: dto.generatedDate,
     dueDate: dto.dueDate,
     paidDate: dto.paidDate ?? undefined,
-    status: mapBillStatus(dto.status),
+    status: effectiveStatus,
+    lateFeeIfPaidToday: dto.lateFeeIfPaidToday ?? 0,
   };
 }
 
@@ -94,6 +103,7 @@ export interface GetBillsParams {
   status?: BillStatus;
   page: number;
   limit: number;
+  billingMonth?: string;
 }
 
 export async function getBills({
@@ -101,10 +111,12 @@ export async function getBills({
   status,
   page,
   limit,
+  billingMonth,
 }: GetBillsParams): Promise<PaginatedResult<Bill>> {
   const response = await backendHttp.get<PagedResultDto<BackendBillDto>>('/api/bills', {
     params: {
       userId,
+      billingMonth,
       status: toBackendBillStatus(status),
       page,
       pageSize: limit,
@@ -166,4 +178,18 @@ export async function getOutstandingBills(userId: string): Promise<Bill[]> {
   ]);
 
   return [...pending.data.items, ...overdue.data.items].map(mapBill);
+}
+
+export interface UserPaymentDto {
+  readonly id: string;
+  readonly billId: string;
+  readonly billCode: string;
+  readonly amount: number;
+  readonly status: string;
+  readonly processedAtUtc: string;
+}
+
+export async function getUserPayments(signal?: AbortSignal): Promise<UserPaymentDto[]> {
+  const response = await backendHttp.get<UserPaymentDto[]>('/api/payments', { signal });
+  return response.data.filter((payment) => payment.status.toLowerCase() === 'succeeded');
 }
