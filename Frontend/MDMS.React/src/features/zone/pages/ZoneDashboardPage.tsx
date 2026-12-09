@@ -27,13 +27,14 @@ import { getZoneDashboard, mapDashboardChart } from '../../../services/api/dashb
 import { LastSynced } from '../../../shared/components/LastSynced';
 import { usePolling } from '../../../shared/hooks/usePolling';
 import { downsampleChart } from '../../../shared/utils/downsampleChart';
+import { formatNumber } from '../../../shared/utils/localeFormatters';
 
 // ─── constants ───────────────────────────────────────────────────────────────
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
 function formatKwh(value: number): string {
-  return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
 }
 
 function calculateDeltaPercent(

@@ -22,17 +22,11 @@ import type { TimeRange } from '../../../shared/types';
 import { useDashboardData } from '../hooks/useDashboardData';
 import type { DashboardSummary } from '../types/dashboard';
 import { formatInr } from '../utils/formatters';
-
-const REFERENCE_DATE_FORMATTER = new Intl.DateTimeFormat('en-IN', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
+import { formatDate as formatLocaleDate, formatNumber } from '../../../shared/utils/localeFormatters';
 
 function formatDate(value: string): string {
   const date = new Date(`${value.slice(0, 10)}T00:00:00Z`);
-  return Number.isNaN(date.getTime()) ? 'Date unavailable' : REFERENCE_DATE_FORMATTER.format(date);
+  return Number.isNaN(date.getTime()) ? 'Date unavailable' : formatLocaleDate(date, { timeZone: 'UTC' });
 }
 
 function formatMoney(value: number): string {
@@ -41,7 +35,7 @@ function formatMoney(value: number): string {
 
 function formatConsumption(value: number | null): string {
   if (value === null) return 'Unavailable';
-  return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 2 })} kWh`;
 }
 
 function detailPath(billId: string | undefined): string {

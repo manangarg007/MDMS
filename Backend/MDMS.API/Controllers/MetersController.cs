@@ -101,6 +101,7 @@ public sealed class MetersController : ApiControllerBase
         [FromQuery] TariffCategory? tariffCategory = null,
         [FromQuery] string? sortBy = null,
         [FromQuery] string sortDirection = "asc",
+        [FromServices] IAuditLogService? auditLogService = null,
         CancellationToken cancellationToken = default)
     {
         if (!currentUser.IsAuthenticated) return UnauthorizedProblem();
@@ -124,6 +125,17 @@ public sealed class MetersController : ApiControllerBase
             new MeterQueryParams(callerZoneId, ownerId, Search: search, Status: status,
                 TariffCategory: tariffCategory, SortBy: sortBy, SortDirection: sortDirection),
             cancellationToken);
+
+        if (auditLogService is not null)
+        {
+            await auditLogService.RecordAsync(
+                "ExportMetersCsv",
+                "Meter",
+                callerZoneId.ToString(),
+                $"Exported {meters.Count} meter(s) to CSV.",
+                AuditLogStatus.Success,
+                cancellationToken);
+        }
 
         return Ok(meters);
     }

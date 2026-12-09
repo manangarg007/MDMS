@@ -203,6 +203,20 @@ dotnet test
 
 Run from the repository root. The xUnit tests use a fake Razorpay gateway and in-memory command storage. They run without PostgreSQL or RabbitMQ.
 
+## Data & audit-log retention cleanup
+
+[`scripts/retention-cleanup.ps1`](scripts/retention-cleanup.ps1) reads `DataRetentionDays` and `AuditLogRetentionDays` from `EnterpriseSettings` in PostgreSQL and deletes expired operational telemetry, notifications, mailbox previews, expired auth tokens, and old audit logs inside a single transaction while preserving master and billing records.
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=mdms_db;Username=postgres;Password=<your-local-password>"
+
+# Preview eligible row counts without deleting:
+.\scripts\retention-cleanup.ps1 -DryRun
+
+# Execute retention cleanup:
+.\scripts\retention-cleanup.ps1
+```
+
 ## Phase 3 tariff
 
 | Monthly consumption band | Rate |

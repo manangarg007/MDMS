@@ -32,16 +32,17 @@ import { mapAlertDto } from "../../../services/api/alertsApi";
 import { LastSynced } from "../../../shared/components/LastSynced";
 import { usePolling } from "../../../shared/hooks/usePolling";
 import { downsampleChart } from "../../../shared/utils/downsampleChart";
+import { formatNumber } from "../../../shared/utils/localeFormatters";
 
 function formatKwh(value: number): string {
-  return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
 }
 
 function formatExactKwh(value: number): string {
-  return `${new Intl.NumberFormat("en-IN", {
+  return `${formatNumber(value, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(value)} kWh`;
+  })} kWh`;
 }
 
 function formatRelativeTime(isoString: string): string {

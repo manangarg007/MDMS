@@ -59,6 +59,15 @@ public sealed class AuthService : IAuthService
 
         if (user is null)
         {
+            await RecordAuthAuditAsync(
+                userId: null,
+                userName: normalizedEmail,
+                action: "Login",
+                resourceId: null,
+                status: AuditLogStatus.Failed,
+                details: "Failed login attempt: unknown email.",
+                cancellationToken: cancellationToken);
+
             throw new AuthFailureException(
                 AuthFailureReason.UnknownEmail,
                 "unknown-email",
@@ -68,6 +77,15 @@ public sealed class AuthService : IAuthService
 
         if (user.Status == UserStatus.Deactivated)
         {
+            await RecordAuthAuditAsync(
+                userId: user.Id,
+                userName: user.Name,
+                action: "Login",
+                resourceId: user.Code,
+                status: AuditLogStatus.Failed,
+                details: $"Blocked login attempt for deactivated account {user.Code}.",
+                cancellationToken: cancellationToken);
+
             throw new AuthFailureException(
                 AuthFailureReason.AccountDeactivated,
                 "deactivated",
@@ -77,6 +95,15 @@ public sealed class AuthService : IAuthService
 
         if (!await _passwordHasher.VerifyLoginAsync(user, request.Password, cancellationToken))
         {
+            await RecordAuthAuditAsync(
+                userId: user.Id,
+                userName: user.Name,
+                action: "Login",
+                resourceId: user.Code,
+                status: AuditLogStatus.Failed,
+                details: $"Failed login attempt for {user.Code}: invalid password.",
+                cancellationToken: cancellationToken);
+
             throw new AuthFailureException(
                 AuthFailureReason.WrongPassword,
                 "wrong-password",
@@ -88,6 +115,14 @@ public sealed class AuthService : IAuthService
         var now = DateTimeOffset.UtcNow;
         var refreshToken = CreateRefreshToken(user.Id, Guid.NewGuid(), now, request.RememberMe);
         _db.AddEntity(refreshToken.Record);
+        _db.AddEntity(CreateAuthAuditLog(
+            user.Id,
+            user.Name,
+            "Login",
+            user.Code,
+            AuditLogStatus.Success,
+            $"User {user.Name} ({user.Code}) signed in.",
+            now));
         await _db.SaveChangesAsync(cancellationToken);
         var userDto = await MapUserDtoAsync(user, cancellationToken);
         return new LoginResponseDto(token.AccessToken, token.ExpiresAtUtc, userDto,
@@ -158,9 +193,56 @@ public sealed class AuthService : IAuthService
         var storedToken = await _executor.FirstOrDefaultAsync(
             _db.RefreshTokens.Where(token => token.TokenHash == tokenHash), cancellationToken);
         if (storedToken is null) return;
+        var user = await _executor.FirstOrDefaultAsync(
+            _db.Users.Where(u => u.Id == storedToken.UserId), cancellationToken);
+        var now = DateTimeOffset.UtcNow;
         await _db.ExecuteInTransactionAsync(async ct =>
-            await _db.RevokeRefreshTokenFamilyAsync(storedToken.FamilyId, DateTimeOffset.UtcNow, ct), cancellationToken);
+        {
+            await _db.RevokeRefreshTokenFamilyAsync(storedToken.FamilyId, now, ct);
+            _db.AddEntity(CreateAuthAuditLog(
+                storedToken.UserId,
+                user?.Name ?? storedToken.UserId.ToString(),
+                "Logout",
+                user?.Code ?? storedToken.UserId.ToString(),
+                AuditLogStatus.Success,
+                $"User {user?.Name ?? storedToken.UserId.ToString()} signed out.",
+                now));
+            await _db.SaveChangesAsync(ct);
+        }, cancellationToken);
     }
+
+    private async Task RecordAuthAuditAsync(
+        Guid? userId,
+        string userName,
+        string action,
+        string? resourceId,
+        AuditLogStatus status,
+        string details,
+        CancellationToken cancellationToken)
+    {
+        _db.AddEntity(CreateAuthAuditLog(userId, userName, action, resourceId, status, details, DateTimeOffset.UtcNow));
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static AuditLog CreateAuthAuditLog(
+        Guid? userId,
+        string userName,
+        string action,
+        string? resourceId,
+        AuditLogStatus status,
+        string details,
+        DateTimeOffset timestampUtc) =>
+        new(Guid.NewGuid())
+        {
+            TimestampUtc = timestampUtc,
+            UserId = userId,
+            UserName = string.IsNullOrWhiteSpace(userName) ? "System" : userName,
+            Action = action,
+            Resource = "Auth",
+            ResourceId = resourceId,
+            Status = status,
+            Details = details
+        };
 
     private static (string RawToken, RefreshToken Record) CreateRefreshToken(
         Guid userId, Guid familyId, DateTimeOffset now, bool isPersistent)
