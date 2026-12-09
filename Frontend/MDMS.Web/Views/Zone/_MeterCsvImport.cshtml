@@ -44,7 +44,7 @@
                     @for (var index = 0; index < Model.Input.Rows.Count; index++)
                     {
                         var row = Model.Input.Rows[index];
-                    <tr><td>@(index + 2)</td><td>@row.MeterNumber</td><td>@row.OwnerId</td><td>@row.Address</td><td>@row.InstalledDate</td><td>@T[row.TariffCategory ?? string.Empty]</td><td>@row.LastReading</td><td>@T[row.Status ?? string.Empty]</td></tr>
+                    <tr><td>@(index + 2)</td><td>@row.MeterNumber</td><td>@(string.IsNullOrWhiteSpace(row.OwnerId) ? "—" : "✓")</td><td>@row.Address</td><td>@row.InstalledDate</td><td>@T[row.TariffCategory ?? string.Empty]</td><td>@row.LastReading</td><td>@T[row.Status ?? string.Empty]</td></tr>
                     }
                     </tbody>
                 </table>

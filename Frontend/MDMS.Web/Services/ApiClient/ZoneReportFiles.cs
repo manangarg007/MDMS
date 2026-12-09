@@ -34,7 +34,7 @@ internal static class ZoneReportFiles
                 PdfReport.Facts(column.Item(),
                     ("Period (UTC)", period),
                     ("Generated", timestamp),
-                    ("Zone", $"{zone} ({meters[0].ZoneId:D})"),
+                    ("Zone", zone),
                     ("Meters", string.Join(", ", meters.Select(meter => meter.MeterNumber))));
                 if (rows.Count == 0)
                     column.Item().Text("No readings in the selected period.");

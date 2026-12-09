@@ -229,6 +229,29 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   font-weight: 500;
 }
 
+.btn-danger {
+  --bs-btn-bg: var(--status-danger);
+  --bs-btn-border-color: var(--status-danger);
+  --bs-btn-hover-bg: var(--status-danger-text);
+  --bs-btn-hover-border-color: var(--status-danger-text);
+  --bs-btn-active-bg: var(--status-danger-text);
+  --bs-btn-active-border-color: var(--status-danger-text);
+  --bs-btn-color: #ffffff;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-active-color: #ffffff;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--status-danger-text);
+  --bs-btn-border-color: var(--status-danger-text);
+  --bs-btn-hover-bg: var(--status-danger-soft);
+  --bs-btn-hover-border-color: var(--status-danger);
+  --bs-btn-hover-color: var(--status-danger-text);
+  --bs-btn-active-bg: var(--status-danger-soft);
+  --bs-btn-active-border-color: var(--status-danger);
+  --bs-btn-active-color: var(--status-danger-text);
+}
+
 .form-control, .form-select {
   border-color: var(--border-default);
   border-radius: var(--radius-sm);
@@ -237,6 +260,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 .form-control:focus, .form-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.form-check-input {
+  border-color: var(--border-default);
+  background-color: var(--bg-surface);
+}
+.form-check-input:checked {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+.form-check-input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
@@ -1230,6 +1266,20 @@ body.account-page { min-height: 100vh; background: var(--bg-app); }
 .alert-danger::before, .toast-danger::before { content: "×"; }
 .alert-info::before, .toast-info::before { content: "i"; }
 .mdms-zone-marker span { display: block; width: 18px; height: 18px; border: 3px solid var(--accent-on); border-radius: 50% 50% 50% 0; background: var(--accent); transform: rotate(-45deg); box-shadow: 0 1px 4px rgb(28 25 23 / 45%); }
+.component-card:has(#enterprise-zone-map) { background: var(--bg-card); }
+#enterprise-zone-map { min-height: 280px; overflow: hidden; border-color: var(--border-default) !important; background: var(--bg-card); }
+#enterprise-zone-map .leaflet-container { background: var(--bg-card); color: var(--text-primary); }
+#enterprise-zone-map .leaflet-control-zoom,
+#enterprise-zone-map .leaflet-control-attribution { border-color: var(--border-default); background: var(--bg-surface); color: var(--text-secondary); }
+#enterprise-zone-map .leaflet-control-zoom a { border-color: var(--border-subtle); background: var(--bg-surface); color: var(--text-primary); }
+#enterprise-zone-map .leaflet-control-attribution a { color: var(--accent-text); }
+#enterprise-zone-map .leaflet-popup-content-wrapper,
+#enterprise-zone-map .leaflet-popup-tip { background: var(--bg-surface); color: var(--text-primary); }
+#enterprise-zone-map .leaflet-popup-content { margin: 12px 14px; color: var(--text-primary); line-height: 1.45; }
+#enterprise-zone-map .leaflet-popup-close-button { color: var(--text-secondary) !important; }
+#enterprise-zone-map .leaflet-popup-close-button:hover,
+#enterprise-zone-map .leaflet-popup-close-button:focus { color: var(--text-primary) !important; }
+html[data-bs-theme="dark"] #enterprise-zone-map .leaflet-tile { filter: brightness(.62) contrast(1.08) saturate(.8); }
 @media (max-width: 767.98px) {
   .app-main { padding: var(--space-4); }
   .btn, .btn-sm { min-height: 44px; }

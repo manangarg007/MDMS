@@ -231,6 +231,7 @@ const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
   {
     key: 'isRead',
     header: 'columns.readStatus',
+    sortable: false,
     render: (alert) => alert.isRead ? 'Read' : 'Unread',
   },
 ];

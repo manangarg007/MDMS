@@ -49,7 +49,6 @@ else if (Model.Summary is not null)
                 <div>
                     <h2 class="h5 mb-1">@T[FormatCommandType(summary.CommandType)]</h2>
                     <div class="text-muted small">
-                        @T["Request ID"]: <code>@summary.Id</code>
                         @if (!string.IsNullOrWhiteSpace(summary.ZoneName))
                         {
                             <span> · @T["Zone"]: @summary.ZoneName</span>

@@ -35,7 +35,6 @@
 
     <h3>Transaction details</h3>
     <dl class="bill-summary-grid">
-        <div><dt>Transaction ID</dt><dd><code>@payment.Id</code></dd></div>
         <div><dt>Gateway reference</dt><dd><code>@payment.ReferenceNumber</code></dd></div>
         <div><dt>Payment method</dt><dd>@payment.MethodLabel</dd></div>
         <div><dt>Processed</dt><dd>@payment.ProcessedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz")</dd></div>

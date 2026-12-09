@@ -485,7 +485,7 @@ export default function ZoneMetersPage() {
                     event.currentTarget.closest('details')?.removeAttribute('open');
                     setPendingBulkIds([...selectedIds]);
                   }}
-                  className="w-full rounded-md px-3 py-2 text-left text-sm text-[var(--status-danger-text)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full rounded-md px-3 py-2 text-left text-sm text-[var(--status-danger-text)] hover:bg-[var(--status-danger-soft)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {t('buttons.deactivate')}
                 </button>
