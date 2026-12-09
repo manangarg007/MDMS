@@ -21,6 +21,7 @@ export const AccessDeniedPage = lazy(() => import('../shared/pages/AccessDeniedP
 export const DevMailboxPage = lazy(() => import('../features/auth/pages/DevMailboxPage'));
 export const EndUserBillDetailsPage = lazy(() => import('../features/end-user/pages/BillDetailsPage'));
 export const EnterpriseAuditLogsPage = lazy(() => import('../features/enterprise/pages/EnterpriseAuditLogsPage'));
+export const EnterprisePermissionsPage = lazy(() => import('../features/enterprise/pages/EnterprisePermissionsPage'));
 export const EnterpriseReportsPage = lazy(() => import('../features/enterprise/pages/EnterpriseReportsPage'));
 export const EnterpriseSettingsPage = lazy(() => import('../features/enterprise/pages/EnterpriseSettingsPage'));
 export const EnterpriseZoneDetailsPage = lazy(() => import('../features/enterprise/pages/EnterpriseZoneDetailsPage'));

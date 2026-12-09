@@ -14,9 +14,27 @@ public sealed record BillDetailsPageViewModel(
     ErrorStateViewModel? Error = null,
     IReadOnlyList<PaymentTransactionApiDto>? Payments = null,
     string? PaymentMessage = null,
-    string? PaymentError = null)
+    string? PaymentError = null,
+    decimal LateFeeIfPaidToday = 0m)
 {
     public IReadOnlyList<PaymentTransactionApiDto> PaymentHistory => Payments ?? [];
+    public decimal TotalDueIfPaidToday => (Bill?.Amount ?? 0m) + LateFeeIfPaidToday;
+}
+
+public sealed record BillPaymentPageViewModel(
+    BillDetailsApiDto Bill,
+    Guid IdempotencyKey,
+    decimal LateFee = 0m,
+    string? Error = null)
+{
+    public decimal TotalAmount => Bill.Amount + LateFee;
+
+}
+
+public sealed record PaymentResultPageViewModel(PaymentTransactionApiDto Payment)
+{
+    public bool Succeeded => string.Equals(Payment.Status, "Succeeded", StringComparison.OrdinalIgnoreCase);
+    public bool Failed => string.Equals(Payment.Status, "Failed", StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed record MeterOptionViewModel(Guid Id, string MeterNumber);

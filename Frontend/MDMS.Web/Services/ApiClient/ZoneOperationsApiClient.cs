@@ -10,6 +10,9 @@ public sealed class ZoneOperationsApiClient : ApiClientBase, IZoneOperationsApiC
     {
     }
 
+    public Task<ApiResult<ApiFileDownload>> DownloadAlertPdfAsync(Guid alertId, CancellationToken cancellationToken = default) =>
+        GetFileAsync($"api/alerts/{alertId:D}/pdf", "alert PDF", "application/pdf", $"alert-{alertId:D}.pdf", cancellationToken);
+
     public Task<ApiResult<PagedResultDto<ZoneAlertApiDto>>> GetAlertsAsync(
         Guid? zoneId,
         ZoneAlertsQuery query,
@@ -27,7 +30,7 @@ public sealed class ZoneOperationsApiClient : ApiClientBase, IZoneOperationsApiC
             ["sortDirection"] = query.SortDirection
         });
 
-        return GetAsync<PagedResultDto<ZoneAlertApiDto>>(requestUri, "zone alerts", cancellationToken);
+        return GetAsync<PagedResultDto<ZoneAlertApiDto>>(requestUri, "alerts", cancellationToken);
     }
 
     public Task<ApiResult<ZoneSettingsApiDto>> GetZoneSettingsAsync(

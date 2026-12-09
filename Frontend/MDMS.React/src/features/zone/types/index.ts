@@ -44,6 +44,9 @@ export interface ZoneKpiSummary {
   previousMonthlyConsumptionKwh: number;
   openAlerts: number;
   pendingAlerts: number;
+  currentMonthBillTotal: number;
+  currentMonthPaidTotal: number;
+  outstandingBillTotal: number;
 }
 
 export interface ZoneDashboardOverview {

@@ -85,7 +85,7 @@
     }
     else if (Model.Rows.Count == 0)
     {
-        @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(localize ? T["No results"].Value : "No results", localize ? T[Model.EmptyMessage].Value : Model.EmptyMessage))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(localize ? T[Model.EmptyTitle].Value : Model.EmptyTitle, localize ? T[Model.EmptyMessage].Value : Model.EmptyMessage))
     }
     else
     {
@@ -155,6 +155,10 @@
                                         else if (action.IsDisabled)
                                         {
                                             <button class="btn btn-sm @action.CssClass" type="button" disabled title="@T[action.DisabledReason ?? string.Empty]">@T[action.Label]</button>
+                                        }
+                                        else if (action.IsDownload)
+                                        {
+                                            <a class="@action.CssClass" href="@action.Url" data-file-download>@T[action.Label]</a>
                                         }
                                         else
                                         {

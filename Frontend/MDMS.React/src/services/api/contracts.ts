@@ -164,6 +164,9 @@ export interface MeterQueryParams {
 }
 
 export interface MeterReadingQueryParams {
+  from?: string;
+  to?: string;
+  limit?: number;
   readonly fromUtc?: string;
   readonly toUtc?: string;
   readonly page?: number;

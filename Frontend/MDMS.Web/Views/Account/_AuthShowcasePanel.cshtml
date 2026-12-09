@@ -1,0 +1,74 @@
+@using MDMS.Web.Resources
+
+<aside class="auth-showcase-panel" aria-label="@T["MDMS operational highlights"]" data-auth-showcase>
+    <svg class="auth-showcase-burst" viewBox="0 0 240 180" fill="none" aria-hidden="true">
+        <path d="M120 170L45 35M120 170L85 20M120 170L120 10M120 170L155 20M120 170L195 35M120 170L15 75M120 170L225 75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+    </svg>
+
+    <div class="auth-showcase-top">
+        <h2 class="auth-showcase-title">@T["Built for Reliable Meter Operations."]</h2>
+        <span class="auth-showcase-quotemark" aria-hidden="true">&ldquo;</span>
+
+        <div class="auth-showcase-carousel" aria-live="polite">
+            <article class="auth-showcase-slide is-active" data-showcase-slide="0">
+                <blockquote class="auth-showcase-quote">
+                    &ldquo;@T["Zone-level meter visibility lets our field teams spot outages and reading anomalies before billing cycles close."]&rdquo;
+                </blockquote>
+                <div class="auth-showcase-author">
+                    <strong>Ananya Sharma</strong>
+                    <span>@T["Zone Operations Lead"] · @T["North Grid"]</span>
+                </div>
+            </article>
+
+            <article class="auth-showcase-slide" data-showcase-slide="1" hidden>
+                <blockquote class="auth-showcase-quote">
+                    &ldquo;@T["Automated bill generation and tariff tracking keep every customer statement transparent, auditable, and on schedule."]&rdquo;
+                </blockquote>
+                <div class="auth-showcase-author">
+                    <strong>Rajesh Verma</strong>
+                    <span>@T["Enterprise Billing Administrator"]</span>
+                </div>
+            </article>
+
+            <article class="auth-showcase-slide" data-showcase-slide="2" hidden>
+                <blockquote class="auth-showcase-quote">
+                    &ldquo;@T["Role-scoped access ensures zone engineers act fast on local meters while enterprise leadership oversees the entire network."]&rdquo;
+                </blockquote>
+                <div class="auth-showcase-author">
+                    <strong>Meera Nair</strong>
+                    <span>@T["Grid Reliability Director"]</span>
+                </div>
+            </article>
+        </div>
+
+        <div class="auth-showcase-controls">
+            <button type="button"
+                    class="auth-showcase-arrow auth-showcase-arrow-prev"
+                    data-showcase-prev
+                    aria-label="@T["Previous quote"]">
+                <span aria-hidden="true">&larr;</span>
+            </button>
+            <button type="button"
+                    class="auth-showcase-arrow auth-showcase-arrow-next"
+                    data-showcase-next
+                    aria-label="@T["Next quote"]">
+                <span aria-hidden="true">&rarr;</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="auth-showcase-highlight">
+        <div class="auth-showcase-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+            </svg>
+        </div>
+        <h3>@T["Monitor meters, zones & billing in one place"]</h3>
+        <p>@T["Real-time meter telemetry, bulk command tracking, and role-based access across every distribution zone."]</p>
+        <div class="auth-showcase-pills">
+            <span class="auth-showcase-pill">@T["Live Telemetry"]</span>
+            <span class="auth-showcase-pill">@T["Zone Scoped"]</span>
+            <span class="auth-showcase-pill">@T["Audit Ready"]</span>
+        </div>
+    </div>
+</aside>

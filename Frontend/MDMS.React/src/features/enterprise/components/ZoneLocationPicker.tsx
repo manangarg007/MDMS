@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { loadLeaflet } from './EnterpriseZoneMap';
-import type { LeafletApi, LeafletMap, LeafletMarker } from './EnterpriseZoneMap';
+import { loadLeaflet } from './leaflet';
+import type { LeafletApi, LeafletMap, LeafletMarker } from './leaflet';
 
 interface ZoneLocationPickerProps {
   latitude: string;
@@ -15,12 +15,16 @@ export function ZoneLocationPicker({ latitude, longitude, onChange }: ZoneLocati
   const mapRef = useRef<LeafletMap | null>(null);
   const markerRef = useRef<LeafletMarker | null>(null);
   const onChangeRef = useRef(onChange);
+  const positionRef = useRef({ latitude, longitude });
+  const translateRef = useRef(t);
+  useEffect(() => { translateRef.current = t; }, [t]);
   const syncSelectionRef = useRef<((lat: string, lng: string) => void) | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
 
   useEffect(() => {
+    positionRef.current = { latitude, longitude };
     syncSelectionRef.current?.(latitude, longitude);
   }, [latitude, longitude]);
 
@@ -32,6 +36,7 @@ export function ZoneLocationPicker({ latitude, longitude, onChange }: ZoneLocati
 
     void loadLeaflet().then((leaflet: LeafletApi) => {
       if (cancelled) return;
+      const { latitude, longitude } = positionRef.current;
       const parsedLat = Number(latitude);
       const parsedLng = Number(longitude);
       const hasPosition = latitude.trim() !== '' && longitude.trim() !== ''
@@ -50,7 +55,7 @@ export function ZoneLocationPicker({ latitude, longitude, onChange }: ZoneLocati
         iconSize: [24, 24],
         iconAnchor: [12, 12],
       });
-      if (hasPosition) markerRef.current = leaflet.marker(position, { title: t('map.selectedLocation'), icon: pinIcon }).addTo(map);
+      if (hasPosition) markerRef.current = leaflet.marker(position, { title: translateRef.current('map.selectedLocation'), icon: pinIcon }).addTo(map);
 
       syncSelectionRef.current = (latValue, lngValue) => {
         const lat = Number(latValue);
@@ -59,7 +64,7 @@ export function ZoneLocationPicker({ latitude, longitude, onChange }: ZoneLocati
           || lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
         const next: [number, number] = [lat, lng];
         if (markerRef.current) markerRef.current.setLatLng(next);
-        else markerRef.current = leaflet.marker(next, { title: t('map.selectedLocation'), icon: pinIcon }).addTo(map!);
+        else markerRef.current = leaflet.marker(next, { title: translateRef.current('map.selectedLocation'), icon: pinIcon }).addTo(map!);
         map?.setView(next, 14);
       };
 
@@ -69,11 +74,11 @@ export function ZoneLocationPicker({ latitude, longitude, onChange }: ZoneLocati
         const selected: [number, number] = [Number(lat), Number(lng)];
         onChangeRef.current(lat, lng);
         if (markerRef.current) markerRef.current.setLatLng(selected);
-        else markerRef.current = leaflet.marker(selected, { title: t('map.selectedLocation'), icon: pinIcon }).addTo(map!);
+        else markerRef.current = leaflet.marker(selected, { title: translateRef.current('map.selectedLocation'), icon: pinIcon }).addTo(map!);
       });
       window.requestAnimationFrame(() => map?.invalidateSize());
     }).catch((reason: unknown) => {
-      if (!cancelled) setError(reason instanceof Error ? reason.message : t('map.pickerLoadFailed'));
+      if (!cancelled) setError(reason instanceof Error ? reason.message : translateRef.current('map.pickerLoadFailed'));
     });
 
     return () => {

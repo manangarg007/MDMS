@@ -1,7 +1,9 @@
+using System.Text.Json;
 using MDMS.Application.Common.Interfaces;
 using MDMS.Application.Common.Models;
 using MDMS.Application.DTOs;
 using MDMS.Domain.Configuration;
+using MDMS.Domain.Enums;
 
 namespace MDMS.Application.UseCases.Bills;
 
@@ -35,11 +37,25 @@ public sealed class BillReadService : IBillReadService
     {
         var (page, pageSize) = PaginationBounds.Clamp(query.Page, query.PageSize);
         var bills = _db.Bills;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
         if (query.UserId.HasValue) bills = bills.Where(b => b.UserId == query.UserId.Value);
         if (query.MeterId.HasValue) bills = bills.Where(b => b.MeterId == query.MeterId.Value);
         if (query.ZoneId.HasValue) bills = bills.Where(b => b.Meter.ZoneId == query.ZoneId.Value);
-        if (query.Status.HasValue) bills = bills.Where(b => b.Status == query.Status.Value);
+        if (query.Status == BillStatus.Overdue)
+        {
+            bills = bills.Where(b => b.Status == BillStatus.Overdue ||
+                                     (b.Status != BillStatus.Paid && b.DueDate < today));
+        }
+        else if (query.Status == BillStatus.Pending)
+        {
+            bills = bills.Where(b => (b.Status == BillStatus.Pending || b.Status == BillStatus.Unpaid) &&
+                                     b.DueDate >= today);
+        }
+        else if (query.Status.HasValue)
+        {
+            bills = bills.Where(b => b.Status == query.Status.Value);
+        }
         if (!string.IsNullOrWhiteSpace(query.BillingMonth))
         {
             var month = query.BillingMonth.Trim();
@@ -77,8 +93,16 @@ public sealed class BillReadService : IBillReadService
             .Take(pageSize)
             .Select(b => new BillDto(
                 b.Id, b.Code, b.UserId, b.User.Name, b.MeterId, b.Meter.MeterNumber,
-                b.BillingMonth, b.Units, b.Amount, b.GeneratedDate, b.DueDate, b.PaidDate, b.Status,
-                b.OpeningReading, b.ClosingReading, b.TariffRatePerKwh)),
+                b.BillingMonth, b.Units, b.Amount, b.GeneratedDate, b.DueDate, b.PaidDate,
+                b.Status == BillStatus.Paid
+                    ? BillStatus.Paid
+                    : b.Status == BillStatus.Overdue || b.DueDate < today
+                        ? BillStatus.Overdue
+                        : BillStatus.Pending,
+                b.OpeningReading, b.ClosingReading, 0m,
+                b.Status != BillStatus.Paid && b.DueDate < today
+                    ? _tariffOptions.LateFee
+                    : 0m)),
             cancellationToken);
 
         return new PagedResult<BillDto>(items, total, page, pageSize);
@@ -86,14 +110,20 @@ public sealed class BillReadService : IBillReadService
 
     public async Task<BillDetailsDto?> GetBillByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var bill = await _executor.FirstOrDefaultAsync(_db.Bills
             .Where(b => b.Id == id)
             .Select(b => new
             {
                 b.Id, b.Code, b.UserId, UserName = b.User.Name, b.MeterId,
                 MeterNumber = b.Meter.MeterNumber, b.BillingMonth, b.Units, b.Amount,
-                b.GeneratedDate, b.DueDate, b.PaidDate, b.Status,
-                b.OpeningReading, b.ClosingReading, b.TariffRatePerKwh
+                b.GeneratedDate, b.DueDate, b.PaidDate,
+                Status = b.Status == BillStatus.Paid
+                    ? BillStatus.Paid
+                    : b.Status == BillStatus.Overdue || b.DueDate < today
+                        ? BillStatus.Overdue
+                        : BillStatus.Pending,
+                b.OpeningReading, b.ClosingReading, b.TariffBreakdownJson
             }), cancellationToken);
 
         if (bill is null) return null;
@@ -104,30 +134,25 @@ public sealed class BillReadService : IBillReadService
             .Select(d => new BillDayDto(d.Id, d.BillId, d.Date, d.Reading, d.Consumption, d.Cost)),
             cancellationToken);
 
+        var breakdown = bill.TariffBreakdownJson is null
+            ? new ProgressiveTariff(_tariffOptions).Calculate(0m) with { IsReference = true }
+            : JsonSerializer.Deserialize<BillTariffBreakdownDto>(bill.TariffBreakdownJson);
+
         return new BillDetailsDto(
             bill.Id, bill.Code, bill.UserId, bill.UserName, bill.MeterId, bill.MeterNumber,
             bill.BillingMonth, bill.Units, bill.Amount, bill.GeneratedDate, bill.DueDate,
             bill.PaidDate, bill.Status, days,
-            bill.OpeningReading, bill.ClosingReading, bill.TariffRatePerKwh);
+            bill.OpeningReading, bill.ClosingReading, TariffBreakdown: breakdown,
+            LateFeeIfPaidToday: _tariffOptions.GetLateFee(bill.Status, bill.DueDate, DateOnly.FromDateTime(DateTime.UtcNow)));
     }
 
-    public async Task<TariffDto> GetActiveTariffAsync(CancellationToken cancellationToken = default)
-    {
-        var active = await _executor.FirstOrDefaultAsync(
-            _db.Tariffs
-                .Where(t => t.IsActive)
-                .OrderByDescending(t => t.EffectiveFromUtc)
-                .Select(t => new TariffDto(
-                    t.Id, t.Code, t.Name, t.RatePerKwh, t.Currency, t.IsActive, t.EffectiveFromUtc)),
-            cancellationToken);
-
-        return active ?? new TariffDto(
+    public Task<TariffDto> GetActiveTariffAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new TariffDto(
             Guid.Empty,
             "CONFIG",
-            "Configured Fixed Tariff",
-            _tariffOptions.FixedRatePerKwh,
+            "Progressive slab tariff",
+            0m,
             _tariffOptions.Currency,
             true,
-            DateTimeOffset.UtcNow);
-    }
+            DateTimeOffset.UtcNow));
 }

@@ -169,10 +169,10 @@ public sealed class JwtAccessTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(null, 60)]
-    [InlineData(0, 60)]
+    [InlineData(null, 10)]
+    [InlineData(0, 10)]
     [InlineData(15, 15)]
-    public void IssuedToken_UsesConfiguredLifetimeWithSixtyMinuteDefault(int? configured, int expected)
+    public void IssuedToken_UsesConfiguredLifetimeWithTenMinuteDefault(int? configured, int expected)
     {
         if (configured is int minutes)
             _jwt.ExpiryMinutes = minutes;

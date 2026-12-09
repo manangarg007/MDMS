@@ -1,3 +1,4 @@
+import { downsampleChart } from '../../../shared/utils/downsampleChart';
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -58,16 +59,17 @@ function getDateRange(range: TimeRange): DateRange {
   return { from: period.fromDate, to: period.toDate };
 }
 
+import {
+  formatCurrency as formatEnterpriseCurrency,
+  formatNumber,
+} from "../../../shared/utils/localeFormatters";
+
 function formatKwh(value: number): string {
-  return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
 }
 
 function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(value);
+  return formatEnterpriseCurrency(value, { maximumFractionDigits: 0 });
 }
 
 function saveDownload(fileName: string, content: string, mimeType: string) {
@@ -117,7 +119,7 @@ function ConsumptionTrendChart({ points }: { points: ChartSeriesPoint[] }) {
     <ChartWrapper height={300}>
       {(theme) => (
         <AreaChart
-          data={points}
+          data={downsampleChart(points, (point) => point.value)}
           margin={{ top: 8, right: 12, left: 4, bottom: 0 }}
         >
           <defs>

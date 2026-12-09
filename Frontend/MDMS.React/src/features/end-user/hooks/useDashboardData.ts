@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import type { TimeRange } from '../../../shared/types';
-import { getBills, getLatestBill, getOutstandingBills } from '../services/billService';
+import { usePolling } from '../../../shared/hooks/usePolling';
+import { getBills, getOutstandingBills, getUserPayments } from '../services/billService';
 import { getConsumptionSeries } from '../services/consumptionService';
 import { getPrimaryMeter, getReadings } from '../services/meterService';
 import { getUserById } from '../services/profileService';
@@ -20,6 +21,8 @@ export interface UseDashboardDataResult {
   isSummaryLoading: boolean;
   summaryError: string | null;
   consumption: ConsumptionState;
+  lastSyncedAt: number | null;
+  stale: boolean;
 }
 
 function getErrorMessage(error: unknown): string {
@@ -36,29 +39,29 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
     summary: DashboardSummary | null;
     error: string | null;
   } | null>(null);
-  const [consumption, setConsumption] = useState<ConsumptionState & { userId?: string }>({
-    range: null,
-    series: null,
-    isLoading: true,
-    error: null,
-  });
+  const activeSummary = summaryState?.userId === userId && summaryState?.zoneId === zoneId ? summaryState : null;
+  const summary = activeSummary?.summary ?? null;
+  const meterId = summary?.meter.id;
 
   useEffect(() => {
     if (!userId) return;
     const controller = new AbortController();
 
     async function loadSummary(id: string) {
-      const [customer, meter, latestBill, outstandingBills, pendingBills, paidBills] = await Promise.all([
+      const now = new Date();
+      const billingMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const [customer, meter, currentMonthBills, outstandingBills, pendingBills, paidBills, payments] = await Promise.all([
         getUserById(id, controller.signal),
         getPrimaryMeter(id, controller.signal),
-        getLatestBill(id),
+        getBills({ userId: id, billingMonth, page: 1, limit: 1 }),
         getOutstandingBills(id),
         getBills({ userId: id, status: 'pending', page: 1, limit: 1 }),
         getBills({ userId: id, status: 'paid', page: 1, limit: 1 }),
+        getUserPayments(controller.signal).catch(() => []),
       ]);
+      const latestBill = currentMonthBills.items[0] ?? null;
       if (controller.signal.aborted) return;
       if (!meter) throw new Error('No meter is assigned to your account.');
-      const readings = await getReadings({ meterId: meter.id, page: 1, limit: 1, signal: controller.signal });
       // The member-facing profile and meter expose the zone label; zone details are admin-only.
       const zone: DashboardSummary['zone'] = {
         id: meter.zoneId,
@@ -71,7 +74,6 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
       };
       if (controller.signal.aborted) return;
 
-      const latestReading = readings.items[0];
       setSummaryState({
         userId: id,
         zoneId,
@@ -80,9 +82,15 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
           user: customer, zone, meter, latestBill,
           latestPendingBill: pendingBills.items[0] ?? null,
           latestPaidBill: paidBills.items[0] ?? null,
-          currentConsumption: latestReading?.consumption ?? latestBill?.units ?? null,
-          currentConsumptionSource: latestReading ? 'reading' : latestBill ? 'bill' : null,
-          outstandingBalance: outstandingBills.reduce((total, bill) => total + bill.amount, 0),
+          lastPayment: payments[0]
+            ? { amount: payments[0].amount, processedAtUtc: payments[0].processedAtUtc }
+            : null,
+          currentConsumption: latestBill?.units ?? null,
+          currentConsumptionSource: latestBill ? 'bill' : null,
+          outstandingBalance: outstandingBills.reduce(
+            (total, bill) => total + bill.amount + (bill.lateFeeIfPaidToday ?? 0),
+            0,
+          ),
         },
       });
     }
@@ -96,48 +104,37 @@ export function useDashboardData(range: TimeRange): UseDashboardDataResult {
     return () => controller.abort();
   }, [userId, zoneId]);
 
-  useEffect(() => {
-    if (!userId) return;
-    let isCurrent = true;
-    const controller = new AbortController();
-
-    getConsumptionSeries('user', userId, range, controller.signal)
-      .then((series) => {
-        if (isCurrent) {
-          setConsumption({ userId, range, series, isLoading: false, error: null });
-        }
-      })
-      .catch((error: unknown) => {
-        if (isCurrent) {
-          setConsumption({
-            userId,
-            range,
-            series: null,
-            isLoading: false,
-            error: `Unable to load consumption data: ${getErrorMessage(error)}`,
-          });
-        }
-      });
-
-    return () => {
-      isCurrent = false;
-      controller.abort();
-    };
-  }, [range, userId]);
-
-  const activeConsumption =
-    consumption.range === range && consumption.userId === userId
-      ? consumption
-      : { range, series: null, isLoading: true, error: null };
-
-  const activeSummary = summaryState && summaryState.userId === userId && summaryState.zoneId === zoneId
-    ? summaryState
-    : null;
+  const loadReading = useCallback(async (signal: AbortSignal) => {
+    if (!meterId) return null;
+    const now = Date.now();
+    const from = new Date(now - 30 * 86_400_000).toISOString();
+    const to = new Date(now).toISOString();
+    const readings = await getReadings({ meterId, from, to, page: 1, limit: 1, signal });
+    return readings.items[0] ?? null;
+  }, [meterId]);
+  const loadSeries = useCallback((signal: AbortSignal) => getConsumptionSeries('user', userId ?? '', range, signal), [range, userId]);
+  const latest = usePolling(meterId ? loadReading : null);
+  const trend = usePolling(userId ? loadSeries : null);
+  const reading = latest.data;
+  const liveSummary = useMemo(() => summary && reading ? {
+    ...summary,
+    meter: { ...summary.meter, lastReading: reading.reading, lastReadingAt: reading.timestamp },
+    currentConsumption: reading.consumption,
+    currentConsumptionSource: 'reading' as const,
+  } : summary, [reading, summary]);
 
   return {
-    summary: activeSummary?.summary ?? null,
+    summary: liveSummary,
     isSummaryLoading: Boolean(userId && !activeSummary),
     summaryError: activeSummary?.error ?? null,
-    consumption: activeConsumption,
+    consumption: {
+      range,
+      series: trend.data,
+      isLoading: trend.loading,
+      error: trend.data ? null : trend.error?.message ?? null,
+    },
+    lastSyncedAt: latest.lastSyncedAt === null || trend.lastSyncedAt === null
+      ? null : Math.min(latest.lastSyncedAt, trend.lastSyncedAt),
+    stale: Boolean(latest.error || trend.error),
   };
 }

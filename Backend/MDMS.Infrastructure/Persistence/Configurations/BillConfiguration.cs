@@ -17,8 +17,8 @@ public sealed class BillConfiguration : IEntityTypeConfiguration<Bill>
         builder.Property(b => b.OpeningReading).HasPrecision(18, 3);
         builder.Property(b => b.ClosingReading).HasPrecision(18, 3);
         builder.Property(b => b.Units).HasPrecision(18, 3);
-        builder.Property(b => b.TariffRatePerKwh).HasPrecision(18, 2);
         builder.Property(b => b.Amount).HasPrecision(18, 2);
+        builder.Property(b => b.TariffBreakdownJson).HasColumnType("jsonb");
         builder.Property(b => b.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
 
         builder.HasIndex(b => b.Code).IsUnique();
@@ -35,9 +35,5 @@ public sealed class BillConfiguration : IEntityTypeConfiguration<Bill>
             .HasForeignKey(b => b.MeterId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(b => b.Tariff)
-            .WithMany()
-            .HasForeignKey(b => b.TariffId)
-            .OnDelete(DeleteBehavior.SetNull);
     }
 }

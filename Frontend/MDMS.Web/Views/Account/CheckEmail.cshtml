@@ -10,5 +10,5 @@
         <h1>@T["Check your email"]</h1>
         <p>@(TempData["CheckEmailMessage"] as string ?? T["If an account with that email exists, a password reset link has been sent."].Value)</p>
     </div>
-    <a class="account-back-link" href="/login">@T["Back to Login"]</a>
+    <a class="btn btn-outline-primary" href="/login">@T["Back to Login"]</a>
 </section>

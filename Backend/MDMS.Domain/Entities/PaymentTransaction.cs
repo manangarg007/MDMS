@@ -4,7 +4,7 @@ using MDMS.Domain.Enums;
 namespace MDMS.Domain.Entities;
 
 /// <summary>
-/// Persisted record of a simulated (mock) payment attempt against a bill.
+/// Persisted record of a Razorpay payment attempt against a bill.
 /// </summary>
 public sealed class PaymentTransaction : BaseEntity
 {
@@ -19,7 +19,12 @@ public sealed class PaymentTransaction : BaseEntity
 
     public Guid BillId { get; set; }
     public Guid UserId { get; set; }
+    public Guid IdempotencyKey { get; set; }
     public string ReferenceNumber { get; set; } = string.Empty;
+    public string? GatewayOrderId { get; set; }
+    public string? GatewayPaymentId { get; set; }
+    public decimal BillAmount { get; set; }
+    public decimal LateFee { get; set; }
     public decimal Amount { get; set; }
     public string MethodLabel { get; set; } = string.Empty;
     public PaymentStatus Status { get; set; }

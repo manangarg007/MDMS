@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  ConfirmDialog,
   DataTable,
+  Modal,
   PageHeader,
   StatusBadge,
   useToast,
@@ -39,6 +40,7 @@ const ALERT_STATUS_FILTER: DataTableFilter<AlertTableRow> = {
   accessorKey: 'status',
   label: 'table.headers.status',
   options: [
+    { label: 'Open', labelKey: 'common.open', value: 'open' },
     { label: 'Pending', labelKey: 'common.pending', value: 'pending' },
     { label: 'Acknowledged', labelKey: 'common.acknowledged', value: 'acknowledged' },
     { label: 'Resolved', labelKey: 'common.resolved', value: 'resolved' },
@@ -47,10 +49,11 @@ const ALERT_STATUS_FILTER: DataTableFilter<AlertTableRow> = {
 
 const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
   {
-    key: 'title',
-    accessorKey: 'title',
-    header: 'columns.alert',
+    key: 'ruleType',
+    accessorKey: 'ruleType',
+    header: 'columns.alertType',
     sortable: true,
+    render: (alert) => alert.ruleType ?? alert.title,
   },
   {
     key: 'meterNumber',
@@ -75,7 +78,7 @@ const ALERT_COLUMNS: TableColumn<AlertTableRow>[] = [
   {
     key: 'createdAtUtc',
     accessorKey: 'createdAt',
-    header: 'columns.created',
+    header: 'columns.time',
     sortable: true,
     render: (alert) => {
       const date = new Date(alert.createdAt);
@@ -88,19 +91,23 @@ export default function ZoneAlertsPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const zoneName = useZoneDisplayName(user?.zoneId, user?.zoneName);
   const table = useServerTable(loadZoneAlertsPage, { sortField: 'createdAtUtc', sortOrder: 'desc' });
   const [pendingAction, setPendingAction] = useState<PendingAlertAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [note, setNote] = useState('');
+  const [activeTab, setActiveTab] = useState<'all' | 'critical' | 'warning' | 'resolved'>('all');
 
   const rowActions = useMemo<TableRowAction<AlertTableRow>[]>(() => [
     {
       id: 'acknowledge',
       label: 'buttons.acknowledge',
-      hidden: (alert) => alert.status !== 'pending',
+      hidden: (alert) => alert.status !== 'pending' && alert.status !== 'open',
       onClick: (alert) => {
         setActionError(null);
+        setNote('');
         setPendingAction({ alert, status: 'acknowledged' });
       },
     },
@@ -110,6 +117,7 @@ export default function ZoneAlertsPage() {
       hidden: (alert) => alert.status === 'resolved',
       onClick: (alert) => {
         setActionError(null);
+        setNote('');
         setPendingAction({ alert, status: 'resolved' });
       },
     },
@@ -120,7 +128,12 @@ export default function ZoneAlertsPage() {
     setIsSaving(true);
     setActionError(null);
     try {
-      await setAlertStatus(pendingAction.alert.id, pendingAction.status, pendingAction.alert.concurrencyToken);
+      const trimmedNote = note.trim();
+      if (!trimmedNote) {
+        setActionError('A note is required.');
+        return;
+      }
+      await setAlertStatus(pendingAction.alert.id, pendingAction.status, trimmedNote, pendingAction.alert.concurrencyToken);
       showToast({ type: 'success', message: `Alert ${pendingAction.alert.code} ${pendingAction.status}.` });
       setPendingAction(null);
       table.reload();
@@ -158,10 +171,38 @@ export default function ZoneAlertsPage() {
         searchPlaceholder={t('common.searchAlerts')}
         initialPageSize={10}
         rowActions={rowActions}
+        onRowClick={(alert) => {
+          if (alert.meterId) navigate(`/zone/meters/${encodeURIComponent(alert.meterId)}`);
+        }}
+        filterSlot={(
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Alert status tabs">
+            {(['all', 'critical', 'warning', 'resolved'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab}
+                onClick={() => {
+                  setActiveTab(tab);
+                  if (tab === 'all') {
+                    table.setFilters({});
+                  } else if (tab === 'resolved') {
+                    table.setFilters({ status: 'resolved' });
+                  } else {
+                    table.setFilters({ severity: tab, status: undefined });
+                  }
+                }}
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${activeTab === tab ? 'bg-[var(--accent)] text-white' : 'border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'}`}
+              >
+                {tab[0].toUpperCase() + tab.slice(1)}
+              </button>
+            ))}
+          </div>
+        )}
         server={table.server}
       />
 
-      <ConfirmDialog
+      <Modal
         isOpen={pendingAction !== null}
         onClose={() => {
           if (!isSaving) {
@@ -169,17 +210,24 @@ export default function ZoneAlertsPage() {
             setActionError(null);
           }
         }}
-        onConfirm={() => void handleConfirmAction()}
         title={`${pendingAction?.status === 'acknowledged' ? 'Acknowledge' : 'Resolve'} alert?`}
-        message={pendingAction
-          ? actionError
-            ? `${actionError} Try again to ${nextStatusLabel} "${pendingAction.alert.title}".`
-            : `Are you sure you want to ${nextStatusLabel} "${pendingAction.alert.title}"?`
-          : ''}
-        confirmLabel={pendingAction?.status === 'acknowledged' ? t('buttons.acknowledge') : t('buttons.resolve')}
-        tone={pendingAction?.status === 'resolved' ? 'danger' : 'default'}
-        isLoading={isSaving}
-      />
+        description={pendingAction ? `Add a note before you ${nextStatusLabel} this alert.` : undefined}
+        footer={(
+          <>
+            <button type="button" disabled={isSaving} onClick={() => setPendingAction(null)} className="rounded-lg border border-[var(--border-default)] px-4 py-2 text-sm font-semibold">{t('buttons.cancel')}</button>
+            <button type="button" disabled={isSaving || !note.trim()} onClick={() => void handleConfirmAction()} className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              {isSaving ? t('common.working') : (pendingAction?.status === 'acknowledged' ? t('buttons.acknowledge') : t('buttons.resolve'))}
+            </button>
+          </>
+        )}
+      >
+        <div className="space-y-3">
+          <p className="text-sm text-[var(--text-secondary)]">{pendingAction ? `Update “${pendingAction.alert.title}” for ${pendingAction.alert.meterNumber ?? 'this meter'}.` : ''}</p>
+          <label htmlFor="alert-transition-note" className="block text-sm font-semibold text-[var(--text-primary)]">Note <span aria-hidden="true">*</span></label>
+          <textarea id="alert-transition-note" value={note} onChange={(event) => setNote(event.target.value)} maxLength={2000} required rows={4} autoFocus className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]" />
+          {actionError ? <p role="alert" className="text-sm text-[var(--status-danger-text)]">{actionError}</p> : null}
+        </div>
+      </Modal>
     </section>
   );
 }

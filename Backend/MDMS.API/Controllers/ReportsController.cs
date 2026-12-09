@@ -40,6 +40,7 @@ public sealed class ReportsController(
         [FromQuery] string? resource = null,
         [FromQuery] string? sortBy = null,
         [FromQuery] string sortDirection = "desc",
+        [FromServices] IAuditLogService? auditLogService = null,
         CancellationToken cancellationToken = default)
     {
         if (!currentUser.IsAuthenticated) return UnauthorizedProblem();
@@ -60,6 +61,17 @@ public sealed class ReportsController(
         var query = new AuditLogQueryParams(userId, status, fromUtc?.ToUniversalTime(), toUtc?.ToUniversalTime(),
             Search: search, SortBy: sortBy, SortDirection: sortDirection, Resource: resource);
         var logs = await auditLogs.GetAuditLogExportAsync(query, cancellationToken);
+        if (auditLogService is not null)
+        {
+            await auditLogService.RecordAsync(
+                output == "pdf" ? "ExportAuditLogsPdf" : "ExportAuditLogsCsv",
+                "AuditLog",
+                null,
+                $"Exported {logs.Count} audit log(s) as {output.ToUpperInvariant()}.",
+                AuditLogStatus.Success,
+                cancellationToken);
+        }
+
         return output == "pdf"
             ? File(ReportDocuments.AuditPdf(logs, query, DateTimeOffset.UtcNow), "application/pdf", "audit-logs.pdf")
             : File(ReportDocuments.AuditCsv(logs), "text/csv; charset=utf-8", "audit-logs.csv");

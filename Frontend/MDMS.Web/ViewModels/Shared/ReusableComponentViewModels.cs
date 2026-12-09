@@ -56,7 +56,8 @@ public sealed record DataTableActionViewModel(
     string CssClass = "",
     bool IsDisabled = false,
     string? DisabledReason = null,
-    ConfirmDialogViewModel? ConfirmDialog = null);
+    ConfirmDialogViewModel? ConfirmDialog = null,
+    bool IsDownload = false);
 
 public sealed record DataTableRowViewModel(
     string Key,
@@ -94,7 +95,8 @@ public sealed record DataTableViewModel(
     string EmptyMessage = "No rows to display.",
     bool EnableSearch = true,
     bool ShowApplyButton = true,
-    string? SelectionFormId = null);
+    string? SelectionFormId = null,
+    string EmptyTitle = "No results");
 
 public sealed record TabItemViewModel(string Label, string Url, bool IsActive = false);
 

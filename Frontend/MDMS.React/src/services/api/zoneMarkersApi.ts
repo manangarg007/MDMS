@@ -8,6 +8,7 @@ export interface ZoneMarkerDto {
   customerCount: number;
   monthlyConsumptionKwh: number;
   criticalAlertCount: number;
+  topCriticalAlertRules?: string[] | null;
 }
 
 export function getZoneMarkers(signal?: AbortSignal): Promise<ZoneMarkerDto[]> {

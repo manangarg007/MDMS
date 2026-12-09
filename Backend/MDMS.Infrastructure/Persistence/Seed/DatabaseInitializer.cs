@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using MDMS.Domain.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -16,15 +17,17 @@ public static class DatabaseInitializer
             .GetRequiredService<ILoggerFactory>()
             .CreateLogger(typeof(DatabaseInitializer).FullName ?? nameof(DatabaseInitializer));
 
-        await InitializeAsync(context, logger, cancellationToken);
+        var tariff = scope.ServiceProvider.GetRequiredService<BillingTariffOptions>();
+        await InitializeAsync(context, logger, tariff, cancellationToken);
     }
 
     public static async Task InitializeAsync(
         ApplicationDbContext context,
         ILogger logger,
+        BillingTariffOptions tariff,
         CancellationToken cancellationToken = default)
     {
         await context.Database.MigrateAsync(cancellationToken);
-        await MdmsSeedData.SeedAsync(context, logger, cancellationToken);
+        await MdmsSeedData.SeedAsync(context, logger, tariff, cancellationToken);
     }
 }

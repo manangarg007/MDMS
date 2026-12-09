@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Caching.Memory;
 
 var builder = WebApplication.CreateBuilder(args);
+MDMS.Documents.PdfReport.ConfigureLicense(builder.Configuration["QuestPDF:License"]);
 
 builder.Services.AddLocalization();
 builder.Services.AddControllersWithViews()

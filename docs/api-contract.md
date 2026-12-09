@@ -170,14 +170,20 @@ Response shape:
 
 ---
 
-## Bills & Mock Payments
+## Bills & Razorpay Payments
 
 - `GET /api/bills` and `GET /api/bills/{id}` preserve the existing bill read scopes: End Users see their own bills, Zone Admins see bills in their assigned zone, and Enterprise Admins see organization bills.
-- `POST /api/bills/{billId}/payments/mock` (`EndUser` only) records a simulated payment attempt and returns `MockPaymentResultDto`. The body is `{ "methodLabel": "UPI" | "Card" | "Net Banking", "simulateFailure": false }`. Set `simulateFailure` to `true` to record a failed attempt for demonstration. A successful attempt marks the bill paid; a failed attempt leaves it unpaid. This endpoint does not contact a payment provider or collect money.
+- Bill details and PDFs show the recorded slab breakdown. If the original bill has no slab breakdown, `tariffBreakdown.isReference` identifies the current rates as a reference. The historical bill amount remains authoritative. The deprecated scalar `tariffRatePerKwh` stays in the JSON contract with a value of zero.
+- `POST /api/bills/{billId}/payments/razorpay/order` (`EndUser` bill owner only) creates an INR order using server-configured Razorpay test credentials. The request is `{ "idempotencyKey": "guid" }`; the response supplies the public test Key ID, amount in paise, currency and Razorpay order ID for Standard Checkout.
+- `POST /api/payments/razorpay/verify` (`EndUser` only) verifies the Checkout signature on the server, fetches the Razorpay payment and confirms its order, amount, currency and captured status before marking the bill paid.
+- `POST /api/payments/razorpay/failure` (`EndUser` only) records a failed attempt only after Razorpay confirms the payment failed.
 - `GET /api/bills/{billId}/payments` (`EndUser` bill owner only) returns the bill's payment attempts, newest first.
 - `GET /api/payments` (`EndUser` only) returns the authenticated user's payment attempts, newest first.
+- `GET /api/payments/{transactionId}/receipt` (`EndUser` transaction owner only) downloads a PDF receipt for a successful transaction.
 
-Successful payments are limited to one per bill. Failed attempts are retained in payment history and may be retried.
+The API applies the configured flat late fee of Rs 25 once when checkout starts after the due date on an unpaid bill. It records the bill amount, fee, and total on each payment attempt. A pending order with an outdated amount requires reconciliation before another order can be issued for that bill. Payment history records the amounts quoted or charged at the time.
+
+Configure only Razorpay test credentials on the API using `Razorpay__KeyId` and `Razorpay__KeySecret` environment variables or local user-secrets. `KeyId` must begin with `rzp_test_`; live keys are rejected. Never commit either credential.
 
 ---
 
@@ -200,6 +206,7 @@ Successful payments are limited to one per bill. Failed attempts are retained in
 - `PATCH /api/notifications/{id}/read` (Authenticated owner) -> `200 OK` (`NotificationDto`)
 - `PATCH /api/notifications/read-all` (Authenticated user) -> `200 OK` (`{ "updatedCount": 3 }`)
 - `GET /api/alerts?zoneId=&meterId=&severity=&status=&search=&page=1&pageSize=10&sortBy=&sortDirection=desc` -> `PagedResult<AlertDto>`
+- `GET /api/alerts/{id}/pdf` downloads one alert as a PDF with the same scope checks as the alert detail endpoint.
 - `PATCH /api/alerts/{id}/status` (`ZoneAdmin` own zone or `EnterpriseAdmin`) -> `200 OK` (`AlertDto`)
   ```json
   { "status": "Acknowledged" }

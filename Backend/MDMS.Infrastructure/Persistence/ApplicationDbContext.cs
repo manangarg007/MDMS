@@ -1,13 +1,16 @@
+using System.Buffers.Binary;
 using MDMS.Application.Common.Interfaces;
 using MDMS.Domain.Entities;
 using MDMS.Domain.Common;
 using MDMS.Domain.Enums;
 using MDMS.Infrastructure.Security;
+using MDMS.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace MDMS.Infrastructure.Persistence;
 
-public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPasswordResetTokenRedemption
+public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPasswordResetTokenRedemption, IOpenAlertStore
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
         : base(options)
@@ -20,10 +23,10 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     public DbSet<MeterReading> MeterReadings => Set<MeterReading>();
     public DbSet<Bill> Bills => Set<Bill>();
     public DbSet<BillDay> BillDays => Set<BillDay>();
-    public DbSet<Tariff> Tariffs => Set<Tariff>();
     public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
     public DbSet<Alert> Alerts => Set<Alert>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationDelivery> NotificationDeliveries => Set<NotificationDelivery>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ZoneSettings> ZoneSettings => Set<ZoneSettings>();
     public DbSet<EnterpriseSettings> EnterpriseSettings => Set<EnterpriseSettings>();
@@ -40,10 +43,10 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
     IQueryable<MeterReading> IApplicationDbContext.MeterReadings => MeterReadings.AsNoTracking();
     IQueryable<Bill> IApplicationDbContext.Bills => Bills.AsNoTracking();
     IQueryable<BillDay> IApplicationDbContext.BillDays => BillDays.AsNoTracking();
-    IQueryable<Tariff> IApplicationDbContext.Tariffs => Tariffs.AsNoTracking();
     IQueryable<PaymentTransaction> IApplicationDbContext.PaymentTransactions => PaymentTransactions.AsNoTracking();
     IQueryable<Alert> IApplicationDbContext.Alerts => Alerts.AsNoTracking();
     IQueryable<Notification> IApplicationDbContext.Notifications => Notifications.AsNoTracking();
+    IQueryable<NotificationDelivery> IApplicationDbContext.NotificationDeliveries => NotificationDeliveries.AsNoTracking();
     IQueryable<AuditLog> IApplicationDbContext.AuditLogs => AuditLogs.AsNoTracking();
     IQueryable<ZoneSettings> IApplicationDbContext.ZoneSettings => ZoneSettings.AsNoTracking();
     IQueryable<EnterpriseSettings> IApplicationDbContext.EnterpriseSettings => EnterpriseSettings.AsNoTracking();
@@ -59,6 +62,32 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
 
     public void AddEntity<TEntity>(TEntity entity) where TEntity : class =>
         Set<TEntity>().Add(entity);
+
+    public void AddMeterReading(Meter meter, MeterReading reading)
+    {
+        AddEntity(reading);
+        meter.LastReading = reading.ReadingValue;
+        meter.LastReadingAtUtc = reading.ReadingTimestampUtc;
+    }
+
+    public async Task<bool> TryInsertOpenAlertAsync(Alert alert, CancellationToken cancellationToken = default)
+    {
+        var entry = Alerts.Add(alert);
+        try
+        {
+            await SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: AlertConfiguration.OpenRuleIndex
+            })
+        {
+            entry.State = EntityState.Detached;
+            return false;
+        }
+    }
 
     public void UpdateEntity<TEntity>(TEntity entity) where TEntity : class
     {
@@ -168,6 +197,57 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IPa
         await action(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
+
+    public Task LockBulkCommandRequestAsync(Guid requestId, CancellationToken cancellationToken = default) =>
+        Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock({GetBulkCommandLockKey(requestId)})", cancellationToken);
+
+    public Task<T> ExecuteWithBulkCommandLockAsync<T>(
+        Guid requestId, Func<CancellationToken, Task<T>> action, CancellationToken cancellationToken)
+    {
+        var key = GetBulkCommandLockKey(requestId);
+        return ExecuteWithSessionLockAsync(
+            $"SELECT pg_advisory_lock({key})", $"SELECT pg_advisory_unlock({key})", action, cancellationToken);
+    }
+
+    public Task<T> ExecuteWithMeterReadingLockAsync<T>(
+        Guid meterId, Func<CancellationToken, Task<T>> action, CancellationToken cancellationToken)
+    {
+        // PostgreSQL gives the two-integer keys a separate namespace from the batch locks.
+        var bytes = meterId.ToByteArray();
+        var first = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(0, 4));
+        var second = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(4, 4));
+        return ExecuteWithSessionLockAsync(
+            $"SELECT pg_advisory_lock({first}, {second})", $"SELECT pg_advisory_unlock({first}, {second})",
+            action, cancellationToken);
+    }
+
+    private async Task<T> ExecuteWithSessionLockAsync<T>(
+        FormattableString acquireLock, FormattableString releaseLock,
+        Func<CancellationToken, Task<T>> action, CancellationToken cancellationToken)
+    {
+        await Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            // A session lock keeps deliveries serialized across the individual status commits.
+            await Database.ExecuteSqlInterpolatedAsync(acquireLock, cancellationToken);
+            try
+            {
+                return await action(cancellationToken);
+            }
+            finally
+            {
+                await Database.ExecuteSqlInterpolatedAsync(releaseLock, CancellationToken.None);
+            }
+        }
+        finally
+        {
+            await Database.CloseConnectionAsync();
+        }
+    }
+
+    private static long GetBulkCommandLockKey(Guid requestId) =>
+        BinaryPrimitives.ReadInt64LittleEndian(requestId.ToByteArray());
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

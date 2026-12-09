@@ -46,7 +46,8 @@ public sealed record BulkCommandRequestQueryParams(
     MeterCommandStatus? Status = null,
     Guid? ZoneId = null,
     string? SortBy = null,
-    string SortDirection = "desc");
+    string SortDirection = "desc",
+    bool CompletedOnly = false);
 
 public sealed record MeterCommandQueryParams(
     int Page = 1,

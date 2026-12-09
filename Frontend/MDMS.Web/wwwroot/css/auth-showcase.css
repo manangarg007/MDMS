@@ -1,0 +1,593 @@
+/* Scoped split-layout & showcase styles for /login and /forgot-password */
+
+body.account-page-split {
+  --auth-canvas-bg: #f8fafc;
+  --auth-shell-bg: #ffffff;
+  --auth-shell-border: #e2e8f0;
+  --auth-shell-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+  --auth-header-bg: #ffffff;
+  --auth-header-border: #e2e8f0;
+  --auth-brand-text: #0f172a;
+  --auth-brand-mark-bg: var(--accent);
+  --auth-brand-mark-text: #ffffff;
+  --auth-action-text: #ffffff;
+  --auth-toggle-bg: #f1f5f9;
+  --auth-toggle-hover-bg: #e2e8f0;
+  --auth-toggle-border: #cbd5e1;
+  --auth-toggle-color: #0f172a;
+  --auth-glow-strong: rgba(37, 99, 235, 0.14);
+  --auth-glow-soft: rgba(37, 99, 235, 0.08);
+  --auth-heading: #0f172a;
+  --auth-muted: #475569;
+  --auth-label: #1e293b;
+  --auth-eyebrow: var(--accent-text);
+  --auth-input-bg: #ffffff;
+  --auth-input-text: #0f172a;
+  --auth-input-placeholder: #64748b;
+  --auth-input-border: #cbd5e1;
+  --auth-input-focus: var(--accent);
+  --auth-input-focus-ring: var(--focus-ring);
+  --auth-accent: var(--accent);
+  --auth-accent-hover: var(--accent-hover);
+  --auth-accent-active: #1e40af;
+  --auth-disabled-bg: #64748b;
+  --auth-link: var(--accent-text);
+  --auth-link-hover: var(--accent-hover);
+  --auth-panel-bg: linear-gradient(155deg, var(--accent) 0%, var(--accent-hover) 55%, #1e40af 100%);
+  --auth-panel-text: #ffffff;
+  --auth-panel-copy: rgba(255, 255, 255, 0.95);
+  --auth-panel-author: rgba(255, 255, 255, 0.84);
+  --auth-panel-decoration: rgba(255, 255, 255, 0.14);
+  --auth-arrow-prev-bg: rgba(255, 255, 255, 0.92);
+  --auth-arrow-prev-color: #111827;
+  --auth-arrow-prev-hover-bg: #ffffff;
+  --auth-arrow-next-bg: #111827;
+  --auth-arrow-next-color: #ffffff;
+  --auth-arrow-next-hover-bg: #0f172a;
+  --auth-arrow-border: transparent;
+  --auth-arrow-focus: #ffffff;
+  --auth-highlight-bg: #ffffff;
+  --auth-highlight-border: #e2e8f0;
+  --auth-highlight-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --auth-highlight-heading: #0f172a;
+  --auth-highlight-copy: #475569;
+  --auth-pill-bg: var(--accent-soft);
+  --auth-pill-text: var(--accent-text);
+  --auth-badge-bg: var(--accent);
+  --auth-badge-text: #ffffff;
+  --auth-badge-border: #ffffff;
+  --auth-badge-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+  background: var(--auth-canvas-bg);
+  color: var(--auth-heading);
+}
+
+html[data-bs-theme="dark"] body.account-page-split {
+  --auth-canvas-bg: #050709;
+  --auth-shell-bg: #050709;
+  --auth-shell-border: #1f2937;
+  --auth-shell-shadow: 0 8px 32px rgba(0, 0, 0, 0.38);
+  --auth-header-bg: #070a0e;
+  --auth-header-border: #1f2937;
+  --auth-brand-text: #ffffff;
+  --auth-toggle-bg: #111827;
+  --auth-toggle-hover-bg: #1f2937;
+  --auth-toggle-border: #1f2937;
+  --auth-toggle-color: #f8fafc;
+  --auth-glow-strong: rgba(59, 130, 246, 0.22);
+  --auth-glow-soft: rgba(59, 130, 246, 0.12);
+  --auth-heading: #ffffff;
+  --auth-muted: #94a3b8;
+  --auth-label: #e2e8f0;
+  --auth-accent-active: #1d4ed8;
+  --auth-highlight-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  --auth-badge-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+
+.account-page-split .account-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom-color: var(--auth-header-border);
+  background: var(--auth-header-bg);
+  box-shadow: none;
+}
+
+.account-page-split .account-header .brand {
+  color: var(--auth-brand-text);
+}
+
+.account-page-split .account-header .brand-mark {
+  background: var(--auth-brand-mark-bg);
+  color: var(--auth-brand-mark-text);
+}
+
+.account-page-split .account-header .theme-toggle {
+  border-color: var(--auth-toggle-border);
+  background: var(--auth-toggle-bg);
+  color: var(--auth-toggle-color);
+}
+
+.account-page-split .account-header .theme-toggle:hover {
+  border-color: var(--auth-toggle-border);
+  background: var(--auth-toggle-hover-bg);
+  color: var(--auth-toggle-color);
+}
+
+.account-page-split .account-header .theme-toggle:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: 2px;
+}
+
+.account-main.account-main-split {
+  place-items: center;
+  padding: clamp(20px, 4vh, 44px) clamp(16px, 3vw, 32px);
+  background: var(--auth-canvas-bg);
+  color: var(--auth-heading);
+}
+
+.account-split-shell {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(20px, 3vw, 36px);
+  align-items: stretch;
+  width: min(100%, 1060px);
+  padding: clamp(16px, 2.5vw, 28px);
+  overflow: hidden;
+  border: 1px solid var(--auth-shell-border);
+  border-radius: 1.5rem;
+  background: var(--auth-shell-bg);
+  box-shadow: var(--auth-shell-shadow);
+}
+
+.account-split-shell::before {
+  position: absolute;
+  z-index: 0;
+  inset: -8%;
+  background:
+    radial-gradient(ellipse 34% 48% at 49% 51%, var(--auth-glow-strong) 0%, var(--auth-glow-soft) 48%, transparent 78%),
+    radial-gradient(ellipse 23% 36% at 55% 44%, var(--auth-glow-soft) 0%, transparent 76%);
+  content: "";
+  filter: blur(28px);
+  pointer-events: none;
+}
+
+.account-split-shell > * {
+  position: relative;
+  z-index: 1;
+}
+
+.account-split-form {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.account-split-form .account-card {
+  width: min(100%, 430px);
+  padding: clamp(12px, 2vw, 24px);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--auth-heading);
+}
+
+.account-split-form .account-eyebrow {
+  color: var(--auth-eyebrow);
+}
+
+.account-split-form .account-card-heading h1 {
+  color: var(--auth-heading);
+}
+
+.account-split-form .account-card-heading p {
+  color: var(--auth-muted);
+}
+
+.account-split-form .account-field .form-label,
+.account-split-form .account-form-options,
+.account-split-form .account-form-options .form-check-label {
+  color: var(--auth-label);
+}
+
+.account-split-form .account-form-options a,
+.account-split-form .account-back-link {
+  color: var(--auth-link);
+}
+
+.account-split-form .account-form-options a:hover,
+.account-split-form .account-back-link:hover {
+  color: var(--auth-link-hover);
+}
+
+.account-split-form a:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: 3px;
+}
+
+.account-split-shell .account-field .form-control {
+  border-color: var(--auth-input-border);
+  background: var(--auth-input-bg);
+  color: var(--auth-input-text);
+}
+
+.account-split-shell .account-field .form-control::placeholder {
+  color: var(--auth-input-placeholder);
+  opacity: 1;
+}
+
+.account-split-shell .account-field .form-control:focus {
+  border-color: var(--auth-input-focus);
+  background: var(--auth-input-bg);
+  color: var(--auth-input-text);
+  box-shadow: 0 0 0 0.2rem var(--auth-input-focus-ring);
+}
+
+.account-split-shell .account-field input.form-control:-webkit-autofill,
+.account-split-shell .account-field input.form-control:-webkit-autofill:hover,
+.account-split-shell .account-field input.form-control:-webkit-autofill:focus,
+.account-split-shell .account-field input.form-control:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--auth-input-bg) inset;
+  -webkit-text-fill-color: var(--auth-input-text);
+  caret-color: var(--auth-input-text);
+}
+
+.account-split-shell .account-field input.form-control:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--auth-input-bg) inset, 0 0 0 0.2rem var(--auth-input-focus-ring);
+  box-shadow: 0 0 0 1000px var(--auth-input-bg) inset, 0 0 0 0.2rem var(--auth-input-focus-ring);
+}
+
+.account-split-shell .form-check-input {
+  --bs-form-check-bg: var(--auth-input-bg);
+  --bs-form-check-checked-bg-color: var(--auth-accent);
+  border-color: var(--auth-input-border);
+  accent-color: var(--auth-accent);
+}
+
+.account-split-form .btn-primary {
+  --bs-btn-color: var(--auth-action-text);
+  --bs-btn-bg: var(--auth-accent);
+  --bs-btn-border-color: var(--auth-accent);
+  --bs-btn-hover-color: var(--auth-action-text);
+  --bs-btn-hover-bg: var(--auth-accent-hover);
+  --bs-btn-hover-border-color: var(--auth-accent-hover);
+  --bs-btn-active-color: var(--auth-action-text);
+  --bs-btn-active-bg: var(--auth-accent-active);
+  --bs-btn-active-border-color: var(--auth-accent-active);
+  --bs-btn-disabled-color: var(--auth-action-text);
+  --bs-btn-disabled-bg: var(--auth-disabled-bg);
+  --bs-btn-disabled-border-color: var(--auth-disabled-bg);
+  font-weight: 650;
+}
+
+.account-split-form .btn-primary:focus-visible,
+.account-split-shell .account-password-control [data-password-toggle]:focus-visible {
+  outline: 3px solid var(--auth-arrow-focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px var(--auth-shell-bg);
+}
+
+.account-split-form .btn-primary:disabled,
+.account-split-form .btn-primary.is-submitting {
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.account-split-shell .account-password-control [data-password-toggle] {
+  border-color: var(--auth-accent);
+  background: var(--auth-accent);
+  color: var(--auth-action-text);
+  font-weight: 650;
+}
+
+.account-split-shell .account-password-control [data-password-toggle]:hover {
+  border-color: var(--auth-accent-hover);
+  background: var(--auth-accent-hover);
+  color: var(--auth-action-text);
+}
+
+.account-split-shell .account-password-control [data-password-toggle]:active {
+  border-color: var(--auth-accent-active);
+  background: var(--auth-accent-active);
+  color: var(--auth-action-text);
+}
+
+/* Right Showcase Panel */
+.account-split-shell .auth-showcase-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 0;
+  padding: clamp(24px, 3.5vw, 36px);
+  border-radius: 1.25rem;
+  background: var(--auth-panel-bg);
+  color: var(--auth-panel-text);
+  overflow: hidden;
+}
+
+.account-split-shell .auth-showcase-panel::before {
+  position: absolute;
+  top: -54px;
+  right: -54px;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: var(--auth-shell-bg);
+  content: "";
+  pointer-events: none;
+}
+
+.account-split-shell .auth-showcase-burst {
+  position: absolute;
+  right: -12px;
+  top: 44%;
+  width: 240px;
+  height: 180px;
+  color: var(--auth-panel-decoration);
+  pointer-events: none;
+}
+
+.account-split-shell .auth-showcase-top {
+  position: relative;
+  z-index: 1;
+}
+
+.account-split-shell .auth-showcase-title {
+  margin: 0;
+  max-width: 14ch;
+  font-size: clamp(1.55rem, 2.5vw, 2.05rem);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--auth-panel-text);
+}
+
+.account-split-shell .auth-showcase-quotemark {
+  display: block;
+  margin: 10px 0 4px;
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 0.9;
+  color: var(--auth-panel-copy);
+}
+
+.account-split-shell .auth-showcase-carousel {
+  position: relative;
+  min-height: 132px;
+  overflow: hidden;
+}
+
+.account-split-shell .auth-showcase-slide {
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.account-split-shell .auth-showcase-slide.is-entering {
+  opacity: 0;
+  transform: translateX(22px);
+}
+
+.account-split-shell .auth-showcase-slide.is-active {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.account-split-shell .auth-showcase-quote {
+  margin: 0 0 16px;
+  font-size: 0.96rem;
+  line-height: 1.6;
+  color: var(--auth-panel-copy);
+}
+
+.account-split-shell .auth-showcase-author strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--auth-panel-text);
+}
+
+.account-split-shell .auth-showcase-author span {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--auth-panel-author);
+}
+
+.account-split-shell .auth-showcase-controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.account-split-shell .auth-showcase-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 38px;
+  border: 1px solid var(--auth-arrow-border);
+  border-radius: 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.account-split-shell .auth-showcase-arrow-prev {
+  background: var(--auth-arrow-prev-bg);
+  color: var(--auth-arrow-prev-color);
+}
+
+.account-split-shell .auth-showcase-arrow-next {
+  background: var(--auth-arrow-next-bg);
+  color: var(--auth-arrow-next-color);
+}
+
+.account-split-shell .auth-showcase-arrow:hover {
+  transform: translateY(-1px);
+}
+
+.account-split-shell .auth-showcase-arrow-prev:hover {
+  background: var(--auth-arrow-prev-hover-bg);
+}
+
+.account-split-shell .auth-showcase-arrow-next:hover {
+  background: var(--auth-arrow-next-hover-bg);
+}
+
+.account-split-shell .auth-showcase-arrow:focus-visible {
+  outline: 2px solid var(--auth-arrow-focus);
+  outline-offset: 2px;
+}
+
+/* Bottom Highlight Card */
+.account-split-shell .auth-showcase-highlight {
+  position: relative;
+  z-index: 1;
+  padding: 24px 22px 20px;
+  border-radius: 1rem;
+  border: 1px solid var(--auth-highlight-border);
+  background: var(--auth-highlight-bg);
+  color: var(--auth-highlight-heading);
+  box-shadow: var(--auth-highlight-shadow);
+}
+
+.account-split-shell .auth-showcase-highlight::before {
+  position: absolute;
+  top: -14px;
+  right: 24px;
+  width: 76px;
+  height: 22px;
+  border-radius: 12px 12px 0 0;
+  background: var(--auth-highlight-bg);
+  content: "";
+  pointer-events: none;
+}
+
+.account-split-shell .auth-showcase-badge {
+  position: absolute;
+  top: -22px;
+  right: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--auth-badge-bg);
+  color: var(--auth-badge-text);
+  border: 3px solid var(--auth-badge-border);
+  box-shadow: var(--auth-badge-shadow);
+}
+
+.account-split-shell .auth-showcase-highlight h3 {
+  margin: 0 72px 8px 0;
+  color: var(--auth-highlight-heading);
+  font-size: 1.05rem;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.account-split-shell .auth-showcase-highlight p {
+  margin: 0 0 14px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--auth-highlight-copy);
+}
+
+.account-split-shell .auth-showcase-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.account-split-shell .auth-showcase-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--auth-pill-bg);
+  color: var(--auth-pill-text);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+@media (max-width: 991.98px) {
+  .account-split-shell {
+    grid-template-columns: 1fr;
+    max-width: 560px;
+    padding: 16px;
+  }
+
+  .account-split-form .account-card {
+    padding: 8px 4px;
+  }
+}
+
+@media (min-width: 992px) and (max-height: 820px) {
+  .account-main.account-main-split {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .account-split-shell {
+    gap: clamp(16px, 2vw, 24px);
+    padding: 12px;
+  }
+
+  .account-split-form .account-card {
+    padding: 8px 12px;
+  }
+
+  .account-split-shell .auth-showcase-panel {
+    gap: 14px;
+    padding: clamp(18px, 2.2vw, 24px);
+  }
+
+  .account-split-shell .auth-showcase-title {
+    font-size: clamp(1.35rem, 2vw, 1.7rem);
+  }
+
+  .account-split-shell .auth-showcase-quotemark {
+    margin: 6px 0 2px;
+    font-size: 2rem;
+  }
+
+  .account-split-shell .auth-showcase-carousel {
+    min-height: 104px;
+  }
+
+  .account-split-shell .auth-showcase-quote {
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .account-split-shell .auth-showcase-controls {
+    margin-top: 12px;
+  }
+
+  .account-split-shell .auth-showcase-highlight {
+    padding: 18px 18px 14px;
+  }
+
+  .account-split-shell .auth-showcase-highlight p {
+    margin-bottom: 10px;
+  }
+
+  .account-split-shell .auth-showcase-pills {
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-split-shell .auth-showcase-slide,
+  .account-split-shell .auth-showcase-arrow {
+    transition: none;
+  }
+}

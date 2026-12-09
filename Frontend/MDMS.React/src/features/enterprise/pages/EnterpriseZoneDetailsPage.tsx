@@ -1,3 +1,4 @@
+import { downsampleChart } from '../../../shared/utils/downsampleChart';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { useCallback, useEffect, useId, useState } from 'react';
@@ -98,7 +99,7 @@ function ZoneConsumptionChart({ points }: ZoneConsumptionChartProps) {
   return (
     <ChartWrapper height={260}>
       {(theme) => (
-        <AreaChart data={points} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
+        <AreaChart data={downsampleChart(points, (point) => point.value)} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
           <defs>
             <linearGradient id={`${gradientId}-fill`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.25} />

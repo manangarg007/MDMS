@@ -14,7 +14,9 @@ public sealed record ZoneAlertApiDto(
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? AcknowledgedAtUtc,
     DateTimeOffset? ResolvedAtUtc,
-    Guid ConcurrencyToken = default);
+    Guid ConcurrencyToken = default,
+    decimal? ConsumptionValue = null,
+    decimal? ThresholdValue = null);
 
 public sealed record ZoneSettingsApiDto(
     Guid Id,

@@ -1,4 +1,5 @@
 export { NavIcon } from './NavIcon';
+export { ErrorBoundary } from './ErrorBoundary';
 export { PageLoader } from './PageLoader';
 export { PlaceholderPage, type PlaceholderAction } from './PlaceholderPage';
 export { ThemeToggle } from './ThemeToggle';

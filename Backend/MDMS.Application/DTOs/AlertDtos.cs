@@ -16,7 +16,15 @@ public sealed record AlertDto(
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? AcknowledgedAtUtc,
     DateTimeOffset? ResolvedAtUtc,
-    Guid ConcurrencyToken = default);
+    Guid ConcurrencyToken = default,
+    decimal? ConsumptionValue = null,
+    decimal? ThresholdValue = null,
+    AlertRuleType? RuleType = null,
+    decimal? Value = null,
+    decimal? RuleThreshold = null,
+    string? Note = null,
+    Guid? ChangedBy = null,
+    DateTimeOffset? ChangedAtUtc = null);
 
 public sealed record AlertQueryParams(
     Guid? ZoneId = null,
@@ -52,4 +60,20 @@ public sealed record UnreadNotificationCountDto(int UnreadCount);
 
 public sealed record MarkAllNotificationsReadResultDto(int UpdatedCount);
 
-public sealed record SetAlertStatusRequest(AlertStatus Status, Guid? ConcurrencyToken = null);
+public sealed record SetAlertStatusRequest(
+    AlertStatus Status,
+    Guid? ConcurrencyToken = null,
+    string? Note = null,
+    bool RequireNote = false);
+
+public sealed record AlertTransitionRequest(string? Note, Guid? ConcurrencyToken = null);
+
+public sealed record AlertRollupDto(
+    int TotalCriticalAlerts,
+    IReadOnlyList<AlertZoneRollupDto> Zones);
+
+public sealed record AlertZoneRollupDto(
+    Guid ZoneId,
+    string ZoneName,
+    int CriticalAlertCount,
+    IReadOnlyList<string> TopRules);
