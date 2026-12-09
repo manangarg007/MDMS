@@ -35,16 +35,17 @@ import {
   getEnterpriseZoneComparison,
 } from "../services";
 import type { EnterpriseDashboardOverview, ZoneComparisonItem } from "../types";
+import { formatNumber } from "../../../shared/utils/localeFormatters";
 
 function formatKwh(value: number): string {
-  return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value)} kWh`;
+  return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
 }
 
 function formatExactKwh(value: number): string {
-  return `${new Intl.NumberFormat("en-IN", {
+  return `${formatNumber(value, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(value)} kWh`;
+  })} kWh`;
 }
 
 function formatRelativeTime(isoString: string): string {

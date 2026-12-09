@@ -10,6 +10,7 @@ import {
 import type { DataTableFilter } from '../../../shared/components';
 import { downloadAuditLogExport, getAuditLogUsers, loadAuditLogsPage, type AuditLogTableRow } from '../../../services/api/auditLogsApi';
 import { useServerTable } from '../../../shared/hooks/useServerTable';
+import { formatDateTime } from '../../../shared/utils/localeFormatters';
 import type { TableColumn } from '../../../shared/types';
 
 const STATUS_FILTER: DataTableFilter<AuditLogTableRow> = {
@@ -21,15 +22,6 @@ const STATUS_FILTER: DataTableFilter<AuditLogTableRow> = {
     { label: 'Failed', labelKey: 'common.failed', value: 'failed' },
   ],
 };
-
-function formatDateTime(isoString: string): string {
-  const parsed = new Date(isoString);
-  if (Number.isNaN(parsed.getTime())) return isoString;
-  return parsed.toLocaleString('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-}
 
 const AUDIT_COLUMNS: TableColumn<AuditLogTableRow>[] = [
   { key: 'code', accessorKey: 'code', header: 'columns.logId', sortable: true },
