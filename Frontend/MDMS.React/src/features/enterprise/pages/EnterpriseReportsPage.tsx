@@ -55,15 +55,6 @@ function formatInr(value: number): string {
   return formatCurrency(value, { maximumFractionDigits: 0 });
 }
 
-function saveDownload(fileName: string, content: string, mimeType: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 function isReportTabId(value: string): value is ReportTabId {
   return value === 'consumption' || value === 'billing' || value === 'zones';
 }
@@ -356,17 +347,6 @@ export default function EnterpriseReportsPage() {
     showToast({ type: 'success', message: 'Exported enterprise report as CSV.' });
   }
 
-  function handleExportJson() {
-    if (!overview) return;
-
-    saveDownload(
-      `enterprise-report-${selectedZoneId}-${range}.json`,
-      JSON.stringify(overview, null, 2),
-      'application/json;charset=utf-8',
-    );
-    showToast({ type: 'success', message: 'Exported enterprise report as JSON.' });
-  }
-
   if (loading && !overview) {
     return <ReportsSkeleton />;
   }
@@ -409,13 +389,6 @@ export default function EnterpriseReportsPage() {
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
             >
               {t('buttons.exportCsv')}
-            </button>
-            <button
-              type="button"
-              onClick={handleExportJson}
-              className="rounded-lg bg-[var(--accent)] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
-            >
-              {t('actions.exportJson')}
             </button>
           </div>
         }

@@ -72,15 +72,6 @@ function formatCurrency(value: number): string {
   return formatEnterpriseCurrency(value, { maximumFractionDigits: 0 });
 }
 
-function saveDownload(fileName: string, content: string, mimeType: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 function escapeHtml(value: string | number): string {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -356,27 +347,8 @@ export default function ZoneReportsPage() {
     zoneId,
   ]);
 
-  function exportReport(format: "csv" | "json" | "pdf") {
+  function exportReport(format: "csv" | "pdf") {
     if (!report || !billing) return;
-    const exportData = {
-      zoneId,
-      zoneName,
-      range,
-      from: dateRange.from,
-      to: dateRange.to,
-      meterIds: allMetersSelected ? "all" : meterIds,
-      summary: {
-        meterCount: report.meterCount,
-        totalConsumptionKwh: report.totalConsumptionKwh,
-        averageConsumptionKwh: report.averageConsumptionKwh,
-        billedAmount: billing.billedAmount,
-        paidAmount: billing.paidAmount,
-        outstandingAmount: billing.outstandingAmount,
-        billCount: billing.billCount,
-      },
-      meters: report.summaryRows,
-      billingByMonth: billing.points,
-    };
     const filenameZone = zoneName?.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
     const reportTitle = zoneName ? `${zoneName} report` : "Zone report";
     const filename = `${filenameZone || "zone"}-report-${dateRange.from}-to-${dateRange.to}.${format}`;
@@ -423,15 +395,6 @@ export default function ZoneReportsPage() {
           message: "Allow pop-ups to print or save this report as PDF.",
         });
       }
-      return;
-    }
-
-    if (format === "json") {
-      saveDownload(
-        filename,
-        JSON.stringify(exportData, null, 2),
-        "application/json",
-      );
       return;
     }
 
@@ -488,14 +451,6 @@ export default function ZoneReportsPage() {
               className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t('buttons.exportCsv')}
-            </button>
-            <button
-              type="button"
-              onClick={() => exportReport("json")}
-              disabled={loading || !report || !billing || invalidDateRange}
-              className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {t('actions.exportJson')}
             </button>
             <button
               type="button"

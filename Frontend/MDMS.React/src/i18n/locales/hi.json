@@ -2,8 +2,6 @@
   "preferences": {
     "loading": "आपकी प्राथमिकताएँ लोड हो रही हैं...",
     "saveFailed": "आपकी प्राथमिकताएँ सहेजी नहीं जा सकीं। फिर से कोशिश करें।",
-    "light": "हल्की थीम",
-    "dark": "गहरी थीम",
     "switchToLight": "हल्की थीम चुनें",
     "switchToDark": "गहरी थीम चुनें"
   },
@@ -175,7 +173,6 @@
     "resetDefaults": "डिफ़ॉल्ट रीसेट करें",
     "saveChanges": "बदलाव सहेजें",
     "saveSettings": "सेटिंग्स सहेजें",
-    "exportJson": "JSON निर्यात करें",
     "savePdf": "PDF सहेजें",
     "downloadPdf": "PDF डाउनलोड करें",
     "print": "प्रिंट करें",

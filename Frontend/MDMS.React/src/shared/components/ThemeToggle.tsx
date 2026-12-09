@@ -10,19 +10,17 @@ export interface ThemeToggleProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<ThemeToggleProps['size']>, string> = {
-  sm: 'px-2 py-1 text-xs',
-  md: 'px-2.5 py-1.5 text-xs',
+  sm: 'h-8 w-8 p-0 text-xs',
+  md: 'h-10 w-10 p-0 text-xs',
 };
 
 export function ThemeToggle({
   className = '',
-  showLabel = true,
   size = 'md',
 }: ThemeToggleProps) {
   const { isDark, toggleTheme } = useTheme();
   const preferences = useContext(UserPreferencesContext);
   const { t } = useTranslation();
-  const label = t(isDark ? 'preferences.light' : 'preferences.dark');
   const ariaLabel = t(isDark ? 'preferences.switchToLight' : 'preferences.switchToDark');
 
   return (
@@ -33,7 +31,7 @@ export function ThemeToggle({
       aria-label={ariaLabel}
       aria-pressed={isDark}
       title={ariaLabel}
-      className={`inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] font-medium text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${SIZE_CLASSES[size]} ${className}`}
+      className={`theme-toggle inline-flex aspect-square items-center justify-center !rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] font-medium text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${SIZE_CLASSES[size]} ${className}`}
     >
       {isDark ? (
         <svg
@@ -62,7 +60,6 @@ export function ThemeToggle({
           <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" strokeLinejoin="round" />
         </svg>
       )}
-      {showLabel ? <span className="hidden sm:inline">{label}</span> : null}
     </button>
   );
 }

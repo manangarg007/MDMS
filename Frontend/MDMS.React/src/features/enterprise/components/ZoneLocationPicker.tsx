@@ -51,7 +51,7 @@ export function ZoneLocationPicker({ latitude, longitude, onChange }: ZoneLocati
 
       const pinIcon = leaflet.divIcon({
         className: 'mdms-zone-picker-marker',
-        html: '<span aria-hidden="true" style="display:block;width:18px;height:18px;border:3px solid white;border-radius:50%;background:#f97316;box-shadow:0 1px 5px #333"></span>',
+        html: '<span aria-hidden="true" style="display:block;width:18px;height:18px;border:3px solid white;border-radius:var(--radius-pill);background:#f97316;box-shadow:0 1px 5px #333"></span>',
         iconSize: [24, 24],
         iconAnchor: [12, 12],
       });
