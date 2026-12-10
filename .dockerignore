@@ -6,6 +6,7 @@
 !Backend/MDMS.API/**
 !Backend/MDMS.Worker/**
 !Frontend/MDMS.Web/**
+!Frontend/MDMS.React/**
 
 **/.*
 **/bin
