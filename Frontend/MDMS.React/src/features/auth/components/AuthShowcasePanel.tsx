@@ -15,7 +15,7 @@ export function AuthShowcasePanel() {
   }, []);
 
   return (
-    <aside className="relative hidden min-h-0 flex-col justify-between gap-4 overflow-hidden rounded-[var(--radius-md)] bg-[linear-gradient(155deg,var(--accent),var(--accent-hover))] p-6 text-[var(--text-inverse)] lg:flex" aria-label="MDMS operational highlights">
+    <aside className="relative hidden min-h-0 flex-col justify-between gap-4 overflow-hidden rounded-[var(--radius-md)] bg-[linear-gradient(155deg,var(--accent),var(--accent-hover))] p-6 text-[var(--text-inverse)] xl:flex 2xl:p-8" aria-label="MDMS operational highlights">
       <svg className="pointer-events-none absolute right-[-12px] top-[44%] h-[180px] w-[240px] opacity-15" viewBox="0 0 240 180" fill="none" aria-hidden="true">
         <path d="M120 170L45 35M120 170L85 20M120 170L120 10M120 170L155 20M120 170L195 35M120 170L15 75M120 170L225 75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
