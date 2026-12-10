@@ -100,6 +100,8 @@
     "metersInReport": "Meters in report",
     "revenueCollected": "Revenue collected",
     "revenueOutstanding": "Revenue outstanding",
+    "currentMonthBilling": "Current billing month",
+    "allOutstandingPeriods": "All unpaid bills",
     "totalConsumption": "Total consumption",
     "criticalAlerts": "Critical Alerts",
     "zoneHeatmap": "Zone Consumption Heat Map",

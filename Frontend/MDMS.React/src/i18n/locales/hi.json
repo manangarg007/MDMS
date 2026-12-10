@@ -100,6 +100,8 @@
     "metersInReport": "रिपोर्ट में मीटर",
     "revenueCollected": "वसूला गया राजस्व",
     "revenueOutstanding": "बकाया राजस्व",
+    "currentMonthBilling": "वर्तमान बिलिंग माह",
+    "allOutstandingPeriods": "सभी अवैतनिक बिल",
     "totalConsumption": "कुल खपत",
     "criticalAlerts": "गंभीर अलर्ट",
     "zoneHeatmap": "क्षेत्र की खपत का हीट मैप",
