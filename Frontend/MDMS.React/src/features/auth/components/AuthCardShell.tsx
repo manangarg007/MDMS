@@ -11,22 +11,22 @@ export interface AuthCardShellProps {
  */
 export function AuthCardShell({ children }: AuthCardShellProps) {
   return (
-    <div className="auth-page flex min-h-[100dvh] w-full flex-col overflow-y-auto bg-[var(--bg-app)] text-[var(--text-primary)]">
-      <header className="flex h-24 w-full shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 sm:px-10 lg:px-14">
-        <a href="/login" className="flex items-center gap-4 font-bold tracking-tight text-[var(--text-primary)]" aria-label="MDMS home">
-          <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent)] text-xl font-black text-[var(--text-inverse)]">M</span>
-          <span className="text-2xl">MDMS</span>
+    <div className="auth-page flex min-h-[100dvh] w-full flex-col bg-[var(--bg-app)] text-[var(--text-primary)]">
+      <header className="sticky top-0 z-20 flex h-16 w-full shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-6 backdrop-blur-xs sm:px-10 lg:px-14">
+        <a href="/login" className="flex items-center gap-3 font-bold tracking-tight text-[var(--text-primary)]" aria-label="MDMS home">
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent)] text-lg font-black text-[var(--text-inverse)]">M</span>
+          <span className="text-xl">MDMS</span>
         </a>
         <ThemeToggle />
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-8 lg:px-12 lg:py-16">
-      <div className="auth-shell grid w-full max-w-[1060px] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 shadow-[var(--shadow-md)] lg:max-h-[calc(100dvh-10rem)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <div className="auth-form-panel flex min-h-0 items-center justify-center overflow-y-auto p-6 sm:p-10">
-          <div className="w-full max-w-md space-y-6">{children}</div>
+      <main className="flex flex-1 items-center justify-center px-4 py-4 sm:px-8 sm:py-6 lg:px-12">
+        <div className="auth-shell grid w-full max-w-[1060px] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 shadow-[var(--shadow-md)] lg:max-h-[calc(100dvh-6rem)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          <div className="auth-form-panel flex min-h-0 items-center justify-center overflow-y-auto p-5 sm:p-7">
+            <div className="w-full max-w-md space-y-4">{children}</div>
+          </div>
+          <AuthShowcasePanel />
         </div>
-        <AuthShowcasePanel />
-      </div>
       </main>
     </div>
   );
