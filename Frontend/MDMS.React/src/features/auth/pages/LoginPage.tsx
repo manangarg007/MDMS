@@ -70,7 +70,7 @@ export default function LoginPage() {
         <p className="text-sm text-[var(--text-muted)]">Enter your details to continue.</p>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3">
         <FormField id="login-email" label="Email address" required error={errors.email}>
           <Input
             id="login-email"
