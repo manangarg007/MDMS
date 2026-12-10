@@ -1,6 +1,8 @@
 @model MDMS.Web.ViewModels.MeterCommands.BulkCommandCreatePageViewModel
+@using System.Security.Claims
 @{
     ViewData["Title"] = "Bulk Meter Commands";
+    var selectionUserKey = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "authenticated";
     StatusBadgeKind MapMeterBadge(string? status) => status switch
     {
         "Active" => StatusBadgeKind.Active,
@@ -105,12 +107,22 @@ else
         </div>
     </div>
 
-    <form method="post" action="/meter-commands" id="bulk-command-form" novalidate>
+    <form method="post"
+          action="/meter-commands"
+          id="bulk-command-form"
+          data-selection-storage-key="mdms.bulk-command-selection.@selectionUserKey"
+          novalidate>
         @Html.AntiForgeryToken()
         <input type="hidden" name="search" value="@Model.Search" />
         <input type="hidden" name="statusFilter" value="@Model.StatusFilter" />
         <input type="hidden" name="page" value="@Model.Page" />
         <input type="hidden" name="pageSize" value="@Model.PageSize" />
+        <div id="selected-meter-ids" hidden>
+            @foreach (var selectedMeterId in Model.SelectedMeterIds)
+            {
+                <input type="hidden" name="meterIds" value="@selectedMeterId" data-persisted-meter-id />
+            }
+        </div>
 
         <div class="card mb-3">
             <div class="card-body d-flex flex-wrap justify-content-between align-items-end gap-3">
@@ -122,7 +134,10 @@ else
                     </select>
                 </div>
                 <div class="d-flex align-items-center gap-3">
-                    <span class="text-muted small" id="selected-meters-count" aria-live="polite">
+                    <span class="text-muted small"
+                          id="selected-meters-count"
+                          data-selected-label="@T["selected"]"
+                          aria-live="polite">
                         @Model.SelectedMeterIds.Count @T["selected"]
                     </span>
                     <button type="submit" class="btn btn-primary" id="submit-bulk-command" disabled="@(Model.Meters.Count == 0)">
@@ -224,42 +239,109 @@ else
             const errorEl = document.getElementById('client-selection-error');
             const submitBtn = document.getElementById('submit-bulk-command');
             const submitSpinner = document.getElementById('submit-spinner');
+            const selectedIdsContainer = document.getElementById('selected-meter-ids');
+            if (!form || !selectedIdsContainer) return;
+
+            const storageKey = form.dataset.selectionStorageKey;
+            const selectedLabel = countEl?.dataset.selectedLabel || 'selected';
+            const serverSelectedIds = Array.from(
+                selectedIdsContainer.querySelectorAll('[data-persisted-meter-id]')
+            ).map(input => input.value);
+            const isMeterId = id => typeof id === 'string' &&
+                /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+            let selectedIds = new Set(serverSelectedIds);
+
+            if (storageKey) {
+                try {
+                    const stored = sessionStorage.getItem(storageKey);
+                    if (stored !== null) {
+                        const parsed = JSON.parse(stored);
+                        if (Array.isArray(parsed)) {
+                            selectedIds = new Set(parsed.filter(isMeterId));
+                        }
+                    }
+                } catch {
+                    selectedIds = new Set(serverSelectedIds);
+                }
+            }
+
+            function persistSelection() {
+                if (!storageKey) return;
+                try {
+                    sessionStorage.setItem(storageKey, JSON.stringify(Array.from(selectedIds)));
+                } catch {
+                    // The current selection still works when session storage is unavailable.
+                }
+            }
 
             function updateSelectionState() {
-                const checkedCount = checkboxes.filter(cb => cb.checked).length;
+                checkboxes.forEach(cb => { cb.checked = selectedIds.has(cb.value); });
+                document.querySelectorAll('.meter-checkbox:disabled').forEach(cb => {
+                    selectedIds.delete(cb.value);
+                });
+
+                selectedIdsContainer.replaceChildren(...Array.from(selectedIds, id => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'meterIds';
+                    input.value = id;
+                    return input;
+                }));
+
                 if (countEl) {
-                    countEl.textContent = checkedCount + ' selected';
+                    countEl.textContent = selectedIds.size + ' ' + selectedLabel;
                 }
                 if (selectAll && checkboxes.length > 0) {
+                    const checkedCount = checkboxes.filter(cb => selectedIds.has(cb.value)).length;
                     selectAll.checked = checkedCount === checkboxes.length;
                     selectAll.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
                 }
-                if (errorEl && checkedCount > 0) {
+                if (errorEl && selectedIds.size > 0) {
                     errorEl.classList.add('d-none');
                 }
+
+                persistSelection();
             }
 
             if (selectAll) {
                 selectAll.addEventListener('change', function () {
-                    checkboxes.forEach(cb => { cb.checked = selectAll.checked; });
+                    checkboxes.forEach(cb => {
+                        if (selectAll.checked) {
+                            selectedIds.add(cb.value);
+                        } else {
+                            selectedIds.delete(cb.value);
+                        }
+                    });
                     updateSelectionState();
                 });
             }
 
-            checkboxes.forEach(cb => cb.addEventListener('change', updateSelectionState));
+            checkboxes.forEach(cb => cb.addEventListener('change', function () {
+                if (cb.checked) {
+                    selectedIds.add(cb.value);
+                } else {
+                    selectedIds.delete(cb.value);
+                }
+                updateSelectionState();
+            }));
 
-            if (form) {
-                form.addEventListener('submit', function (e) {
-                    const checkedCount = checkboxes.filter(cb => cb.checked).length;
-                    if (checkedCount === 0) {
-                        e.preventDefault();
-                        if (errorEl) errorEl.classList.remove('d-none');
-                        return;
+            form.addEventListener('submit', function (e) {
+                updateSelectionState();
+                if (selectedIds.size === 0) {
+                    e.preventDefault();
+                    if (errorEl) errorEl.classList.remove('d-none');
+                    return;
+                }
+                if (storageKey) {
+                    try {
+                        sessionStorage.removeItem(storageKey);
+                    } catch {
+                        // Submission still carries every selected ID in the hidden inputs.
                     }
-                    if (submitBtn) submitBtn.disabled = true;
-                    if (submitSpinner) submitSpinner.classList.remove('d-none');
-                });
-            }
+                }
+                if (submitBtn) submitBtn.disabled = true;
+                if (submitSpinner) submitSpinner.classList.remove('d-none');
+            });
 
             updateSelectionState();
         })();
