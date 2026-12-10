@@ -22,7 +22,7 @@ import { Skeleton, SkeletonCard } from '../../../shared/components/loading';
 import type { ChartSeriesPoint, TimeRange } from '../../../shared/types';
 import { useAuth } from '../../auth/AuthContext';
 import { useZoneDisplayName } from '../hooks/useZoneDisplayName';
-import { getZoneById } from '../services';
+import { getZoneBillingTotals, getZoneById } from '../services';
 import { getZoneDashboard, mapDashboardChart } from '../../../services/api/dashboardApi';
 import { LastSynced } from '../../../shared/components/LastSynced';
 import { usePolling } from '../../../shared/hooks/usePolling';
