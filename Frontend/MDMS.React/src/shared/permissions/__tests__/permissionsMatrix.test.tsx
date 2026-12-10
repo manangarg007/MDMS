@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ProtectedRoute } from '../../app/ProtectedRoute';
-import EnterprisePermissionsPage from '../../features/enterprise/pages/EnterprisePermissionsPage';
-import { ToastProvider } from '../components';
-import type { User } from '../types';
+import { ProtectedRoute } from '../../../app/ProtectedRoute';
+import EnterprisePermissionsPage from '../../../features/enterprise/pages/EnterprisePermissionsPage';
+import { ToastProvider } from '../../components';
+import type { User } from '../../types';
 import {
   canAccessPath,
   DEFAULT_PERMISSIONS_MATRIX,
@@ -12,7 +12,7 @@ import {
   PERMISSIONS_STORAGE_KEY,
   resetPermissionsMatrix,
   savePermissionsMatrix,
-} from '../permissions/permissionsMatrix';
+} from '../permissionsMatrix';
 
 let mockUser: User | null = null;
 const mockLogout = vi.fn();
