@@ -71,6 +71,41 @@ Vite serves the app at `http://localhost:5173`. The React app calls the API at `
 
 The Google Maps key is included in the browser bundle. Use a browser key restricted to the frontend's HTTP referrers and the required Maps JavaScript API; do not place a server credential in `VITE_GOOGLE_MAPS_API_KEY`. Razor reads the same kind of browser key from `GoogleMaps:ApiKey` (for local development, set `GoogleMaps__ApiKey`). Set `GoogleMaps__Enabled` to `false` in User Secrets to disable Google Maps; Razor then uses its OpenStreetMap fallback without sending the key to Google. It also falls back automatically when Google Maps is unavailable or rejects the key.
 
+## Run the React, API, PostgreSQL, and reading simulator demo
+
+This is the documented local demo path. No free-host deployment is configured: the simulator is a continuously running process that connects directly to the same PostgreSQL database as the API. Hosting it requires a host that supports both a persistent worker and database connectivity. The API applies migrations and seeds demo data in Development; start it once before the simulator so the database is initialized. The React app and API use the same routes and DTOs documented in [`docs/api-contract.md`](docs/api-contract.md). The Development API configuration already allows the React origin `http://localhost:5173`; for a different origin, set `Cors__AllowedOrigins__0` to that exact origin in the API terminal.
+
+Keep PostgreSQL running with a database named `mdms_db`. Use three PowerShell terminals from the repository root.
+
+**Terminal 1: API**
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=mdms_db;Username=postgres;Password=<local-password>"
+dotnet run --project Backend/MDMS.API --launch-profile http
+```
+
+The API listens on `http://localhost:5000`. Check it at `http://localhost:5000/api/health`.
+
+**Terminal 2: React**
+
+```powershell
+Set-Location Frontend/MDMS.React
+$env:VITE_BACKEND_API_BASE_URL = "http://localhost:5000"
+npm ci # run once per checkout
+npm run dev
+```
+
+Open `http://localhost:5173` and sign in with a seeded demo account.
+
+**Terminal 3: live-reading simulator**
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=mdms_db;Username=postgres;Password=<same-local-password>"
+dotnet run --project Backend/MDMS.Simulator
+```
+
+The simulator writes readings directly to the same PostgreSQL database; the API must remain running for the React dashboard to read them. See [`Backend/MDMS.Simulator/README.md`](Backend/MDMS.Simulator/README.md) for timing and optional forced-spike/silence flags. Stop the simulator with **Ctrl+C**.
+
 ## Run the application
 
 ### SMTP with Docker Compose
