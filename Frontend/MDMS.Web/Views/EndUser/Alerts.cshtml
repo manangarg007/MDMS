@@ -2,11 +2,11 @@
 @using MDMS.Web.Resources
 @{
     ViewData["LocalizeDataTable"] = true;
-    ViewData["Title"] = T["Alerts & Notifications title"];
+    ViewData["Title"] = T["Meter Alerts"];
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    T["Alerts & Notifications"].Value,
+    T["Meter Alerts"].Value,
     T["Review bill, payment, consumption, and maintenance notifications."].Value))
 
 <div data-page-loading hidden>
