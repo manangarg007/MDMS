@@ -72,6 +72,9 @@
   <data name="Alerts" xml:space="preserve">
     <value>Alerts</value>
   </data>
+  <data name="Meter Alerts" xml:space="preserve">
+    <value>Meter Alerts</value>
+  </data>
   <data name="Meter Management" xml:space="preserve">
     <value>Meter Management</value>
   </data>

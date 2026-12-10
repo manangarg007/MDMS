@@ -771,9 +771,20 @@ public sealed class ZoneController : Controller
 
         try
         {
-            await _customersApiClient.CreateCustomerAsync(
+            var customer = await _customersApiClient.CreateCustomerAsync(
                 new CreateCustomerApiRequest(form.Name.Trim(), form.Email.Trim(), form.Phone?.Trim()),
                 cancellationToken);
+
+            if (form.AddMeter)
+            {
+                await _metersApiClient.CreateMeterAsync(
+                    new CreateMeterApiRequest(
+                        form.MeterNumber!.Trim(), customer.Id, zoneId, form.MeterAddress!.Trim(),
+                        form.MeterInstalledDate!.Value, form.MeterTariffCategory,
+                        form.MeterInitialReading!.Value, "Active"),
+                    cancellationToken);
+            }
+
             TempData["ZoneSuccessMessage"] = _localizer["Customer {0} was created.", form.Name.Trim()].Value;
             return RedirectToAction(nameof(Users));
         }

@@ -209,10 +209,40 @@ public sealed class CustomerFormInput : IValidatableObject
     [StringLength(32, ErrorMessage = "Phone number must be 32 characters or fewer.")]
     public string? Phone { get; set; }
 
+    public bool AddMeter { get; set; }
+
+    [StringLength(40, MinimumLength = 3, ErrorMessage = "Meter number must be between 3 and 40 characters.")]
+    public string? MeterNumber { get; set; }
+
+    [StringLength(300, MinimumLength = 3, ErrorMessage = "Meter address must be between 3 and 300 characters.")]
+    public string? MeterAddress { get; set; }
+
+    [DataType(DataType.Date)]
+    public DateOnly? MeterInstalledDate { get; set; }
+
+    public string MeterTariffCategory { get; set; } = "Residential";
+
+    [Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "Initial reading cannot be negative.")]
+    public decimal? MeterInitialReading { get; set; }
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (!string.IsNullOrWhiteSpace(Phone) && Phone.Trim().Length > 32)
             yield return new ValidationResult("Phone number must be 32 characters or fewer.", [nameof(Phone)]);
+
+        if (AddMeter)
+        {
+            if (string.IsNullOrWhiteSpace(MeterNumber))
+                yield return new ValidationResult("Meter number is required when adding a meter.", [nameof(MeterNumber)]);
+            if (string.IsNullOrWhiteSpace(MeterAddress))
+                yield return new ValidationResult("Meter address is required when adding a meter.", [nameof(MeterAddress)]);
+            if (MeterInstalledDate is null)
+                yield return new ValidationResult("Installation date is required when adding a meter.", [nameof(MeterInstalledDate)]);
+            if (MeterInitialReading is null)
+                yield return new ValidationResult("Initial reading is required when adding a meter.", [nameof(MeterInitialReading)]);
+            if (MeterTariffCategory is not ("Residential" or "Commercial" or "Industrial"))
+                yield return new ValidationResult("Select a valid meter tariff category.", [nameof(MeterTariffCategory)]);
+        }
     }
     public Guid ConcurrencyToken { get; set; }
 

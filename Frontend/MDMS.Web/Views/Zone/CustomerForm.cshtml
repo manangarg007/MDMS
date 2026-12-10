@@ -38,6 +38,45 @@ else
             <span asp-validation-for="Form.Phone" class="field-validation-error"></span>
         </div>
         <p class="text-muted">@T["The customer is assigned to your signed-in zone automatically."]</p>
+        @if (!isEdit)
+        {
+            <div class="component-form-field" style="grid-column: 1 / -1;">
+                <div class="form-check">
+                    <input class="form-check-input" asp-for="Form.AddMeter" id="add-meter" />
+                    <label class="form-check-label" asp-for="Form.AddMeter">Add a meter for this customer</label>
+                </div>
+            </div>
+            <div id="meter-fields" class="component-form-grid" style="grid-column: 1 / -1; @(Model.Form.AddMeter ? "" : "display:none;")">
+                <div class="component-form-field">
+                    <label class="form-label" asp-for="Form.MeterNumber">Meter number</label>
+                    <input class="form-control" asp-for="Form.MeterNumber" />
+                    <span asp-validation-for="Form.MeterNumber" class="field-validation-error"></span>
+                </div>
+                <div class="component-form-field">
+                    <label class="form-label" asp-for="Form.MeterAddress">Meter address</label>
+                    <input class="form-control" asp-for="Form.MeterAddress" />
+                    <span asp-validation-for="Form.MeterAddress" class="field-validation-error"></span>
+                </div>
+                <div class="component-form-field">
+                    <label class="form-label" asp-for="Form.MeterInstalledDate">Installation date</label>
+                    <input class="form-control" asp-for="Form.MeterInstalledDate" />
+                    <span asp-validation-for="Form.MeterInstalledDate" class="field-validation-error"></span>
+                </div>
+                <div class="component-form-field">
+                    <label class="form-label" asp-for="Form.MeterTariffCategory">Tariff category</label>
+                    <select class="form-select" asp-for="Form.MeterTariffCategory">
+                        <option value="Residential">Residential</option>
+                        <option value="Commercial">Commercial</option>
+                        <option value="Industrial">Industrial</option>
+                    </select>
+                </div>
+                <div class="component-form-field">
+                    <label class="form-label" asp-for="Form.MeterInitialReading">Initial reading</label>
+                    <input class="form-control" asp-for="Form.MeterInitialReading" type="number" min="0" step="0.01" />
+                    <span asp-validation-for="Form.MeterInitialReading" class="field-validation-error"></span>
+                </div>
+            </div>
+        }
         <div class="profile-form-actions">
             <button class="btn btn-primary" type="submit">@T[isEdit ? "Save customer" : "Create customer"]</button>
             <a class="btn btn-outline-secondary" href="/zone/users">@T["Cancel"]</a>
@@ -48,4 +87,9 @@ else
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById('add-meter')?.addEventListener('change', function () {
+            document.getElementById('meter-fields').style.display = this.checked ? '' : 'none';
+        });
+    </script>
 }
