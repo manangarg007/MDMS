@@ -17,7 +17,7 @@ import {
 let mockUser: User | null = null;
 const mockLogout = vi.fn();
 
-vi.mock('../../features/auth/AuthContext', () => ({
+vi.mock('../../../features/auth/AuthContext', () => ({
   useAuth: () => ({
     user: mockUser,
     logout: mockLogout,

@@ -27,7 +27,10 @@ import { getZoneDashboard, mapDashboardChart } from '../../../services/api/dashb
 import { LastSynced } from '../../../shared/components/LastSynced';
 import { usePolling } from '../../../shared/hooks/usePolling';
 import { downsampleChart } from '../../../shared/utils/downsampleChart';
-import { formatNumber } from '../../../shared/utils/localeFormatters';
+import {
+  formatCurrency as formatEnterpriseCurrency,
+  formatNumber,
+} from '../../../shared/utils/localeFormatters';
 
 // ─── constants ───────────────────────────────────────────────────────────────
 
@@ -35,6 +38,10 @@ import { formatNumber } from '../../../shared/utils/localeFormatters';
 
 function formatKwh(value: number): string {
   return `${formatNumber(value, { maximumFractionDigits: 1 })} kWh`;
+}
+
+function formatMoney(value: number): string {
+  return formatEnterpriseCurrency(value);
 }
 
 function calculateDeltaPercent(
@@ -217,12 +224,13 @@ export default function ZoneDashboardPage() {
   const { user } = useAuth();
   const zoneId = user?.zoneId ?? '';
   const zoneName = useZoneDisplayName(zoneId, user?.zoneName);
-
   const [chartRange, setChartRange] = useState<TimeRange>('month');
   const loadZone = useCallback((signal: AbortSignal) => getZoneById(zoneId, signal), [zoneId]);
   const loadDashboard = useCallback((signal: AbortSignal) => getZoneDashboard(zoneId, chartRange, signal), [chartRange, zoneId]);
+  const loadBilling = useCallback((signal: AbortSignal) => getZoneBillingTotals(zoneId, signal), [zoneId]);
   const zoneRequest = usePolling(zoneId ? loadZone : null, 0);
   const dashboard = usePolling(zoneId ? loadDashboard : null, undefined, zoneId);
+  const billing = usePolling(zoneId ? loadBilling : null, undefined, `${zoneId}-billing`);
   const zone = zoneRequest.data;
   const kpis = dashboard.data;
   const overviewLoading = zoneRequest.loading || dashboard.loading;
@@ -407,6 +415,50 @@ export default function ZoneDashboardPage() {
           icon={<span aria-hidden="true" className="text-lg">!</span>}
         />
       </div>
+
+      <section className="space-y-4" aria-labelledby="zone-billing-summary">
+        <h2 id="zone-billing-summary" className="text-lg font-semibold text-[var(--text-primary)]">
+          {t('pageTitles.billingRevenueSummary')}
+        </h2>
+        {billing.error ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3 text-sm text-[var(--status-danger-text)]"
+          >
+            <span>{billing.error.message}</span>
+            <button
+              type="button"
+              onClick={billing.refresh}
+              className="font-medium underline"
+            >
+              {t('actions.retry')}
+            </button>
+          </div>
+        ) : null}
+        {billing.loading && !billing.data ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 3 }, (_, index) => <SkeletonCard key={index} />)}
+          </div>
+        ) : billing.data ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <StatCard
+              title={t('pageTitles.totalBilled')}
+              value={formatMoney(billing.data.currentMonthBillTotal)}
+              description={t('pageTitles.currentMonthBilling')}
+            />
+            <StatCard
+              title={t('pageTitles.revenueCollected')}
+              value={formatMoney(billing.data.currentMonthPaidTotal)}
+              description={t('pageTitles.currentMonthBilling')}
+            />
+            <StatCard
+              title={t('pageTitles.revenueOutstanding')}
+              value={formatMoney(billing.data.outstandingBillTotal)}
+              description={t('pageTitles.allOutstandingPeriods')}
+            />
+          </div>
+        ) : null}
+      </section>
 
       {/* ── consumption trend chart ── */}
       <ChartCard

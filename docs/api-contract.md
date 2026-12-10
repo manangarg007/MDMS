@@ -12,10 +12,12 @@ Authorization: Bearer <accessToken>
 ```
 
 JWT claims:
-- `sub` / `nameidentifier`: user `Guid`
-- `email`, `name`, `userCode`
+- `sub` and `nameidentifier`: user `Guid`
+- `jti`: token identifier
 - `role`: `EndUser` | `ZoneAdmin` | `EnterpriseAdmin`
-- `zoneId`: assigned zone `Guid` (present for `ZoneAdmin` and `EndUser`)
+- `zoneId`: assigned zone `Guid` when the user has a zone
+
+Names, email addresses and user codes are returned by the login/auth DTOs; they are not embedded in the access token.
 
 ### Auth Endpoints
 - `POST /api/auth/login` (Anonymous)
@@ -172,6 +174,8 @@ Response shape:
 
 ## Bills & Razorpay Payments
 
+- `POST /api/billing/generate` (`ZoneOrEnterprise`) accepts `{ "meterId": "guid", "billingMonth": "YYYY-MM" }` and returns `201 Created` (`BillDetailsDto`). A meter/month pair can only be generated once.
+- `GET /api/billing/tariff` (`Authenticated`) returns the active `TariffDto`.
 - `GET /api/bills` and `GET /api/bills/{id}` preserve the existing bill read scopes: End Users see their own bills, Zone Admins see bills in their assigned zone, and Enterprise Admins see organization bills.
 - Bill details and PDFs show the recorded slab breakdown. If the original bill has no slab breakdown, `tariffBreakdown.isReference` identifies the current rates as a reference. The historical bill amount remains authoritative. The deprecated scalar `tariffRatePerKwh` stays in the JSON contract with a value of zero.
 - `POST /api/bills/{billId}/payments/razorpay/order` (`EndUser` bill owner only) creates an INR order using server-configured Razorpay test credentials. The request is `{ "idempotencyKey": "guid" }`; the response supplies the public test Key ID, amount in paise, currency and Razorpay order ID for Standard Checkout.
@@ -196,6 +200,7 @@ Configure only Razorpay test credentials on the API using `Razorpay__KeyId` and 
 - `GET /api/settings/users/{userId}/profile` -> `UserProfileDto`
 - `PUT /api/settings/users/{userId}/profile` (Self or `EnterpriseAdmin`) -> `200 OK` (`UserProfileDto`)
 - `PUT /api/settings/users/{userId}/notification-preferences` (Self or `EnterpriseAdmin`) -> `200 OK` (`UserNotificationPreferenceDto`)
+- `GET /api/settings/me/preferences` and `PATCH /api/settings/me/preferences` read/update the authenticated user's language and theme preferences.
 
 ---
 
@@ -219,7 +224,18 @@ Configure only Razorpay test credentials on the API using `Razorpay__KeyId` and 
 - `GET /api/dashboard/end-user?userId=&range=Day|Week|Month|Year` -> `EndUserDashboardDto`
 - `GET /api/dashboard/zone/{zoneId}?range=Day|Week|Month|Year` -> `ZoneDashboardDto`
 - `GET /api/dashboard/enterprise?year=&range=Day|Week|Month|Year` (`EnterpriseAdmin`) -> `EnterpriseDashboardDto`
-  - Includes `consumptionTrend` (org-wide readings by range) and `zoneConsumption[]` (`latitude`, `longitude`, `userCount`, `criticalAlerts`, `totalConsumptionKwh` for current month, `yearConsumptionKwh` for selected year).
+  - `EndUserDashboardDto` includes user/zone/meter labels, sync time, current usage, bill totals, outstanding balance, last payment and `consumptionTrend`.
+  - `ZoneDashboardDto` includes zone identity, meter/customer counts, usage totals, alert counts, `recentAlerts` and `consumptionTrend`.
+  - `EnterpriseDashboardDto` includes zone/user totals, critical alerts, `recentCriticalAlerts`, `userBreakdown`, `consumptionTrend` and `zoneConsumption[]`. Each zone row includes `zoneId`, `zoneCode`, `zoneName`, `averageConsumptionKwh`, `totalConsumptionKwh`, `meterCount`, optional coordinates, `userCount`, `criticalAlerts`, `yearConsumptionKwh`, `rangeConsumptionKwh`, `activeMeters`, `tamperedMeters` and optional `topCriticalAlertRules`. React consumes a subset of these fields for its dashboards and map.
+
+---
+
+## Reports, map, and health endpoints used by React
+
+- `GET /api/reports/consumption?fromDate=&toDate=&range=Day|Week|Month|Year&meterId=&zoneId=` (`Authenticated`) requires `fromDate`, `toDate` and `range`; returns `ConsumptionReportDto` with `buckets[]` of `{ label, value, previousValue }` chart points.
+- `GET /api/reports/audit-logs?format=csv|pdf&userId=&status=&fromUtc=&toUtc=&search=&resource=&sortBy=&sortDirection=` (`EnterpriseAdmin`) downloads the requested audit export.
+- `GET /api/zones/markers` (`ZoneAdmin` or `EnterpriseAdmin`) returns `ZoneMarkerDto[]`: `{ id, name, latitude, longitude, customerCount, monthlyConsumptionKwh, criticalAlertCount, topCriticalAlertRules }`.
+- `GET /api/health` returns `{ status, service, utcTimestamp }` for local API availability checks.
 
 Rules enforced on the server:
 - Unique `meterNumber` (case-insensitive).
