@@ -1,12 +1,14 @@
 @model MDMS.Web.ViewModels.Alerts.AlertsViewModel
 @{
-    ViewData["Title"] = T["Alerts"];
+    ViewData["Title"] = T["Meter Alerts"];
 }
 
-@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(T["Alerts"].Value))
+@await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
+    T["Meter Alerts"].Value,
+    T["View alerts generated from your meter readings and thresholds."].Value))
 
 <div data-page-loading hidden>
-    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel(T["Loading alerts"].Value, SkeletonRows: 4))
+        @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel(T["Loading meter alerts"].Value, SkeletonRows: 4))
 </div>
 
 @if (Model.Error is not null)
