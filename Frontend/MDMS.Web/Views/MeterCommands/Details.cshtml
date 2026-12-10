@@ -1,6 +1,53 @@
 @model MDMS.Web.ViewModels.MeterCommands.BulkCommandStatusPageViewModel
 @{
     ViewData["Title"] = "Bulk Command Status";
+    IReadOnlyList<string> FormatPayload(string? payload)
+    {
+        if (string.IsNullOrWhiteSpace(payload)) return [];
+
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(payload);
+            if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object)
+            {
+                return [payload];
+            }
+
+            var parts = new List<string>();
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                var label = property.Name switch
+                {
+                    "online" => "Connection",
+                    "latencyMs" => "Latency",
+                    "respondedAtUtc" => "Responded",
+                    "simulated" => "Simulation",
+                    _ => System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(property.Name)
+                };
+
+                var value = property.Value.ValueKind switch
+                {
+                    System.Text.Json.JsonValueKind.True => "Yes",
+                    System.Text.Json.JsonValueKind.False => "No",
+                    System.Text.Json.JsonValueKind.String => property.Value.GetString() ?? "-",
+                    System.Text.Json.JsonValueKind.Null => "-",
+                    _ => property.Value.ToString()
+                };
+
+                if (property.Name == "online") value = value == "Yes" ? "Online" : "Offline";
+                if (property.Name == "latencyMs") value += " ms";
+                if (property.Name == "simulated") value = value == "Yes" ? "Yes" : "No";
+
+                parts.Add($"{label}: {value}");
+            }
+
+            return parts;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return [payload];
+        }
+    }
     string FormatCommandType(string? commandType) => commandType switch
     {
         "PingMeter" => "Ping Meter",
@@ -187,11 +234,21 @@ else if (Model.Summary is not null)
                                 <td>
                                     @if (!string.IsNullOrWhiteSpace(cmd.ErrorMessage))
                                     {
-                                        <span class="text-danger">@cmd.ErrorMessage</span>
+                                        <div class="text-danger">
+                                            @foreach (var line in FormatPayload(cmd.ErrorMessage))
+                                            {
+                                                <div>@line</div>
+                                            }
+                                        </div>
                                     }
                                     else if (!string.IsNullOrWhiteSpace(cmd.ResultPayload))
                                     {
-                                        <code>@cmd.ResultPayload</code>
+                                        <div title="@cmd.ResultPayload">
+                                            @foreach (var line in FormatPayload(cmd.ResultPayload))
+                                            {
+                                                <div>@line</div>
+                                            }
+                                        </div>
                                     }
                                     else
                                     {

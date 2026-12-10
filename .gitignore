@@ -12,9 +12,9 @@ dist
 dist-ssr
 *.local
 .env
-.env
 .env.*
 !.env.example
+!**/.env.example
 
 # Editor directories and files
 .vscode/*
@@ -54,5 +54,39 @@ TestResults/
 appsettings.Local.json
 appsettings.*.local.json
 secrets.json
+secrets.*.json
+**/secrets.json
+**/secrets.*.json
+*.secret
+*.secrets
+*.secret.json
+*.credentials
+*.credentials.json
+*.credentials.yml
+*.credentials.yaml
 *.pfx
+*.p12
+*.cer
+*.crt
+*.pem
 *.key
+*.jks
+*.keystore
+
+# Cloud, deployment, and local tool credentials
+.aws/
+.azure/
+.kube/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.publishsettings
+**/Properties/PublishProfiles/
+
+# Local development databases and dumps
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+*.dump
+*.sql.gz

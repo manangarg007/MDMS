@@ -72,6 +72,27 @@
   <data name="Alerts" xml:space="preserve">
     <value>Alerts</value>
   </data>
+  <data name="Meter Alerts" xml:space="preserve">
+    <value>Meter Alerts</value>
+  </data>
+  <data name="View alerts generated from your meter readings and thresholds." xml:space="preserve">
+    <value>View alerts generated from your meter readings and thresholds.</value>
+  </data>
+  <data name="Loading meter alerts" xml:space="preserve">
+    <value>Loading meter alerts</value>
+  </data>
+  <data name="Review notifications related to your account and meter." xml:space="preserve">
+    <value>Review notifications related to your account and meter.</value>
+  </data>
+  <data name="Loading notifications" xml:space="preserve">
+    <value>Loading notifications</value>
+  </data>
+  <data name="No notifications" xml:space="preserve">
+    <value>No notifications</value>
+  </data>
+  <data name="No notifications are available for this account." xml:space="preserve">
+    <value>No notifications are available for this account.</value>
+  </data>
   <data name="Meter Management" xml:space="preserve">
     <value>Meter Management</value>
   </data>

@@ -19,7 +19,7 @@ public static class RoleMenuConfiguration
                 new("Dashboard", "User", "Dashboard", "/user/dashboard"),
                 new("Bills & Payments", "User", "Bills", "/user/bills"),
                 new("Meter Data", "User", "MeterData", "/user/meter-data"),
-                new("Alerts", "Alerts", "Index", "/alerts"),
+                new("Meter Alerts", "Alerts", "Index", "/alerts"),
                 new("Notifications", "User", "Alerts", "/user/alerts")
             ],
             [AppRole.ZoneAdmin] =

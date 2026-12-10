@@ -2,15 +2,15 @@
 @using MDMS.Web.Resources
 @{
     ViewData["LocalizeDataTable"] = true;
-    ViewData["Title"] = T["Alerts & Notifications title"];
+    ViewData["Title"] = T["Notifications"];
 }
 
 @await Html.PartialAsync("~/Views/Shared/Partials/_PageHeader.cshtml", new PageHeaderViewModel(
-    T["Alerts & Notifications"].Value,
-    T["Review bill, payment, consumption, and maintenance notifications."].Value))
+    T["Notifications"].Value,
+    T["Review notifications related to your account and meter."].Value))
 
 <div data-page-loading hidden>
-    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel(T["Loading alerts"].Value, SkeletonRows: 4))
+    @await Html.PartialAsync("~/Views/Shared/Partials/_Loader.cshtml", new LoaderViewModel(T["Loading notifications"].Value, SkeletonRows: 4))
 </div>
 
 @if (Model.Error is not null)
@@ -24,5 +24,5 @@ else if (Model.Table is not null)
 else
 {
     @await Html.PartialAsync("~/Views/Shared/Partials/_EmptyState.cshtml", new EmptyStateViewModel(
-        T["No alerts"].Value, T["No alerts are available for this account."].Value))
+        T["No notifications"].Value, T["No notifications are available for this account."].Value))
 }
